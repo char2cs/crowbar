@@ -34,11 +34,23 @@ final class FingerTests: XCTestCase {
     }
   }
 
-  func testAFingerNeedsAPointAndASpeed() {
+  func testARestingFingerIsHeardAllTheTime() throws {
+    let steps = try finger([FingerPoint(across: 5, down: 7, rests: 0.5)]).steps()
+    for (before, after) in zip(steps, steps.dropFirst().dropLast()) {
+      XCTAssertLessThan(after.time - before.time, Self.most)
+      XCTAssertNotEqual(before.across, after.across)
+    }
+    XCTAssertGreaterThan(steps.count, 2)
+    XCTAssertEqual(steps.last?.across, 5)
+    for step in steps { XCTAssertEqual(step.across, 5, accuracy: 1) }
+  }
+
+  func testAFingerThatCanNotBeFollowedIsRefused() {
     let point = FingerPoint(across: 0, down: 0)
     let cases = [
       Finger(starts: nil, speed: 100, points: []),
       Finger(starts: nil, speed: 0, points: [point]),
+      Finger(starts: nil, speed: 1201, points: [point]),
     ]
     for finger in cases { XCTAssertThrowsError(try finger.steps()) }
   }
