@@ -49,7 +49,7 @@ final class HeaderButton {
     button.isUserInteractionEnabled = false
     UIView.animate(withDuration: Metric.snapDuration) { [button, images] in
       button.configuration = .plain()
-      images.values.forEach { $0.alpha = 0 }
+      for image in images.values { image.alpha = 0 }
     } completion: { [button] _ in
       button.removeFromSuperview()
     }

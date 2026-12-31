@@ -2,6 +2,7 @@ use crate::page::Page;
 use crate::page::columns::{columns, first_beside};
 use crate::page::cover::cover;
 use crate::page::place::Place;
+use crate::page::room::Room;
 
 const SIDE_BY_SIDE_FROM: f32 = 680.0;
 
@@ -12,8 +13,8 @@ pub(crate) enum Arrangement {
 }
 
 impl Arrangement {
-    pub(crate) fn of(width: f32) -> Self {
-        if width < SIDE_BY_SIDE_FROM {
+    pub(crate) fn of(room: Room) -> Self {
+        if room.inside() < SIDE_BY_SIDE_FROM {
             return Self::OnePage;
         }
         Self::SideBySide
@@ -26,43 +27,43 @@ impl Arrangement {
     pub(crate) fn last_with_a_way_back(
         self,
         opened: Page,
-        width: f32,
+        room: Room,
     ) -> Page {
         match self {
             Self::OnePage => Page::Files,
-            Self::SideBySide => first_beside(self.last_shown(opened), width),
+            Self::SideBySide => first_beside(self.last_shown(opened), room.inside()),
         }
     }
 
     pub(crate) fn place(
         self,
         page: Page,
-        (position, width): (f32, f32),
+        (position, room): (f32, Room),
     ) -> Place {
         let (from, to) = self.gap(position);
         let share = position.clamp(from.stop(), to.stop()) - from.stop();
-        let there = self.resting(page, to, width);
-        self.resting(page, from, width).toward(there, share)
+        let there = self.resting(page, to, room);
+        self.resting(page, from, room).toward(there, share)
     }
 
     pub(crate) fn change(
         self,
         page: Page,
-        (position, width): (f32, f32),
+        (position, room): (f32, Room),
     ) -> Place {
         let (from, to) = self.gap(position);
-        self.resting(page, to, width)
-            .minus(self.resting(page, from, width))
+        self.resting(page, to, room)
+            .minus(self.resting(page, from, room))
     }
 
     pub(crate) fn travel(
         self,
         position: f32,
-        width: f32,
+        room: Room,
     ) -> f32 {
         Page::ALL
             .into_iter()
-            .map(|page| self.change(page, (position, width)).left.abs())
+            .map(|page| self.change(page, (position, room)).left.abs())
             .fold(1.0, f32::max)
     }
 
@@ -79,12 +80,12 @@ impl Arrangement {
         self,
         page: Page,
         opened: Page,
-        width: f32,
+        room: Room,
     ) -> Place {
         let opened = self.last_shown(opened);
         match self {
-            Self::OnePage => cover(page, opened, width),
-            Self::SideBySide => columns(page, opened, width),
+            Self::OnePage => cover(page, opened, room),
+            Self::SideBySide => columns(page, opened, room),
         }
     }
 
@@ -113,7 +114,7 @@ mod tests {
             (1376.0, Arrangement::SideBySide, 1.0),
         ];
         for (width, arrangement, first) in CASES {
-            assert_eq!(Arrangement::of(width), arrangement, "at {width}");
+            assert_eq!(Arrangement::of(width.into()), arrangement, "at {width}");
             assert_eq!(arrangement.first_stop(), first, "at {width}");
         }
     }
@@ -129,7 +130,7 @@ mod tests {
             (1210.0, 2.0, 410.0),
         ];
         for (width, position, travel) in CASES {
-            let found = Arrangement::of(width).travel(position, width);
+            let found = Arrangement::of(width.into()).travel(position, width.into());
             assert_eq!(found, travel, "at {position:?} of {width}");
         }
     }
@@ -144,7 +145,7 @@ mod tests {
             (Page::Code, 3.4, -352.0),
         ];
         for (page, position, left) in CASES {
-            let place = Arrangement::OnePage.place(page, (position, 402.0));
+            let place = Arrangement::OnePage.place(page, (position, 402.0.into()));
             assert_eq!(place.left, left, "{page:?} at {position}");
         }
     }

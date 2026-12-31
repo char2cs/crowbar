@@ -22,10 +22,7 @@ impl Workspace {
                 self.editors.retry(&pane);
                 cx.notify();
             },
-            DocumentRequest::Dirty { pane, dirty: true } => {
-                self.dirty.mark(pane);
-                self.refresh(cx);
-            },
+            DocumentRequest::Dirty { pane, dirty: true } => self.turned_dirty(pane, cx),
             DocumentRequest::Dirty { pane, dirty: false } => {
                 self.editors.discard_draft(&pane);
                 self.editors.take_up_disk(&pane, cx);

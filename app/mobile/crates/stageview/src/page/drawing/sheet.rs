@@ -3,7 +3,7 @@ use gpui::{
     AnyElement, App, Context, Corners, Div, InteractiveElement as _, IntoElement as _,
     ParentElement as _, Pixels, StatefulInteractiveElement as _, Styled as _, Window, div, px,
 };
-use stage::{Page, Scene};
+use stage::{Page, Scene, Sides};
 use ui::{Surface, Theme};
 use webview::Touches;
 
@@ -14,7 +14,6 @@ use crate::page::part::part;
 use crate::page::standing::Standing;
 use crate::stage_view::StageView;
 use crate::stage_view::draw::seen::Seen;
-use crate::stage_view::moves::moment;
 
 const WAY_TO_CODE: &str = "way-to-code";
 
@@ -28,7 +27,7 @@ impl StageView {
         let id = part("page", seen.page);
         let palette = Theme::of(window, cx).palette(Surface::Window);
         let ground = self.filled(seen.page, cx).ground.clone();
-        let corners = corners_of(seen);
+        let corners = corners_of(seen.round);
         ground.update(cx, |ground, cx| ground.round(corners, cx));
         let page = div()
             .debug_selector(move || id.to_string())
@@ -70,7 +69,10 @@ impl StageView {
             let touches = self.touches_of(seen.page);
             page.update(cx, |page, cx| page.darken(seen.shade, cx));
             page.update(cx, |page, cx| page.set_touches(touches, cx));
-            let below = corners_of(seen);
+            let (left, right) = seen.round;
+            let left = (left - seen.sides.left).max(0.0);
+            let right = (right - seen.sides.right).max(0.0);
+            let below = corners_of((left, right));
             page.update(cx, |page, cx| page.round(below, cx));
         }
         let body = match filling.body {
@@ -83,7 +85,7 @@ impl StageView {
                 return div().size_full().child(levels.stand(standing, cx));
             },
         };
-        let bar = self.bar((seen.page, filling.header.as_ref()), window, cx);
+        let bar = self.bar((seen, filling.header.as_ref()), window, cx);
         div()
             .relative()
             .flex()
@@ -106,6 +108,7 @@ impl StageView {
             left: 0.0,
             right: seen.width,
             middle: f32::from(self.top(window)) + middle_of_the_bar(seen.page, window, cx),
+            sides: seen.sides,
         };
         Standing {
             leading: place.leading_frame(),
@@ -113,9 +116,10 @@ impl StageView {
             level: self.stage().level(),
             levels: scene.levels.clone(),
             x: seen.x,
-            share_of_the_thread: self.stage().share_of_the_thread(moment(window, cx)),
+            share_of_the_thread: self.stage().share_of_the_thread(self.moment(window, cx)),
             top: self.top(window),
-            bottom: window.insets().safe_area.bottom,
+            bottom: self.safe_area(window).bottom,
+            sides: seen.sides,
         }
     }
 
@@ -154,8 +158,7 @@ impl StageView {
     }
 }
 
-fn corners_of(seen: Seen) -> Corners<Pixels> {
-    let (left, right) = seen.round;
+fn corners_of((left, right): (f32, f32)) -> Corners<Pixels> {
     Corners {
         top_left: px(left),
         top_right: px(right),
@@ -180,12 +183,13 @@ fn cut(
     body: Option<AnyElement>,
 ) -> Div {
     let (from, to) = seen.body;
+    let Sides { left, right } = seen.sides;
     let whole = div()
         .absolute()
         .top_0()
         .bottom_0()
-        .left(px(seen.x - from))
-        .w(px(seen.width));
+        .left(px(seen.x + left - from))
+        .w(px(seen.width - left - right));
     div()
         .absolute()
         .top_0()
@@ -205,12 +209,12 @@ mod tests {
     use std::rc::Rc;
     use std::time::Duration;
 
-    use gpui::TestAppContext;
+    use gpui::{Bounds, TestAppContext};
     use stage::{Gesture, Layer};
 
     use super::*;
     use crate::test_support::list::List;
-    use crate::test_support::opened::{Opened, open};
+    use crate::test_support::opened::{Opened, between, open, open_between};
     use crate::test_support::web::{Web, web};
 
     const PHONE: f32 = 402.0;
@@ -257,6 +261,45 @@ mod tests {
             let at_rest = web.corners().last().copied().unwrap_or_default();
             assert_eq!(at_rest, Corners::default());
         }
+    }
+
+    #[gpui::test]
+    fn a_body_stands_between_the_sides_and_its_ground_goes_to_the_edges(cx: &mut TestAppContext) {
+        const DUO: (f32, f32, f32) = (466.0, 0.0, 84.0);
+        const SIDEWAYS: (f32, f32, f32) = (874.0, 59.0, 59.0);
+        type Case = ((f32, f32, f32), Page, [f32; 2], [f32; 2]);
+        const CASES: [Case; 5] = [
+            (DUO, Page::Thread, [0.0, 466.0], [0.0, 382.0]),
+            (DUO, Page::Files, [50.0, 466.0], [50.0, 382.0]),
+            (SIDEWAYS, Page::Thread, [419.0, 874.0], [419.0, 815.0]),
+            (SIDEWAYS, Page::Code, [0.0, 874.0], [59.0, 815.0]),
+            (SIDEWAYS, Page::Files, [479.0, 874.0], [479.0, 815.0]),
+        ];
+        for ((width, left, right), page, ground, body) in CASES {
+            let mut opened = open_between(cx, (page, px(width)), between(left, right));
+            let web = with_a_web_page(page, &mut opened);
+            opened.change(|_, _, cx| cx.notify());
+            let ends = |of: Bounds<Pixels>| [of.left(), of.right()].map(f32::from);
+            let sheet = match page {
+                Page::Thread => "page-thread",
+                Page::Code => "page-code",
+                _ => "page-files",
+            };
+            assert_eq!(ends(opened.bounds(sheet)), ground, "{page:?} on {width}");
+            let (placed, _) = *web.places().last().unwrap();
+            assert_eq!(ends(placed), body, "{page:?} on {width}");
+        }
+    }
+
+    #[gpui::test]
+    fn a_web_page_is_round_only_where_it_reaches_the_corner(cx: &mut TestAppContext) {
+        let mut opened = open_between(cx, (Page::Code, px(466.0)), between(0.0, 84.0));
+        let web = with_a_web_page(Page::Code, &mut opened);
+        let deeper = Gesture::Deeper(Layer::Pages);
+        opened.change(|view, window, cx| view.begin(deeper, window, cx));
+        opened.change(|view, window, cx| view.follow(-200.0, window, cx));
+        let corners = web.corners().last().copied().unwrap_or_default();
+        assert_eq!(corners, Corners::default());
     }
 
     #[gpui::test]

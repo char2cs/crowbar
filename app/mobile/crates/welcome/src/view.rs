@@ -145,10 +145,10 @@ impl Render for View {
 
 #[cfg(test)]
 mod tests {
-    use gpui::TestAppContext;
+    use gpui::{Edges, TestAppContext, px};
 
     use super::*;
-    use crate::view::test_support::opened::{Device, Opened, PHONE, UPRIGHT, WIDE};
+    use crate::view::test_support::opened::{DUO, Device, Opened, PHONE, SIDEWAYS, UPRIGHT, WIDE};
 
     const STEPS: [Step; 3] = [Step::Welcome, Step::Scan, Step::Address];
 
@@ -181,6 +181,46 @@ mod tests {
             opened.stand_at(step);
             stays_on_every_device(&mut opened);
         }
+    }
+
+    fn stands_between(
+        opened: &mut Opened<'_>,
+        device: Device,
+        (left, right): (f32, f32),
+    ) {
+        let safe = Edges {
+            left: px(left),
+            right: px(right),
+            ..Edges::default()
+        };
+        opened.stand_on(device, safe);
+        let told = opened.elements();
+        assert_ne!(told, []);
+        for element in told {
+            let frame = element.frame;
+            let is_inside = frame.left() >= px(left) && frame.right() <= px(device.0 - right);
+            assert!(is_inside, "{device:?}: {element:?}");
+        }
+        let glass = opened.glass().into_iter().map(|button| button.frame.x);
+        assert!(glass.min_by(f32::total_cmp) > Some(left));
+    }
+
+    #[gpui::test]
+    fn every_page_stands_between_the_sides(cx: &mut TestAppContext) {
+        let mut opened = Opened::first(cx);
+        for step in STEPS {
+            opened.stand_at(step);
+            stands_between(&mut opened, DUO, (0.0, 84.0));
+            stands_between(&mut opened, SIDEWAYS, (59.0, 59.0));
+            stays_inside(&mut opened, DUO);
+        }
+    }
+
+    #[gpui::test]
+    fn the_spaces_stand_between_the_sides(cx: &mut TestAppContext) {
+        let mut opened = Opened::connected(&["One"], cx);
+        stands_between(&mut opened, DUO, (0.0, 84.0));
+        stands_between(&mut opened, SIDEWAYS, (59.0, 59.0));
     }
 
     #[gpui::test]

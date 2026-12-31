@@ -22,6 +22,7 @@ struct Table {
     lines = Lines(
       Self.sheets(interface)
         .merging(Self.held(interface)) { $1 }
+        .merging(Self.seen(interface)) { $1 }
         .merging(Self.typed(interface)) { $1 }
         .merging(Self.told(interface)) { $1 }
     )
@@ -61,6 +62,14 @@ struct Table {
       "newThread": each(NewThreadRequest.self) { button.show($0) },
       "hideNewThread": only { button.hide() },
       "headerButtons": each(HeaderRequest.self) { header.follow($0.buttons) },
+    ]
+  }
+
+  private static func seen(_ interface: Interface) -> [String: Lines.Read] {
+    let camera = interface.camera
+    return [
+      "camera": each(CameraRequest.self) { camera.show($0) },
+      "closeCamera": only { camera.close() },
     ]
   }
 

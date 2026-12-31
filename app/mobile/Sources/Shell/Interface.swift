@@ -2,6 +2,7 @@ import UIKit
 
 @MainActor
 final class Interface {
+  let camera: Camera
   let sheets: Sheets
   let picks: Picks
   let menu: AnchorMenu
@@ -20,14 +21,16 @@ final class Interface {
   init(
     in window: UIWindow,
     host: UIViewController,
-    ask: @escaping Message.Ask,
-    say: @escaping Message.Say
+    camera source: CameraSource,
+    wire: Wire
   ) {
     let view: UIView = host.view
+    let say = wire.say
     let symbols = SymbolShelf(.main)
     let covers = Covers(over: host)
-    let answers = Answers(ask: ask)
+    let answers = Answers(ask: wire.ask)
     self.window = window
+    camera = Camera(in: view, source: source, say: say)
     picks = Picks(over: covers, say: say)
     sheets = Sheets(
       over: covers,

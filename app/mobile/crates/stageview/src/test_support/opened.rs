@@ -3,8 +3,8 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use gpui::{
-    App, Bounds, Context, Entity, Modifiers, Pixels, TestAppContext, VisualTestContext, Window, px,
-    size,
+    App, AppContext as _, Bounds, Context, Edges, Entity, Modifiers, Pixels, Point, TestAppContext,
+    VisualTestContext, Window, WindowBounds, WindowOptions, px, size,
 };
 use sheet::GlassButton;
 use sidebar::{Host, HostId, HostKind, HostState};
@@ -17,6 +17,7 @@ use crate::page::header::words::Words;
 use crate::rail::rail_hosts::RailHosts;
 use crate::stage_view::StageView;
 use crate::stage_view::stage_event::StageEvent;
+use crate::stage_view::stage_parts::StageParts;
 use crate::test_support::faces::Faces;
 
 const HEIGHT: Pixels = px(874.0);
@@ -45,7 +46,7 @@ pub(crate) fn named(name: &'static str) -> Filling {
     });
     let header = Header {
         title,
-        button: None,
+        buttons: Vec::new(),
     };
     Filling {
         header: Some(header),
@@ -70,16 +71,46 @@ fn furnish(
 
 pub(crate) fn open(
     cx: &mut TestAppContext,
+    place: (Page, Pixels),
+) -> Opened {
+    open_between(cx, place, Edges::default())
+}
+
+pub(crate) fn between(
+    left: f32,
+    right: f32,
+) -> Edges<Pixels> {
+    Edges {
+        left: px(left),
+        right: px(right),
+        ..Edges::default()
+    }
+}
+
+pub(crate) fn open_between(
+    cx: &mut TestAppContext,
     (page, width): (Page, Pixels),
+    safe: Edges<Pixels>,
 ) -> Opened {
     cx.update(|cx| ui::init(cx).expect("the design system"));
-    let window = cx.add_window(|window, cx| {
-        let stage = Stage::resting(page, 0, width.into());
-        StageView::new(stage, Rc::new(Faces::default()), window, cx)
+    let parts = StageParts {
+        page,
+        level: 0,
+        faces: Rc::new(Faces::default()),
+        safe_area: Rc::new(move |_| safe),
+    };
+    let bounds = Bounds::new(Point::default(), size(width, HEIGHT));
+    let sized = WindowOptions {
+        window_bounds: Some(WindowBounds::Windowed(bounds)),
+        ..WindowOptions::default()
+    };
+    let window = cx.update(|cx| {
+        let stage =
+            |window: &mut Window, cx: &mut App| cx.new(|cx| StageView::new(parts, window, cx));
+        cx.open_window(sized, stage).expect("a window")
     });
     let view = window.root(cx).unwrap();
     let mut window = VisualTestContext::from_window(window.into(), cx);
-    window.simulate_resize(size(width, HEIGHT));
     let heard = Rc::new(RefCell::new(Vec::new()));
     let hearing = Rc::clone(&heard);
     window.update(|_, cx| {

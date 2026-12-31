@@ -6,8 +6,12 @@ use stage::Page;
 use stageview::{Filling, Header, Title, Words};
 
 use crate::phone::shown::phone_view::PhoneView;
+use crate::phone::shown::phone_view::work::page::beside::Top;
 
 pub(crate) const TO_THE_FILES: &str = "open-files";
+pub(crate) const TO_SAVE: &str = "save";
+const SAVE: &str = "Save";
+const DISK: &str = "FloppyDisk";
 const FILES_SIDEBAR: &str = "Files sidebar";
 const SIDEBAR: &str = "SidebarToggleRight";
 
@@ -17,12 +21,15 @@ impl PhoneView {
         thread: Option<&Thread>,
         cx: &mut Context<'_, Self>,
     ) {
-        let words = thread.map(|thread| self.words_of_the_code(thread, cx));
-        if self.work.beside.words == words {
+        let top = thread.map(|thread| {
+            let words = self.words_of_the_code(thread, cx);
+            (words, self.buttons_of_the_code(cx))
+        });
+        if self.work.beside.top == top {
             return;
         }
-        self.work.beside.words.clone_from(&words);
-        let filled = words.map(|words| self.fillings(words));
+        self.work.beside.top.clone_from(&top);
+        let filled = top.map(|top| self.fillings(top));
         let [code, files] = filled.unwrap_or_default();
         self.stage.update(cx, |stage, cx| {
             stage.fill(Page::Code, code, cx);
@@ -32,11 +39,11 @@ impl PhoneView {
 
     fn fillings(
         &self,
-        words: Words,
+        top: Top,
     ) -> [Filling; 2] {
         let [code, files] = self.work.beside.bodies();
         let code = Filling {
-            header: Some(header(words)),
+            header: Some(header(top)),
             body: code,
         };
         let files = Filling {
@@ -51,7 +58,7 @@ impl PhoneView {
         cx: &mut Context<'_, Self>,
     ) {
         let thread = self.work.desk.read(cx).thread().cloned();
-        let shown = thread.filter(|_| self.work.beside.words.is_some());
+        let shown = thread.filter(|_| self.work.beside.top.is_some());
         if let Some(thread) = shown {
             self.show_the_code(Some(&thread), cx);
         }
@@ -96,6 +103,16 @@ impl PhoneView {
         self.work.desk.update(cx, codeview::Workspace::close_shown);
     }
 
+    fn buttons_of_the_code(
+        &self,
+        cx: &App,
+    ) -> Vec<Face> {
+        let is_unsaved = self.work.desk.read(cx).is_shown_unsaved();
+        let save = is_unsaved.then(|| Face::new((TO_SAVE, SAVE), DISK));
+        let files = Face::new((TO_THE_FILES, FILES_SIDEBAR), SIDEBAR);
+        save.into_iter().chain([files]).collect()
+    }
+
     fn words_of_the_code(
         &self,
         thread: &Thread,
@@ -117,16 +134,16 @@ impl PhoneView {
     }
 }
 
-fn header(words: Words) -> Header {
+fn header((words, buttons): Top) -> Header {
     Header {
         title: Title::Words(words),
-        button: Some(Face::new((TO_THE_FILES, FILES_SIDEBAR), SIDEBAR)),
+        buttons,
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use gpui::{TestAppContext, px};
+    use gpui::{Modifiers, TestAppContext, point, px};
 
     use super::*;
     use crate::phone::route::Route;
@@ -179,6 +196,38 @@ mod tests {
         opened.press_part("close p2");
         opened.settle();
         assert_eq!(opened.tabs(), 0);
+    }
+
+    fn in_the_header(opened: &mut Opened) -> Vec<String> {
+        opened.settle();
+        let mut glass = opened.glass();
+        glass.sort_by(|one, other| one.frame.x.total_cmp(&other.frame.x));
+        glass.into_iter().map(|button| button.face.id).collect()
+    }
+
+    const CLEAN: [&str; 2] = ["back-code", "open-files-code"];
+    const UNSAVED: [&str; 3] = ["back-code", "save-code", "open-files-code"];
+
+    #[gpui::test]
+    fn a_changed_file_in_front_has_a_button_that_saves_it(cx: &mut TestAppContext) {
+        let mut opened = in_a_thread(cx);
+        opened.press("open-code-thread");
+        opened.settle();
+        assert_eq!(in_the_header(&mut opened), CLEAN, "no file");
+        opened.press_part("open new-file");
+        assert_eq!(in_the_header(&mut opened), CLEAN, "an unchanged file");
+        opened
+            .window
+            .simulate_click(point(px(200.0), px(400.0)), Modifiers::none());
+        opened.window.simulate_input("x");
+        assert_eq!(in_the_header(&mut opened), UNSAVED, "typed");
+        opened.at_the_desk(|desk, cx| desk.open_file("b.rs", cx));
+        assert_eq!(in_the_header(&mut opened), CLEAN, "another in front");
+        opened.press_part("tab p2");
+        assert_eq!(in_the_header(&mut opened), UNSAVED, "in front again");
+        opened.press("save-code");
+        let asked = opened.alert().expect("it asks for a name");
+        assert!(asked.field.is_some(), "{asked:?}");
     }
 
     fn open_three(opened: &mut Opened) {

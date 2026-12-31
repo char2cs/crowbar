@@ -45,10 +45,11 @@ final class DriverView: UIView {
 
   private func found() -> [NSObject] {
     guard let list = answers.read(ElementList.self, to: .findElements) else { return [] }
-    return zip(list.items, take(list)).map { item, element in
-      let button: NSObject? = header.button(item.id)
-      return button ?? element
-    }
+    return zip(list.items, take(list))
+      .map { item, element in
+        let button: NSObject? = header.button(item.id)
+        return button ?? element
+      }
   }
 
   @discardableResult

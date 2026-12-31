@@ -110,6 +110,7 @@ impl Home {
             keeper: Rc::new(DiskKeeper { directory }),
             voice: Rc::new(voice(&self.shell)),
             device: platform::device_name(),
+            safe_area: Rc::new(|window| window.insets().safe_area),
         }
     }
 }

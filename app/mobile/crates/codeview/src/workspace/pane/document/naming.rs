@@ -97,8 +97,7 @@ impl Workspace {
         self.editors.rebind((untitled, opened.clone()), saved, cx);
         self.dirty.clear(untitled);
         if self.editors.is_dirty(&opened, cx) {
-            self.dirty.mark(opened);
-            return self.refresh(cx);
+            return self.turned_dirty(opened, cx);
         }
         if was_closing {
             return self.close_at_once(opened, cx);

@@ -14,8 +14,8 @@ use gpui::{
     Subscription, Task, Window, div, px,
 };
 use sheet::Request;
-use stage::{Gesture, Stage};
-use stageview::StageView;
+use stage::Gesture;
+use stageview::{StageParts, StageView};
 use ui::{Appearance, ToastQueue};
 
 use crate::phone::panel::chosen_look::ChosenLook;
@@ -62,9 +62,13 @@ impl PhoneView {
         cx: &mut Context<'_, Self>,
     ) -> Self {
         let route = kept_route(&ports);
-        let width = window.viewport_size().width.into();
-        let stage = Stage::resting(route.page(), route.level(), width);
-        let stage = cx.new(|cx| StageView::new(stage, Rc::new(Faces::Desktop), window, cx));
+        let stage = StageParts {
+            page: route.page(),
+            level: route.level(),
+            faces: Rc::new(Faces::Desktop),
+            safe_area: Rc::clone(&ports.safe_area),
+        };
+        let stage = cx.new(|cx| StageView::new(stage, window, cx));
         let toasts = parts.toasts.clone();
         let threads = threads((&ports, &route), &toasts, cx);
         stage.update(cx, |stage, cx| put_on(stage, &threads, cx));
@@ -92,10 +96,18 @@ impl PhoneView {
             lost: None,
             _heard: heard,
         };
-        view.say_look(cx);
-        view.ports.hosts.read(view.route.read_thread());
-        view.follow(window, cx);
+        view.start_up(window, cx);
         view
+    }
+
+    fn start_up(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) {
+        self.say_look(cx);
+        self.ports.hosts.read(self.route.read_thread());
+        self.follow(window, cx);
     }
 
     fn ears(
@@ -172,8 +184,12 @@ impl Render for PhoneView {
             let rested = view.update(cx, |view, cx| view.come_to_rest(drawings, window, cx));
             rested.unwrap_or_default();
         });
-        let below = window.insets().safe_area.bottom + px(NEW_THREAD_ROOM);
-        let toasts = div().absolute().left_0().right_0().bottom(below);
+        let safe = (self.ports.safe_area)(window);
+        let toasts = div()
+            .absolute()
+            .left(safe.left)
+            .right(safe.right)
+            .bottom(safe.bottom + px(NEW_THREAD_ROOM));
         div()
             .relative()
             .size_full()
@@ -192,7 +208,7 @@ mod tests {
     use stage::Page;
 
     use super::*;
-    use crate::phone::shown::test_support::opened::{open, open_with};
+    use crate::phone::shown::test_support::opened::{Opened, open, open_with};
     use sidebar::DemoShell;
 
     #[gpui::test]
@@ -231,5 +247,42 @@ mod tests {
             opened.frame();
             assert_eq!(opened.rested(), times);
         }
+    }
+
+    type Pair = (f32, f32);
+    const DUO: (Pair, Pair) = ((466.0, 678.0), (0.0, 84.0));
+    const SIDEWAYS: (Pair, Pair) = ((874.0, 402.0), (59.0, 59.0));
+
+    fn stands_between(opened: &mut Opened) {
+        for (screen, (left, right)) in [DUO, SIDEWAYS] {
+            opened.stand_on(screen, (left, right));
+            let mut ends = opened.ends();
+            assert!(ends.len() > 2);
+            ends.retain(|(_, from, to)| *from < left - 0.01 || *to > screen.0 - right + 0.01);
+            assert_eq!(ends, [], "{screen:?}");
+        }
+    }
+
+    #[gpui::test]
+    fn every_page_is_read_and_touched_between_the_sides(cx: &mut TestAppContext) {
+        let mut opened = open(cx, (Route::default(), px(402.0)));
+        stands_between(&mut opened);
+        opened.stand_on(DUO.0, DUO.1);
+        assert_eq!(opened.button_at(), Some(308.0));
+        opened.hear_outcome("chat");
+        stands_between(&mut opened);
+        opened.press("open-code-thread");
+        stands_between(&mut opened);
+        opened.press_part("open terminal");
+        stands_between(&mut opened);
+        opened.at_the_desk(|desk, cx| desk.open_file("a.rs", cx));
+        stands_between(&mut opened);
+        opened.press("open-files-code");
+        opened.stand_on(SIDEWAYS.0, SIDEWAYS.1);
+        let heading = opened.part("files heading");
+        assert_eq!((heading.left(), heading.right()), (px(480.0), px(815.0)));
+        opened.stand_on(DUO.0, DUO.1);
+        let heading = opened.part("files heading");
+        assert_eq!((heading.left(), heading.right()), (px(51.0), px(382.0)));
     }
 }

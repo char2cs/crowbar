@@ -1,6 +1,6 @@
 use gpui::Pixels;
 use sheet::Frame;
-use stage::LevelPlace;
+use stage::{LevelPlace, Sides};
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Standing {
@@ -12,4 +12,5 @@ pub struct Standing {
     pub words: f32,
     pub top: Pixels,
     pub bottom: Pixels,
+    pub sides: Sides,
 }

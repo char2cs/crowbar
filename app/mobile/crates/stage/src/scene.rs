@@ -10,6 +10,7 @@ pub struct Scene {
     pub pages: [PagePlace; Page::COUNT],
     pub levels: Vec<LevelPlace>,
     pub push: f32,
+    pub shift: f32,
 }
 
 impl Scene {
@@ -32,6 +33,7 @@ impl Scene {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::page::sides::Sides;
 
     fn standing(
         page: Page,
@@ -42,6 +44,7 @@ mod tests {
             page,
             x,
             width,
+            sides: Sides::default(),
             visible,
             shade,
         }
@@ -57,6 +60,7 @@ mod tests {
             pages: [threads, thread, files, standing(Page::Code, 900.0)],
             levels: Vec::new(),
             push: 0.0,
+            shift: 0.0,
         };
         let cases = [
             (150.0, Some(Page::Threads)),

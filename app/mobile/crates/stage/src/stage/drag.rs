@@ -57,7 +57,7 @@ impl Stage {
         moment: Moment,
     ) {
         self.skip_pages_that_look_alike(moment);
-        let first = Arrangement::of(self.width).first_stop();
+        let first = Arrangement::of(self.room).first_stop();
         let position = self.pages.position(moment.now);
         let limits = one_stop((position, step), (first, Page::Files.stop()));
         let track = Track::between(limits, self.page_ways());

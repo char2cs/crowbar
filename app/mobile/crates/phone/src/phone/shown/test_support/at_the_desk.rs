@@ -1,5 +1,6 @@
 use codeview::Workspace;
-use gpui::{App, Context, Hsla, Window};
+use gpui::{App, Context, Edges, Hsla, Window, px, size};
+use ui::Readout;
 
 use crate::phone::shown::phone_view::PhoneView;
 use crate::phone::shown::test_support::opened::Opened;
@@ -13,6 +14,31 @@ impl Opened {
         let desk = self.ear.view.read_with(&self.window, desk);
         desk.update(&mut self.window, change);
         self.window.run_until_parked();
+    }
+
+    pub(crate) fn stand_on(
+        &mut self,
+        (width, height): (f32, f32),
+        (left, right): (f32, f32),
+    ) {
+        self.sides.set(Edges {
+            left: px(left),
+            right: px(right),
+            ..Edges::default()
+        });
+        self.window.simulate_resize(size(px(width), px(height)));
+        self.settle();
+        self.settle();
+    }
+
+    pub(crate) fn ends(&mut self) -> Vec<(String, f32, f32)> {
+        let glass = self.glass().into_iter();
+        let glass = glass.map(|one| (one.face.id, one.frame.x, one.frame.x + one.frame.width));
+        let parts = self.window.update(Readout::of).into_iter().map(|part| {
+            let ends = (part.frame.left().into(), part.frame.right().into());
+            (part.id.to_string(), ends.0, ends.1)
+        });
+        parts.chain(glass).collect()
     }
 
     pub(crate) fn tabs(&self) -> usize {

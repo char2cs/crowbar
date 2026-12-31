@@ -62,7 +62,8 @@ impl View {
         cx: &App,
     ) -> Layout {
         let keyboard = self.keyboard.value(now, ui::Motion::of(cx));
-        Layout::of(window.viewport_size(), keyboard)
+        let safe = (self.parts.safe_area)(window);
+        Layout::of((window.viewport_size(), safe), keyboard)
     }
 
     pub(in crate::view) fn entrance(

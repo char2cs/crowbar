@@ -6,7 +6,7 @@ mod lenses;
 pub(crate) mod shape;
 pub(crate) mod span;
 
-use gpui::{Pixels, Size};
+use gpui::{Edges, Pixels, Size};
 
 use crate::journey::step::Step;
 use crate::layout::block::{Block, Place};
@@ -23,6 +23,7 @@ const FOOT_HEIGHT: f32 = 54.0;
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) struct Layout {
     pub(crate) shape: Shape,
+    pub(crate) left: f32,
     pub(crate) width: f32,
     pub(crate) height: f32,
     pub(crate) keyboard: f32,
@@ -30,12 +31,14 @@ pub(crate) struct Layout {
 
 impl Layout {
     pub(crate) fn of(
-        size: Size<Pixels>,
+        (size, safe): (Size<Pixels>, Edges<Pixels>),
         keyboard: f32,
     ) -> Self {
-        let (width, height) = (f32::from(size.width), f32::from(size.height));
+        let width = f32::from(size.width - safe.left - safe.right);
+        let height = f32::from(size.height);
         Self {
             shape: shape_of(width, height),
+            left: safe.left.into(),
             width,
             height,
             keyboard,
@@ -61,7 +64,7 @@ impl Layout {
     ) -> Place {
         let block = block(self.blocks());
         (
-            block.left.of(self.width),
+            self.left + block.left.of(self.width),
             block.top.of(self.height),
             block.width.of(self.width),
         )
@@ -122,7 +125,7 @@ fn shape_of(
 
 #[cfg(test)]
 mod tests {
-    use gpui::{px, size};
+    use gpui::{Edges, px, size};
 
     use super::*;
 
@@ -137,7 +140,7 @@ mod tests {
         (width, height): Device,
         keyboard: f32,
     ) -> Layout {
-        Layout::of(size(px(width), px(height)), keyboard)
+        Layout::of((size(px(width), px(height)), Edges::default()), keyboard)
     }
 
     #[test]
@@ -198,6 +201,24 @@ mod tests {
                 Foot::FromTop((_, top, _)) => top + FOOT_HEIGHT,
             };
             assert!(lowest < layout.height - keyboard, "{device:?} {keyboard}");
+        }
+    }
+
+    #[test]
+    fn what_lies_beside_the_screen_moves_the_words() {
+        let safe = Edges {
+            left: px(59.0),
+            right: px(84.0),
+            ..Edges::default()
+        };
+        for device in [PHONE, WIDE, UPRIGHT] {
+            let whole = size(px(device.0 + 59.0 + 84.0), px(device.1));
+            let (beside, alone) = (Layout::of((whole, safe), 0.0), layout(device, 0.0));
+            let (found, want) = (
+                beside.at(|blocks| blocks.heading),
+                alone.at(|blocks| blocks.heading),
+            );
+            assert_eq!(found, (want.0 + 59.0, want.1, want.2), "{device:?}");
         }
     }
 }

@@ -2,6 +2,7 @@ use std::time::Instant;
 
 use crate::page::Page;
 use crate::page::place::Place;
+use crate::page::sides::Sides;
 use crate::slide::spring::Spring;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -42,19 +43,17 @@ impl Settling {
     ) -> (Place, Place) {
         let elapsed = now.saturating_duration_since(self.since);
         let after = |start: (f32, f32)| Spring::Page.after(elapsed, start);
-        let left = after((apart.left, speed.left));
-        let right = after((apart.right, speed.right));
+        let (left, right) = (
+            after((apart.left, speed.left)),
+            after((apart.right, speed.right)),
+        );
         let shade = after((apart.shade, speed.shade));
-        let still_apart = Place {
-            left: left.0,
-            right: right.0,
-            shade: shade.0,
-        };
-        let still_moving = Place {
-            left: left.1,
-            right: right.1,
-            shade: shade.1,
-        };
+        let at_left = after((apart.sides.left, speed.sides.left));
+        let at_right = after((apart.sides.right, speed.sides.right));
+        let still_apart = Place::between((left.0, right.0), (at_left.0, at_right.0));
+        let still_apart = still_apart.shaded(shade.0);
+        let still_moving = Place::between((left.1, right.1), (at_left.1, at_right.1));
+        let still_moving = still_moving.shaded(shade.1);
         if is_at_rest(still_apart) && is_at_rest(still_moving) {
             return (Place::default(), Place::default());
         }
@@ -63,7 +62,9 @@ impl Settling {
 }
 
 fn is_at_rest(place: Place) -> bool {
-    let farthest = place.left.abs().max(place.right.abs());
+    let Sides { left, right } = place.sides;
+    let edges = [place.left, place.right, left, right];
+    let farthest = edges.map(f32::abs).into_iter().fold(0.0, f32::max);
     farthest < REST_POINTS && place.shade.abs() < REST_SHADE
 }
 
@@ -73,15 +74,21 @@ mod tests {
 
     use super::*;
 
+    const SIDES: Sides = Sides {
+        left: 59.0,
+        right: 84.0,
+    };
     const APART: Place = Place {
         left: -360.0,
         right: 40.0,
         shade: 0.22,
+        sides: SIDES,
     };
     const SPEED: Place = Place {
         left: 900.0,
         right: 0.0,
         shade: -1.0,
+        sides: SIDES,
     };
 
     #[test]
