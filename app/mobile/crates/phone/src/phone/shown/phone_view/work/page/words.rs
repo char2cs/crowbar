@@ -1,4 +1,4 @@
-use protocol::{Chip, SlotTone};
+use protocol::{Chip, Contribution, SlotTone};
 use slotview::{Segment, Tone};
 use store::extensions::ThreadSlots;
 
@@ -24,6 +24,12 @@ pub(crate) fn place(
 pub(crate) fn route(place: &[Segment]) -> String {
     let first = place.first();
     first.map_or_default(|segment| segment.text.clone())
+}
+
+#[must_use]
+pub(crate) fn pressed(slots: &ThreadSlots) -> Option<&Contribution<Chip>> {
+    let mut chips = slots.chips.0.iter();
+    chips.find(|chip| chip.item.action.is_some())
 }
 
 #[must_use]

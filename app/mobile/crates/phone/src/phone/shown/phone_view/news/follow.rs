@@ -79,8 +79,7 @@ impl PhoneView {
             return false;
         };
         let is_read = self.ports.places.sync_on(&host) == ScopeSync::Ready;
-        let mut spaces = self.ports.places.projects_on(&host).into_iter();
-        is_read && spaces.all(|listed| &listed.id != space)
+        is_read && !self.has_space(&host, space)
     }
 
     fn forget_unpaired(

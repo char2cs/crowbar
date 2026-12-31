@@ -113,14 +113,10 @@ impl PhoneView {
     ) {
         let space = ProjectId::from(space);
         let places = &self.ports.places;
-        let has_it = |host: &Host| {
-            let listed = places.projects_on(&host.id);
-            listed.iter().any(|project| project.id == space)
-        };
         let shown = places.shown_host();
         let is_shown = |host: &Host| shown.as_ref() == Some(&host.id);
         let hosts = places.hosts();
-        let mut owners = hosts.iter().filter(|host| has_it(host));
+        let mut owners = hosts.iter().filter(|host| self.has_space(&host.id, &space));
         let owner = owners.clone().find(|host| is_shown(host)).or(owners.next());
         if let Some(host) = owner.filter(|host| !is_shown(host)) {
             self.ports.ask(Command::SelectHost(host.id.clone()));

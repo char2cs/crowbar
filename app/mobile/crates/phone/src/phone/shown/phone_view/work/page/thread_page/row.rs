@@ -66,7 +66,7 @@ impl PhoneView {
         row.map_or(UNNAMED, |row| row.shown_label()).to_owned()
     }
 
-    fn name_of(
+    pub(crate) fn name_of(
         &self,
         space: &ProjectId,
     ) -> String {
@@ -84,8 +84,7 @@ impl PhoneView {
             return Words::default();
         }
         let space = ProjectId::from(thread.space.as_str());
-        let mut chips = slots.into_iter().flat_map(|slots| &slots.chips.0);
-        let pressed = chips.find(|chip| chip.item.action.is_some());
+        let pressed = slots.and_then(words::pressed);
         Words {
             name: thread.title.clone().into(),
             place: words::place(slots, &self.name_of(&space)),
