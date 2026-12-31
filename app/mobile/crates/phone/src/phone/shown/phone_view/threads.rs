@@ -1,5 +1,6 @@
 mod events;
 mod fingers;
+mod glide;
 mod place;
 pub(crate) mod stroke;
 mod threads_body;

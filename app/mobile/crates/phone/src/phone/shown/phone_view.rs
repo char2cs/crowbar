@@ -159,6 +159,7 @@ impl Render for PhoneView {
         div()
             .relative()
             .size_full()
+            .child(Self::feel_glides(cx))
             .child(self.stage.clone())
             .child(toasts.child(self.toasts.clone()))
     }

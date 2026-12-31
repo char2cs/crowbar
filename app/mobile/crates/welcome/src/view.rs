@@ -7,6 +7,7 @@ mod rhythm;
 #[cfg(test)]
 pub(crate) mod test_support;
 
+use std::collections::BTreeMap;
 use std::time::Instant;
 
 use gpui::{
@@ -43,7 +44,8 @@ pub struct View {
     typing: Option<Step>,
     connected: Option<Connected>,
     picked: Slide,
-    question: Option<PairingLink>,
+    questions: BTreeMap<String, PairingLink>,
+    asked: u32,
     keyboard: Glide,
     papers: Papers,
     slot: Option<Frame>,
@@ -93,7 +95,8 @@ impl View {
             typing: None,
             connected: None,
             picked: Slide::resting(0.0, Spring::Page),
-            question: None,
+            questions: BTreeMap::new(),
+            asked: 0,
             keyboard: Glide::resting(0.0, KEYBOARD_MOVE, KEYBOARD_CURVE),
             papers: Papers::blank(cx),
             slot: None,
