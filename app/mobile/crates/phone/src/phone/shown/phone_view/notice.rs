@@ -13,7 +13,7 @@ impl PhoneView {
         window: &Window,
         cx: &mut Context<'_, Self>,
     ) {
-        let is_lost = self.lost_host().is_some();
+        let is_lost = self.arrival.is_none() && self.lost_host().is_some();
         if !is_lost {
             self.lost = None;
             self.stage.update(cx, |stage, cx| stage.tell(None, cx));

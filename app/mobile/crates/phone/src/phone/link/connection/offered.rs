@@ -16,7 +16,7 @@ impl Connection {
     }
 
     pub fn places(&self) -> impl Source + 'static {
-        self.store.view(Follower::MAIN)
+        self.store.view(Follower::MAIN).naming_unpaired_hosts()
     }
 
     pub fn folders(
@@ -58,8 +58,8 @@ mod tests {
     fn what_a_phone_offers_its_pages_speaks_of_the_same_hosts() {
         let tokens: Arc<dyn TokenStore> = Arc::new(MemoryTokenStore::default());
         let inbox = Inbox::default();
-        let home = Path::new("/nonexistent-crowbar-home");
         let own = (&inbox, SystemFonts::default());
+        let home = Path::new("/nonexistent-crowbar-home");
         let started = Connection::start(home, (&paired(&["studio"]), &tokens), own).unwrap();
         let studio = HostId::from("studio");
         let shown = started

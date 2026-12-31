@@ -28,6 +28,10 @@ impl Computer {
         self.tone() == Some(HostTone::Offline)
     }
 
+    pub(crate) fn is_unpaired(&self) -> bool {
+        self.tone() == Some(HostTone::NeedsAttention)
+    }
+
     pub(crate) fn awaits_spaces(&self) -> bool {
         let may_answer = matches!(self.tone(), Some(HostTone::Online | HostTone::Unsettled));
         may_answer && self.spaces == ScopeSync::Pending
@@ -51,11 +55,12 @@ mod tests {
 
     #[test]
     fn a_computer_is_waited_for_only_while_it_may_answer() {
-        const CASES: [(HostState, ScopeSync, bool, bool); 4] = [
+        const CASES: [(HostState, ScopeSync, bool, bool); 5] = [
             (HostState::Up, ScopeSync::Ready, false, false),
             (HostState::Up, ScopeSync::Pending, false, true),
             (HostState::Down, ScopeSync::Pending, true, false),
             (HostState::Down, ScopeSync::Ready, true, false),
+            (HostState::NeedsRepair, ScopeSync::Pending, false, false),
         ];
         for (state, sync, is_offline, awaits) in CASES {
             let shell = Shell::new(vec![(project("here", "home"), Vec::new())]);
@@ -64,6 +69,7 @@ mod tests {
             let computer = Computer::shown(&shell);
             let told = (computer.is_offline(), computer.awaits_spaces());
             assert_eq!(told, (is_offline, awaits), "{state:?} {sync:?}");
+            assert_eq!(computer.is_unpaired(), state == HostState::NeedsRepair);
         }
     }
 }

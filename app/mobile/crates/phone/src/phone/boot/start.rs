@@ -34,20 +34,21 @@ pub(crate) fn run(shell: Shell) {
         let said = writeln!(std::io::stderr(), "Crowbar keeps no log: {error}");
         said.unwrap_or_default();
     }
-    gpui_platform::application()
-        .with_assets(ui::assets())
-        .run(move |cx| start(&shell, &places::state_dir(&home), cx));
+    let inbox = Inbox::default();
+    let app = gpui_platform::application().with_assets(ui::assets());
+    app.on_open_urls(inbox.open_links());
+    app.run(move |cx| start((&shell, &inbox), &places::state_dir(&home), cx));
 }
 
 fn start(
-    shell: &Shell,
+    (shell, inbox): (&Shell, &Inbox),
     directory: &Path,
     cx: &mut App,
 ) {
     if let Err(error) = look::dress(cx) {
         tracing::error!(%error, "could not install the design system");
     }
-    if let Err(error) = open_the_window(shell, directory, cx) {
+    if let Err(error) = open_the_window((shell, inbox), directory, cx) {
         tracing::error!(%error, "could not open the window");
     }
 }
@@ -67,16 +68,15 @@ fn connect(
 }
 
 fn open_the_window(
-    shell: &Shell,
+    (shell, inbox): (&Shell, &Inbox),
     directory: &Path,
     cx: &mut App,
 ) -> anyhow::Result<()> {
-    let inbox = Inbox::default();
     let fonts = SystemFonts {
         all: font::CHOICES.map(str::to_owned).into(),
         monospace: vec![font::MONO_CHOICE.to_owned()],
     };
-    let connection = match connect(directory, (&inbox, fonts)) {
+    let connection = match connect(directory, (inbox, fonts)) {
         Ok(connection) => Rc::new(connection),
         Err(error) => return stay_covered(shell, &error.to_string(), cx),
     };
@@ -85,14 +85,15 @@ fn open_the_window(
         places: Rc::new(connection.places()),
         sink: Rc::new(connection.commands()),
         extensions: Rc::new(connection.extensions()),
-        folders: Rc::new(connection.folders(&inbox)),
+        folders: Rc::new(connection.folders(inbox)),
         hosts: connection,
         keeper: Rc::new(DiskKeeper { path }),
         voice: Rc::new(voice(shell)),
+        device: platform::device_name(),
     };
     let window = cx.open_window(WindowOptions::default(), |window, cx| {
         repairs::repair(window);
-        phone_view((ports, &inbox), window, cx)
+        phone_view((ports, inbox), window, cx)
     })?;
     let view = window.entity(cx)?;
     shell.listen(Ear {

@@ -17,8 +17,8 @@ pub use intent::touches::Touches;
 #[cfg(target_os = "ios")]
 pub use ios::{
     Done, Listener, PageFrame, PagePlace, Shell, Show, UikitParent, allow_foreign_gestures,
-    draw_at_full_rate, draw_in_step, finds_frame_end, finds_frame_timer, finds_gestures,
-    follow_motion, start,
+    device_name, draw_at_full_rate, draw_in_step, finds_frame_end, finds_frame_timer,
+    finds_gestures, follow_motion, start,
 };
 #[cfg(target_os = "linux")]
 pub use linux::{

@@ -1,3 +1,4 @@
+mod arrival;
 mod follow;
 mod lead;
 mod notice;
@@ -13,13 +14,13 @@ use gpui::{
 };
 use sheet::Request;
 use stage::{Gesture, Stage};
-use stageview::StageView;
+use stageview::{RailButton, StageView};
 use ui::{ToastPlacement, ToastQueue};
 
-use crate::phone::cover::Cover;
 use crate::phone::panel::chosen_look::ChosenLook;
 use crate::phone::route::Route;
 use crate::phone::shown::faces::Faces;
+use crate::phone::shown::phone_view::arrival::Arrival;
 use crate::phone::shown::phone_view::threads::{put_on, threads};
 use crate::phone::shown::ports::Ports;
 use crate::phone::shown::rest::Rest;
@@ -29,7 +30,7 @@ const NEW_THREAD_ROOM: f32 = 60.0;
 #[derive(Debug)]
 pub struct PhoneView {
     stage: Entity<StageView>,
-    cover: Entity<Cover>,
+    arrival: Option<Arrival>,
     threads: Entity<threadview::View>,
     toasts: Entity<ToastQueue>,
     route: Route,
@@ -57,19 +58,14 @@ impl PhoneView {
         let stage = cx.new(|cx| StageView::new(stage, Rc::new(Faces::Desktop), window, cx));
         let toasts = cx.new(|_| ToastQueue::new(ToastPlacement::default()));
         let threads = threads((&ports, &route), &toasts, cx);
-        stage.update(cx, |stage, cx| put_on(stage, &threads, cx));
-        let heard = vec![
-            cx.subscribe_in(&stage, window, |view, _, event, window, cx| {
-                view.hear_stage(event, window, cx);
-            }),
-            cx.subscribe_in(&threads, window, |view, _, event, window, cx| {
-                view.hear_threads(event, window, cx);
-            }),
-            Self::follow_the_system(window, cx),
-        ];
+        stage.update(cx, |stage, cx| {
+            put_on(stage, &threads, cx);
+            stage.offer(vec![RailButton::AddHost], cx);
+        });
+        let heard = Self::ears((&stage, &threads), window, cx);
         let mut view = Self {
             stage,
-            cover: cx.new(|_| Cover::default()),
+            arrival: None,
             threads,
             toasts,
             route,
@@ -87,6 +83,22 @@ impl PhoneView {
         view.ports.hosts.read(view.route.thread_id());
         view.follow(window, cx);
         view
+    }
+
+    fn ears(
+        (stage, threads): (&Entity<StageView>, &Entity<threadview::View>),
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) -> Vec<Subscription> {
+        vec![
+            cx.subscribe_in(stage, window, |view, _, event, window, cx| {
+                view.hear_stage(event, window, cx);
+            }),
+            cx.subscribe_in(threads, window, |view, _, event, window, cx| {
+                view.hear_threads(event, window, cx);
+            }),
+            Self::follow_the_system(window, cx),
+        ]
     }
 
     #[must_use]
@@ -109,7 +121,11 @@ impl PhoneView {
     ) {
         let is_moving =
             self.stage.read(cx).is_moving(window, cx) || self.threads.read(cx).is_moving(cx);
-        let is_waiting = self.is_loading() || self.is_patient();
+        let arrival = self.arrival.as_ref();
+        let is_waiting = match arrival {
+            Some(arrival) => arrival.is_busy(cx),
+            None => self.is_loading() || self.is_patient(),
+        };
         let is_busy = is_moving || is_waiting;
         if !is_busy {
             self.rest.arrive(drawings);

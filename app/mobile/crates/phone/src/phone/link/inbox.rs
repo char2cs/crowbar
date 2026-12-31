@@ -7,6 +7,7 @@ use store::{ChangeSignal, Outcome, OutcomeSink};
 pub struct Inbox {
     changes: (Sender<()>, Receiver<()>),
     outcomes: (Sender<Outcome>, Receiver<Outcome>),
+    links: (Sender<String>, Receiver<String>),
 }
 
 impl Default for Inbox {
@@ -14,6 +15,7 @@ impl Default for Inbox {
         Self {
             changes: async_channel::bounded(1),
             outcomes: async_channel::unbounded(),
+            links: async_channel::unbounded(),
         }
     }
 }
@@ -29,6 +31,16 @@ impl Inbox {
     pub fn sink(&self) -> OutcomeSink {
         let outcomes = self.outcomes.0.clone();
         Arc::new(move |outcome| tell(&outcomes, outcome))
+    }
+
+    pub fn open_links(&self) -> impl Fn(Vec<String>) + 'static {
+        let links = self.links.0.clone();
+        move |opened| opened.into_iter().for_each(|link| tell(&links, link))
+    }
+
+    #[must_use]
+    pub fn links(&self) -> Receiver<String> {
+        self.links.1.clone()
     }
 
     #[must_use]

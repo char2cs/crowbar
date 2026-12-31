@@ -45,6 +45,9 @@ impl HostStream {
         if error.update_required() {
             return Ended::UpdateRequired;
         }
+        if error.pairing_ended() {
+            return Ended::Unpaired;
+        }
         Ended::Dropped
     }
 }
@@ -110,8 +113,9 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn only_an_update_required_refusal_ends_the_connection_as_update_required() {
+    async fn a_refusal_a_person_can_mend_ends_the_connection_as_such() {
         assert_eq!(link_after_refusal(426).await, LinkState::UpdateRequired);
+        assert_eq!(link_after_refusal(401).await, LinkState::Unpaired);
         assert_eq!(link_after_refusal(500).await, LinkState::Down);
     }
 }

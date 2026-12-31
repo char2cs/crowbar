@@ -23,14 +23,16 @@ impl PhoneView {
         let space = self.ports.places.active_project();
         let space = space.as_ref().map(ProjectId::as_str);
         let theme = self.ports.hosts.theme(space);
-        let cover = hosts.is_empty().then(|| self.cover.clone().into());
         let chosen = self.ports.places.shown_host();
         let hosts = RailHosts { hosts, chosen };
         self.stage.update(cx, |stage, cx| {
             stage.show_hosts(hosts, cx);
-            stage.cover(cover, cx);
             stage.wear(theme, window, cx);
         });
+        if let Some(arrival) = &self.arrival {
+            arrival.refresh(cx);
+        }
+        self.welcome_the_first_host(window, cx);
         cx.notify();
     }
 
@@ -138,10 +140,13 @@ mod tests {
     }
 
     #[gpui::test]
-    fn a_phone_without_a_host_shows_the_word_mark(cx: &mut TestAppContext) {
+    fn a_phone_without_a_host_is_welcomed_and_shows_nothing_else(cx: &mut TestAppContext) {
         let mut opened = open_with(cx, (Route::default(), px(402.0)), DemoShell::rich());
+        assert!(opened.button_at().is_some());
         opened.unpair();
-        assert!(opened.window.debug_bounds("word-mark").is_some());
+        opened.settle();
+        assert_eq!(opened.part_label("connect"), "Connect your computer");
         assert!(opened.window.debug_bounds("page-threads").is_none());
+        assert_eq!((opened.button_at(), opened.shortcuts()), (None, vec![]));
     }
 }

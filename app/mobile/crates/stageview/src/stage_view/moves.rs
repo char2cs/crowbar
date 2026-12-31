@@ -13,7 +13,7 @@ impl StageView {
         window: &Window,
         cx: &App,
     ) -> Option<Gesture> {
-        if self.cover.is_some() {
+        if self.is_covered() {
             return None;
         }
         self.stage.gesture(touch, list, moment(window, cx))

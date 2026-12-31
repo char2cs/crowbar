@@ -81,6 +81,13 @@ impl Fleet {
         self.members.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
+    pub(crate) fn follows(
+        &self,
+        host: &str,
+    ) -> bool {
+        self.held().contains_key(host)
+    }
+
     pub(crate) fn len(&self) -> usize {
         self.held().len()
     }
@@ -116,7 +123,7 @@ impl Fleet {
         spec: HostSpec,
         extensions: &HostExtensionSet,
     ) -> Result<()> {
-        if self.held().contains_key(&spec.id) {
+        if self.follows(&spec.id) {
             return Err(Error::Stream(format!("{} is already followed", spec.id)));
         }
         let (spec, dial) = relay_for(&self.transport, spec)

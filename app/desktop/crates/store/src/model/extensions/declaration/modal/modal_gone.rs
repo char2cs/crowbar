@@ -10,7 +10,11 @@ pub(crate) fn reason(
     let Some(slot) = state.hosts.iter().find(|slot| slot.spec.id == host) else {
         return Some("its host was removed".to_owned());
     };
-    if matches!(slot.link, LinkState::Down | LinkState::UpdateRequired) {
+    let is_away = matches!(
+        slot.link,
+        LinkState::Down | LinkState::UpdateRequired | LinkState::Unpaired
+    );
+    if is_away {
         return Some(format!("{} disconnected", slot.spec.name));
     }
     extension_reason(slot, extension)

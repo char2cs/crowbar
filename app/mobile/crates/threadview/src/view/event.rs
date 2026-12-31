@@ -1,6 +1,6 @@
 use serde_json::Value;
 use sheet::Request;
-use sidebar::{Command, ProjectId, RowId};
+use sidebar::{Command, HostId, ProjectId, RowId};
 use store::Outcome;
 use store::extensions::ModalOpening;
 
@@ -15,6 +15,9 @@ pub enum Event {
         row: RowId,
     },
     OpenHosts,
+    PairAgain {
+        host: HostId,
+    },
     OpenLevel {
         level: u16,
     },

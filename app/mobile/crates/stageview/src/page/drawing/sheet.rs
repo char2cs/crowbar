@@ -11,8 +11,8 @@ use crate::page::body::Body;
 use crate::page::part::part;
 use crate::page::standing::Standing;
 use crate::stage_view::StageView;
+use crate::stage_view::draw::seen::Seen;
 use crate::stage_view::moves::moment;
-use crate::stage_view::seen::Seen;
 
 const CLOSE_FILES: &str = "close-files";
 const HAIRLINE: f32 = 1.0;
@@ -64,6 +64,7 @@ impl StageView {
         let body = match filling.body {
             Body::Empty => None,
             Body::View(view) => Some(view.into_any_element()),
+            Body::Web(_) if self.is_covered() => None,
             Body::Web(page) => {
                 let touches = self.touches_of(seen.page);
                 page.update(cx, |page, _| page.darken(seen.shade));

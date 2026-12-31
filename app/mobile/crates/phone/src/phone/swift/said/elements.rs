@@ -42,7 +42,8 @@ fn state(state: PartState) -> ElementState {
     }
 }
 
-fn frame(bounds: Bounds<Pixels>) -> Frame {
+#[must_use]
+pub fn frame(bounds: Bounds<Pixels>) -> Frame {
     Frame {
         x: bounds.origin.x.into(),
         y: bounds.origin.y.into(),

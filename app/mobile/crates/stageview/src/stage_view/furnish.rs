@@ -1,4 +1,6 @@
-use gpui::{AnyView, Context, Pixels, SharedString};
+use std::rc::Rc;
+
+use gpui::{Context, Pixels, SharedString};
 use stage::Page;
 use webview::KeyboardMotion;
 
@@ -6,6 +8,7 @@ use crate::page::filling::Filling;
 use crate::rail::rail_button::RailButton;
 use crate::rail::rail_hosts::RailHosts;
 use crate::stage_view::StageView;
+use crate::stage_view::draw::cover::Cover;
 
 impl StageView {
     pub fn fill(
@@ -42,7 +45,7 @@ impl StageView {
 
     pub fn cover(
         &mut self,
-        cover: Option<AnyView>,
+        cover: Option<Rc<dyn Cover>>,
         cx: &mut Context<'_, Self>,
     ) {
         self.cover = cover;

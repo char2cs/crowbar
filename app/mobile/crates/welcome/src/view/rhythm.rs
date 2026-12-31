@@ -1,6 +1,6 @@
 use std::time::{Duration, Instant};
 
-use gpui::{Context, Window};
+use gpui::{App, Context, Window};
 use sheet::Request;
 
 use crate::event::Event;
@@ -11,6 +11,7 @@ use crate::parts::start::Start;
 use crate::view::View;
 use crate::view::ending::Ending;
 
+const OPEN: f32 = 1.0;
 const ENTRANCE: Duration = Duration::from_millis(3300);
 
 impl View {
@@ -67,7 +68,7 @@ impl View {
     pub(in crate::view) fn entrance(
         &self,
         now: Instant,
-        cx: &Context<'_, Self>,
+        cx: &App,
     ) -> Option<Duration> {
         let is_first = matches!(self.parts.start, Start::First);
         if !is_first || ui::Motion::of(cx).is_reduced() {
@@ -77,10 +78,29 @@ impl View {
         (elapsed < ENTRANCE).then_some(elapsed)
     }
 
+    #[must_use]
+    pub fn is_busy(
+        &self,
+        cx: &App,
+    ) -> bool {
+        let awaits_spaces = self.connected.is_some() && self.arrived(cx).is_none();
+        let is_moving = self.is_moving(cx.background_executor().now(), cx);
+        is_moving || awaits_spaces || self.meeting.is_busy()
+    }
+
+    #[must_use]
+    pub fn lets_through(
+        &self,
+        cx: &App,
+    ) -> bool {
+        let pose = self.journey.pose(cx.background_executor().now());
+        self.ending != Ending::Open || pose.open < OPEN
+    }
+
     fn is_moving(
         &self,
         now: Instant,
-        cx: &Context<'_, Self>,
+        cx: &App,
     ) -> bool {
         let is_sliding = self.journey.is_moving(now) || self.picked.is_moving(now);
         let is_making_room = self.keyboard.is_running(now, ui::Motion::of(cx));
@@ -127,6 +147,7 @@ impl View {
 #[cfg(test)]
 mod tests {
     use gpui::TestAppContext;
+    use sheet::Frame;
 
     use super::*;
     use crate::view::test_support::opened::Opened;
@@ -147,6 +168,30 @@ mod tests {
             "studio",
             "what was typed is kept"
         );
+    }
+
+    #[gpui::test]
+    fn what_lies_below_shows_only_while_the_pages_come_and_go(cx: &mut TestAppContext) {
+        let from = Frame {
+            x: 31.0,
+            y: 700.0,
+            width: 26.0,
+            height: 26.0,
+        };
+        let mut opened = Opened::with(Start::Add { from }, cx);
+        let told = |opened: &mut Opened<'_>| {
+            let view = opened.view.clone();
+            let told = |view: &View, cx: &App| (view.lets_through(cx), view.is_busy(cx));
+            view.read_with(opened.cx, told)
+        };
+        assert_eq!(told(&mut opened), (true, true));
+        opened.settle();
+        assert_eq!(told(&mut opened), (false, false));
+        opened.press("back");
+        assert_eq!(told(&mut opened), (true, true));
+        opened.settle();
+        assert_eq!(opened.events().last(), Some(&Event::Closed));
+        assert_eq!(told(&mut opened), (true, false));
     }
 
     #[gpui::test]

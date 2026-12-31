@@ -5,8 +5,8 @@ use gpui::{
     AppContext as _, Bounds, Context, Modifiers, Pixels, Point, TestAppContext, VisualTestContext,
     Window, WindowBounds, WindowOptions, px, size,
 };
-use sheet::{Answer, Request, Scheme};
-use sidebar::{Command, DemoShell, Sink as _};
+use sheet::{Alert, Answer, Request, Scheme};
+use sidebar::{Command, DemoShell, HostState, Sink as _};
 use stage::Page;
 use store::Outcome;
 use ui::{ReadPart, Readout};
@@ -58,15 +58,7 @@ fn on_the_shelf(
 ) -> Opened {
     cx.update(|cx| ui::init(cx).expect("the design system"));
     let (desk, spoken) = (Rc::new(Desk::of(demo)), Rc::new(Spoken::default()));
-    let ports = Ports {
-        places: Rc::clone(&desk) as _,
-        sink: Rc::clone(&desk) as _,
-        extensions: Rc::clone(&desk) as _,
-        folders: Rc::clone(&desk) as _,
-        hosts: Rc::clone(&desk) as _,
-        keeper: Rc::clone(&shelf) as _,
-        voice: Rc::clone(&spoken) as _,
-    };
+    let ports = ports(&desk, &shelf, &spoken);
     let inbox = Inbox::default();
     let ends = inbox.clone();
     let phone = move |window: &mut Window, cx: &mut Context<'_, PhoneView>| {
@@ -94,6 +86,23 @@ fn on_the_shelf(
     };
     opened.wait(Duration::ZERO);
     opened
+}
+
+fn ports(
+    desk: &Rc<Desk>,
+    shelf: &Rc<Shelf>,
+    spoken: &Rc<Spoken>,
+) -> Ports {
+    Ports {
+        places: Rc::clone(desk) as _,
+        sink: Rc::clone(desk) as _,
+        extensions: Rc::clone(desk) as _,
+        folders: Rc::clone(desk) as _,
+        hosts: Rc::clone(desk) as _,
+        keeper: Rc::clone(shelf) as _,
+        voice: Rc::clone(spoken) as _,
+        device: "phone".to_owned(),
+    }
 }
 
 fn sized(width: Pixels) -> WindowOptions {
@@ -170,6 +179,26 @@ impl Opened {
         self.change();
     }
 
+    pub(crate) fn all_are(
+        &mut self,
+        state: HostState,
+    ) {
+        self.desk.state.set(Some(state));
+        self.change();
+    }
+
+    pub(crate) fn adopted(&self) -> Vec<(String, String)> {
+        self.desk.adopted.borrow().clone()
+    }
+
+    pub(crate) fn open_link(
+        &mut self,
+        link: &str,
+    ) {
+        self.inbox.open_links()(vec![link.to_owned()]);
+        self.window.run_until_parked();
+    }
+
     pub(crate) fn unpair(&mut self) {
         self.desk.paired.set(0);
         self.change();
@@ -233,12 +262,19 @@ impl Opened {
         self.read_part(id).label.into()
     }
 
-    pub(crate) fn press_part(
+    pub(crate) fn touch_part(
         &mut self,
         id: &str,
     ) {
         let at = self.part(id).center();
         self.window.simulate_click(at, Modifiers::none());
+    }
+
+    pub(crate) fn press_part(
+        &mut self,
+        id: &str,
+    ) {
+        self.touch_part(id);
         self.settle();
     }
 
@@ -262,16 +298,19 @@ impl Opened {
         ));
     }
 
+    pub(crate) fn alert(&self) -> Option<Alert> {
+        self.spoken.last(|said| match said {
+            Request::Alert(alert) => Some(alert.clone()),
+            _ => None,
+        })
+    }
+
     pub(crate) fn press_alert(
         &mut self,
         label: &str,
         text: Option<&str>,
     ) {
-        let alert = self.spoken.last(|said| match said {
-            Request::Alert(alert) => Some(alert.clone()),
-            _ => None,
-        });
-        let alert = alert.expect("an alert");
+        let alert = self.alert().expect("an alert");
         let button = alert.buttons.iter().find(|button| button.title == label);
         let answer = Answer::PressButton {
             alert: alert.id,

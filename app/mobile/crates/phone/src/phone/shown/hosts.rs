@@ -1,6 +1,13 @@
+use std::sync::Arc;
+
 use gradient::SpaceTheme;
 use keymap::Keymap;
+use protocol::HostId;
 use settings::LookChoice;
+use tokio::runtime::Handle;
+use transport::Transport;
+
+use crate::phone::link::error::Result;
 
 pub trait Hosts {
     fn theme(
@@ -8,14 +15,22 @@ pub trait Hosts {
         space: Option<&str>,
     ) -> SpaceTheme;
 
-    fn look(&self) -> LookChoice;
-
-    fn keymap(&self) -> Keymap;
-
     fn read(
         &self,
         thread: Option<&str>,
     );
+
+    fn look(&self) -> LookChoice;
+
+    fn keymap(&self) -> Keymap;
+
+    fn line(&self) -> (Arc<Transport>, Handle);
+
+    fn adopt(
+        &self,
+        host: &HostId,
+        client: &str,
+    ) -> Result<()>;
 
     fn come_back(&self);
 }

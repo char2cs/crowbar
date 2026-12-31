@@ -19,6 +19,7 @@ pub struct Ports {
     pub hosts: Rc<dyn Hosts>,
     pub keeper: Rc<dyn Keeper>,
     pub voice: Rc<dyn Voice>,
+    pub device: String,
 }
 
 impl Ports {
@@ -71,6 +72,7 @@ mod tests {
             hosts: desk,
             keeper: Rc::new(Shelf::default()),
             voice: Rc::clone(&spoken) as _,
+            device: "phone".to_owned(),
         };
         let row = RowId::from("nobody");
         ports.ask(Command::CommitRemoval(row.clone()));

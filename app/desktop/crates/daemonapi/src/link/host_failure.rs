@@ -39,6 +39,14 @@ impl Error {
     pub fn update_required(&self) -> bool {
         HostFailure::of(self) == Some(HostFailure::UpdateRequired)
     }
+
+    #[must_use]
+    pub fn pairing_ended(&self) -> bool {
+        matches!(
+            HostFailure::of(self),
+            Some(HostFailure::Refused | HostFailure::NotPaired)
+        )
+    }
 }
 
 #[cfg(test)]
@@ -94,6 +102,8 @@ mod tests {
                 error.update_required(),
                 kind == Some(HostFailure::UpdateRequired)
             );
+            let ended = [Some(HostFailure::Refused), Some(HostFailure::NotPaired)];
+            assert_eq!(error.pairing_ended(), ended.contains(&kind), "{error:?}");
         }
     }
 }
