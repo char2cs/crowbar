@@ -23,10 +23,6 @@ impl PhoneView {
         }
     }
 
-    pub(crate) fn close_tab(&mut self) {
-        self.go(Route::close_tab);
-    }
-
     pub(crate) fn go(
         &mut self,
         change: impl FnOnce(&mut Route),
@@ -37,7 +33,6 @@ impl PhoneView {
             return;
         }
         self.route.save(&*self.ports.keeper);
-        self.say_shortcuts();
         if before.thread_id() != self.route.thread_id() {
             self.ports.hosts.read(self.route.thread_id());
         }
@@ -49,7 +44,7 @@ mod tests {
     use gpui::{TestAppContext, px};
     use sidebar::{Command, ProjectId, RowId};
 
-    use super::*;
+    use crate::phone::route::Route;
     use crate::phone::shown::test_support::opened::open;
 
     #[gpui::test]

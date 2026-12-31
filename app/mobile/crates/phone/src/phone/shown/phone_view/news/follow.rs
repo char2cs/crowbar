@@ -20,7 +20,6 @@ impl PhoneView {
         self.keep_the_draft_in_place(cx);
         self.feed_the_pages(cx);
         self.show_the_thread(cx);
-        self.say_shortcuts();
         self.wear_the_chosen_look(window, cx);
         let space = self.ports.places.active_project();
         let space = space.as_ref().map(ProjectId::as_str);

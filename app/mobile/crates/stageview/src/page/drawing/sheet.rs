@@ -61,16 +61,17 @@ impl StageView {
         cx: &mut Context<'_, Self>,
     ) -> Div {
         let filling = self.filled(seen.page, cx).filling.clone();
+        let web = filling.body.web().filter(|_| !self.is_covered());
+        if let Some(page) = web {
+            let touches = self.touches_of(seen.page);
+            page.update(cx, |page, cx| page.darken(seen.shade, cx));
+            page.update(cx, |page, cx| page.set_touches(touches, cx));
+        }
         let body = match filling.body {
             Body::Empty => None,
-            Body::View(view) => Some(view.into_any_element()),
-            Body::Web(_) if self.is_covered() => None,
-            Body::Web(page) => {
-                let touches = self.touches_of(seen.page);
-                page.update(cx, |page, cx| page.darken(seen.shade, cx));
-                page.update(cx, |page, cx| page.set_touches(touches, cx));
-                Some(page.into_any_element())
-            },
+            Body::Web(_) | Body::Around(..) if self.is_covered() => None,
+            Body::View(view) | Body::Around(view, _) => Some(view.into_any_element()),
+            Body::Web(page) => Some(page.into_any_element()),
             Body::Levels(levels) => {
                 let standing = self.standing((seen, scene), window, cx);
                 return div().size_full().child(levels.stand(standing, cx));

@@ -43,11 +43,7 @@ mod tests {
         let mut opened = open(cx, (Route::default(), px(402.0)));
         opened.hear_outcome("chat");
         opened.settle();
-        let desk = opened
-            .ear
-            .view
-            .read_with(&opened.window, |view, _| view.work.desk.clone());
-        desk.update(&mut opened.window, |desk, cx| desk.open_file("a.rs", cx));
+        opened.at_the_desk(|desk, cx| desk.open_file("a.rs", cx));
         opened.settle();
         opened.tell(LEAVE);
         let again = opened.open_again(cx);

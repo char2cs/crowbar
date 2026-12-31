@@ -11,8 +11,8 @@ use ui::IconName;
 
 use crate::phone::route;
 use crate::phone::shown::phone_view::PhoneView;
+use crate::phone::shown::phone_view::work::page::desk_frame::DeskFrame;
 use crate::phone::shown::phone_view::work::page::standing::Standing;
-use crate::phone::shown::phone_view::work::page::thread_frame::ThreadFrame;
 use crate::phone::shown::phone_view::work::page::words;
 
 pub(crate) const TO_THE_CODE: &str = "open-code";
@@ -28,10 +28,12 @@ impl PhoneView {
         let slots = self.slots();
         let Some(thread) = self.thread_to_show(slots.as_ref()) else {
             self.follow_places(cx);
+            self.show_the_code(None, cx);
             return self.empty_the_page(cx);
         };
         let words = self.words_of(&thread, slots.as_ref());
         self.stand_on_the_page((&thread.id, words), cx);
+        self.show_the_code(Some(&thread), cx);
         let desk = &self.work.desk;
         if desk.read(cx).thread() != Some(&thread) {
             desk.update(cx, |desk, cx| desk.show_thread(thread, cx));
@@ -116,7 +118,7 @@ impl PhoneView {
         let was = was.filter(|was| was.thread == thread);
         let is_same = was.as_ref().is_some_and(|was| was.words == words);
         let fresh = || {
-            let frame = Rc::new(ThreadFrame(self.work.desk.clone()));
+            let frame = Rc::new(DeskFrame(self.work.desk.clone(), Page::Thread));
             cx.new(|_| WebPage::new(frame))
         };
         let page = was.map_or_else(fresh, |was| was.page);

@@ -73,6 +73,7 @@ impl Web {
         let calls = self.mock.calls();
         let last = calls.iter().rev().find_map(|call| match call {
             Call::Place { id, placement } if *id == view => Some(placement.clip.width),
+            Call::Create { id, bounds, .. } if *id == view => Some(bounds.width),
             _ => None,
         });
         last.is_some_and(|width| width > 0.0)

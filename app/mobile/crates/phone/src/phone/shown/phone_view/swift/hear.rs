@@ -29,12 +29,20 @@ impl PhoneView {
                 self.tell_threads(answer, cx);
             },
             Answer::Surroundings { .. } => self.follow_the_device(answer, window, cx),
-            Answer::NewThread
-            | Answer::PickEntry { .. }
+            Answer::NewThread => self.tell_threads(answer, cx),
+            Answer::PickEntry { .. }
             | Answer::PressButton { .. }
             | Answer::PickPlace { .. }
             | Answer::Closed { .. }
-            | Answer::Carry { .. } => self.tell_threads(answer, cx),
+            | Answer::Carry { .. } => {
+                self.tell_threads(answer, cx);
+                self.tell_the_code(answer, window, cx);
+            },
+            Answer::MenuClosed { .. }
+            | Answer::Press { .. }
+            | Answer::AddFiles { .. }
+            | Answer::RemoveFile { .. }
+            | Answer::Attach => self.tell_the_code(answer, window, cx),
             Answer::Shortcut { id } => self.press_key(id, cx),
             Answer::Leave => self.keep_the_tabs(cx),
             Answer::Return => self.ports.hosts.come_back(),
@@ -103,7 +111,7 @@ impl PhoneView {
     ) {
         match KeyCommand::of_id(id) {
             Some(KeyCommand::NewThread) => self.tell_threads(&Answer::NewThread, cx),
-            Some(KeyCommand::CloseTab) => self.close_tab(),
+            Some(KeyCommand::CloseTab) => self.close_the_tab(cx),
             None => tracing::warn!(id, "Swift pressed a key nobody offered"),
         }
     }

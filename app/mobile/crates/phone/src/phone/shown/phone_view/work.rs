@@ -14,12 +14,14 @@ use stage::Page;
 
 use crate::phone::route::keeping::keeper::Keeper;
 use crate::phone::route::keeping::tabs::kept_tabs;
+use crate::phone::shown::phone_view::work::page::beside::Beside;
 use crate::phone::shown::phone_view::work::page::standing::Standing;
 use crate::phone::shown::phone_view::work::wish::wished::Wished;
 
 #[derive(Debug)]
 pub(crate) struct Work {
-    pub(super) desk: Entity<Workspace>,
+    pub(crate) desk: Entity<Workspace>,
+    pub(super) beside: Beside,
     shown: Option<Standing>,
     wishes: BTreeMap<String, Wished>,
 }
@@ -33,8 +35,10 @@ impl Work {
         let saved = kept_tabs(keeper);
         let parts = Parts { saved, ..parts };
         let desk = cx.new(|cx| Workspace::new(parts, window, cx));
+        let beside = Beside::new(&desk, cx);
         Self {
             desk,
+            beside,
             shown: None,
             wishes: BTreeMap::default(),
         }

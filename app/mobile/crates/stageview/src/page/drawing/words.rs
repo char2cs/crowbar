@@ -50,13 +50,16 @@ pub(super) fn words(
         })
         .child(name.font_family(theme.heading_family()))
         .when(!said.place.is_empty(), |title| title.child(place));
+    let below = said.place.iter().map(|segment| segment.text.as_str());
+    let below = Some(below.collect::<Vec<_>>().join(" ")).filter(|below| !below.is_empty());
     let Some(opens) = &said.opens else {
-        return title.readable(ReadPart::new(id, said.name.clone(), PartRole::Heading));
+        let part = ReadPart::new(id, said.name.clone(), PartRole::Heading);
+        return title.readable(part.valued(below));
     };
     let label = SharedString::from(format!("{}, {opens}", said.name));
     title
         .click_target()
-        .readable(ReadPart::new(id, label, PartRole::Button))
+        .readable(ReadPart::new(id, label, PartRole::Button).valued(below))
         .on_click(cx.listener(move |_, _, _, cx| cx.emit(StageEvent::Title(page))))
 }
 

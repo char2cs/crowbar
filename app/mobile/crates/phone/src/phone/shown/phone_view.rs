@@ -32,7 +32,7 @@ pub struct PhoneView {
     stage: Entity<StageView>,
     arrival: Option<Arrival>,
     threads: Entity<threadview::View>,
-    work: Work,
+    pub(crate) work: Work,
     toasts: Entity<ToastQueue>,
     route: Route,
     awaited: Option<String>,
@@ -157,6 +157,7 @@ impl Render for PhoneView {
     ) -> impl IntoElement {
         self.rest.draw();
         self.say_new_thread(window, cx);
+        self.say_shortcuts(cx);
         let (view, drawings) = (cx.weak_entity(), self.rest.drawings());
         window.on_next_frame(move |window, cx| {
             let rested = view.update(cx, |view, cx| view.come_to_rest(drawings, window, cx));

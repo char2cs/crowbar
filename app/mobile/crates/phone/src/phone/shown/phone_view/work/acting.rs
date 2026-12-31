@@ -6,6 +6,7 @@ use stage::Page;
 use store::extensions::SlotAction;
 
 use crate::phone::shown::phone_view::PhoneView;
+use crate::phone::shown::phone_view::work::page::code_page::TO_THE_FILES;
 use crate::phone::shown::phone_view::work::page::thread_page::TO_THE_CODE;
 
 impl PhoneView {
@@ -34,6 +35,7 @@ impl PhoneView {
     ) {
         match button {
             TO_THE_CODE => self.turn_to(Page::Code, window, cx),
+            TO_THE_FILES => self.turn_the_files(window, cx),
             other => tracing::warn!(other, "nobody put this button there"),
         }
     }

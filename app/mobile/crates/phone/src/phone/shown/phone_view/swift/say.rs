@@ -21,12 +21,15 @@ impl PhoneView {
         self.button = Some(button);
     }
 
-    pub(crate) fn say_shortcuts(&mut self) {
+    pub(crate) fn say_shortcuts(
+        &mut self,
+        cx: &App,
+    ) {
         let keymap = self.ports.hosts.keymap();
         let new_thread = self.ports.places.active_project();
         let new_thread = new_thread.filter(|_| self.arrival.is_none());
         let new_thread = new_thread.map(|_| KeyCommand::NewThread);
-        let close_tab = self.route.tab().filter(|_| self.arrival.is_none());
+        let close_tab = self.tab_to_close(cx).filter(|_| self.arrival.is_none());
         let close_tab = close_tab.map(|_| KeyCommand::CloseTab);
         let commands = new_thread.into_iter().chain(close_tab);
         let items = commands
@@ -102,14 +105,16 @@ mod tests {
         let mut route = Route::default();
         route.enter_host("local");
         route.open_thread(("inv", "chat"));
-        route.open_tab("main.rs");
         let mut opened = open(cx, (route, px(402.0)));
+        assert_eq!(opened.shortcuts(), ["new-thread"]);
+        opened.at_the_desk(|desk, cx| desk.open_file("main.rs", cx));
         assert_eq!(opened.shortcuts(), ["new-thread", "close-tab"]);
         assert_eq!(opened.keys(), ["n", "w"]);
         opened.choose(Some("mod+shift+y"), None);
         assert_eq!(opened.keys(), ["y", "w"]);
         opened.tell(r#"{"kind":"shortcut","id":"close-tab"}"#);
-        assert_eq!(opened.route().tab(), None);
+        opened.settle();
+        assert_eq!(opened.tabs(), 0);
         assert_eq!(opened.shortcuts(), ["new-thread"]);
     }
 }

@@ -42,7 +42,6 @@ mod tests {
         route.enter_host("studio");
         route.walk(("crowbar", vec!["mobile".into()]));
         route.open_thread(("crowbar", "t1"));
-        route.open_tab("main.rs");
         route.enter_host("laptop");
         let shelf = Shelf::default();
         route.save(&shelf);

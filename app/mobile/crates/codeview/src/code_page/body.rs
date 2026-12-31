@@ -96,4 +96,14 @@ mod tests {
         let below = screen.place_of_code();
         assert!(below.y - whole.y > 40.0, "{below:?} below {whole:?}");
     }
+
+    #[gpui::test]
+    fn a_page_lies_exactly_where_its_place_is_drawn(cx: &mut TestAppContext) {
+        let mut screen = Screen::open(cx);
+        screen.open_file("notes.md");
+        let place = screen.place_of_code();
+        let bar = screen.frame_of("new tab");
+        assert!((place.width - 402.0).abs() < 0.5, "{place:?}");
+        assert!(place.y + place.height <= bar.y, "above the tabs: {place:?}");
+    }
 }

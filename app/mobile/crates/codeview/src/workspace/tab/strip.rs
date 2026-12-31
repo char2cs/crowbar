@@ -1,3 +1,4 @@
+use editorview::EditorTarget;
 use gpui::{App, Context};
 use ideshell::{TabLook, is_file, tab_look};
 use layout::{Command, PaneGroup};
@@ -22,11 +23,19 @@ impl Workspace {
         active.map_or(Shown::NewTab, |pane| Shown::Tab(pane.clone()))
     }
 
-    pub(crate) fn shown_pane(&self) -> Option<PaneId> {
+    #[must_use]
+    pub fn shown_pane(&self) -> Option<PaneId> {
         match self.shown() {
             Shown::Tab(pane) => Some(pane),
             Shown::NewTab => None,
         }
+    }
+
+    #[must_use]
+    pub fn shown_path(&self) -> Option<String> {
+        let shown = self.shown_pane()?;
+        let target = EditorTarget::of(self.layout().pane(&shown)?)?;
+        Some(target.file?.as_str().to_owned())
     }
 
     pub(crate) fn tabs(

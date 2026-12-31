@@ -3,7 +3,6 @@ use gpui::{App, AppContext as _, Entity, Pixels};
 use gradient::{Conditions, SpaceTheme};
 use webview::KeyboardMotion;
 
-use crate::page::body::Body;
 use crate::page::filling::Filling;
 use crate::web::web_page::WebPage;
 
@@ -34,7 +33,7 @@ impl Filled {
         motion: KeyboardMotion,
         cx: &mut App,
     ) {
-        if let Body::Web(page) = &self.filling.body {
+        if let Some(page) = self.filling.body.web() {
             page.update(cx, |page, cx| page.rise(by, motion, cx));
         }
     }
@@ -43,7 +42,7 @@ impl Filled {
         &self,
         cx: &mut App,
     ) {
-        if let Body::Web(page) = &self.filling.body {
+        if let Some(page) = self.filling.body.web() {
             page.update(cx, WebPage::hide);
         }
     }
@@ -55,6 +54,7 @@ mod tests {
     use gradient::{Backing, Scheme};
 
     use super::*;
+    use crate::page::body::Body;
 
     #[gpui::test]
     fn a_slot_nobody_filled_has_a_ground_and_nothing_on_it(cx: &mut TestAppContext) {

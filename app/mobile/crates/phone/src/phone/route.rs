@@ -55,11 +55,6 @@ impl Route {
     pub fn thread_id(&self) -> Option<&str> {
         self.thread().map(|thread| thread.id.as_str())
     }
-
-    #[must_use]
-    pub fn tab(&self) -> Option<&str> {
-        self.stop.tab.as_deref()
-    }
 }
 
 #[cfg(test)]

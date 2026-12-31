@@ -5,16 +5,16 @@ use stageview::WebFrame;
 use webview::{KeyboardMotion, Touches};
 
 #[derive(Debug)]
-pub(super) struct ThreadFrame(pub(super) Entity<Workspace>);
+pub(super) struct DeskFrame(pub(super) Entity<Workspace>, pub(super) Page);
 
-impl WebFrame for ThreadFrame {
+impl WebFrame for DeskFrame {
     fn place(
         &self,
         place: (Bounds<Pixels>, Bounds<Pixels>),
         cx: &mut App,
     ) {
         self.0.update(cx, |desk, cx| {
-            desk.place(Page::Thread, Some(place), cx);
+            desk.place(self.1, Some(place), cx);
         });
     }
 
@@ -25,7 +25,7 @@ impl WebFrame for ThreadFrame {
         cx: &mut App,
     ) {
         self.0.update(cx, |desk, _| {
-            desk.place_with_keyboard(Page::Thread, place, motion);
+            desk.place_with_keyboard(self.1, place, motion);
         });
     }
 
@@ -34,7 +34,7 @@ impl WebFrame for ThreadFrame {
         shade: f32,
         cx: &mut App,
     ) {
-        self.0.read(cx).darken(Page::Thread, shade);
+        self.0.read(cx).darken(self.1, shade);
     }
 
     fn set_touches(
@@ -42,15 +42,14 @@ impl WebFrame for ThreadFrame {
         touches: Touches,
         cx: &mut App,
     ) {
-        self.0.read(cx).set_touches(Page::Thread, touches);
+        self.0.read(cx).set_touches(self.1, touches);
     }
 
     fn hide(
         &self,
         cx: &mut App,
     ) {
-        self.0
-            .update(cx, |desk, cx| desk.place(Page::Thread, None, cx));
+        self.0.update(cx, |desk, cx| desk.place(self.1, None, cx));
     }
 }
 

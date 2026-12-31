@@ -330,7 +330,7 @@ impl Opened {
         self.wait(SETTLED);
     }
 
-    fn read_part(
+    pub(crate) fn read_part(
         &mut self,
         id: &str,
     ) -> ReadPart {

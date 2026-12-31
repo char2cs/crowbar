@@ -5,7 +5,7 @@ use stage::Page;
 use terminalview::{Event, Link, Settings, TerminalRequest, TerminalView};
 
 use crate::terminal_page::TerminalPage;
-use crate::test_support::daemon::Daemon;
+use crate::test_support::doubles::daemon::Daemon;
 use crate::test_support::screen::Screen;
 use crate::workspace::Workspace;
 
