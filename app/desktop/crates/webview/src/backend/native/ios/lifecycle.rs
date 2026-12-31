@@ -6,6 +6,7 @@ use objc2::MainThreadMarker;
 use platform::{PageFrame, UikitParent};
 use wry::{WebViewBuilder, WebViewBuilderExtDarwin as _, WebViewBuilderExtIos as _};
 
+use crate::backend::native::ios::page::asks::hearing_asks;
 use crate::backend::native::ios::page::page_life::PageLife;
 use crate::backend::native::ios::page::{Page, place_of};
 use crate::backend::native::ios::uikit_platform::{Pages, UikitPlatform};
@@ -146,8 +147,10 @@ impl ViewLifecycle for UikitPlatform {
         if stands_still(&config.kind) {
             frame.hold_page_still();
         }
+        let asks = hearing_asks(&config, &frame);
         let page = Page {
             view,
+            _asks: asks,
             frame,
             kind: config.kind,
             life,

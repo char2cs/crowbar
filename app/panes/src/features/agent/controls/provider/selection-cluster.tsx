@@ -2,7 +2,7 @@ import type { AgentProvider } from '@/features/agent/api/provider/agent-provider
 import { AgentSelectionPicker } from '@/features/agent/controls/model/agent-selection-picker'
 import { PermissionLevelChip } from '@/features/agent/composer/permission/permission-level-chip'
 import type { PermissionTarget } from '@/features/agent/composer/permission/permission-target'
-import { useCoarsePointer } from '@/lib/interaction/coarse-pointer'
+import { isPhone } from '@/lib/shell/platform'
 
 interface SelectionClusterProps {
   provider?: AgentProvider
@@ -27,7 +27,7 @@ export function SelectionCluster({
   permission,
   onSelectionChange,
 }: SelectionClusterProps) {
-  const touch = useCoarsePointer()
+  const touch = isPhone()
   return (
     <span className="selpos">
       <AgentSelectionPicker

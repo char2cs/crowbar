@@ -1,7 +1,7 @@
 import { render } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { enterShell, leaveShell } from '@/__tests__/__fixtures__/shell/in-shell'
-import { setPointer } from '@/__tests__/__fixtures__/shell/set-pointer'
+import { setDevice } from '@/__tests__/__fixtures__/shell/set-device'
 import { observeResizes } from '@/__tests__/__fixtures__/transcript/transcript-layout'
 import { tellMessageBoxRoom } from '@/features/agent/chat/dock/message-box-room'
 
@@ -36,7 +36,7 @@ describe('the room of the message box', () => {
   })
 
   it('is told to the phone, again when it changes, and as none once the box is gone', () => {
-    setPointer('coarse')
+    setDevice('phone')
     vi.stubGlobal('innerHeight', PAGE_HEIGHT)
     const observed = observeResizes()
     const heard = heardByTheApp()
@@ -51,7 +51,7 @@ describe('the room of the message box', () => {
   })
 
   it('is no matter for a desktop', () => {
-    setPointer('fine')
+    setDevice('computer')
     const heard = heardByTheApp()
     render(<Box top={700} />).unmount()
     expect(heard()).toEqual([])

@@ -1,5 +1,5 @@
 import { useCallback, useRef } from 'react'
-import { useCoarsePointer } from '@/lib/interaction/coarse-pointer'
+import { isPhone } from '@/lib/shell/platform'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { useTerminalStore } from '../stores/terminal-store'
 import { XtermTerminal } from './terminal'
@@ -44,7 +44,7 @@ export function TerminalTab({
   isVisible = true,
 }: TerminalTabProps) {
   const terminal = useRef<TerminalFocusHandle>(null)
-  const touch = useCoarsePointer()
+  const touch = isPhone()
   const handleTerminalExit = useCallback(
     () => closeTerminalBuffer(sessionId, bufferId),
     [bufferId, sessionId],

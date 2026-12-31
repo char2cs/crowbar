@@ -1,5 +1,5 @@
 import { memo, useState, type MouseEvent } from 'react'
-import { useCoarsePointer } from '@/lib/interaction/coarse-pointer'
+import { isPhone } from '@/lib/shell/platform'
 import { cn } from '@/lib/styling/class-names'
 import { Button } from '@/components/ui/button/button'
 import { WithTooltip } from '@/components/ui/tooltip/with-tooltip'
@@ -76,7 +76,7 @@ function isPlainTap({ target }: MouseEvent): boolean {
 }
 
 function useTapForActions() {
-  const touch = useCoarsePointer()
+  const touch = isPhone()
   const [isTapped, setTapped] = useState(false)
   const onTap = (event: MouseEvent) => {
     if (isPlainTap(event)) setTapped((was) => !was)

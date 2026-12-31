@@ -1,6 +1,6 @@
 import { middleOf } from '../driver/phone.mjs'
-import { REPOSITORY } from '../computer/household.mjs'
-import { KEYBOARD, button, field, id, row } from '../driver/target.mjs'
+import { REPOSITORY, threadOf } from '../computer/household.mjs'
+import { KEYBOARD, field, id, row } from '../driver/target.mjs'
 
 const ABOVE_THE_BUTTONS = 120
 const LOW = 0.75
@@ -27,16 +27,9 @@ export async function openFolder(phone, name) {
   await phone.see(inFolder(name))
 }
 
-async function openThreadsIn(phone, name) {
-  const inside = button(`Threads in ${name}`)
-  await bring(phone, inside)
-  await phone.tap(inside)
-  await phone.see(inFolder(name))
-}
-
 export async function openBranch(phone, name) {
   await openFolder(phone, REPOSITORY)
-  await openThreadsIn(phone, name)
+  await openThread(phone, threadOf(name))
 }
 
 export async function openHosts(phone) {

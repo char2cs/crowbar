@@ -1,12 +1,12 @@
 import { vi } from 'vitest'
 import { enterShell } from '@/__tests__/__fixtures__/shell/in-shell'
-import { setPointer } from '@/__tests__/__fixtures__/shell/set-pointer'
+import { setDevice } from '@/__tests__/__fixtures__/shell/set-device'
 
 const PAGE_HEIGHT = 800
 const BOX_TOP = 700
 
 export function hearDockRooms(): () => number[] {
-  setPointer('coarse')
+  setDevice('phone')
   vi.stubGlobal('innerHeight', PAGE_HEIGHT)
   vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(PAGE_HEIGHT - BOX_TOP)
   vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockReturnValue(BOX_TOP)

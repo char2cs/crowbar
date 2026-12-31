@@ -1,4 +1,4 @@
-import { isCoarsePointer } from '@/lib/interaction/coarse-pointer'
+import { isPhone } from '@/lib/shell/platform'
 import { postShellFrame } from '@/sdk/shell/post-shell-frame'
 
 function topInPage(box: HTMLElement): number {
@@ -7,7 +7,7 @@ function topInPage(box: HTMLElement): number {
 }
 
 export function tellMessageBoxRoom(box: HTMLElement | null): (() => void) | undefined {
-  if (!box || !isCoarsePointer()) return undefined
+  if (!box || !isPhone()) return undefined
   let told = 0
   const tell = (height: number) => {
     if (height === told) return

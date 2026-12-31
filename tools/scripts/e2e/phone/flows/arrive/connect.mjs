@@ -1,5 +1,5 @@
 import { SPACES, THREADS } from '../../computer/household.mjs'
-import { id, note, says, title } from '../../driver/target.mjs'
+import { button, id, note, says, title } from '../../driver/target.mjs'
 import { assertEqual } from '../../../lib/wait.mjs'
 import {
   HERE,
@@ -8,6 +8,7 @@ import {
   connectByLink,
   nameIn,
   openSpace,
+  pairedPhones,
   typeAddress,
 } from '../../moves/connect.mjs'
 import { openThread } from '../../moves/walk.mjs'
@@ -20,6 +21,7 @@ export default {
   name: 'connect',
   async run(scene) {
     await scanAndOpenAThread(scene)
+    await pairAgain(scene)
     await typeEverything(scene)
     await meetAnotherComputer(scene)
   },
@@ -43,6 +45,15 @@ async function scanAndOpenAThread(scene) {
   assertEqual(await pairedPhones(computer), 1, 'the computer lists one phone')
 }
 
+async function pairAgain(scene) {
+  const { phone, computer } = scene
+  phone.step('the same phone takes another code of this computer')
+  await connectByLink(scene, await computer.link())
+  await phone.tap(button(`Open ${SPACES[0]}`))
+  await openThread(phone, THREADS.finished)
+  assertEqual(await pairedPhones(computer), 1, 'the computer still lists one phone')
+}
+
 async function typeEverything(scene) {
   const { phone, computer } = scene
   phone.step('the same by typing, with the camera refused')
@@ -58,7 +69,7 @@ async function typeEverything(scene) {
   await phone.see(title(`${name} is connected`))
   await openSpace(scene, SPACES[1])
   await openThread(phone, THREADS.elsewhere)
-  assertEqual(await pairedPhones(computer), 2, 'the computer lists both times')
+  assertEqual(await pairedPhones(computer), 2, 'a phone that was erased is another one')
 }
 
 async function meetAnotherComputer(scene) {
@@ -78,9 +89,4 @@ async function beginWithoutACamera({ phone, install }, answer) {
   await phone.tap(id('connect'))
   await phone.answerAlert(answer)
   await phone.see(CAMERA_OFF)
-}
-
-async function pairedPhones(computer) {
-  const devices = await computer.devices()
-  return devices.filter((device) => !device.revokedAt).length
 }

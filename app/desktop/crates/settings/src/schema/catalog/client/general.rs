@@ -8,6 +8,7 @@ use crate::values::Value;
 
 pub(super) fn page() -> Page {
     Page::new("general", "General", "gear")
+        .needing(Need::Window)
         .indexed(crate::schema::catalog::search_index::entries(
             crate::schema::catalog::search_index::GENERAL,
         ))
@@ -22,7 +23,7 @@ fn layout() -> Section {
             "Which side the file sidebar appears on",
             Control::segmented(&[("left", "Left"), ("right", "Right")]),
             "left",
-        ).needing(Need::Window))
+        ))
         .row(row(
             ("tabListScope", "Tab list"),
             "Which tabs the strip lists: those of the current space, or every tab open on this client across all spaces and hosts",
@@ -31,13 +32,13 @@ fn layout() -> Section {
                 ControlWidth::Default,
             ),
             "project",
-        ).needing(Need::Window))
+        ))
         .row(row(
             ("sidebarFollowsFocus", "Sidebar follows focus"),
             "Show Chats, Files or Git when you focus or open a chat, a file or a review.",
             Control::switch(),
             Value::Bool(true),
-        ).needing(Need::Window))
+        ))
         .row(row(
             ("buildReadout", "Build readout"),
             "Show the build and daemon connection at the foot of the sidebar",

@@ -13,7 +13,7 @@ import { ComposerActionButton } from '@/features/agent/composer/field/composer-a
 import type { AgentEmptyDocumentHandle } from '@/features/agent/chat/empty/agent-empty-document-handle'
 import { tellMessageBoxRoom } from '@/features/agent/chat/dock/message-box-room'
 import { keepCaretInView } from '@/features/agent/lib/keep-caret-in-view'
-import { useCoarsePointer } from '@/lib/interaction/coarse-pointer'
+import { isPhone } from '@/lib/shell/platform'
 
 const FIRST_LINE_TOP_PX = 88
 const HANDLE_LEAD = 4
@@ -144,10 +144,10 @@ function DocumentControls({
 
 export function AgentEmptyDocument(props: AgentEmptyDocumentProps) {
   const { docRef, headerClearancePx = 0, banner, ref } = props
-  const touch = useCoarsePointer()
+  const touch = isPhone()
   const handleRef = useHandlePlacement({ docRef, headerClearancePx, isFixed: touch })
 
-  useEffect(() => (touch ? tellMessageBoxRoom(handleRef.current) : undefined), [handleRef, touch])
+  useEffect(() => tellMessageBoxRoom(handleRef.current), [handleRef])
 
   useImperativeHandle(
     ref,

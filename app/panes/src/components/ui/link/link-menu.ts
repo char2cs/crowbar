@@ -8,6 +8,14 @@ import {
   openWorkspaceLinkInBrowserTab,
 } from '@/lib/workspace/workspace-link'
 
+export function crowbarBrowserItem(url: string, wsId: string | null): ContextMenuItem {
+  return {
+    id: 'open-crowbar-browser',
+    label: 'Open in Crowbar Browser',
+    onClick: () => reportLinkFailure(openWorkspaceLinkInBrowserTab(url, wsId)),
+  }
+}
+
 export function defaultBrowserItem(url: string, wsId: string | null): ContextMenuItem {
   return {
     id: 'open-default-browser',

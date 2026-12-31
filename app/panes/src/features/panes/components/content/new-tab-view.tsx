@@ -9,7 +9,7 @@ function ActionButton({ onClick, children }: { onClick: () => void; children: Re
     <Button
       variant="ghost"
       size="sm"
-      className="justify-start text-muted-foreground pointer-coarse:min-h-11"
+      className="justify-start text-muted-foreground in-data-[platform=ios]:min-h-11"
       onClick={onClick}
     >
       {children}

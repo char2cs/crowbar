@@ -124,6 +124,16 @@ impl Opened {
         self.settle();
     }
 
+    pub(crate) fn page_ground(&mut self) -> Option<Hsla> {
+        let last = |window: &mut Window, _: &mut App| {
+            let whole = window.viewport_size().scale(window.scale_factor());
+            let quads = window.painted_quads().into_iter().rev();
+            let mut whole = quads.filter(|quad| quad.bounds.size == whole);
+            whole.next()
+        };
+        self.window.update(last)?.background.as_solid()
+    }
+
     pub(crate) fn ground(&mut self) -> Option<Hsla> {
         let first = |window: &mut Window, _: &mut App| window.painted_quads().into_iter().next();
         self.window.update(first)?.background.as_solid()

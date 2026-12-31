@@ -1,5 +1,5 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react'
-import { setPointer } from '@/__tests__/__fixtures__/shell/set-pointer'
+import { setDevice } from '@/__tests__/__fixtures__/shell/set-device'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
 import { delta, ledger, seedFeed, spokenIn } from '@/__tests__/__fixtures__/transcript/ledger-rows'
@@ -59,7 +59,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
-  setPointer('fine')
+  setDevice('computer')
   HTMLElement.prototype.getBoundingClientRect = originalRect
   vi.restoreAllMocks()
   vi.useRealTimers()
@@ -523,7 +523,7 @@ describe('AgentChatView empty document', () => {
 
 describe('AgentChatView for fingers', () => {
   beforeEach(() => {
-    setPointer('coarse')
+    setDevice('phone')
   })
 
   it('draws the empty document with the finger-sized composer’s metrics', () => {

@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
-import { setPointer } from '@/__tests__/__fixtures__/shell/set-pointer'
+import { setDevice } from '@/__tests__/__fixtures__/shell/set-device'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { LedgerRow } from '@/features/agent/api/row/ledger-row'
 import { chatStore } from '@/features/agent/stores/chat-store'
@@ -25,7 +25,7 @@ function startSubagents(count: number) {
 }
 
 beforeEach(() => {
-  setPointer('fine')
+  setDevice('computer')
   chatStore.setState({ feeds: {} })
   openFeed('chat-1')
   applyFeedFrame('chat-1', { type: 'ready', epoch: 'e1' })
@@ -165,7 +165,7 @@ describe('BottomTray', () => {
 
 describe('BottomTray for fingers', () => {
   beforeEach(() => {
-    setPointer('coarse')
+    setDevice('phone')
   })
 
   function startMixed() {
@@ -180,19 +180,19 @@ describe('BottomTray for fingers', () => {
   it.each([
     {
       name: 'shows one row for a single item for fingers',
-      pointer: 'coarse' as const,
+      device: 'phone' as const,
       mixed: false,
     },
-    { name: 'leaves the desktop tray as it is', pointer: 'fine' as const, mixed: true },
-  ])('$name', ({ pointer, mixed }) => {
-    setPointer(pointer)
+    { name: 'leaves the desktop tray as it is', device: 'computer' as const, mixed: true },
+  ])('$name', ({ device, mixed }) => {
+    setDevice(device)
     render(<BottomTray chatId="chat-1" />)
     const start = mixed ? startMixed : () => startSubagents(1)
     start()
     const rows = screen.getAllByRole('listitem')
     expect(rows.length > 1).toBe(mixed)
     expect(screen.queryByRole('button', { name: /subagents ·/ })).toBeNull()
-    if (pointer === 'coarse') expect(screen.queryByRole('button', { expanded: false })).toBeNull()
+    if (device === 'phone') expect(screen.queryByRole('button', { expanded: false })).toBeNull()
   })
 
   it('folds two or more items into one summary row that opens to the rows and closes again', () => {

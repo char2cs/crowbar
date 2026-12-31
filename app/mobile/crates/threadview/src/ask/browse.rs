@@ -1,6 +1,7 @@
 use sheet::{Choice, Icon, Places, Sheet};
 use sidebar::HostId;
 use store::{EntryKind, FolderListing, ROOT_PATH};
+use ui::IconName;
 
 use crate::ask::purpose::Purpose;
 use crate::ask::step::Step;
@@ -56,8 +57,8 @@ impl Browse {
     ) -> Sheet {
         let listing = folders.listing(&self.host, &self.path);
         let is_loaded = matches!(listing, Some(FolderListing::Loaded(_)));
-        let here = is_loaded.then(|| choice((HERE, "Use this folder"), "checkmark"));
-        let up = (self.path != ROOT_PATH).then(|| choice((UP, "Up"), "chevron.up"));
+        let here = is_loaded.then(|| choice((HERE, "Use this folder"), IconName::Check));
+        let up = (self.path != ROOT_PATH).then(|| choice((UP, "Up"), IconName::CaretUp));
         let places = here.into_iter().chain(up).chain(listed(listing));
         Sheet::Places(Places {
             title: format!("{}: {}", self.purpose.title(), self.path),
@@ -96,24 +97,31 @@ fn parent(path: &str) -> String {
 
 fn listed(listing: Option<FolderListing>) -> Vec<Choice> {
     match listing {
-        None | Some(FolderListing::Loading) => vec![choice(("loading", "Loading…"), "ellipsis")],
+        None | Some(FolderListing::Loading) => {
+            vec![choice(("loading", "Loading…"), IconName::DotsThree)]
+        },
         Some(FolderListing::Failed(reason)) => vec![Choice {
             detail: Some(reason),
-            ..choice((AGAIN, "Try again"), "arrow.clockwise")
+            ..choice((AGAIN, "Try again"), IconName::ArrowClockwise)
         }],
         Some(FolderListing::Loaded(entries)) => entries
             .iter()
             .filter(|entry| entry.kind == EntryKind::Folder)
-            .map(|entry| choice((&format!("{INTO}{}", entry.path), &entry.name), "folder"))
+            .map(|entry| {
+                choice(
+                    (&format!("{INTO}{}", entry.path), &entry.name),
+                    IconName::Folder,
+                )
+            })
             .collect(),
     }
 }
 
 fn choice(
     (id, title): (&str, &str),
-    symbol: &str,
+    symbol: IconName,
 ) -> Choice {
-    let name = symbol.to_owned();
+    let name = symbol.symbol();
     Choice {
         id: id.to_owned(),
         title: title.to_owned(),
@@ -170,5 +178,38 @@ mod tests {
         assert_eq!(browse.pick("loading"), None);
         assert!(browse.changed_sheet(&disk).is_some());
         assert_eq!(browse.changed_sheet(&disk), None);
+    }
+
+    fn icons(
+        browse: &Browse,
+        disk: &Disk,
+    ) -> Vec<String> {
+        let Sheet::Places(shown) = browse.sheet(disk) else {
+            return Vec::new();
+        };
+        let icons = shown.places.into_iter().filter_map(|place| place.icon);
+        icons
+            .filter_map(|icon| match icon {
+                Icon::Symbol { name } => Some(name),
+                Icon::Picture { .. } => None,
+            })
+            .collect()
+    }
+
+    #[test]
+    fn every_choice_has_a_drawing() {
+        const CASES: [(&str, [&str; 2]); 3] = [
+            ("up", ["Check", "Folder"]),
+            ("into /work", ["CaretUp", "ArrowClockwise"]),
+            ("into /other", ["CaretUp", "DotsThree"]),
+        ];
+        let disk = Disk::default();
+        disk.holds("/", &["work"]);
+        disk.refuses("/work", "Permission denied");
+        for (place, drawings) in CASES {
+            let mut browse = Browse::new(Purpose::Space, HostId::from("box"));
+            browse.pick(place);
+            assert_eq!(icons(&browse, &disk), drawings, "{place}");
+        }
     }
 }

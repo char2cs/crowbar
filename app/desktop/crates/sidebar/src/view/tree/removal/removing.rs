@@ -1,4 +1,4 @@
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use crate::session::Command;
 use crate::session::ProjectId;
@@ -92,9 +92,18 @@ impl Tree {
     pub fn take_due_removals(
         &mut self,
         now: Instant,
-    ) -> Vec<RowId> {
+    ) -> Vec<(RowId, Command)> {
         self.shape.change();
         self.removals.take_due(now)
+    }
+
+    #[must_use]
+    pub fn next_removal_in(
+        &self,
+        now: Instant,
+    ) -> Option<Duration> {
+        let deadline = self.removals.tray().next_deadline()?;
+        Some(deadline.saturating_duration_since(now))
     }
 }
 
@@ -113,9 +122,32 @@ mod tests {
         let now = Instant::now();
         tree.request_removal(&row, now);
         let due = tree.take_due_removals(now + RemovalTray::DRAIN);
-        assert_eq!(due, vec![row.id.clone()], "the countdown sends the delete");
+        assert_eq!(due.len(), 1, "the countdown sends the delete");
         tree.keep(&row.id);
         (tree, row)
+    }
+
+    #[test]
+    fn a_due_row_is_sent_with_what_it_was_held_for() {
+        let run = Command::RunHeldRowAction {
+            row: RowId::from("g"),
+            extension: "git".into(),
+            action: "git.discard".into(),
+        };
+        let (mut tree, now) = (Tree::default(), Instant::now());
+        assert_eq!(tree.next_removal_in(now), None);
+        tree.request_removal(&folder(), now);
+        let other = Row::new("g", RowKind::Chat, 1, "talk");
+        let later = Duration::from_secs(1);
+        tree.request_removal_run(&other, &run, now + later);
+        assert_eq!(tree.next_removal_in(now), Some(RemovalTray::DRAIN));
+        let over = now + RemovalTray::DRAIN;
+        let plain = Command::CommitRemoval(RowId::from("f"));
+        assert_eq!(tree.take_due_removals(over), [(RowId::from("f"), plain)]);
+        assert_eq!(tree.next_removal_in(over), Some(later));
+        let due = tree.take_due_removals(over + later);
+        assert_eq!(due, [(RowId::from("g"), run)]);
+        assert_eq!(tree.next_removal_in(over + later), None);
     }
 
     fn cancelled() -> (Tree, Row) {

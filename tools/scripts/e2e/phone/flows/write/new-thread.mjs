@@ -1,14 +1,18 @@
-import { BRANCHES, FOLDERS, SPACES } from '../../computer/household.mjs'
-import { id, says, words } from '../../driver/target.mjs'
+import { BRANCHES, FOLDERS, REPOSITORY, SPACES, threadOf } from '../../computer/household.mjs'
+import { id, words } from '../../driver/target.mjs'
 import { assertEqual } from '../../../lib/wait.mjs'
 import { start } from '../../moves/connect.mjs'
-import { THREAD_BACK, inFolder, openFolder, openBranch } from '../../moves/walk.mjs'
-import { openNewThread, sendFirst } from '../../moves/write.mjs'
+import { THREAD_BACK, inFolder, openFolder } from '../../moves/walk.mjs'
+import {
+  chooseTheModel,
+  openNewThread,
+  openNewThreadBeside,
+  sendFirst,
+} from '../../moves/write.mjs'
 
 const MODEL = 'opus'
 const [PLANS] = FOLDERS
 const [LAMP] = BRANCHES
-const PICKER = says('Agent: E2E Stub')
 
 export default {
   name: 'new-thread',
@@ -17,7 +21,7 @@ export default {
     await start(scene)
     await openFolder(phone, PLANS)
     await openNewThread(phone)
-    await chooseTheModel(phone)
+    await chooseTheModel(phone, MODEL)
     const pears = {
       message: 'Plant three pear trees',
       answer: 'They stand by the wall.',
@@ -26,25 +30,14 @@ export default {
     assertEqual(planted.launchModel ?? planted.model, MODEL, 'the thread runs the chosen model')
     await goHome(phone, PLANS)
     phone.step('the same on a branch')
-    await openBranch(phone, LAMP)
-    await openNewThread(phone)
+    await openFolder(phone, REPOSITORY)
+    await openNewThreadBeside(phone, threadOf(LAMP))
     const oil = {
       message: 'Fill the lamp with oil',
       answer: 'It burns until Sunday.',
     }
     await talk(scene, oil, household.branches[LAMP])
   },
-}
-
-async function chooseTheModel(phone) {
-  phone.step(`choose the model ${MODEL}`)
-  await phone.see(PICKER)
-  await phone.tap(PICKER)
-  await phone.see(id(MODEL))
-  await phone.tap(id(MODEL))
-  await phone.see({ id: MODEL, state: 'selected' })
-  await phone.tap(id('close'))
-  await phone.see(says(`model ${MODEL}`))
 }
 
 async function talk(scene, { message, answer }, folderId) {

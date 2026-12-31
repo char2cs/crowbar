@@ -1,9 +1,7 @@
-@media (pointer: coarse) {
-  :root {
-    touch-action: manipulation;
-  }
+:root:where([data-platform='ios']) {
+  touch-action: manipulation;
+}
 
-  :root :is(input, textarea, select, [contenteditable='true']) {
-    font-size: max(16px, calc(16px * var(--app-ui-scale)));
-  }
+:root:where([data-platform='ios']) :is(input, textarea, select, [contenteditable='true']) {
+  font-size: max(16px, calc(16px * var(--app-ui-scale)));
 }

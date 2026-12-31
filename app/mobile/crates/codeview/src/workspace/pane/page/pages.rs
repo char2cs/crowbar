@@ -6,9 +6,11 @@ use panehost::{Keyboard, PaneHost, VisiblePane, WindowLook};
 use protocol::{PaneId, WishAnchor};
 use sheet::Frame;
 use stage::Page;
-use webview::{Corners, ParentWindow};
+use webview::{Corners, ParentWindow, Touches};
 
 pub(crate) type Place = (Bounds<Pixels>, Bounds<Pixels>);
+
+pub(crate) type Cover = (f32, Touches);
 
 pub(crate) struct Pages {
     pub(crate) host: PaneHost,
@@ -17,6 +19,7 @@ pub(crate) struct Pages {
     pub(crate) panel: Option<Place>,
     pub(crate) chat: Option<Place>,
     pub(crate) dialog: Option<(VisiblePane, Option<Place>)>,
+    pub(crate) covers: BTreeMap<Page, Cover>,
     pub(crate) look: WindowLook,
     pub(crate) keys: Keyboard,
     pub(crate) is_raised: bool,
@@ -39,6 +42,7 @@ impl Pages {
             panel: None,
             chat: None,
             dialog: None,
+            covers: BTreeMap::new(),
             look,
             keys: Keyboard::Shell,
             is_raised: false,
@@ -58,6 +62,13 @@ impl Pages {
             Page::Files => Some(&mut self.panel),
             Page::Threads => None,
         }
+    }
+
+    pub(super) fn cover_on(
+        &mut self,
+        page: Page,
+    ) -> &mut Cover {
+        self.covers.entry(page).or_insert((0.0, Touches::Taken))
     }
 
     pub(crate) fn frame_in(

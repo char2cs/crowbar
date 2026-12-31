@@ -11,7 +11,7 @@ import { UpDownIcon } from '@/features/agent/agent-icons'
 import { useShellDraws } from '@/lib/shell/sheet/shell-sheets'
 import { isImeKey } from '@/lib/interaction/is-ime-key'
 import { cn } from '@/lib/styling/class-names'
-import { useCoarsePointer } from '@/lib/interaction/coarse-pointer'
+import { isPhone } from '@/lib/shell/platform'
 import {
   effortLabel,
   effortLevelsFor,
@@ -239,7 +239,7 @@ function usePermissionChoice({
   open: boolean
   permission: PermissionTarget | undefined
 }): PermissionChoice | undefined {
-  const touch = useCoarsePointer()
+  const touch = isPhone()
   const level = usePermissionLevel(touch && open && permission ? permission : null)
   return level.options.length > 0 ? { ...level, onPick: level.setLevel } : undefined
 }
