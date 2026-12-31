@@ -21,6 +21,13 @@ use crate::view::View;
 
 pub(crate) const HEADER: f32 = 56.0;
 
+pub(crate) fn grown(
+    least: f32,
+    look: &Look,
+) -> f32 {
+    least * look.scale.max(1.0)
+}
+
 impl Render for View {
     fn render(
         &mut self,

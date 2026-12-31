@@ -1,4 +1,7 @@
-use gpui::{AnyElement, Context, IntoElement, ParentElement, Pixels, Point, Styled, div, px};
+use gpui::{
+    AnyElement, Context, InteractiveElement as _, IntoElement, ParentElement, Pixels, Point,
+    Styled, div, px,
+};
 use sidebar::Row;
 use ui::{Motion, shadow};
 
@@ -43,11 +46,12 @@ fn floating(
     look: &Look,
 ) -> gpui::Div {
     div()
+        .debug_selector(|| "ghost".into())
         .absolute()
         .left(at.x)
         .top(at.y)
         .h(look.points(HEIGHT))
-        .max_w(look.points(WIDEST))
+        .max_w(look.points(WIDEST).min(px(look.width - GAP * 2.0)))
         .px(look.points(GAP))
         .gap(look.points(GAP))
         .flex()
@@ -68,7 +72,9 @@ mod tests {
 
     use sheet::Phase;
 
-    use crate::test_support::screen::Screen;
+    use crate::test_support::rows::thread;
+    use crate::test_support::screen::{Screen, WIDTH};
+    use crate::test_support::shell::{Shell, project};
 
     #[gpui::test]
     fn a_row_flies_to_its_line_and_then_nothing_floats(cx: &mut TestAppContext) {
@@ -84,5 +90,22 @@ mod tests {
         assert!(floats(&mut screen));
         screen.wait(Duration::from_secs(1));
         assert!(!floats(&mut screen));
+    }
+
+    #[gpui::test]
+    fn a_carried_row_is_never_wider_than_the_screen(cx: &mut TestAppContext) {
+        let name = "a thread with a very long name that goes on and on".repeat(2);
+        let rows = vec![thread("a", 0, &name)];
+        let shell = Shell::new(vec![(project("here", "home"), rows)]);
+        let mut screen = Screen::open(cx, shell);
+        screen
+            .cx
+            .update(|window, _| window.set_rem_size(px(16.0 * 3.0)));
+        screen.refresh();
+        let at = screen.part_of("row home a", 0.5);
+        screen.carry("row home a", at, Phase::Began);
+        screen.draw();
+        let ghost = screen.cx.debug_bounds("ghost").expect("the ghost");
+        assert!(ghost.size.width <= px(WIDTH), "{ghost:?}");
     }
 }

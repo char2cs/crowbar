@@ -19,7 +19,7 @@ use crate::look::glyph::of_file;
 use crate::workspace::Workspace;
 use crate::workspace::file::offering::row_id;
 
-const TEXT: f32 = 16.0;
+pub(super) const ROW_TEXT: f32 = 16.0;
 const BADGE: f32 = 12.0;
 const PICTURE: f32 = 20.0;
 const TURN: f32 = 12.0;
@@ -56,7 +56,7 @@ impl Drawing {
             .h(px(height))
             .pl(px(EDGE + f32::from(row.depth) * self.view.indent))
             .pr(px(EDGE))
-            .text_size(text_size::of(TEXT))
+            .text_size(text_size::of(ROW_TEXT))
             .text_color(palette.foreground())
             .opacity(badges.opacity())
             .click_target()
@@ -163,5 +163,21 @@ mod tests {
         let inner = screen.frame_of("file src/lib.rs");
         assert!(inner.height >= 44.0, "{inner:?}");
         assert_eq!(screen.words_of("file src/lib.rs"), "lib.rs, M");
+    }
+
+    #[gpui::test]
+    fn the_files_stand_apart_however_large_the_text_is(cx: &mut TestAppContext) {
+        let mut screen = Screen::open(cx);
+        screen.turn_to_files();
+        for (scale, height) in [(1.0, 44.0), (3.0, 78.0)] {
+            screen.scale_text(scale);
+            let folder = screen.frame_of("file src");
+            let inner = screen.frame_of("file src/lib.rs");
+            assert!(
+                (folder.height - height).abs() < 1.0,
+                "at {scale}: {folder:?}"
+            );
+            assert!(folder.y + folder.height <= inner.y + 0.5, "at {scale}");
+        }
     }
 }

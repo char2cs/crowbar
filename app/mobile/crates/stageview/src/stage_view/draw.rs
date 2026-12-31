@@ -15,7 +15,7 @@ use crate::stage_view::draw::seen::Seen;
 
 pub(crate) const SHUT_STRIP: &str = "shut-strip";
 const NOTICE: (f32, f32) = (13.0, 28.0);
-const NOTICE_ROOM: f32 = 32.0;
+const NOTICE_BELOW: f32 = 4.0;
 const NOTICE_GAP: f32 = 7.0;
 const SPINNER: f32 = 15.0;
 
@@ -89,9 +89,11 @@ impl StageView {
     pub(crate) fn top(
         &self,
         window: &Window,
+        cx: &App,
     ) -> Pixels {
-        let notice = self.notice.as_ref().map_or(0.0, |_| NOTICE_ROOM);
-        self.safe_area(window).top + px(notice)
+        let room = self.notice.as_ref().map(|_| notice_height(window, cx));
+        let room = room.map_or(Pixels::ZERO, |height| height + px(NOTICE_BELOW));
+        self.safe_area(window).top + room
     }
 
     fn way_to_shut(
@@ -130,12 +132,13 @@ impl StageView {
             .flex()
             .items_center()
             .gap(px(NOTICE_GAP))
-            .h(px(NOTICE.1))
+            .h(notice_height(window, cx))
+            .min_w_0()
             .px(px(NOTICE.0))
             .text_color(palette.muted_foreground())
             .text_size(px(NOTICE.0 * Theme::of(window, cx).ui_scale()))
             .child(Spinner::new("notice-spinner").size(px(SPINNER)))
-            .child(text)
+            .child(div().min_w_0().truncate().child(text))
             .readable(part);
         div()
             .absolute()
@@ -146,6 +149,13 @@ impl StageView {
             .justify_center()
             .child(line)
     }
+}
+
+fn notice_height(
+    window: &Window,
+    cx: &App,
+) -> Pixels {
+    px(NOTICE.1 * Theme::of(window, cx).ui_scale().max(1.0))
 }
 
 impl Render for StageView {
@@ -251,5 +261,23 @@ mod tests {
         assert!(!web.is_shown());
         opened.change(|view, _, cx| view.cover(None, cx));
         assert!(web.is_shown());
+    }
+
+    #[gpui::test]
+    fn a_notice_grows_with_the_text_and_keeps_the_page_below_it(cx: &mut TestAppContext) {
+        let long = "Reconnecting to the computer in the upstairs study";
+        for (scale, height) in [(1.0, 28.0), (3.0, 84.0)] {
+            let mut opened = open(cx, (Page::Thread, px(402.0)));
+            opened
+                .window
+                .update(|_, cx| Theme::app(cx).with_text_scale(scale).install(cx));
+            opened.change(|view, _, cx| view.tell(Some(long.into()), cx));
+            opened.draw();
+            let notice = opened.bounds("notice");
+            assert_eq!(notice.size.height, px(height), "at {scale}");
+            assert!(notice.right() <= px(402.0), "at {scale}: {notice:?}");
+            let title = opened.bounds("title-thread");
+            assert!(title.top() >= notice.bottom(), "at {scale}: {title:?}");
+        }
     }
 }

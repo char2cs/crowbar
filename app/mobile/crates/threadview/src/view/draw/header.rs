@@ -7,7 +7,7 @@ use crate::look::Look;
 use crate::look::sight::Sight;
 use crate::look::thing::Thing;
 use crate::view::View;
-use crate::view::draw::HEADER;
+use crate::view::draw::{HEADER, grown};
 
 pub(crate) const HOSTS: (&str, &str) = ("hosts", "Hosts, theme and settings");
 pub(crate) const BACK: &str = "Back";
@@ -37,7 +37,7 @@ impl View {
             .left(px(self.stand.insets.left))
             .right(px(self.stand.insets.right))
             .top(px(self.stand.insets.top))
-            .h(px(HEADER))
+            .h(px(grown(HEADER, look)))
             .opacity(shown)
             .child(self.room_of_the_button())
             .child(words.children(title).children(spaces));
@@ -173,5 +173,27 @@ mod tests {
         assert_eq!(opened(&screen), Some(1));
         screen.wait(Duration::from_millis(60));
         assert_eq!(opened(&screen), Some(0));
+    }
+
+    fn at_text_scale(
+        screen: &mut Screen<'_>,
+        scale: f32,
+    ) {
+        screen
+            .cx
+            .update(|window, _| window.set_rem_size(px(16.0 * scale)));
+        screen.refresh();
+    }
+
+    #[gpui::test]
+    fn the_header_grows_with_the_text_and_keeps_the_lists_below_it(cx: &mut TestAppContext) {
+        let mut screen = Screen::at_home(cx);
+        for (scale, header, chip) in [(1.0, 56.0, 44.0), (3.0, 168.0, 132.0)] {
+            at_text_scale(&mut screen, scale);
+            let space = screen.element("space home").frame;
+            let row = screen.element("row home crowbar").frame;
+            assert_eq!(space.size.height, px(chip), "at {scale}");
+            assert!(row.top() >= px(header), "at {scale}: {row:?}");
+        }
     }
 }

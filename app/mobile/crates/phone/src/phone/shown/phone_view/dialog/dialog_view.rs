@@ -1,7 +1,7 @@
 use gpui::{
     App, Context, Div, Entity, EventEmitter, InteractiveElement as _, IntoElement,
     ParentElement as _, Pixels, Render, SharedString, Stateful, StatefulInteractiveElement as _,
-    Styled as _, Window, div, px,
+    Styled as _, Window, div, px, relative,
 };
 use sheet::{Face, Frame, GlassButton};
 use stageview::{Foot, SafeArea, WebPage};
@@ -29,6 +29,7 @@ const REACH: (f32, f32) = (44.0, 12.0);
 const NAME: f32 = 17.0;
 const FROM: f32 = 11.5;
 const SPINNER: f32 = 18.0;
+const WIDEST_BUTTON: f32 = 0.6;
 
 pub(super) struct DialogView {
     safe_area: SafeArea,
@@ -139,15 +140,16 @@ impl DialogView {
             .debug_selector(move || id.into())
             .relative()
             .flex()
-            .flex_none()
+            .min_w_0()
+            .max_w(relative(WIDEST_BUTTON))
             .items_center()
-            .h(px(REACH.0))
+            .min_h(px(REACH.0))
             .px(px(REACH.1))
             .rounded_full()
             .text_size(px(NAME * theme.ui_scale()))
             .click_target()
             .child(touch_wash(palette.accent(), px(REACH.0 / 2.0)))
-            .child(name)
+            .child(div().min_w_0().truncate().child(name))
             .readable(ReadPart::button(id, name))
             .on_click(cx.listener(move |_, _, _, cx| cx.emit(event)))
     }
@@ -231,9 +233,10 @@ impl Render for DialogView {
 
 #[cfg(test)]
 mod tests {
-    use gpui::TestAppContext;
+    use gpui::{TestAppContext, px};
     use protocol::{DisplayText, ErrorCode, RequestId, RpcError};
     use store::Outcome;
+    use ui::Theme;
 
     use crate::phone::shown::phone_view::dialog::test_support::{REGISTER, RESTS, WORKS, asked};
     use crate::phone::shown::phone_view::panels::test_support::pages;
@@ -280,5 +283,28 @@ mod tests {
         assert!(opened.find_part("dialog-approval").is_none());
         let shown = pages(&opened);
         assert_eq!(shown.last().map(String::as_str), Some("extension-git"));
+    }
+
+    #[gpui::test]
+    fn the_offer_of_the_settings_grows_and_stays_on_the_screen(cx: &mut TestAppContext) {
+        let mut opened = asked(cx);
+        opened.web.say(REGISTER);
+        let pane = opened.desk_dialog().expect("a page");
+        let reason = DisplayText::new("Approve this first.").unwrap();
+        opened.send(Outcome::PageAnswered {
+            pane: pane.to_string(),
+            request: RequestId::new(1),
+            result: Err(RpcError::new(ErrorCode::NeedsApproval, reason)),
+        });
+        for (scale, height) in [(1.0, 44.0), (3.0, 82.0)] {
+            opened
+                .window
+                .update(|_, cx| Theme::app(cx).with_text_scale(scale).install(cx));
+            opened.settle();
+            let offer = opened.window.debug_bounds("dialog-approval").expect("it");
+            let tall = f32::from(offer.size.height);
+            assert!((tall - height).abs() < 1.0, "at {scale}: {offer:?}");
+            assert!(offer.right() <= px(402.0), "at {scale}: {offer:?}");
+        }
     }
 }

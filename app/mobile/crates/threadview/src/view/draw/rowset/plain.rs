@@ -189,6 +189,7 @@ mod tests {
     fn a_long_error_ends_above_what_follows_it(cx: &mut TestAppContext) {
         let mut screen = Screen::at_home(cx);
         holds(&mut screen, &failed(&"it is not a repository ".repeat(8)));
+        screen.cx.simulate_resize(gpui::size(px(402.0), px(1200.0)));
         for scale in [1.0, 2.0] {
             let size = |window: &mut Window, _: &mut App| window.set_rem_size(px(16.0 * scale));
             screen.cx.update(size);

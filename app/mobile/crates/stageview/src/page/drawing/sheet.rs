@@ -94,7 +94,7 @@ impl StageView {
             .flex()
             .flex_col()
             .size_full()
-            .pt(self.top(window))
+            .pt(self.top(window, cx))
             .pb(filling.foot.room(self.keyboard(), edge))
             .children(bar)
             .child(div().relative().flex_1().min_h_0().child(cut(seen, body)))
@@ -110,7 +110,7 @@ impl StageView {
             column: None,
             left: 0.0,
             right: seen.width,
-            middle: f32::from(self.top(window)) + middle_of_the_bar(seen.page, window, cx),
+            middle: f32::from(self.top(window, cx)) + middle_of_the_bar(window, cx),
             sides: seen.sides,
         };
         Standing {
@@ -120,7 +120,7 @@ impl StageView {
             levels: scene.levels.clone(),
             x: seen.x,
             share_of_the_thread: self.stage().share_of_the_thread(self.moment(window, cx)),
-            top: self.top(window),
+            top: self.top(window, cx),
             bottom: self.safe_area(window).bottom,
             sides: seen.sides,
         }

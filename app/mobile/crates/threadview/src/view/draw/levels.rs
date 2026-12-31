@@ -10,9 +10,9 @@ use crate::look::Look;
 use crate::look::along::along;
 use crate::page::place::Place;
 use crate::view::View;
-use crate::view::draw::HEADER;
 use crate::view::draw::rowset::Rowset;
 use crate::view::draw::rowset::marks::Marks;
+use crate::view::draw::{HEADER, grown};
 use crate::view::spot::Spot;
 
 const FALL: f32 = 70.0;
@@ -95,7 +95,7 @@ impl View {
             let rows = Rowset::new((spot, page), look, &self.sights, cx.weak_entity());
             return div()
                 .size_full()
-                .pt(px(self.stand.insets.top + HEADER))
+                .pt(px(self.stand.insets.top + grown(HEADER, look)))
                 .child(rows.whole())
                 .into_any_element();
         }
@@ -147,7 +147,7 @@ impl View {
             .left_0()
             .right_0()
             .bottom_0()
-            .top(px(self.stand.insets.top + HEADER))
+            .top(px(self.stand.insets.top + grown(HEADER, look)))
             .overflow_y_scroll()
             .track_scroll(&scroll)
             .child(VirtualRows::new(extents, move |range, _, _| {
