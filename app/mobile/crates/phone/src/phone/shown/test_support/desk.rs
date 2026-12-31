@@ -153,7 +153,13 @@ impl ActiveSpace for Desk {
         &self,
         project: &ProjectId,
     ) -> ProjectTree {
-        self.demo.tree(project)
+        if self.shown_host() == self.demo.shown_host() {
+            return self.demo.tree(project);
+        }
+        ProjectTree {
+            sync: ScopeSync::Pending,
+            ..ProjectTree::default()
+        }
     }
 }
 

@@ -1,9 +1,7 @@
 use gpui::{Context, Window};
 use sidebar::RowId;
-use stage::Page;
 use threadview::Event;
 
-use crate::phone::route::Route;
 use crate::phone::shown::phone_view::PhoneView;
 
 impl PhoneView {
@@ -42,9 +40,7 @@ impl PhoneView {
         if !rows.iter().any(|row| Some(row.as_str()) == open) {
             return;
         }
-        self.go(Route::leave_thread);
-        self.stage
-            .update(cx, |stage, cx| stage.open(Page::Threads, window, cx));
+        self.leave_the_thread(window, cx);
     }
 }
 
@@ -54,7 +50,9 @@ mod tests {
     use sheet::Request;
     use sidebar::{Command, ProjectId, RowId};
 
-    use super::*;
+    use stage::Page;
+
+    use crate::phone::route::Route;
     use crate::phone::shown::test_support::opened::{Opened, open};
 
     const PHONE: gpui::Pixels = px(402.0);
@@ -109,7 +107,7 @@ mod tests {
     fn where_another_page_lies_no_row_is_held(cx: &mut TestAppContext) {
         let mut opened = open(cx, (Route::default(), PHONE));
         let at = at_a_row(&mut opened, "row inv demo");
-        opened.hear_outcome("t1");
+        opened.hear_outcome("chat");
         opened.settle();
         let asked = opened.ear.asked(&format!(r#"{{"kind":"findRow",{at}}}"#));
         assert_eq!(asked, Some(Request::Row { row: None }));

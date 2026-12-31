@@ -78,7 +78,7 @@ mod tests {
         opened.open_the_hosts();
         assert_eq!(opened.button_at(), Some(416.0), "it moves with its page");
         opened.press("shut-strip");
-        opened.hear_outcome("t1");
+        opened.hear_outcome("chat");
         opened.wait(Duration::from_secs(5));
         assert_eq!(opened.button_at(), None);
     }
@@ -98,7 +98,7 @@ mod tests {
     fn a_key_is_offered_while_it_has_something_to_do(cx: &mut TestAppContext) {
         let mut route = Route::default();
         route.enter_host("local");
-        route.open_thread(("inv", "t1"));
+        route.open_thread(("inv", "chat"));
         route.open_tab("main.rs");
         let mut opened = open(cx, (route, px(402.0)));
         assert_eq!(opened.shortcuts(), ["new-thread", "close-tab"]);

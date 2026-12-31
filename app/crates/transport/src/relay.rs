@@ -35,12 +35,12 @@ pub struct Relay {
 }
 
 impl Relay {
-    pub async fn start(
+    pub fn start(
         transport: Arc<Transport>,
         policy: Arc<dyn OriginPolicy>,
         config: RelayConfig,
     ) -> Result<Self, Error> {
-        let listener = bind_any().await.map_err(Error::Bind)?;
+        let listener = bind_any().map_err(Error::Bind)?;
         Self::start_on(listener, transport, policy, config)
     }
 
@@ -69,6 +69,14 @@ impl Relay {
         })
     }
 
+    pub fn serve(
+        transport: Arc<Transport>,
+        origin: &str,
+    ) -> Result<Self, Error> {
+        let policy = ExactOrigins::new(vec![origin.to_owned()], origin);
+        Self::start(transport, Arc::new(policy), RelayConfig::default())
+    }
+
     #[must_use]
     pub fn addr(&self) -> SocketAddr {
         SocketAddr::from((Ipv4Addr::LOCALHOST, self.state.port()))
@@ -77,7 +85,7 @@ impl Relay {
     pub async fn reopen(&self) -> Result<SocketAddr, Error> {
         let mut listening = self.listening.lock().await;
         listening.close().await;
-        let listener = bind_near(self.state.port()).await.map_err(Error::Bind)?;
+        let listener = bind_near(self.state.port()).map_err(Error::Bind)?;
         self.state
             .move_to(listener.local_port().map_err(Error::Bind)?);
         *listening = Listening::start(listener, &self.state);

@@ -319,7 +319,7 @@ const REACHABLE: [&[Address]; 3] = [
 async fn a_link_pairs_with_the_right_computer_wherever_it_answers() -> TestResult {
     for addresses in REACHABLE {
         let street = Street::open(computer()).await?;
-        let phone = Phone::start().await?;
+        let phone = Phone::start()?;
         assert_eq!(phone.pair(&street.link(addresses, "482913")?).await?, "c1");
         let known = phone.registry.known(&HostId::new("host-1")?);
         let known = known.ok_or("the host is not known")?;
@@ -354,12 +354,12 @@ fn hosts_file(
 async fn the_address_that_answered_is_kept_first_in_the_hosts_file() -> TestResult {
     for elsewhere in [Address::Nobody, Address::AnotherComputer] {
         let street = Street::open(computer()).await?;
-        let before = Phone::start().await?;
+        let before = Phone::start()?;
         before
             .pair(&street.link(&[Address::Right], "482913")?)
             .await?;
         let file = hosts_file(&street, [elsewhere, Address::Right])?;
-        let phone = Phone::knowing(HostRegistry::open(file.path())?, before.tokens).await?;
+        let phone = Phone::knowing(HostRegistry::open(file.path())?, before.tokens)?;
         assert_eq!(phone.ask("GET", "/v1/threads").await?.status(), 200);
         let kept = HostRegistry::open(file.path())?.known(&HostId::new("host-1")?);
         let kept = kept.ok_or("the host is gone")?;
@@ -380,7 +380,7 @@ async fn a_host_that_lost_its_key_is_paired_again_under_its_name() -> TestResult
     let marked = named.replace("\"version\":1", "\"version\":1,\"later\":true");
     std::fs::write(file.path(), marked)?;
     let registry = HostRegistry::open(file.path())?;
-    let phone = Phone::knowing(registry, Arc::new(MemoryTokenStore::default())).await?;
+    let phone = Phone::knowing(registry, Arc::new(MemoryTokenStore::default()))?;
     let link = street.link(&[Address::Right], "482913")?;
     phone.pair(&link).await?;
     let known = phone.registry.known(&HostId::new("host-1")?);
@@ -416,7 +416,7 @@ const TYPED: [Typed; 4] = [
 #[ignore = "real-infra: fake computers on loopback TLS sockets"]
 async fn typed(code: &str) -> Result<(Result<String, Error>, Option<String>), Failure> {
     let street = Street::open(computer()).await?;
-    let phone = Phone::start().await?;
+    let phone = Phone::start()?;
     let request = PairRequest {
         host_id: "host-1",
         endpoint: &street.right.endpoint(),
@@ -471,7 +471,7 @@ const UNPAIRED: [Unpaired; 5] = [
 async fn a_link_that_does_not_pair_says_why_and_leaves_no_trace() -> TestResult {
     for (addresses, code, reads_as) in UNPAIRED {
         let street = Street::open(computer()).await?;
-        let phone = Phone::start().await?;
+        let phone = Phone::start()?;
         let error = phone.pair(&street.link(addresses, code)?).await;
         let error = error.err().ok_or("it paired")?;
         assert!(reads_as(&error), "{code}: {error}");
@@ -496,7 +496,7 @@ async fn ends(page: &mut Page) {
 #[ignore = "real-infra: fake computers on loopback TLS sockets"]
 async fn a_phone_pairs_lists_loses_the_connection_and_goes_on_after_it_comes_back() -> TestResult {
     let street = Street::open(computer()).await?;
-    let phone = Phone::start().await?;
+    let phone = Phone::start()?;
     let link = street.link(&[Address::Nobody, Address::Right], "482913")?;
     phone.pair(&link).await?;
     let mut events = phone.transport.host_events();
@@ -537,7 +537,7 @@ async fn what_waits_on_an_old_connection_ends_when_the_phone_comes_back() -> Tes
     for (method, status, times) in [("GET", 200, 2), ("POST", 503, 1)] {
         let (tell, mut arrived) = tokio::sync::mpsc::unbounded_channel();
         let street = Street::open(telling(tell, computer())).await?;
-        let phone = Phone::start().await?;
+        let phone = Phone::start()?;
         phone
             .pair(&street.link(&[Address::Right], "482913")?)
             .await?;

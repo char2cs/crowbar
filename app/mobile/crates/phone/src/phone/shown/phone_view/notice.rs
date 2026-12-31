@@ -29,6 +29,10 @@ impl PhoneView {
         }));
     }
 
+    pub(super) fn is_patient(&self) -> bool {
+        self.lost.as_ref().is_some_and(|told| !told.is_ready())
+    }
+
     fn tell_that_it_reconnects(
         &mut self,
         cx: &mut Context<'_, Self>,
@@ -38,6 +42,7 @@ impl PhoneView {
             .map(|name| format!("Reconnecting to {name}"));
         let text = text.map(SharedString::from);
         self.stage.update(cx, |stage, cx| stage.tell(text, cx));
+        cx.notify();
     }
 
     fn lost_host(&self) -> Option<String> {
@@ -71,5 +76,17 @@ mod tests {
         opened.open_the_hosts();
         opened.press("rail-host-local");
         assert!(opened.window.debug_bounds("notice").is_none());
+    }
+
+    #[gpui::test]
+    fn a_host_that_stays_away_is_waited_for_no_longer_than_it_takes_to_tell(
+        cx: &mut TestAppContext
+    ) {
+        let mut opened = open_with(cx, (Route::default(), px(402.0)), DemoShell::on_down_host());
+        opened.frame();
+        assert_eq!(opened.rested(), 0, "it may be back at once");
+        opened.wait(PATIENCE);
+        opened.frame();
+        assert!(opened.rested() > 0, "the notice stands");
     }
 }

@@ -1,7 +1,8 @@
 use gpui::{Context, Window};
-use sidebar::{Command, HostId};
+use sidebar::{Command, Host, HostId, ProjectId};
 use stage::Page;
 
+use crate::phone::route::Route;
 use crate::phone::shown::phone_view::PhoneView;
 use crate::phone::shown::phone_view::threads::rows;
 
@@ -58,21 +59,57 @@ impl PhoneView {
         window: &Window,
         cx: &mut Context<'_, Self>,
     ) {
+        self.lead_the_desk_to(thread.0);
         self.go_where_the_host_was_left(window, cx);
+        self.awaited = Some(thread.1.to_owned());
         self.go(|route| route.open_thread(thread));
         self.stage
             .update(cx, |stage, cx| stage.open(Page::Thread, window, cx));
+        self.leave_a_gone_thread(window, cx);
+    }
+
+    pub(crate) fn leave_the_thread(
+        &mut self,
+        window: &Window,
+        cx: &mut Context<'_, Self>,
+    ) {
+        self.go(Route::leave_thread);
+        self.stage
+            .update(cx, |stage, cx| stage.open(Page::Threads, window, cx));
+    }
+
+    fn lead_the_desk_to(
+        &self,
+        space: &str,
+    ) {
+        let space = ProjectId::from(space);
+        let places = &self.ports.places;
+        let has_it = |host: &Host| {
+            let listed = places.projects_on(&host.id);
+            listed.iter().any(|project| project.id == space)
+        };
+        let shown = places.shown_host();
+        let is_shown = |host: &Host| shown.as_ref() == Some(&host.id);
+        let hosts = places.hosts();
+        let mut owners = hosts.iter().filter(|host| has_it(host));
+        let owner = owners.clone().find(|host| is_shown(host)).or(owners.next());
+        if let Some(host) = owner.filter(|host| !is_shown(host)) {
+            self.ports.ask(Command::SelectHost(host.id.clone()));
+        }
+        if places.active_project().as_ref() != Some(&space) {
+            self.ports.ask(Command::SelectProject(space));
+        }
     }
 }
 
 #[cfg(test)]
 mod tests {
     use gpui::{TestAppContext, px};
-    use sidebar::HostId;
+    use sidebar::DemoShell;
+    use store::Outcome;
 
     use super::*;
-    use crate::phone::route::Route;
-    use crate::phone::shown::test_support::opened::open;
+    use crate::phone::shown::test_support::opened::{open, open_with};
 
     #[gpui::test]
     fn each_host_opens_where_it_was_left(cx: &mut TestAppContext) {
@@ -99,10 +136,38 @@ mod tests {
     fn the_way_back_is_kept(cx: &mut TestAppContext) {
         let mut route = Route::default();
         route.enter_host("local");
-        route.open_thread(("inv", "t1"));
+        route.open_thread(("inv", "chat"));
         let mut opened = open(cx, (route, px(402.0)));
         opened.press("back-thread");
         assert_eq!(opened.route().page(), Page::Threads);
         assert!(opened.route().thread().is_some(), "a swipe opens it again");
+    }
+
+    fn made() -> Outcome {
+        Outcome::OpenChat {
+            chat: "new".into(),
+            project: "website".into(),
+        }
+    }
+
+    #[gpui::test]
+    fn a_new_thread_opens_in_the_space_and_on_the_host_it_was_made_for(cx: &mut TestAppContext) {
+        type Shell = fn() -> DemoShell;
+        const CASES: [(&str, Shell, &str); 2] = [
+            ("local", DemoShell::rich, "local"),
+            ("local", DemoShell::on_down_host, "devbox"),
+        ];
+        for (shown, shell, owner) in CASES {
+            let mut opened = open_with(cx, (Route::default(), px(402.0)), shell());
+            opened.show_host(shown);
+            opened.send(made());
+            let route = opened.route();
+            assert_eq!(
+                (route.host(), route.thread_id()),
+                (Some(owner), Some("new"))
+            );
+            assert!(opened.asked(&Command::SelectProject("website".into())));
+            assert_eq!(opened.standing().0, Page::Thread);
+        }
     }
 }

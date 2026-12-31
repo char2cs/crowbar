@@ -1,6 +1,7 @@
 use gpui::{Context, Window};
 use sidebar::{Host, HostTone, ProjectId, ScopeSync};
 use stageview::RailHosts;
+use store::DraftThread;
 
 use crate::phone::shown::phone_view::PhoneView;
 
@@ -15,6 +16,7 @@ impl PhoneView {
         self.forget_unpaired(&hosts);
         self.threads.update(cx, threadview::View::refresh);
         self.keep_the_place(cx);
+        self.leave_a_gone_thread(window, cx);
         self.tell_of_a_lost_host(window, cx);
         self.say_shortcuts();
         let space = self.ports.places.active_project();
@@ -42,6 +44,26 @@ impl PhoneView {
             let is_coming = matches!(host.state.tone(), HostTone::Online | HostTone::Unsettled);
             is_coming && self.ports.places.sync_on(&host.id) == ScopeSync::Pending
         })
+    }
+
+    pub(crate) fn leave_a_gone_thread(
+        &mut self,
+        window: &Window,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let Some(thread) = self.route.thread().cloned() else {
+            return;
+        };
+        let space = ProjectId::from(thread.space.as_str());
+        let tree = self.ports.places.tree(&space);
+        let is_listed = tree.rows.iter().any(|row| row.id.as_str() == thread.id);
+        self.awaited.take_if(|_| is_listed);
+        let is_to_come = DraftThread::is_draft(&thread.id) || self.awaited.is_some();
+        let is_read = tree.sync == ScopeSync::Ready;
+        let is_gone = is_read && !is_listed && !is_to_come;
+        if is_gone {
+            self.leave_the_thread(window, cx);
+        }
     }
 
     fn forget_unpaired(
@@ -75,6 +97,43 @@ mod tests {
             found.enter_host(host);
             assert_eq!(found.thread_id(), thread, "{host}");
         }
+    }
+
+    #[gpui::test]
+    fn a_thread_that_is_gone_is_left_once_its_space_is_read(cx: &mut TestAppContext) {
+        type Case = (&'static str, fn() -> DemoShell, bool);
+        const CASES: [Case; 4] = [
+            ("chat", DemoShell::rich, true),
+            ("gone", DemoShell::rich, false),
+            ("gone", DemoShell::loading, true),
+            ("draft-1", DemoShell::rich, true),
+        ];
+        for (thread, shell, stays) in CASES {
+            let mut route = Route::default();
+            route.enter_host("local");
+            route.open_thread(("inv", thread));
+            let mut opened = open_with(cx, (route, px(402.0)), shell());
+            opened.settle();
+            let left = stays.then_some(thread);
+            assert_eq!(opened.route().thread_id(), left, "{thread}");
+            let slid = opened.window.debug_bounds("page-thread").is_some();
+            assert_eq!(slid, stays, "{thread}");
+        }
+    }
+
+    #[gpui::test]
+    fn a_new_thread_is_awaited_and_left_when_it_goes_again(cx: &mut TestAppContext) {
+        let mut opened = open_with(cx, (Route::default(), px(402.0)), DemoShell::rich());
+        opened.hear_outcome("new");
+        opened.change();
+        assert_eq!(
+            opened.route().thread_id(),
+            Some("new"),
+            "it is still to come"
+        );
+        opened.hear_outcome("chat");
+        opened.remove("chat");
+        assert_eq!(opened.route().thread_id(), None);
     }
 
     #[gpui::test]

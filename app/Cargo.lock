@@ -6057,6 +6057,7 @@ dependencies = [
  "threadview",
  "tokio",
  "tracing",
+ "tracing-subscriber",
  "transport",
  "ui",
  "webview",

@@ -32,6 +32,7 @@ pub struct PhoneView {
     threads: Entity<threadview::View>,
     toasts: Entity<ToastQueue>,
     route: Route,
+    awaited: Option<String>,
     ports: Ports,
     chosen: Option<Gesture>,
     rest: Rest,
@@ -73,6 +74,7 @@ impl PhoneView {
             threads,
             toasts,
             route,
+            awaited: None,
             ports,
             chosen: None,
             rest: Rest::default(),
@@ -107,7 +109,7 @@ impl PhoneView {
     ) {
         let is_moving =
             self.stage.read(cx).is_moving(window, cx) || self.threads.read(cx).is_moving(cx);
-        let is_waiting = self.is_loading() || self.lost.is_some();
+        let is_waiting = self.is_loading() || self.is_patient();
         let is_busy = is_moving || is_waiting;
         if !is_busy {
             self.rest.arrive(drawings);
@@ -153,12 +155,12 @@ mod tests {
     fn the_app_opens_where_it_was_closed(cx: &mut TestAppContext) {
         let mut opened = open(cx, (Route::default(), px(402.0)));
         opened.tell(r#"{"kind":"newThread"}"#);
-        opened.hear_outcome("t1");
+        opened.hear_outcome("chat");
         assert_eq!(opened.standing(), (Page::Thread, 0));
         let mut again = opened.open_again(cx);
         assert_eq!(again.standing(), (Page::Thread, 0));
         assert_eq!(again.route(), opened.route());
-        assert_eq!(again.route().thread_id(), Some("t1"));
+        assert_eq!(again.route().thread_id(), Some("chat"));
     }
 
     #[gpui::test]
@@ -169,7 +171,7 @@ mod tests {
         assert_eq!(opened.rested(), first);
         opened.frame();
         assert_eq!(opened.rested(), first, "nothing was drawn");
-        opened.hear_outcome("t1");
+        opened.hear_outcome("chat");
         opened.wait(Duration::from_millis(60));
         opened.frame();
         assert_eq!(opened.rested(), first, "it slides");

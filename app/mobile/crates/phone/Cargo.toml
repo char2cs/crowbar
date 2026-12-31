@@ -48,6 +48,8 @@ daemonapi = { workspace = true, features = ["fake"] }
 gpui = { workspace = true, features = ["test-support"] }
 sidebar = { workspace = true, features = ["fixtures"] }
 slotview.workspace = true
+tokio = { version = "1", features = ["io-util", "time"] }
+tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt"] }
 ui = { workspace = true, features = ["test-support"] }
 
 [lints]

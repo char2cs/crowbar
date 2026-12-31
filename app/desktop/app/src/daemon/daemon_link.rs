@@ -62,8 +62,9 @@ impl DaemonLink {
         let (state, locator) = linked();
         let state = Arc::new(state);
         runtime.block_on(boot::launch::try_launch(options, &state, &sender));
-        let (transport, daemon, registry, tokens) =
-            runtime.block_on(build_transport(options, locator))?;
+        let entered = runtime.enter();
+        let (transport, daemon, registry, tokens) = build_transport(options, locator)?;
+        drop(entered);
         let desk = HostDesk::open(&options.state_dir(), (&registry, tokens), &transport)
             .map_err(|e| Error::Daemon(e.to_string()))?;
         Ok(Self {
@@ -106,15 +107,17 @@ impl DaemonLink {
     }
 }
 
-async fn build_transport(
-    options: &AppOptions,
-    locator: watch::Receiver<Option<PathBuf>>,
-) -> Result<(
+type Ways = (
     Arc<dyn DaemonTransport>,
     Arc<Transport>,
     Arc<HostRegistry>,
     Arc<dyn TokenStore>,
-)> {
+);
+
+fn build_transport(
+    options: &AppOptions,
+    locator: watch::Receiver<Option<PathBuf>>,
+) -> Result<Ways> {
     let registry = Arc::new(
         HostRegistry::open(options.state_dir().join("hosts.json"))
             .map_err(|e| Error::Daemon(e.to_string()))?,
@@ -127,7 +130,6 @@ async fn build_transport(
     ));
     let daemon = Arc::clone(&transport);
     let relay = Relay::serve(Arc::clone(&transport), CORE_ORIGIN)
-        .await
         .map_err(|e| Error::Daemon(e.to_string()))?;
     let shell = ShellTransport::new(Handle::current(), transport, Arc::new(relay));
     Ok((Arc::new(shell), daemon, registry, tokens))
