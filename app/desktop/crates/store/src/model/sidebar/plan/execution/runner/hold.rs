@@ -550,6 +550,56 @@ mod tests {
         }
     }
 
+    const TO_STUFF: [fn() -> Command; 2] = [
+        || drop_on("t", "f", DropMode::Into),
+        || Command::MoveTo {
+            row: RowId::from("t"),
+            target: RowId::from("f"),
+        },
+    ];
+
+    fn thread_told(
+        version: u64,
+        place: &Value,
+    ) -> Frame {
+        let mut data = json!({"thread": "t", "spaceId": "p", "title": "Thread"});
+        let fields = data.as_object_mut().unwrap();
+        fields.extend(place.as_object().unwrap().clone());
+        entity(("thread", "t"), version, data)
+    }
+
+    fn thread_line(state: &State) -> String {
+        let rows = seen(state);
+        let own = rows.lines().find(|line| line.starts_with("t "));
+        own.unwrap_or_default().to_owned()
+    }
+
+    async fn waits_where_it_was_put(command: fn() -> Command) {
+        let case = Shown {
+            command,
+            path: "/v1/spaces/p/threads/t/placement",
+            confirms: |_| thread_told(3, &json!({"folderId": "f"})),
+        };
+        let sent = send(&case, Order::AnswerFirst).await;
+        let hub = Arc::clone(&sent.rig.hub);
+        let shown = hub.read(thread_line);
+        sent.rig.daemon.release();
+        sent.run.await.unwrap();
+        let queued = json!({"folderId": "b", "parentThreadId": "bo", "movingTo": "f"});
+        hub.apply("local", thread_told(2, &queued));
+        let waiting = shown.replace("None []", r#"Some("Stuff") []"#);
+        assert_ne!(waiting, shown);
+        assert_eq!(hub.read(thread_line), waiting, "it waits");
+        hub.apply("local", (case.confirms)(&sent.id));
+        assert_eq!(hub.read(thread_line), shown, "it has moved");
+    }
+
+    #[tokio::test]
+    async fn a_queued_move_waits_where_it_was_put_until_it_is_done() {
+        waits_where_it_was_put(TO_STUFF[0]).await;
+        waits_where_it_was_put(TO_STUFF[1]).await;
+    }
+
     async fn in_every_order(case: &Shown) {
         for order in [Order::Refused, Order::AnswerFirst, Order::FrameFirst] {
             shows_at_once_and_settles(case, order).await;
