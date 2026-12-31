@@ -23,7 +23,10 @@ impl Workspace {
                 self.editors.retry(&pane);
                 cx.notify();
             },
-            DocumentRequest::Dirty { pane, dirty: true } => self.turned_dirty(pane, cx),
+            DocumentRequest::Dirty { pane, dirty: true } => {
+                self.turned_dirty(pane, cx);
+                self.save_waiting();
+            },
             DocumentRequest::Dirty { pane, dirty: false } => {
                 self.editors.discard_draft(&pane);
                 self.editors.take_up_disk(&pane, cx);
@@ -94,7 +97,7 @@ impl Workspace {
         }
         self.editors.keep_draft(pane, cx);
         self.send_preview_texts(pane, cx);
-        if self.choices.saves_by_itself && self.is_reachable() {
+        if self.choices.saves_by_itself && self.reaches(pane) {
             self.editors.autosave(pane, cx);
         }
     }

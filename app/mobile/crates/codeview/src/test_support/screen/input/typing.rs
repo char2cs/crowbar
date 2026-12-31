@@ -127,11 +127,11 @@ impl Screen<'_> {
     }
 
     pub(crate) fn go_offline(&self) {
-        self.doubles.is_online.set(false);
+        self.doubles.offline.replace(vec!["t1".to_owned()]);
     }
 
     pub(crate) fn come_back(&mut self) {
-        self.doubles.is_online.set(true);
+        self.doubles.offline.take();
         self.change();
     }
 

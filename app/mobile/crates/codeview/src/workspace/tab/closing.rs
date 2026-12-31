@@ -62,7 +62,7 @@ impl Workspace {
         cx: &mut Context<'_, Self>,
     ) {
         self.dirty.clear(pane);
-        self.waiting.remove(pane);
+        self.stop_waiting(pane, cx);
         if self.closing.remove(pane) {
             return self.close_at_once(pane.clone(), cx);
         }

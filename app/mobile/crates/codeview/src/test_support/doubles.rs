@@ -1,7 +1,7 @@
 pub(crate) mod daemon;
 pub(crate) mod host;
 
-use std::cell::Cell;
+use std::cell::RefCell;
 use std::rc::Rc;
 
 use editorview::{ChatReads, FakeDocuments, memory_drafts};
@@ -20,7 +20,7 @@ use crate::workspace::part::parts::Parts;
 pub(crate) struct Doubles {
     pub(crate) documents: Rc<FakeDocuments>,
     pub(crate) mock: Rc<MockPlatform>,
-    pub(crate) is_online: Rc<Cell<bool>>,
+    pub(crate) offline: Rc<RefCell<Vec<String>>>,
     sessions: TerminalSessions,
     _runtime: Box<dyn std::any::Any>,
 }
@@ -36,7 +36,7 @@ impl Doubles {
         Self {
             documents,
             mock: Rc::new(MockPlatform::default()),
-            is_online: Rc::new(Cell::new(true)),
+            offline: Rc::default(),
             sessions,
             _runtime: Box::new(runtime),
         }
@@ -49,7 +49,7 @@ impl Doubles {
         toasts: Entity<ToastQueue>,
     ) -> Parts {
         let nowhere = ChatHosts::new(Rc::new(|_| None), Rc::new(|_| None));
-        let online = Rc::clone(&self.is_online);
+        let offline = Rc::clone(&self.offline);
         Parts {
             folder: Rc::clone(&work.folder) as _,
             work,
@@ -58,7 +58,7 @@ impl Doubles {
             drafts: memory_drafts(&self.documents.drafts()),
             terminals: (self.sessions.clone(), nowhere),
             pages: (host(&self.mock), ParentWindow::X11(1)),
-            is_online: Rc::new(move |_| online.get()),
+            is_online: Rc::new(move |thread| !offline.borrow().iter().any(|off| off == thread)),
             toasts,
             choices: Choices::default(),
             shared: "/shared".into(),

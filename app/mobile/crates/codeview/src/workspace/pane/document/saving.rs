@@ -1,7 +1,9 @@
+mod naming;
+mod waiting;
+
 use editorview::{DocumentRequest, FileNotice};
 use gpui::{App, Context, Window};
 use protocol::PaneId;
-use ui::{ToastContent, ToastKind};
 
 use crate::workspace::Workspace;
 use crate::workspace::question::inquiry::Inquiry;
@@ -37,10 +39,14 @@ impl Workspace {
                 self.editors.write_ended(&pane, cx);
             },
             DocumentRequest::SaveConflicted { pane } => {
+                self.stop_waiting(&pane, cx);
                 self.editors.write_conflicted(&pane, cx);
                 self.closing.remove(&pane);
             },
-            DocumentRequest::SaveGone { pane } => self.ask(Inquiry::Recreate(pane), cx),
+            DocumentRequest::SaveGone { pane } => {
+                self.stop_waiting(&pane, cx);
+                self.ask(Inquiry::Recreate(pane), cx);
+            },
             DocumentRequest::StillGone { pane } => self.editors.write_new(&pane, cx),
             DocumentRequest::SaveFailed { pane, reason } => {
                 self.editors.write_ended(&pane, cx);
@@ -50,6 +56,7 @@ impl Workspace {
                 self.refuse_save((&pane, reason), cx);
             },
             DocumentRequest::SaveAbandoned { pane } => {
+                self.stop_waiting(&pane, cx);
                 self.closing.remove(&pane);
             },
             other => self.view_asked(other, window, cx),
@@ -65,25 +72,13 @@ impl Workspace {
         if self.editors.untitled_chat(pane).is_some() {
             return self.ask(Inquiry::Name(pane.clone(), None), cx);
         }
-        if !self.is_reachable() {
+        if !self.reaches(pane) {
             return self.wait_to_save(pane, cx);
         }
         if self.editors.contains(pane) {
             return self.editors.save(pane, window, cx);
         }
         self.tell_page(pane, &protocol::ShellFrame::Save);
-    }
-
-    pub(crate) fn save_waiting(
-        &mut self,
-        cx: &mut Context<'_, Self>,
-    ) {
-        if !self.is_reachable() {
-            return;
-        }
-        for pane in std::mem::take(&mut self.waiting) {
-            self.editors.autosave(&pane, cx);
-        }
     }
 
     pub(crate) fn is_reachable(&self) -> bool {
@@ -105,22 +100,6 @@ impl Workspace {
         let thread = self.thread.as_ref();
         thread.map_or("The computer", |thread| &thread.host)
     }
-
-    fn wait_to_save(
-        &mut self,
-        pane: &PaneId,
-        cx: &mut Context<'_, Self>,
-    ) {
-        self.editors.keep_draft(pane, cx);
-        self.waiting.insert(pane.clone());
-        self.closing.remove(pane);
-        let text = format!(
-            "{} is offline. This file is saved when it is back.",
-            self.host()
-        );
-        let said = ToastContent::new(ToastKind::Info, text);
-        self.show_toast(&format!("save:{pane}"), said, cx);
-    }
 }
 
 #[cfg(test)]
@@ -128,25 +107,6 @@ mod tests {
     use gpui::TestAppContext;
 
     use crate::test_support::screen::Screen;
-
-    #[gpui::test]
-    fn a_save_without_a_connection_waits_and_says_so(cx: &mut TestAppContext) {
-        let mut screen = Screen::open(cx);
-        screen.open_file("a.rs");
-        screen.type_into_file("x");
-        screen.go_offline();
-        screen.save();
-        assert_eq!(screen.written(), None);
-        assert_eq!(screen.text_of("a.rs"), "xsaved", "it stays readable");
-        let said = screen.toasts();
-        assert_eq!(
-            said,
-            ["Studio is offline. This file is saved when it is back."]
-        );
-        screen.come_back();
-        assert_eq!(screen.written().as_deref(), Some("xsaved"));
-        assert!(!screen.is_marked("a.rs"));
-    }
 
     #[gpui::test]
     fn a_refused_save_is_told_and_keeps_the_change(cx: &mut TestAppContext) {

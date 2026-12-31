@@ -12,6 +12,13 @@ use crate::panes::editor_panes::{Adoption, EditorPanes, SaveAsPanes};
 use crate::panes::saved_file::SavedFile;
 
 impl EditorPanes {
+    pub fn ask_to_save(
+        &self,
+        pane: &PaneId,
+    ) {
+        (self.requests)(DocumentRequest::Save { pane: pane.clone() });
+    }
+
     pub fn untitled_chat(
         &self,
         pane: &PaneId,
