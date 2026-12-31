@@ -37,12 +37,9 @@ final class Interface {
     covers = Covers(over: host)
     camera = Camera(in: view, source: source, say: say)
     picks = Picks(over: covers, say: say)
-    sheets = Sheets(
-      over: covers,
-      art: SheetArt(look: look, symbols: symbols),
-      picks: picks,
-      say: SheetTap.felt(ticks.play, then: say)
-    )
+    let art = SheetArt(look: look, symbols: symbols)
+    let felt = SheetTap.felt(ticks.play, then: say)
+    sheets = Sheets(over: covers, art: art, picks: picks, say: felt)
     menu = AnchorMenu(in: view, symbols: symbols, say: say)
     newThread = NewThreadButton(in: view, symbols: symbols, say: say)
     let strip = DotStrip(in: .main)

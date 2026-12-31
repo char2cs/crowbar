@@ -2,6 +2,7 @@ import UIKit
 
 final class DotSpinner: UIView {
   private static let motion = "dots"
+  private static let half: CGFloat = 0.5
 
   private let strip: DotStrip?
   private let dots: [CALayer]
@@ -25,7 +26,7 @@ final class DotSpinner: UIView {
     let scale = bounds.width / strip.side
     for (layer, dot) in zip(dots, strip.dots) {
       layer.frame = dot.frame.applying(CGAffineTransform(scaleX: scale, y: scale))
-      layer.cornerRadius = layer.bounds.width / 2
+      layer.cornerRadius = layer.bounds.width * Self.half
     }
   }
 
