@@ -140,7 +140,7 @@ impl Render for FilesPage {
             .px(px(PADDING))
             .pb(px(PADDING))
             .child(self.filter.clone())
-            .readable(ReadPart::new("filter", FILTER, PartRole::Field));
+            .readable(ReadPart::new("filter", FILTER, PartRole::Search));
         let heading = self.heading(FILES.to_owned(), window, cx);
         page.child(heading.child(framing(ROOT, &self.frames)))
             .child(field)

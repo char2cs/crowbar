@@ -4,6 +4,7 @@ import UIKit
 final class RowHold: NSObject, UIContextMenuInteractionDelegate {
   private weak var host: UIView?
   private let symbols: SymbolShelf
+  private let pictures: RowPictures
   private let answers: Answers
   private let say: Message.Say
   private var row: HeldRow?
@@ -11,13 +12,14 @@ final class RowHold: NSObject, UIContextMenuInteractionDelegate {
   init(
     in host: UIView,
     symbols: SymbolShelf,
-    answers: Answers,
-    say: @escaping Message.Say
+    pictures: RowPictures,
+    wire: Wire
   ) {
     self.host = host
     self.symbols = symbols
-    self.answers = answers
-    self.say = say
+    self.pictures = pictures
+    answers = Answers(ask: wire.ask)
+    say = wire.say
     super.init()
     host.addInteraction(UIContextMenuInteraction(delegate: self))
   }
@@ -26,9 +28,9 @@ final class RowHold: NSObject, UIContextMenuInteractionDelegate {
     _ interaction: UIContextMenuInteraction,
     configurationForMenuAtLocation location: CGPoint
   ) -> UIContextMenuConfiguration? {
-    guard let found = RowReply.row(at: location, from: answers), !found.groups.isEmpty else {
-      return nil
-    }
+    guard let host, let found = RowReply.row(at: location, from: answers) else { return nil }
+    pictures.draw(found, in: host)
+    guard !found.groups.isEmpty else { return nil }
     row = found
     let maker = MenuMaker(menu: found.id, symbols: symbols, say: say)
     return UIContextMenuConfiguration(
@@ -61,6 +63,6 @@ final class RowHold: NSObject, UIContextMenuInteractionDelegate {
 
   private var picture: UITargetedPreview? {
     guard let row, let host else { return nil }
-    return RowPicture(row: row).preview(in: host)
+    return pictures.picture(of: row, in: host)?.preview(in: host)
   }
 }

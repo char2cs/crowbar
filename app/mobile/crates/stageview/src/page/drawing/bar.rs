@@ -121,6 +121,7 @@ fn title(
 mod tests {
     use gpui::{AppContext as _, IntoElement, Render, TestAppContext, px};
     use stage::{Gesture, Layer};
+    use ui::IconName;
 
     use super::*;
     use crate::page::body::Body;
@@ -139,8 +140,8 @@ mod tests {
         let header = Header {
             title,
             buttons: vec![
-                Face::new(("save", "Save"), "FloppyDisk"),
-                Face::new(("files", "Files"), "Folder"),
+                Face::new(("save", "Save"), IconName::FloppyDisk),
+                Face::new(("files", "Files"), IconName::Folder),
             ],
         };
         Filling {

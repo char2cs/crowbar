@@ -81,6 +81,10 @@ export class Phone {
     return this.order('touch', name, { target: targetOf(target), ...fields }, options, words)
   }
 
+  carry(target, end, options = STILL) {
+    return this.touch('carry', target, { end }, options)
+  }
+
   move(fingers, options = STILL) {
     const words = `move ${JSON.stringify(fingers)}`
     return this.order('touch', 'move', { fingers }, options, words)
@@ -115,6 +119,11 @@ export class Phone {
 
   seeGone(target, patience = PATIENCE) {
     return this.expect(target, 'gone', patience)
+  }
+
+  reads(text, patience = PATIENCE) {
+    const words = `wait until “${text}” can be read`
+    return this.order('look', 'expectText', { text }, { ...STILL, patience }, words)
   }
 
   expect(target, wish, patience) {

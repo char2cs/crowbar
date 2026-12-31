@@ -21,4 +21,9 @@ final class SheetModel {
     self.pick = pick
     self.close = close
   }
+
+  func leave(_ page: String) {
+    pen.lift()
+    say(.leavePage(page: page))
+  }
 }

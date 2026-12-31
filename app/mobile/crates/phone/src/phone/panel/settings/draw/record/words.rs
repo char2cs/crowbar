@@ -49,7 +49,7 @@ pub(in crate::phone::panel::settings::draw) fn icon(
     let picture = picture.map(|file| Icon::Picture {
         data: STANDARD.encode(file),
     });
-    picture.or_else(|| record.icon_stem().map(glyph))
+    picture.or_else(|| record.icon_stem().and_then(glyph))
 }
 
 #[cfg(test)]

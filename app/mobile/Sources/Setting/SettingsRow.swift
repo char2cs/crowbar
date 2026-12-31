@@ -9,5 +9,11 @@ struct SettingsRow: Decodable, Equatable, Identifiable {
 
   var isWide: Bool { controls.contains(where: \.isWide) }
 
-  var opens: String? { controls.lazy.compactMap(\.opens).first }
+  var whole: String? { isSplit ? nil : opens }
+
+  var label: String? { isSplit ? opens : nil }
+
+  var isSplit: Bool { opens != nil && !controls.allSatisfy(\.isStill) }
+
+  private var opens: String? { controls.lazy.compactMap(\.opens).first }
 }

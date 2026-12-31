@@ -2,7 +2,6 @@ import UIKit
 
 final class KeyRow: UIScrollView {
   private static let bar: CGFloat = 52
-  private static let key: CGFloat = 40
 
   private let keys = UIStackView()
   private let say: Message.Say
@@ -49,7 +48,6 @@ final class KeyRow: UIScrollView {
   func follow(_ items: [ActionButton]) {
     for key in keys.arrangedSubviews { key.removeFromSuperview() }
     for item in items { keys.addArrangedSubview(button(item)) }
-    isUserInteractionEnabled = !items.isEmpty
   }
 
   private func button(_ item: ActionButton) -> UIButton {
@@ -63,7 +61,9 @@ final class KeyRow: UIScrollView {
     button.isEnabled = item.enabled
     button.accessibilityIdentifier = item.id
     button.maximumContentSizeCategory = .extraExtraLarge
-    button.widthAnchor.constraint(greaterThanOrEqualToConstant: Self.key).isActive = true
+    for side in [button.widthAnchor, button.heightAnchor] {
+      side.constraint(greaterThanOrEqualToConstant: Metric.tapTarget).isActive = true
+    }
     return button
   }
 }

@@ -67,11 +67,11 @@ impl SettingsCore {
         })
     }
 
-    pub(crate) fn keep(
+    pub(crate) fn keep<Kept>(
         &self,
         target: &EngineTarget,
-        keep: impl FnOnce(),
-    ) -> Option<()> {
+        keep: impl FnOnce() -> Kept,
+    ) -> Option<Kept> {
         self.hub.read(|state| target.is_current(state).then(keep))
     }
 }

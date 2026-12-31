@@ -259,14 +259,13 @@ impl<'a> Screen<'a> {
         row: &str,
         at: Point<Pixels>,
         phase: Phase,
-    ) {
-        let at = sheet::Point {
-            x: at.x.into(),
-            y: at.y.into(),
-        };
-        let row = row.to_owned();
-        self.answer(&Answer::Carry { row, at, phase });
+    ) -> Option<Request> {
+        let reply = self
+            .view
+            .update(self.cx, |view, cx| view.carry(row, (at, phase), cx));
+        self.cx.run_until_parked();
         self.follow_level();
+        reply
     }
 
     pub(crate) fn follow_level(&mut self) {

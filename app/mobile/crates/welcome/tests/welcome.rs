@@ -361,7 +361,7 @@ async fn a_link_from_outside_asks_before_it_connects(cx: &mut TestAppContext) {
     say(&mut walk, "Connect");
     walk.until_label("title", CONNECTED).await;
     let mut opened = Walk::begin(Start::First, &town, cx).unwrap();
-    opened.answer(&Answer::OpenLink { link: text });
+    opened.open_link(&text);
     say(&mut opened, "Connect");
     opened.until_label("title", CONNECTED).await;
     assert_eq!(town.known().len(), 1, "it is the same computer");

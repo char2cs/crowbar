@@ -58,7 +58,7 @@ async function shareTheLevel({ phone, computer }) {
   await phone.tap(LEVEL)
   await phone.see('Guarded')
   await phone.tap('Guarded')
-  await phone.see({ ...LEVEL, says: 'Guarded' })
+  await phone.see({ ...LEVEL, value: 'Guarded' })
   assertEqual(await level(), 'guarded', 'the computer keeps the level that was chosen')
 }
 

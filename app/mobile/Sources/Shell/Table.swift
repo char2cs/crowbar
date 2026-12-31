@@ -48,8 +48,9 @@ struct Table {
     return [
       "show": each(SheetRequest.self) { sheets.show($0) },
       "change": each(SheetRequest.self) { sheets.change($0) },
-      "close": each(SheetClosing.self) { sheets.close($0.id) },
+      "close": each(SheetClosing.self) { interface.close($0.id) },
       "pickPicture": each(PictureRequest.self) { picks.open($0) },
+      "dropFiles": each(FileDrop.self) { picks.drop($0.paths) },
     ]
   }
 
@@ -58,7 +59,7 @@ struct Table {
     let header = interface.header
     return [
       "menu": each(MenuRequest.self) { menu.show($0) },
-      "elements": each(ElementList.self) { screen.follow($0) },
+      "screenChanged": only { screen.announce() },
       "newThread": each(NewThreadRequest.self) { button.show($0) },
       "hideNewThread": only { button.hide() },
       "headerButtons": each(HeaderRequest.self) { header.follow($0.buttons) },

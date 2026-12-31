@@ -16,7 +16,7 @@ impl Slip {
     pub(crate) fn resting(row: Row) -> Self {
         Self {
             row,
-            share: Glide::resting(1.0, SPAN, CURVE),
+            share: glide(1.0),
         }
     }
 
@@ -25,7 +25,7 @@ impl Slip {
         now: Instant,
         motion: Motion,
     ) -> Self {
-        let mut share = Glide::resting(0.0, SPAN, CURVE);
+        let mut share = glide(0.0);
         share.go_to(1.0, now, motion);
         Self { row, share }
     }
@@ -67,6 +67,10 @@ impl Slip {
     ) -> bool {
         self.share.is_running(now, motion)
     }
+}
+
+pub(crate) fn glide(share: f32) -> Glide {
+    Glide::resting(share, SPAN, CURVE)
 }
 
 #[cfg(test)]

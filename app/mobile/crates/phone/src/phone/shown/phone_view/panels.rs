@@ -42,23 +42,25 @@ impl Panels {
 #[cfg(test)]
 mod tests {
     use gpui::TestAppContext;
-    use store::Outcome;
+    use settings::Key;
+    use store::{Asked, Outcome};
 
     use crate::phone::shown::phone_view::panels::test_support::{SETTINGS_KEY, at_home};
 
     #[gpui::test]
-    fn a_refused_setting_is_told_in_its_row_and_not_twice(cx: &mut TestAppContext) {
+    fn a_row_is_told_the_failure_of_its_own_command_and_of_no_other(cx: &mut TestAppContext) {
         const PAGE: &str = r#"{"kind":"press","id":"root:appearance/open"}"#;
         const SIZE: &str =
             r#"{"kind":"set","id":"row:uiFontSize/value","value":{"kind":"number","number":20}}"#;
-        let refused = || Outcome::Failed("The computer is busy".to_owned());
+        let failed = || Outcome::Failed("The computer is busy".to_owned());
         let mut opened = at_home(cx);
         opened.tell(SETTINGS_KEY);
         opened.tell(PAGE);
         opened.tell(SIZE);
-        opened.send(refused());
+        let asked = Asked::Setting(Key::new("uiFontSize"));
+        opened.send(failed().answering(asked));
         assert_eq!(opened.problem(), None);
-        opened.send(refused());
+        opened.send(failed());
         assert!(opened.problem().is_some());
     }
 }

@@ -6,6 +6,7 @@ mod parts;
 mod view;
 
 pub use event::Event;
+pub use journey::step::Step;
 pub use parts::Parts;
 pub use parts::safe_area::SafeArea;
 pub use parts::space::Space;

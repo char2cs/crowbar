@@ -1,7 +1,7 @@
 pub(super) mod drawing;
 mod extra;
 pub(super) mod mode;
-mod page;
+pub(super) mod page;
 pub(super) mod piece;
 mod record;
 mod root;

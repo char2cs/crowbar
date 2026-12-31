@@ -25,8 +25,13 @@ impl Upload {
     pub(crate) fn leave_out(
         &mut self,
         file: &str,
-    ) {
-        self.files.retain(|picked| picked.path != file);
+    ) -> Vec<String> {
+        let left = self.files.extract_if(.., |picked| picked.path == file);
+        left.map(|picked| picked.path).collect()
+    }
+
+    pub(crate) fn picked(&self) -> Vec<String> {
+        self.files.iter().map(|file| file.path.clone()).collect()
     }
 
     pub(crate) fn paths(&self) -> Vec<PathBuf> {
@@ -48,7 +53,7 @@ impl Upload {
             note: into.map(|folder| format!("Into {folder}")),
             sources: vec![
                 source("Files", IconName::Folder, Opens::Files),
-                source("Photos", IconName::Images, Opens::Photos),
+                source("Photos", IconName::Image, Opens::Photos),
             ],
             files: self.files.iter().map(shown).collect(),
             hint: None,
@@ -59,14 +64,13 @@ impl Upload {
 
 fn source(
     title: &str,
-    symbol: IconName,
+    icon: IconName,
     opens: Opens,
 ) -> Source {
-    let name = format!("{symbol:?}");
     Source {
         id: title.to_owned(),
         title: title.to_owned(),
-        icon: Some(Icon::Symbol { name }),
+        icon: Some(Icon::of(icon)),
         opens,
     }
 }
@@ -102,26 +106,23 @@ mod tests {
     }
 
     #[test]
-    fn each_place_to_pick_from_wears_an_icon_that_is_there() {
-        let Sheet::Add(add) = Upload::into_folder(String::new()).sheet() else {
-            unreachable!("files are added")
-        };
-        let icons = add.sources.into_iter().filter_map(|it| it.icon);
-        let names = icons.map(|icon| match icon {
-            Icon::Symbol { name } => name,
-            Icon::Picture { data } => data,
-        });
-        let names: Vec<_> = names.collect();
-        assert_eq!(names, ["Folder", "Images"], "as Swift finds the drawings");
-    }
-
-    #[test]
     fn only_picked_files_can_be_sent_and_one_can_be_left_out() {
         let mut upload = Upload::into_folder("src".to_owned());
         assert_eq!(shown_by(&upload), (Vec::new(), false));
         upload.files = vec![picked("a.txt"), picked("b.txt")];
-        upload.leave_out("/tmp/a.txt");
+        assert_eq!(upload.leave_out("/tmp/a.txt"), ["/tmp/a.txt"]);
         assert_eq!(shown_by(&upload), (vec!["b.txt".to_owned()], true));
         assert_eq!(upload.paths(), [PathBuf::from("/tmp/b.txt")]);
+    }
+
+    #[test]
+    fn every_source_has_a_drawing() {
+        let written = serde_json::to_value(Upload::into_folder(String::new()).sheet()).unwrap();
+        let sources = written["sources"].as_array().unwrap();
+        let drawings: Vec<_> = sources
+            .iter()
+            .map(|source| &source["icon"]["name"])
+            .collect();
+        assert_eq!(drawings, ["Folder", "Image"]);
     }
 }

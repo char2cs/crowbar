@@ -4,15 +4,16 @@ import XCTest
 @testable import Crowbar
 
 final class RowCarryTests: XCTestCase {
-  private struct Case {
-    let answer: Data
-    let types: [Int]
-  }
+  private static let row = """
+    {"kind":"row","row":{"id":"one","corner":0,"groups":[],"movable":true,\
+    "frame":{"x":10,"y":20,"width":30,"height":40}}}
+    """
+  private static let middle = CGPoint(x: 25, y: 40)
 
   @MainActor
   func testAViewIsReadyToLiftItsRowsAndToTakeThem() {
     let host = UIView()
-    let carry = RowCarry(in: host, answers: Answers(ask: { _ in Data() }), say: { _ in })
+    let carry = carry(in: host, rust: Rust())
     let drags = host.interactions.compactMap { $0 as? UIDragInteraction }
     let drops = host.interactions.compactMap { $0 as? UIDropInteraction }
     XCTAssertEqual(drags.map(\.isEnabled), [true])
@@ -21,23 +22,98 @@ final class RowCarryTests: XCTestCase {
   }
 
   @MainActor
-  func testOnlyAMovableRowIsLiftedAndItsItemHasAType() throws {
-    let fixed = """
-      {"kind":"row","row":{"id":"one","corner":0,"groups":[],"movable":false,\
-      "frame":{"x":0,"y":0,"width":1,"height":1}}}
-      """
+  func testOnlyAMovableRowIsLifted() {
     let cases = [
-      Case(answer: Data(fixed.replacing("false", with: "true").utf8), types: [1]),
-      Case(answer: Data(fixed.utf8), types: []),
-      Case(answer: Data(#"{"kind":"row","row":null}"#.utf8), types: []),
+      (Self.row, 1),
+      (Self.row.replacing("true", with: "false"), 0),
+      (#"{"kind":"row","row":null}"#, 0),
     ]
-    for item in cases {
-      let host = UIView()
-      let rust = Rust(answering: item.answer)
-      let carry = RowCarry(in: host, answers: Answers(ask: rust.ask), say: rust.say)
+    for (answer, lifted) in cases {
+      let carry = carry(in: UIView(), rust: Rust(answering: Data(answer.utf8)))
       let drag = UIDragInteraction(delegate: carry)
       let items = carry.dragInteraction(drag, itemsForBeginning: HandDrag())
-      XCTAssertEqual(items.map(\.itemProvider.registeredTypeIdentifiers.count), item.types)
+      XCTAssertEqual(items.count, lifted)
     }
+  }
+
+  @MainActor
+  func testARowIsCarriedInItsFullSize() {
+    let carry = carry(in: UIView(), rust: Rust())
+    let drag = UIDragInteraction(delegate: carry)
+    XCTAssertTrue(carry.dragInteraction(drag, prefersFullSizePreviewsFor: HandDrag()))
+  }
+
+  @MainActor
+  func testRustSaysWhatADropWouldDo() {
+    let cases: [(String, UIDropOperation)] = [
+      ("move", .move), ("forbidden", .forbidden), ("cancel", .cancel),
+    ]
+    for (told, proposed) in cases {
+      let rust = lifting(told)
+      let host = UIView()
+      let carry = lifted(in: host, rust: rust)
+      let drop = UIDropInteraction(delegate: carry)
+      let proposal = carry.dropInteraction(drop, sessionDidUpdate: HandDrop(at: Self.middle))
+      XCTAssertEqual(proposal.operation, proposed)
+      XCTAssertTrue(proposal.prefersFullSizePreview)
+      XCTAssertEqual(rust.told.last, question(.moved, at: Self.middle))
+    }
+  }
+
+  @MainActor
+  func testTheDropIsToldWhereTheDropSessionHasTheFinger() {
+    let rust = lifting("move")
+    let host = UIView()
+    let carry = lifted(in: host, rust: rust)
+    let finger = CGPoint(x: 100, y: 200)
+    carry.dropInteraction(UIDropInteraction(delegate: carry), performDrop: HandDrop(at: finger))
+    let drag = UIDragInteraction(delegate: carry)
+    carry.dragInteraction(drag, session: HandDrag(), didEndWith: .move)
+    XCTAssertEqual(rust.told.dropFirst(), [question(.ended, at: finger), .landed])
+  }
+
+  @MainActor
+  func testADragThatEndsWithoutADropIsCalledOff() {
+    for operation in [UIDropOperation.cancel, .forbidden] {
+      let rust = lifting("cancel")
+      let carry = lifted(in: UIView(), rust: rust)
+      let drag = UIDragInteraction(delegate: carry)
+      carry.dragInteraction(drag, session: HandDrag(), didEndWith: operation)
+      XCTAssertEqual(rust.told.dropFirst(), [question(.cancelled, at: .zero), .landed])
+    }
+  }
+
+  @MainActor
+  private func carry(
+    in host: UIView,
+    rust: Rust
+  ) -> RowCarry {
+    RowCarry(in: host, pictures: RowPictures(), answers: Answers(ask: rust.ask), say: rust.say)
+  }
+
+  @MainActor
+  private func lifted(
+    in host: UIView,
+    rust: Rust
+  ) -> RowCarry {
+    let carry = carry(in: host, rust: rust)
+    let drag = UIDragInteraction(delegate: carry)
+    _ = carry.dragInteraction(drag, itemsForBeginning: HandDrag())
+    return carry
+  }
+
+  @MainActor
+  private func lifting(_ operation: String) -> Rust {
+    let drop = #"{"kind":"drop","operation":"\#(operation)","frame":null}"#
+    return Rust(each: { message in
+      Data((message.name == "findRow" ? Self.row : drop).utf8)
+    })
+  }
+
+  private func question(
+    _ phase: Phase,
+    at point: CGPoint
+  ) -> Message {
+    .carry(row: "one", place: Spot(point), phase: phase)
   }
 }

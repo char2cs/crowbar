@@ -1,13 +1,14 @@
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { lastWordsOf, mainThreadIn } from './silence.mjs'
 
 const STEPS_TOLD = 12
 
-export async function reportFailure({ folder, error, scene }) {
+export async function reportFailure({ folder, error, scene, log }) {
   mkdirSync(folder, { recursive: true })
   const { phone, simulator } = scene
   const steps = [...phone.said]
-  if (phone.link.gone) await sampleOf(simulator, folder)
+  const silence = phone.link.gone ? await silenceOf(simulator, { folder, log }) : []
   const screen = await seenBy(phone)
   await phone
     .picture(join(folder, 'screen.png'))
@@ -19,15 +20,16 @@ export async function reportFailure({ folder, error, scene }) {
   writeFileSync(join(folder, 'steps.txt'), `${steps.join('\n')}\n`)
   writeFileSync(join(folder, 'screen.txt'), `${screen}\n`)
   writeFileSync(join(folder, 'error.txt'), `${error.stack ?? error}\n`)
-  return storyOf({ error, steps, screen, folder })
+  return storyOf({ error, steps, silence, screen, folder })
 }
 
-export function storyOf({ error, steps, screen, folder }) {
+export function storyOf({ error, steps, silence = [], screen, folder }) {
   const before = steps.slice(-STEPS_TOLD - 1, -1)
   return [
     `failed: ${error.message}`,
     'steps before it:',
     ...before.map((step) => `  ${step}`),
+    ...silence,
     'on the screen:',
     ...screen.split('\n').map((line) => `  ${line}`),
     `picture, logs and the app’s state: ${folder}`,
@@ -48,10 +50,18 @@ export function tableOf({ area, parts }) {
   return [`${placeOf(area)}  the screen`, ...lines].join('\n')
 }
 
-function sampleOf(simulator, folder) {
-  return simulator
-    .sample(join(folder, 'app-sample.txt'))
+async function silenceOf(simulator, { folder, log }) {
+  const file = join(folder, 'app-sample.txt')
+  await simulator
+    .sample(file)
     .catch((lost) => writeFileSync(join(folder, 'no-app-sample.txt'), lost.message))
+  const textOf = (name) => (existsSync(name) ? readFileSync(name, 'utf8') : '')
+  return [
+    `the driver did last (${log}):`,
+    ...lastWordsOf(textOf(log)),
+    `the app’s main thread was at (${file}):`,
+    ...mainThreadIn(textOf(file)),
+  ]
 }
 
 async function seenBy(phone) {
