@@ -4,7 +4,6 @@ use gradient::SpaceTheme;
 use ui::{Appearance, Palette, Surface, Theme, Wordmark};
 
 const BRIGHT: f32 = 0.45;
-const ON_PAPER: f32 = 0.68;
 const ON_COLORS: f32 = 0.74;
 const SOFT: f32 = 0.06;
 const SOFTER: f32 = 0.1;
@@ -29,19 +28,23 @@ impl Look {
         space: &SpaceTheme,
     ) -> Self {
         let tinted = theme.with_tint(solved(space, conditions_of(&theme)));
-        let ink = tinted.palette(Surface::Chrome).foreground();
         let palette = tinted.palette(Surface::Window);
+        let colored = tinted.palette(Surface::Chrome).foreground();
         let moss = Wordmark::moss(Appearance::Light);
-        let (accent, on_accent, quiet) = match space.color_count() {
-            0 => (moss, gpui::white(), ON_PAPER),
-            _ => (palette.primary(), palette.primary_foreground(), ON_COLORS),
+        let (ink, quiet) = match space.color_count() {
+            0 => (palette.foreground(), palette.muted_foreground()),
+            _ => (colored, colored.opacity(ON_COLORS)),
+        };
+        let (accent, on_accent) = match space.color_count() {
+            0 => (moss, gpui::white()),
+            _ => (palette.primary(), palette.primary_foreground()),
         };
         Self {
             text: theme.ui_family(),
             heading: theme.heading_family(),
             mono: theme.mono_family(),
             ink,
-            quiet: ink.opacity(quiet),
+            quiet,
             accent,
             on_accent,
             bright: brightened(moss, theme.appearance()),
@@ -119,10 +122,31 @@ mod tests {
         assert!(brightened(moss, Appearance::Dark).l > moss.l);
     }
 
+    fn plain(mode: ThemeMode) -> Look {
+        Look::of(Theme::default().with_mode(mode), &SpaceTheme::default())
+    }
+
     #[test]
-    fn a_space_without_colors_is_paper_and_keeps_the_moss() {
-        let paper = Look::of(Theme::default(), &SpaceTheme::default());
-        assert_eq!(paper.accent, Wordmark::moss(Appearance::Light));
-        assert_eq!(paper.on_accent, gpui::white());
+    fn a_space_without_colors_is_written_like_the_pages_and_keeps_the_moss() {
+        for mode in CASES {
+            let look = plain(mode);
+            assert_eq!(look.ink, look.palette.foreground(), "{mode:?}");
+            assert_eq!(look.accent, Wordmark::moss(Appearance::Light), "{mode:?}");
+        }
+    }
+
+    #[test]
+    fn everything_can_be_read_on_the_plain_page() {
+        const SEEN: f32 = 2.5;
+        for look in CASES.map(plain) {
+            let page = look.palette.pane_chrome_bg();
+            let written = [(look.ink, page), (look.quiet, page)];
+            let written = [written, [(look.on_accent, look.accent); 2]];
+            let written = written.as_flattened().iter();
+            let mut ratios = written.map(|(color, ground)| contrast_ratio(*color, *ground));
+            assert!(ratios.all(|ratio| ratio >= READS), "{page:?}");
+            let button = contrast_ratio(look.accent, page);
+            assert!(button >= SEEN, "{page:?}: {button}");
+        }
     }
 }
