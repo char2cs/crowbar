@@ -2,8 +2,8 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use gpui::{
-    AppContext as _, Bounds, Context, Modifiers, Pixels, Point, TestAppContext, VisualTestContext,
-    Window, WindowBounds, WindowOptions, px, size,
+    AppContext as _, Bounds, Context, Modifiers, Pixels, Point, TestAppContext, TouchEvent,
+    TouchId, TouchPhase, VisualTestContext, Window, WindowBounds, WindowOptions, point, px, size,
 };
 use sheet::{Alert, Answer, Request, Scheme};
 use sidebar::{Command, DemoShell, HostState, Sink as _};
@@ -215,6 +215,45 @@ impl Opened {
 }
 
 impl Opened {
+    pub(crate) fn fling(
+        &mut self,
+        part: &str,
+        (across, along): (f32, f32),
+    ) {
+        let from = self.part(part).center();
+        let way = |share: f32| from + point(px(across * share), px(along * share));
+        self.touch((1, TouchPhase::Started), from);
+        for step in [0.25, 0.5, 0.75, 1.0] {
+            self.touch((1, TouchPhase::Moved), way(step));
+        }
+        self.touch((1, TouchPhase::Ended), way(1.0));
+        self.frame();
+    }
+
+    pub(crate) fn tap(
+        &mut self,
+        part: &str,
+    ) {
+        let at = self.part(part).center();
+        self.touch((2, TouchPhase::Started), at);
+        self.touch((2, TouchPhase::Ended), at);
+        self.settle();
+    }
+
+    fn touch(
+        &mut self,
+        (id, phase): (u64, TouchPhase),
+        position: Point<Pixels>,
+    ) {
+        self.window.simulate_event(TouchEvent {
+            id: TouchId(id),
+            phase,
+            position,
+            ..TouchEvent::default()
+        });
+        self.window.run_until_parked();
+    }
+
     pub(crate) fn open_the_hosts(&mut self) {
         let begins = Some(Request::Swipe { begins: true });
         assert_eq!(self.ear.asked(FROM_THE_EDGE), begins);
