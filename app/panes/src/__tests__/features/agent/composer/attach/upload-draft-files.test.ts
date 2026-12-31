@@ -36,6 +36,15 @@ describe('uploadDraftFiles', () => {
     ])
   })
 
+  it('hands on the name and the size of a picked file', async () => {
+    vi.mocked(uploadChatAttachment).mockResolvedValue(uploaded('Holiday.png'))
+    const picked = { path: '/tmp/7f3a.png', name: 'Holiday.png', size: 200 }
+
+    await uploadDraftFiles('w1', 'c1', [picked])
+
+    expect(vi.mocked(uploadChatAttachment).mock.calls[0]?.[0].input).toEqual(picked)
+  })
+
   it('rejects when one upload fails', async () => {
     vi.mocked(uploadChatAttachment)
       .mockResolvedValueOnce(uploaded('a.txt'))

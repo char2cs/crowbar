@@ -11,8 +11,10 @@ const DROPPED_FILE_PATH = '/__crowbar/dropped-file'
 
 export const fileNameOf = (path: string): string => path.split(/[\\/]/).pop() || 'file'
 
-export async function readDesktopFile(path: string, limit: UploadLimit): Promise<File> {
-  const name = fileNameOf(path)
+export async function readDesktopFile(
+  { path, name }: { path: string; name: string },
+  limit: UploadLimit,
+): Promise<File> {
   const tooLarge = () => new UserFacingError(`${name} is larger than the ${limit.label} limit`)
   const unreadable = (cause?: unknown) =>
     new UserFacingError(`could not read ${name} to send it to the remote host`, { cause })
