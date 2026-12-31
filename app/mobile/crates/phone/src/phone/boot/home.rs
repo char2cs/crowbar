@@ -11,6 +11,7 @@ use transport::{CachedTokenStore, HostRegistry, OsKeychain, TokenStore};
 use ui::{Theme, ToastPlacement, ToastQueue, font};
 use webview::ParentWindow;
 
+use crate::phone::boot::device_model::name_of;
 use crate::phone::boot::{places, repairs, status_bar};
 use crate::phone::cover::Cover;
 use crate::phone::link::connection::Connection;
@@ -109,7 +110,7 @@ impl Home {
             settings: SettingsSource::new(connection.settings(), cx.svg_renderer()),
             keeper: Rc::new(DiskKeeper { directory }),
             voice: Rc::new(voice(&self.shell)),
-            device: platform::device_name(),
+            device: name_of(&platform::device_machine(), platform::device_name),
             safe_area: Rc::new(|window| window.insets().safe_area),
         }
     }

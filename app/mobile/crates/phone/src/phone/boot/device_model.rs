@@ -92,7 +92,8 @@ const MODELS: [Model; 63] = [
     ("iPad mini (A20 Pro)", &["iPad19,1", "iPad19,2"]),
 ];
 
-pub(crate) fn name_of(
+#[must_use]
+pub fn name_of(
     machine: &str,
     told: impl FnOnce() -> String,
 ) -> String {
