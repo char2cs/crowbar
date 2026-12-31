@@ -1,3 +1,4 @@
+pub(super) mod asks;
 mod control;
 pub(super) mod page_life;
 mod stage;
@@ -6,7 +7,7 @@ mod surface;
 use std::cell::RefCell;
 use std::sync::Arc;
 
-use platform::{PageFrame, PagePlace};
+use platform::{PageAsks, PageFrame, PagePlace};
 use wry::WebView;
 
 use crate::backend::native::ios::page::page_life::PageLife;
@@ -21,6 +22,7 @@ pub(super) struct Page {
     pub(super) kind: Kind,
     pub(super) life: Arc<PageLife>,
     pub(super) address: RefCell<Option<String>>,
+    pub(super) _asks: Option<PageAsks>,
 }
 
 impl Page {

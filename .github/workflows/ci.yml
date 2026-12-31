@@ -64,6 +64,7 @@ jobs:
               - 'app/mobile/**'
               - 'app/crates/**'
               - 'app/desktop/crates/**'
+              - 'app/panes/**'
               - 'app/Cargo.toml'
               - 'app/Cargo.lock'
               - 'app/rust-toolchain.toml'
