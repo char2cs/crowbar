@@ -94,6 +94,8 @@ jobs:
     if: needs.changes.outputs.rust == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    env:
+      CROWBAR_DAEMON: ${{ github.workspace }}/api/crowbar
     steps:
       - uses: actions/checkout@v7
       - name: Install system deps
@@ -108,6 +110,13 @@ jobs:
           workspaces: app
           key: test-linux
           cache-on-failure: true
+      - uses: actions/setup-go@v7
+        with:
+          go-version: '1.26.12'
+          cache-dependency-path: api/go.sum
+      - uses: ./.github/actions/go-sources
+      - name: Build the daemon that the phone's pairing test starts
+        run: cd api && go build -tags noEmbed -o "$CROWBAR_DAEMON" ./cmd/crowbar
       - name: Tests (headless)
         run: cd app && cargo test --locked --workspace --all-features
       - name: Real-infrastructure tests
