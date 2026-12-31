@@ -17,9 +17,16 @@ expect() {
   [[ $got == "$2" ]] || die "$1 is $got, expected $2"
 }
 
+expect_loads() {
+  local got
+  got=$(plutil -extract NSAppTransportSecurity json -o - "$app/Info.plist" | jq -c .)
+  [[ $got == "$1" ]] || die "NSAppTransportSecurity is $got, expected $1"
+}
+
 [[ -d $app ]] || die "no app at $app"
 expect CFBundleShortVersionString "$version"
 expect CFBundleVersion "$build"
+expect_loads '{"NSAllowsArbitraryLoadsInWebContent":true}'
 bash "$(dirname "$0")/check-pages.sh" "$app/dist-panes"
 [[ ! -e $app/dist ]] || die "$app still packs the old single page (dist)"
 

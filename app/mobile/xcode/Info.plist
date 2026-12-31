@@ -57,6 +57,11 @@
 	<string>$(PRODUCT_NAME)</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsArbitraryLoadsInWebContent</key>
+		<true/>
+	</dict>
 	<key>NSCameraUsageDescription</key>
 	<string>Crowbar uses the camera to scan the code your computer shows and to take photos for a thread.</string>
 	<key>NSLocalNetworkUsageDescription</key>
