@@ -27,7 +27,6 @@ use crate::phone::swift::voice::Voice as _;
 
 const NOT_STARTED: &str = "Crowbar could not start";
 const HOSTS_FILE: &str = "hosts.json";
-const ROUTE_FILE: &str = "route.json";
 
 pub(super) struct Home {
     pub(super) shell: Shell,
@@ -97,7 +96,7 @@ impl Home {
         connection: &Rc<Connection>,
         cx: &App,
     ) -> Ports {
-        let path = self.directory.join(ROUTE_FILE);
+        let directory = self.directory.clone();
         Ports {
             places: Rc::new(connection.places()),
             sink: Rc::new(connection.commands()),
@@ -107,7 +106,7 @@ impl Home {
             pages: Rc::clone(connection) as _,
             composing: Rc::clone(connection) as _,
             settings: SettingsSource::new(connection.settings(), cx.svg_renderer()),
-            keeper: Rc::new(DiskKeeper { path }),
+            keeper: Rc::new(DiskKeeper { directory }),
             voice: Rc::new(voice(&self.shell)),
             device: platform::device_name(),
         }

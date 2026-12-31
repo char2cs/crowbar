@@ -1,10 +1,11 @@
 use crate::phone::route::Route;
-use crate::phone::route::keeper::Keeper;
+use crate::phone::route::keeping::keeper::Keeper;
+use crate::phone::route::keeping::kept::Kept;
 
 impl Route {
     #[must_use]
     pub fn read(keeper: &dyn Keeper) -> Self {
-        let text = match keeper.read() {
+        let text = match keeper.read(Kept::Place) {
             Ok(Some(text)) => text,
             Ok(None) => return Self::default(),
             Err(error) => {
@@ -24,7 +25,7 @@ impl Route {
         keeper: &dyn Keeper,
     ) {
         let text = serde_json::to_string(self).map_err(Into::into);
-        if let Err(error) = text.and_then(|text| keeper.write(&text)) {
+        if let Err(error) = text.and_then(|text| keeper.write(Kept::Place, &text)) {
             tracing::warn!(%error, "the place could not be kept");
         }
     }
@@ -56,7 +57,7 @@ mod tests {
             Some(r#"{"stop":{"place":"moon"}}"#),
             Some("{}"),
         ] {
-            let read = Route::read(&Shelf::holding(kept));
+            let read = Route::read(&Shelf::holding(Kept::Place, kept));
             assert_eq!(read, Route::default(), "{kept:?}");
         }
     }

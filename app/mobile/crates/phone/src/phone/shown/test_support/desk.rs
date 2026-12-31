@@ -77,7 +77,10 @@ impl HostSpaces for Desk {
         &self,
         host: &HostId,
     ) -> ScopeSync {
-        self.demo.sync_on(host)
+        if self.demo.shown_host().as_ref() == Some(host) {
+            return self.demo.sync_on(host);
+        }
+        ScopeSync::Pending
     }
 
     fn projects_on(
@@ -194,13 +197,12 @@ impl ActiveSpace for Desk {
         &self,
         project: &ProjectId,
     ) -> ProjectTree {
-        if self.shown_host() == self.demo.shown_host() {
+        let is_shown = self.shown_host() == self.demo.shown_host();
+        let is_known = self.projects().iter().any(|space| &space.id == project);
+        if is_shown && is_known {
             return self.demo.tree(project);
         }
-        ProjectTree {
-            sync: ScopeSync::Pending,
-            ..ProjectTree::default()
-        }
+        ProjectTree::default()
     }
 }
 

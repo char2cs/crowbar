@@ -36,6 +36,7 @@ impl PhoneView {
             | Answer::Closed { .. }
             | Answer::Carry { .. } => self.tell_threads(answer, cx),
             Answer::Shortcut { id } => self.press_key(id, cx),
+            Answer::Leave => self.keep_the_tabs(cx),
             Answer::Return => self.ports.hosts.come_back(),
             other => tracing::debug!(?other, "no page of this app answers this yet"),
         }

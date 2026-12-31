@@ -64,11 +64,23 @@ impl PhoneView {
         let is_listed = tree.rows.iter().any(|row| row.id.as_str() == thread.id);
         self.awaited.take_if(|_| is_listed);
         let is_to_come = self.is_composed(&thread.id, cx) || self.awaited.is_some();
-        let is_read = tree.sync == ScopeSync::Ready;
+        let is_read = tree.sync == ScopeSync::Ready || self.is_space_gone(&space);
         let is_gone = is_read && !is_listed && !is_to_come;
         if is_gone {
             self.leave_the_thread(window, cx);
         }
+    }
+
+    fn is_space_gone(
+        &self,
+        space: &ProjectId,
+    ) -> bool {
+        let Some(host) = self.ports.places.shown_host() else {
+            return false;
+        };
+        let is_read = self.ports.places.sync_on(&host) == ScopeSync::Ready;
+        let mut spaces = self.ports.places.projects_on(&host).into_iter();
+        is_read && spaces.all(|listed| &listed.id != space)
     }
 
     fn forget_unpaired(
@@ -123,6 +135,18 @@ mod tests {
             assert_eq!(opened.route().thread_id(), left, "{thread}");
             let slid = opened.window.debug_bounds("page-thread").is_some();
             assert_eq!(slid, stays, "{thread}");
+        }
+    }
+
+    #[gpui::test]
+    fn a_thread_is_left_with_its_space_once_the_host_is_read(cx: &mut TestAppContext) {
+        for (shell, stays) in [(DemoShell::rich(), false), (DemoShell::loading(), true)] {
+            let mut route = Route::default();
+            route.enter_host("local");
+            route.open_thread(("a gone space", "chat"));
+            let mut opened = open_with(cx, (route, px(402.0)), shell);
+            opened.settle();
+            assert_eq!(opened.route().thread_id().is_some(), stays);
         }
     }
 

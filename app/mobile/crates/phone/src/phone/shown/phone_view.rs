@@ -63,7 +63,7 @@ impl PhoneView {
             put_on(stage, &threads, cx);
             stage.offer(vec![RailButton::AddHost], cx);
         });
-        let work = Work::new(parts, window, cx);
+        let work = Work::new((parts, &*ports.keeper), window, cx);
         let mut heard = Self::ears((&stage, &threads), window, cx);
         heard.push(
             cx.subscribe_in(&work.desk, window, |view, _, event, window, cx| {

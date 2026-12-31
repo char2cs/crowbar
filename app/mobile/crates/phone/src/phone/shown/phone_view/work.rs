@@ -3,6 +3,7 @@ mod composing;
 mod feeding;
 mod hearing;
 mod page;
+mod tabs;
 mod wish;
 
 use std::collections::BTreeMap;
@@ -11,6 +12,8 @@ use codeview::{Parts, Workspace};
 use gpui::{App, AppContext as _, Entity, Window};
 use stage::Page;
 
+use crate::phone::route::keeping::keeper::Keeper;
+use crate::phone::route::keeping::tabs::kept_tabs;
 use crate::phone::shown::phone_view::work::page::standing::Standing;
 use crate::phone::shown::phone_view::work::wish::wished::Wished;
 
@@ -23,10 +26,12 @@ pub(crate) struct Work {
 
 impl Work {
     pub(crate) fn new(
-        parts: Parts,
+        (parts, keeper): (Parts, &dyn Keeper),
         window: &mut Window,
         cx: &mut App,
     ) -> Self {
+        let saved = kept_tabs(keeper);
+        let parts = Parts { saved, ..parts };
         let desk = cx.new(|cx| Workspace::new(parts, window, cx));
         Self {
             desk,

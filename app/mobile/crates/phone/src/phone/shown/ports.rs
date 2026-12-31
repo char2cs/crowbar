@@ -8,7 +8,7 @@ use sidebar::{Command, Sink};
 use threadview::{Extensions, Folders, Source};
 
 use crate::phone::panel::settings::settings_source::SettingsSource;
-use crate::phone::route::keeper::Keeper;
+use crate::phone::route::keeping::keeper::Keeper;
 use crate::phone::shown::ports::composing::Composing;
 use crate::phone::shown::ports::hosts::Hosts;
 use crate::phone::shown::ports::pages::Pages;
