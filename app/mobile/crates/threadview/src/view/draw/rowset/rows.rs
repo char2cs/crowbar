@@ -4,7 +4,7 @@ use gpui::{
 };
 use sidebar::{DropMode, Row};
 use slotview::Badges;
-use ui::{Icon, IconName};
+use ui::{Icon, IconName, PartState};
 
 use crate::look::Look;
 use crate::look::face::Face;
@@ -66,7 +66,8 @@ impl Rowset {
         let shell = shell.children(face.parts(&self.look));
         let sight = Sight::button(row.shown_label(), self.thing(row))
             .valued(face.words())
-            .in_state(self.selection(&row.id));
+            .in_state(self.selection(&row.id))
+            .in_state(unavailable(row));
         self.sights.note(shell, sight).into_any_element()
     }
 
@@ -110,7 +111,8 @@ impl Rowset {
         });
         let told: Vec<String> = threads.into_iter().chain(face.words()).collect();
         let sight = Sight::button(row.shown_label(), self.thing(row))
-            .valued((!told.is_empty()).then(|| told.join(", ")));
+            .valued((!told.is_empty()).then(|| told.join(", ")))
+            .in_state(unavailable(row));
         self.sights.note(shell, sight).into_any_element()
     }
 
@@ -224,11 +226,15 @@ impl Rowset {
     }
 }
 
+fn unavailable(row: &Row) -> Option<PartState> {
+    row.greyed.then_some(PartState::Disabled)
+}
+
 #[cfg(test)]
 mod tests {
     use gpui::TestAppContext;
 
-    use sidebar::{Attention, RowId};
+    use sidebar::{Attention, Row, RowId};
     use ui::PartState;
 
     use crate::test_support::rows::{home, working};
@@ -264,5 +270,21 @@ mod tests {
         screen.press("row home crowbar");
         let role = screen.element("row home main").role;
         assert_eq!(role, ui::PartRole::Heading);
+    }
+
+    #[gpui::test]
+    fn a_greyed_row_is_read_as_one_that_cannot_be_opened(cx: &mut TestAppContext) {
+        let mut screen = Screen::at_home(cx);
+        let mut rows = home();
+        let greyed = |row: &&mut Row| ["locks", "ideas"].contains(&row.id.as_str());
+        rows.iter_mut()
+            .filter(greyed)
+            .for_each(|row| row.greyed = true);
+        screen.shell.put("home", &rows);
+        screen.refresh();
+        for id in ["row home locks", "row home ideas"] {
+            assert_eq!(screen.element(id).states, [PartState::Disabled], "{id}");
+        }
+        assert_eq!(screen.element("row home crowbar").states, []);
     }
 }

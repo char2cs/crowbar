@@ -58,7 +58,7 @@ struct Table {
     let header = interface.header
     return [
       "menu": each(MenuRequest.self) { menu.show($0) },
-      "elements": each(ElementList.self) { screen.follow($0) },
+      "screenChanged": only { screen.announce() },
       "newThread": each(NewThreadRequest.self) { button.show($0) },
       "hideNewThread": only { button.hide() },
       "headerButtons": each(HeaderRequest.self) { header.follow($0.buttons) },

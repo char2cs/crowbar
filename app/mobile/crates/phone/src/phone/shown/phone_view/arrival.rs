@@ -51,6 +51,13 @@ impl Arrival {
         self.view.read(cx).ground(cx)
     }
 
+    pub(crate) fn step(
+        &self,
+        cx: &App,
+    ) -> welcome::Step {
+        self.view.read(cx).step()
+    }
+
     pub(crate) fn is_busy(
         &self,
         cx: &App,

@@ -65,7 +65,7 @@ impl View {
         let text = self.finder.field.read(cx).text().to_owned();
         let field_sight = Sight::new(
             "Search threads",
-            PartRole::Field,
+            PartRole::Search,
             Thing::Other("search".to_owned()),
         )
         .valued(Some(text).filter(|text| !text.is_empty()));

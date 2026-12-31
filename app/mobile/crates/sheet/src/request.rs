@@ -52,6 +52,7 @@ pub enum Request {
         times_at_rest: u64,
         items: Vec<Element>,
     },
+    ScreenChanged,
     Swipe {
         begins: bool,
     },

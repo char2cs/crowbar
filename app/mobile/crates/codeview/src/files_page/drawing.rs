@@ -9,8 +9,8 @@ use ideshell::tone_color;
 use sidebar::{Expansion, FileKind, FileRow, FileTreeView};
 use slotview::Badges;
 use ui::{
-    ClickTarget as _, Icon, IconName, MaterialTable, Palette, ReadPart, Readable as _, Surface,
-    Theme, text_size, touch_wash,
+    ClickTarget as _, Icon, IconName, MaterialTable, Palette, PartState, ReadPart, Readable as _,
+    Surface, Theme, text_size, touch_wash,
 };
 
 use crate::files_page::framing::framing;
@@ -26,6 +26,7 @@ const TURN: f32 = 12.0;
 const GAP: f32 = 8.0;
 const EDGE: f32 = 12.0;
 const UNREADABLE: &str = "Can't be read";
+const FOLDER: &str = "Folder";
 
 pub(super) struct Drawing {
     pub(super) workspace: Entity<Workspace>,
@@ -66,7 +67,7 @@ impl Drawing {
             .child(of_file(glyph, px(PICTURE), palette.muted_foreground()))
             .child(div().flex_1().min_w_0().truncate().child(name_of(row)))
             .child(letters(&badges, window, cx))
-            .readable(ReadPart::button(id, words_of(row)))
+            .readable(told_of(row, id))
             .on_click(press)
             .into_any_element()
     }
@@ -138,6 +139,20 @@ fn name_of(row: &FileRow) -> SharedString {
     }
 }
 
+fn told_of(
+    row: &FileRow,
+    id: SharedString,
+) -> ReadPart {
+    let part = ReadPart::button(id, words_of(row));
+    let (value, state) = match row.kind {
+        FileKind::Directory(Expansion::Expanded) => (Some(FOLDER), Some(PartState::Expanded)),
+        FileKind::Directory(Expansion::Collapsed) => (Some(FOLDER), Some(PartState::Collapsed)),
+        FileKind::Unreadable => (Some(UNREADABLE), Some(PartState::Disabled)),
+        FileKind::File => (None, None),
+    };
+    part.valued(value).in_state(state)
+}
+
 fn words_of(row: &FileRow) -> SharedString {
     let badges = Badges::new(&row.badges);
     let told = badges.trailing().filter_map(|badge| badge.text.as_deref());
@@ -148,6 +163,7 @@ fn words_of(row: &FileRow) -> SharedString {
 #[cfg(test)]
 mod tests {
     use gpui::TestAppContext;
+    use ui::PartState;
 
     use crate::test_support::screen::Screen;
 
@@ -163,5 +179,24 @@ mod tests {
         let inner = screen.frame_of("file src/lib.rs");
         assert!(inner.height >= 44.0, "{inner:?}");
         assert_eq!(screen.words_of("file src/lib.rs"), "lib.rs, M");
+    }
+
+    #[gpui::test]
+    fn a_folder_is_read_as_one_and_tells_whether_it_is_open(cx: &mut TestAppContext) {
+        let mut screen = Screen::open(cx);
+        screen.turn_to_files();
+        for (id, value, states) in [
+            ("file src", Some("Folder"), vec![PartState::Expanded]),
+            ("file README.md", None, Vec::new()),
+        ] {
+            let part = screen.part(id);
+            assert_eq!(
+                (part.value.as_deref(), part.states),
+                (value, states),
+                "{id}"
+            );
+        }
+        screen.press("file src");
+        assert_eq!(screen.part("file src").states, [PartState::Collapsed]);
     }
 }
