@@ -1,9 +1,10 @@
 use gpui::{Context, Pixels, Point, Window};
-use sheet::{Answer, HeldRow, Phase};
+use sheet::{Answer, DropOperation, HeldRow, Phase, Request};
 use stage::{Gesture, Layer, Page, Reach, Touch};
 
 use crate::phone::shown::phone_view::PhoneView;
 use crate::phone::shown::phone_view::threads::stroke::Stroke;
+use crate::phone::swift::heard::touches::point;
 
 impl PhoneView {
     pub fn takes(
@@ -53,6 +54,24 @@ impl PhoneView {
             Page::Files => self.work.beside.files.read(cx).row_at(at, cx),
             Page::Thread => None,
         }
+    }
+
+    pub(crate) fn carry(
+        &mut self,
+        row: &str,
+        (at, phase): (sheet::Point, Phase),
+        cx: &mut Context<'_, Self>,
+    ) -> Request {
+        let told = (point(at), phase);
+        let listed = self
+            .threads
+            .update(cx, |threads, cx| threads.carry(row, told, cx));
+        let code = self.work.beside.code.clone();
+        let tabbed = || code.update(cx, |code, cx| code.carry(row, told, cx));
+        listed.or_else(tabbed).unwrap_or(Request::Drop {
+            operation: DropOperation::Cancel,
+            frame: None,
+        })
     }
 
     pub(crate) fn slide(
@@ -168,7 +187,7 @@ mod tests {
             f32::from(tab.x),
             f32::from(tab.y)
         ));
-        let Some(sheet::Request::Row { row: Some(row) }) = found else {
+        let Some(Request::Row { row: Some(row) }) = found else {
             panic!("{found:?}");
         };
         assert_eq!((row.id.as_str(), row.movable), ("p2", true));

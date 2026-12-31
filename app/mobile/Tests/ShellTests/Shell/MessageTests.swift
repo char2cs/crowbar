@@ -41,6 +41,7 @@ final class MessageTests: XCTestCase {
     .findRow(place: Spot(CGPoint(x: 200, y: 260))),
     .findElements,
     .carry(row: "thread-1", place: Spot(CGPoint(x: 210, y: 300)), phase: .began),
+    .landed,
     .readCode(text: link),
     .cameraRefused,
     .picture(

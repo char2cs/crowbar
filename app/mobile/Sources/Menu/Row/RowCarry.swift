@@ -2,19 +2,22 @@ import UIKit
 
 @MainActor
 final class RowCarry: NSObject {
-  private static let type = "software.rabbyte.crowbar.row"
-
   private weak var host: UIView?
+  private let pictures: RowPictures
   private let answers: Answers
   private let say: Message.Say
   private var row: HeldRow?
+  private var picture: RowPicture?
+  private var landing: CGRect?
 
   init(
     in host: UIView,
+    pictures: RowPictures,
     answers: Answers,
     say: @escaping Message.Say
   ) {
     self.host = host
+    self.pictures = pictures
     self.answers = answers
     self.say = say
     super.init()
@@ -24,13 +27,35 @@ final class RowCarry: NSObject {
     host.addInteraction(UIDropInteraction(delegate: self))
   }
 
+  private func question(
+    _ phase: Phase,
+    at point: CGPoint
+  ) -> Message? {
+    guard let row else { return nil }
+    return .carry(row: row.id, place: Spot(point), phase: phase)
+  }
+
+  private func ask(
+    _ phase: Phase,
+    at point: CGPoint
+  ) -> RowDrop {
+    guard let question = question(phase, at: point) else {
+      return RowDrop(operation: .cancel, frame: nil)
+    }
+    return RowDrop.answer(to: question, from: answers)
+  }
+
   private func tell(
     _ phase: Phase,
-    _ session: any UIDragDropSession
+    at point: CGPoint
   ) {
-    guard let row, let host else { return }
-    let place = Spot(session.location(in: host))
-    say(.carry(row: row.id, place: place, phase: phase))
+    guard let question = question(phase, at: point) else { return }
+    say(question)
+  }
+
+  private func preview(onto frame: CGRect?) -> UITargetedDragPreview? {
+    guard let host, let frame else { return nil }
+    return picture?.preview(in: host, onto: frame)
   }
 }
 
@@ -43,8 +68,8 @@ extension RowCarry: UIDragInteractionDelegate {
       found.movable
     else { return [] }
     row = found
-    let carried = NSItemProvider(item: found.id as NSString, typeIdentifier: Self.type)
-    return [UIDragItem(itemProvider: carried)]
+    picture = pictures.picture(of: found, in: host)
+    return [UIDragItem(itemProvider: NSItemProvider())]
   }
 
   func dragInteraction(
@@ -52,36 +77,45 @@ extension RowCarry: UIDragInteractionDelegate {
     previewForLifting item: UIDragItem,
     session: any UIDragSession
   ) -> UITargetedDragPreview? {
-    guard let row, let host, let lifted = RowPicture(row: row).preview(in: host) else {
-      return nil
-    }
-    return UITargetedDragPreview(
-      view: lifted.view,
-      parameters: lifted.parameters,
-      target: lifted.target
-    )
+    guard let host else { return nil }
+    return picture?.preview(in: host)
   }
+
+  func dragInteraction(
+    _ interaction: UIDragInteraction,
+    prefersFullSizePreviewsFor session: any UIDragSession
+  ) -> Bool { true }
 
   func dragInteraction(
     _ interaction: UIDragInteraction,
     sessionWillBegin session: any UIDragSession
   ) {
-    for item in session.items { item.previewProvider = { nil } }
-    tell(.began, session)
+    landing = nil
+    guard let host else { return }
+    tell(.began, at: session.location(in: host))
   }
 
   func dragInteraction(
     _ interaction: UIDragInteraction,
-    sessionDidMove session: any UIDragSession
-  ) { tell(.moved, session) }
+    previewForCancelling item: UIDragItem,
+    withDefault defaultPreview: UITargetedDragPreview
+  ) -> UITargetedDragPreview? {
+    guard let row else { return nil }
+    let back = ask(.cancelled, at: CGPoint(x: row.frame.rect.midX, y: row.frame.rect.midY))
+    return preview(onto: back.frame?.rect)
+  }
 
   func dragInteraction(
     _ interaction: UIDragInteraction,
     session: any UIDragSession,
     didEndWith operation: UIDropOperation
   ) {
-    tell(operation == .cancel || operation == .forbidden ? .cancelled : .ended, session)
+    guard row != nil, let host else { return }
+    if operation != .move { tell(.cancelled, at: session.location(in: host)) }
+    say(.landed)
     row = nil
+    picture = nil
+    landing = nil
   }
 
   func dragInteraction(
@@ -99,5 +133,25 @@ extension RowCarry: UIDropInteractionDelegate {
   func dropInteraction(
     _ interaction: UIDropInteraction,
     sessionDidUpdate session: any UIDropSession
-  ) -> UIDropProposal { UIDropProposal(operation: .move) }
+  ) -> UIDropProposal {
+    guard let host else { return UIDropProposal(operation: .cancel) }
+    let drop = ask(.moved, at: session.location(in: host))
+    let proposal = UIDropProposal(operation: drop.proposed)
+    proposal.prefersFullSizePreview = true
+    return proposal
+  }
+
+  func dropInteraction(
+    _ interaction: UIDropInteraction,
+    performDrop session: any UIDropSession
+  ) {
+    guard let host else { return }
+    landing = ask(.ended, at: session.location(in: host)).frame?.rect
+  }
+
+  func dropInteraction(
+    _ interaction: UIDropInteraction,
+    previewForDropping item: UIDragItem,
+    withDefault defaultPreview: UITargetedDragPreview
+  ) -> UITargetedDragPreview? { preview(onto: landing) }
 }

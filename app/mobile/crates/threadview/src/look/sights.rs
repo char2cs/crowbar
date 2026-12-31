@@ -57,13 +57,6 @@ impl Sights {
         let seen = self.built();
         seen.iter().find(|sight| &sight.thing == thing).cloned()
     }
-
-    pub(crate) fn rows_end(&self) -> Option<Pixels> {
-        let seen = self.built();
-        let is_row = |sight: &&Sight| matches!(sight.thing, Thing::Row(..));
-        let last = seen.iter().rev().find(is_row)?;
-        Some(last.bounds.bottom())
-    }
 }
 
 fn tell(
@@ -108,6 +101,5 @@ mod tests {
         assert_eq!(under(75.0), Some(row("b")));
         assert_eq!(under(150.0), None);
         assert!(sights.of(&row("a")).is_some() && sights.of(&Thing::Back).is_none());
-        assert_eq!(sights.rows_end(), Some(px(100.0)));
     }
 }

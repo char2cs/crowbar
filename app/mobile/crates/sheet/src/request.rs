@@ -1,4 +1,5 @@
 pub(crate) mod alert;
+pub(crate) mod drop_operation;
 pub(crate) mod field;
 pub(crate) mod held_row;
 pub(crate) mod palette;
@@ -14,6 +15,7 @@ use crate::part::entry::Entry;
 use crate::part::group::Group;
 use crate::part::keyboard::shortcut::Shortcut;
 use crate::request::alert::Alert;
+use crate::request::drop_operation::DropOperation;
 use crate::request::held_row::HeldRow;
 use crate::request::palette::Palette;
 use crate::request::scheme::Scheme;
@@ -47,6 +49,10 @@ pub enum Request {
     },
     Row {
         row: Option<HeldRow>,
+    },
+    Drop {
+        operation: DropOperation,
+        frame: Option<Frame>,
     },
     Elements {
         times_at_rest: u64,

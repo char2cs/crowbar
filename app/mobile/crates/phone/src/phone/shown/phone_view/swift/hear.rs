@@ -35,10 +35,8 @@ impl PhoneView {
             | Answer::PressButton { .. }
             | Answer::PickPlace { .. }
             | Answer::Closed { .. }
-            | Answer::Carry { .. } => {
-                self.tell_threads(answer, cx);
-                self.tell_the_code(answer, window, cx);
-            },
+            | Answer::Carry { .. }
+            | Answer::Landed => self.tell_both(answer, window, cx),
             Answer::MenuClosed { .. }
             | Answer::Press { .. }
             | Answer::AddFiles { .. }
@@ -79,6 +77,16 @@ impl PhoneView {
     ) {
         self.threads
             .update(cx, |threads, cx| threads.answer(answer, cx));
+    }
+
+    fn tell_both(
+        &mut self,
+        answer: &Answer,
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) {
+        self.tell_threads(answer, cx);
+        self.tell_the_code(answer, window, cx);
     }
 
     fn follow_the_device(

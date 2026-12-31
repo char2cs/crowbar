@@ -1,8 +1,8 @@
 use gpui::{
     AnyElement, Div, InteractiveElement, IntoElement, ParentElement, Stateful,
-    StatefulInteractiveElement, Styled, div, prelude::FluentBuilder as _, px,
+    StatefulInteractiveElement, Styled, div, prelude::FluentBuilder as _,
 };
-use sidebar::{DropMode, Row};
+use sidebar::Row;
 use slotview::Badges;
 use ui::{Icon, IconName, PartState};
 
@@ -18,17 +18,15 @@ const ROW: f32 = 50.0;
 const PLACE: f32 = 54.0;
 const HEAD: f32 = 40.0;
 const FINGER: f32 = 44.0;
-const SIDE: f32 = 8.0;
-const STEP: f32 = 18.0;
+pub(crate) const SIDE: f32 = 8.0;
+pub(crate) const STEP: f32 = 18.0;
 const GAP: f32 = 12.0;
 const CORNER: f32 = 15.0;
 const COUNT: f32 = 15.0;
 const SMALL: f32 = 14.0;
 const ICON: f32 = 16.0;
-const LIFTED: f32 = 0.35;
-const LINE: f32 = 3.0;
-const BETWEEN: f32 = -3.5;
-const BAR: f32 = 2.0;
+const FADED: f32 = 0.35;
+pub(crate) const BAR: f32 = 2.0;
 
 impl Rowset {
     pub(super) fn heading(
@@ -186,16 +184,7 @@ impl Rowset {
         let look = &self.look;
         let marks = self.marks.as_ref();
         let wash = marks.map_or(0.0, |marks| marks.wash(&row.id));
-        let is_lifted = marks.is_some_and(|marks| marks.lifted.as_ref() == Some(&row.id));
-        let hint = marks.and_then(|marks| marks.hint.as_ref());
-        let landing = hint.filter(|hint| hint.row == row.id).map(|hint| hint.mode);
-        let line = div()
-            .absolute()
-            .left_0()
-            .right_0()
-            .h(px(LINE))
-            .rounded(px(LINE))
-            .bg(look.palette.sidebar_drop_line());
+        let nest = marks.and_then(|marks| marks.nest.as_ref());
         let shell = div()
             .id(gpui::SharedString::from(row.id.as_str().to_owned()))
             .relative()
@@ -209,13 +198,11 @@ impl Rowset {
             .gap(look.points(GAP))
             .rounded(look.points(CORNER))
             .when(wash > 0.0, |shell| shell.bg(look.marked(wash)))
-            .when(is_lifted || row.greyed, |shell| shell.opacity(LIFTED));
-        match landing {
-            Some(DropMode::Before) => shell.child(line.top(px(BETWEEN))),
-            Some(DropMode::After) => shell.child(line.bottom(px(BETWEEN))),
-            Some(DropMode::Into) => shell.bg(look.palette.sidebar_drop_nest()),
-            None => shell,
+            .when(row.greyed, |shell| shell.opacity(FADED));
+        if nest != Some(&row.id) {
+            return shell;
         }
+        shell.bg(look.palette.sidebar_drop_nest())
     }
 
     fn thing(
