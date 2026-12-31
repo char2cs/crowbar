@@ -35,7 +35,9 @@ final class PicksTests: XCTestCase {
         opened.append(controller)
         done()
       },
-      dismiss: { _, done in done() }
+      dismiss: { _, done in done() },
+      wait: { _, _ in false },
+      next: { $0() }
     )
     let picks = Picks(over: Covers(over: root, moves: moves), say: rust.say)
     let request = PictureRequest(id: "space", types: ["image/png"], maxBytes: 1)

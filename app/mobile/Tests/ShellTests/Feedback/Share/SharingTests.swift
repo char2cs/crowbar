@@ -17,4 +17,17 @@ final class SharingTests: XCTestCase {
       XCTAssertEqual(root.shown.map { type(of: $0) == item.type }, true)
     }
   }
+
+  @MainActor
+  func testAfterALookUpThatClosedItselfTheNextOneComes() {
+    let root = HandController()
+    let sharing = Sharing(over: Covers(over: root, moves: HandController.moves), in: UIView())
+    sharing.lookUp("one")
+    let first = root.shown
+    root.arrive()
+    root.lose()
+    sharing.lookUp("two")
+    XCTAssertNotNil(root.shown)
+    XCTAssertNotIdentical(root.shown, first)
+  }
 }
