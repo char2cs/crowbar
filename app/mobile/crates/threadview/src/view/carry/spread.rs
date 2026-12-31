@@ -22,14 +22,23 @@ impl Spread {
     ) -> Self {
         let (row, height) = (&parting.row, parting.height);
         let held = held(page, row);
-        let gaps = openings.into_iter().filter_map(|(room, share)| {
+        let opened = openings.into_iter().filter_map(|(room, share)| {
             let at = position((page, place), row, room)?;
-            (share > 0.0).then_some((at, height * share))
+            (share > 0.0).then_some((at, room, share))
         });
-        let gaps: Vec<(usize, f32)> = gaps.collect();
+        let tall = |line| Some((line, *page.heights.get(line)?));
+        let rows: Vec<(usize, f32)> = held.clone().filter_map(tall).collect();
+        let filled = opened.flat_map(|(at, room, share)| {
+            let returns = *room == Room::Home && parting.returns.is_some();
+            let lines = rows.iter().filter(move |_| returns);
+            let coming = lines.map(move |line| (at, Slot::Coming(line.0), line.1 * share));
+            let gap = (!returns).then_some((at, Slot::Gap, height * share));
+            coming.chain(gap)
+        });
+        let filled: Vec<(usize, Slot, f32)> = filled.collect();
         let slots = (0..=page.lines.len()).flat_map(|at| {
-            let opened = gaps.iter().filter(move |gap| gap.0 == at);
-            let opened = opened.map(|gap| (Slot::Gap, gap.1));
+            let here = filled.iter().filter(move |one| one.0 == at);
+            let opened = here.map(|one| (one.1, one.2));
             let tall = page.heights.get(at).copied();
             let line = tall.filter(|_| !held.contains(&at));
             opened.chain(line.map(|tall| (Slot::Line(at), tall)))
@@ -188,6 +197,7 @@ mod tests {
         };
         let told = |(slot, _): &(Slot, f32)| match slot {
             Slot::Gap => "_".to_owned(),
+            Slot::Coming(at) => format!("+{}", name(*at).unwrap_or_default()),
             Slot::Line(at) => name(*at).unwrap_or_else(|| "-".to_owned()),
         };
         spread.slots.iter().map(told).collect()
@@ -250,6 +260,25 @@ mod tests {
         for (subject, room, wanted) in cases {
             let is_old = is_old_place((&page, &place), &id(subject), &room);
             assert_eq!(is_old, wanted, "{subject} {room:?}");
+        }
+    }
+
+    #[test]
+    fn only_a_returning_row_fills_the_place_that_opens_for_it() {
+        let place = Place::Home;
+        let page = page(&place);
+        let cases = [(None, "_"), (Some(("Move".into(), "No".into())), "+2")];
+        for (returns, wanted) in cases {
+            let mut parting = parting("locks");
+            parting.returns = returns;
+            let spread = Spread::of((&page, &place), &parting, [(&Room::Home, 0.5)]);
+            let opened = spread.slots.iter().filter_map(|(slot, height)| match slot {
+                Slot::Line(_) => None,
+                Slot::Gap => Some(("_".to_owned(), *height)),
+                Slot::Coming(at) => Some((format!("+{at}"), *height)),
+            });
+            let opened: Vec<_> = opened.collect();
+            assert_eq!(opened, [(wanted.to_owned(), TALL * 0.5)]);
         }
     }
 

@@ -2,4 +2,5 @@
 pub(crate) enum Slot {
     Line(usize),
     Gap,
+    Coming(usize),
 }
