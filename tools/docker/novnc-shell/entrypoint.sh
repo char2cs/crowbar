@@ -1,11 +1,11 @@
 #!/bin/bash
 set -uo pipefail
 unset XAUTHORITY
-W=${RIG_W:-1280} H=${RIG_H:-800} GAP=${RIG_GAP:-20}
+W=${RIG_W:-1280} H=${RIG_H:-800}
 mkdir -p "$HOME/.rig"
 [[ -d $CROWBAR_HOME ]] || rig _extract-profile "${RIG_PROFILE:-baseline}"
 rm -f /tmp/.X1-lock /tmp/.X11-unix/X1
-Xvfb :1 -screen 0 "$((2 * W + GAP + 20))x$((H + 100))x24" -nolisten tcp &
+Xvfb :1 -screen 0 "$((W + 20))x$((H + 100))x24" -nolisten tcp &
 essential=($!)
 for _ in $(seq 100); do [[ -S /tmp/.X11-unix/X1 ]] && break; sleep 0.1; done
 openbox --config-file /opt/rig/rc.xml &

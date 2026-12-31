@@ -4,14 +4,13 @@ import argparse
 import json
 import os
 import select
-import sqlite3
 import statistics
 import subprocess
 import sys
 import time
 
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image
 from Xlib import X, XK, display
 from Xlib.ext import damage, xtest
 
@@ -269,21 +268,6 @@ def cmd_drag(a):
         print(path)
 
 
-def cmd_compose(a):
-    left, right = Image.open(a.left).convert("RGB"), Image.open(a.right).convert("RGB")
-    label, gap = 28, 16
-    w = left.width + right.width + gap
-    h = max(left.height, right.height) + label
-    out = Image.new("RGB", (w, h), (128, 128, 128))
-    out.paste(left, (0, label))
-    out.paste(right, (left.width + gap, label))
-    draw = ImageDraw.Draw(out)
-    draw.text((8, 8), f"{a.left_label}  {left.width}x{left.height}", fill=(255, 255, 255))
-    draw.text((left.width + gap + 8, 8), f"{a.right_label}  {right.width}x{right.height}", fill=(255, 255, 255))
-    out.save(a.out)
-    print(a.out)
-
-
 def cmd_startup(a):
     s = Screen()
     rect = tuple(int(v) for v in a.slot.split(","))
@@ -463,14 +447,6 @@ def cmd_memory(a):
     })
 
 
-def cmd_tauri_set(a):
-    with sqlite3.connect(f"file:{a.db}?mode=rw", uri=True) as db:
-        db.execute(
-            "INSERT INTO ItemTable (key, value) VALUES (?, ?)",
-            ("crowbar:settings:" + a.key, json.dumps(a.value).encode("utf-16-le")),
-        )
-
-
 def cmd_rust_set(a):
     try:
         with open(a.file) as f:
@@ -517,11 +493,6 @@ def main():
     c.add_argument("--every", type=float, default=100); c.add_argument("--out", default=os.path.expanduser("~/shots/drag"))
     c.add_argument("--src-x", type=int); c.add_argument("--src-y", type=int)
     c.set_defaults(f=cmd_drag)
-    c = sub.add_parser("compose")
-    for name in ("left", "right", "left_label", "right_label", "out"):
-        c.add_argument(name)
-    c.set_defaults(f=cmd_compose)
-
     def perf(name, fn):
         c = sub.add_parser(name)
         c.add_argument("app")
@@ -550,8 +521,6 @@ def main():
     c.add_argument("--key", default="ctrl+j"); c.add_argument("--focus")
     c.set_defaults(min_px=1000)
     c.add_argument("--quiet", type=float, default=1500); c.add_argument("--settle", type=float, default=3)
-    c = sub.add_parser("tauri-set")
-    c.add_argument("db"); c.add_argument("key"); c.add_argument("value"); c.set_defaults(f=cmd_tauri_set)
     c = sub.add_parser("rust-set")
     c.add_argument("file"); c.add_argument("key"); c.add_argument("value"); c.set_defaults(f=cmd_rust_set)
     c = sub.add_parser("health"); c.add_argument("socket"); c.set_defaults(f=cmd_health)
