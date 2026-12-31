@@ -45,6 +45,12 @@ pub(crate) async fn bind_any() -> io::Result<TcpListener> {
     TcpListener::bind((Ipv4Addr::LOCALHOST, ANY_PORT)).await
 }
 
+pub(crate) fn bind_at_once() -> io::Result<TcpListener> {
+    let listener = std::net::TcpListener::bind((Ipv4Addr::LOCALHOST, ANY_PORT))?;
+    listener.set_nonblocking(true)?;
+    TcpListener::from_std(listener)
+}
+
 pub(crate) async fn bind_near(port: u16) -> io::Result<TcpListener> {
     match TcpListener::bind((Ipv4Addr::LOCALHOST, port)).await {
         Ok(listener) => Ok(listener),
