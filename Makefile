@@ -2,7 +2,7 @@ export PATH := $(HOME)/.bun/bin:$(HOME)/.cargo/bin:$(HOME)/.rustup/toolchains/st
 export RUSTUP_HOME := $(HOME)/.rustup
 export CARGO_HOME := $(HOME)/.cargo
 
-.PHONY: git-bundle wire-copy wire-check e2e meter dev dev-api dev-web dev-desktop web-install build artifacts test test-coverage lint pr-checks ci docker-up docker-down ios-device ios-sim ios-doctor
+.PHONY: git-bundle wire-copy wire-check e2e e2e-phone meter dev dev-api dev-web dev-desktop web-install build artifacts test test-coverage lint pr-checks ci docker-up docker-down ios-device ios-sim ios-doctor
 
 dev dev-api dev-web dev-desktop: export CROWBAR_HOME ?= $(CURDIR)/.crowbar
 
@@ -33,6 +33,10 @@ dev-desktop: web-install
 ARGS ?=
 e2e:
 	@bun tools/scripts/e2e/run.mjs --target=browser $(ARGS)
+
+e2e-phone: git-bundle
+	$(MAKE) -C api bundle-git $(api_bundle)
+	@bun tools/scripts/e2e/phone/run.mjs $(ARGS)
 
 meter: git-bundle
 	$(MAKE) -C api bundle-git $(api_bundle)
