@@ -4,14 +4,14 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use gpui::{
-    AppContext as _, Context, Edges, Entity, IntoElement, Modifiers, ParentElement as _, Pixels,
-    Render, Styled as _, TestAppContext, VisualTestContext, Window, div, px, size,
+    App, AppContext as _, Context, Edges, Entity, Hsla, IntoElement, Modifiers, ParentElement as _,
+    Pixels, Render, Styled as _, TestAppContext, VisualTestContext, Window, div, px, size,
 };
 use protocol::HostId;
 use sheet::{Answer, Frame, GlassButton, Phase, Point, Request};
 use tokio::runtime::Runtime;
 use transport::{HostRegistry, MemoryTokenStore, Transport};
-use ui::{PartState, ReadPart, Readout};
+use ui::{PartState, ReadPart, Readout, Surface, Theme};
 
 use crate::event::Event;
 use crate::journey::step::Step;
@@ -97,7 +97,7 @@ impl<'a> Opened<'a> {
         let view = cx.new(|cx| View::new(parts, cx));
         let told = Rc::new(RefCell::new(Vec::new()));
         let heard = Rc::clone(&told);
-        let hear = move |_: Entity<View>, event: &Event, _: &mut gpui::App| {
+        let hear = move |_: Entity<View>, event: &Event, _: &mut App| {
             heard.borrow_mut().push(event.clone());
         };
         cx.update(|cx| cx.subscribe(&view, hear).detach());
@@ -245,6 +245,23 @@ impl<'a> Opened<'a> {
         for _ in 0..FRAMES {
             self.pass(FRAME);
         }
+    }
+
+    pub(crate) fn grounds(&mut self) -> Vec<Hsla> {
+        let grounds = |window: &mut Window, _: &mut App| {
+            let whole = window.viewport_size().scale(window.scale_factor());
+            let quads = window.painted_quads().into_iter();
+            let whole = quads.filter(|quad| quad.bounds.size == whole);
+            whole
+                .filter_map(|quad| quad.background.as_solid())
+                .collect()
+        };
+        self.cx.update(grounds)
+    }
+
+    pub(crate) fn page(&mut self) -> Hsla {
+        let theme = self.cx.update(|window, cx| Theme::of(window, cx));
+        theme.palette(Surface::Window).pane_chrome_bg()
     }
 
     pub(crate) fn elements(&mut self) -> Vec<ReadPart> {

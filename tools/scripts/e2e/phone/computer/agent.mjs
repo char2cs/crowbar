@@ -36,19 +36,27 @@ export class Agent {
 
   async pickUp(thread, prompt) {
     await this.news.follow(`chat:${thread.id}`)
-    const runnerId = await this.news.until(`run the thread “${prompt}”`, async () => {
-      return (await this.thread(thread)).liveRunnerId || null
-    })
+    const [runnerId, token] = await this.news.until(`run the thread “${prompt}”`, () =>
+      this.runnerOf(thread),
+    )
     const running = {
       ...thread,
       title: prompt,
       runnerId,
+      token,
       session: `s-${runnerId}`,
       turn: 0,
     }
     await this.tell(running, 'session_start', {})
     await this.hear(running, prompt)
     return running
+  }
+
+  async runnerOf(thread) {
+    const { liveRunnerId: runnerId } = await this.thread(thread)
+    if (!runnerId) return null
+    const token = await this.machine.read(tokenFile(this.home, { runnerId }))
+    return token ? [runnerId, token] : null
   }
 
   thread(thread) {
@@ -66,9 +74,8 @@ export class Agent {
   }
 
   async post(thread, event, payload) {
-    const token = await this.machine.read(tokenFile(this.home, thread))
     const told = { session_id: thread.session, ...payload }
-    return postHook(this.daemon, token, thread, event, told)
+    return postHook(this.daemon, thread.token, thread, event, told)
   }
 
   async tell(thread, event, payload) {

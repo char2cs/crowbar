@@ -36,6 +36,8 @@ jobs:
   macos:
     runs-on: macos-26
     timeout-minutes: 240
+    env:
+      CROWBAR_DAEMON: ${{ github.workspace }}/api/crowbar
     outputs:
       started: ${{ steps.started.outputs.started }}
     steps:
@@ -131,6 +133,9 @@ jobs:
       - name: Rust tests (headless)
         if: ${{ !cancelled() && steps.ready.outcome == 'success' && inputs.rust }}
         run: cd app && cargo test --locked --workspace --all-features
+      - name: Build the daemon that the phone's pairing test starts
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' && inputs.rust }}
+        run: cd api && go build -tags noEmbed -o "$CROWBAR_DAEMON" ./cmd/crowbar
       - name: Rust real-infrastructure tests
         if: ${{ !cancelled() && steps.ready.outcome == 'success' && inputs.rust }}
         run: |

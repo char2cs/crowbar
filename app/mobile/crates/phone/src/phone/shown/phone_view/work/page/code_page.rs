@@ -16,6 +16,15 @@ const FILES_SIDEBAR: &str = "Files sidebar";
 const SIDEBAR: &str = "SidebarToggleRight";
 
 impl PhoneView {
+    pub(crate) fn bring_the_pages(
+        &mut self,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let desk = &self.work.desk;
+        desk.update(cx, codeview::Workspace::keep_a_chat_ready);
+        self.show_the_thread(cx);
+    }
+
     pub(crate) fn show_the_code(
         &mut self,
         thread: Option<&Thread>,

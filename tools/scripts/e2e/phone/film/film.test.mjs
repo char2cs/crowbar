@@ -28,7 +28,7 @@ afterAll(() => rmSync(folder, { recursive: true, force: true }))
 test('a web page that follows late is found in a film', async () => {
   const trails = await film.trails({ ours: 50, web: 150, points: WIDTH / 3 })
   expect(trails).toHaveLength(FRAMES)
-  expect(Math.max(...trails)).toBe(BEHIND / 3)
+  expect(Math.max(...trails.map((trail) => trail.apart))).toBe(BEHIND / 3)
 })
 
 test('the film says when the picture came that stays', async () => {

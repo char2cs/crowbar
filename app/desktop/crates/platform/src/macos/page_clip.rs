@@ -15,13 +15,13 @@ pub(crate) mod picture;
 pub(crate) mod press;
 
 use crate::error::Error;
+use crate::intent::on_press::OnPress;
 use crate::macos::corners::CORNERS;
 use crate::macos::page_clip::picture::clip_state::ClipState;
 use crate::macos::window::appkit_parent::AppkitParent;
 pub use press::drop_points::DropPoints;
 #[cfg(feature = "appkit-probe")]
 pub use press::drop_points::{file_drag_target, web_page};
-pub use press::on_press::OnPress;
 #[cfg(feature = "appkit-probe")]
 pub use press::page_press::DragProbe;
 #[cfg(feature = "appkit-probe")]

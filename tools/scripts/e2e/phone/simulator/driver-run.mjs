@@ -4,12 +4,16 @@ import { ended } from './tool.mjs'
 
 const FIRMER = ['SIGTERM', 'SIGKILL']
 const SPARE_MS = 20_000
+const START_MS = 180_000
 const PORT = 'TEST_RUNNER_CROWBAR_FLOW_PORT'
 
+const ONLY_THE_FLOWS = ['-only-testing:FlowTests', '-collect-test-diagnostics', 'never']
+
 export class DriverRun {
-  constructor({ run, udid, link, log, spare = SPARE_MS }) {
+  constructor({ run, udid, link, log, spare = SPARE_MS, patience = START_MS }) {
     this.spare = spare
-    this.args = ['-xctestrun', run, '-destination', `id=${udid}`, '-only-testing:FlowTests']
+    this.patience = patience
+    this.args = ['-xctestrun', run, '-destination', `id=${udid}`, ...ONLY_THE_FLOWS]
     this.link = link
     this.log = log
     this.child = null
@@ -34,7 +38,9 @@ export class DriverRun {
       (code) => this.link.lose(`xcodebuild ended with ${code}; see ${this.log}`),
       (error) => this.link.lose(`xcodebuild did not start: ${error.message}`),
     )
-    await this.link.connected
+    const late = () => this.link.lose(`the driver did not start in time; see ${this.log}`)
+    const limit = setTimeout(late, this.patience)
+    await this.link.connected.finally(() => clearTimeout(limit))
   }
 
   async finish() {
