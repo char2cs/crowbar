@@ -5,14 +5,20 @@ import XCTest
 
 final class HeaderButtonTests: XCTestCase {
   @MainActor
-  func testAButtonIsChosenOrOff() {
-    let made = button(in: Stage.lit())
+  func testAChosenButtonStaysGlassAndOnlyItsSymbolIsLit() {
+    let stage = Stage.lit()
+    let made = button(in: stage)
+    let accent = stage.window.tintColor
     let cases: [([ElementState], Bool, Bool)] = [
       ([], false, true), ([.selected], true, true), ([.disabled], false, false),
     ]
     for (states, isSelected, isEnabled) in cases {
       made.show(item(states))
-      XCTAssertEqual(made.button.isSelected, isSelected)
+      let symbol = made.button.subviews.compactMap { $0 as? UIImageView }.last
+      XCTAssertFalse(made.button.isSelected)
+      XCTAssertEqual(made.button.accessibilityTraits.contains(.selected), isSelected)
+      XCTAssertTrue(made.button.accessibilityTraits.contains(.button))
+      XCTAssertEqual(symbol?.tintColor == accent, isSelected)
       XCTAssertEqual(made.button.isEnabled, isEnabled)
     }
   }
@@ -31,7 +37,9 @@ final class HeaderButtonTests: XCTestCase {
 
   @MainActor
   private func button(in stage: Stage) -> HeaderButton {
-    HeaderButton(in: stage.view, symbols: SymbolShelf(.main), say: { _ in })
+    stage.window.tintColor = .systemGreen
+    stage.view.tintColor = .label
+    return HeaderButton(in: stage.view, symbols: SymbolShelf(.main), say: { _ in })
   }
 
   private func item(_ states: [ElementState]) -> HeaderItem {

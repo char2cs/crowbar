@@ -38,9 +38,9 @@ final class HeaderButton {
       button.frame = item.frame.rect
       button.accessibilityIdentifier = item.id
       button.accessibilityLabel = item.label
-      button.isSelected = item.states.contains(.selected)
       button.isEnabled = !item.states.contains(.disabled)
-      draw(item.marks)
+      button.accessibilityTraits = item.states.reduce(into: .button) { $0.insert($1.trait) }
+      draw(item)
       button.layoutIfNeeded()
     }
   }
@@ -55,15 +55,15 @@ final class HeaderButton {
     }
   }
 
-  private func draw(_ marks: [HeaderMark]) {
-    let names = Set(marks.map(\.symbol))
+  private func draw(_ item: HeaderItem) {
+    let names = Set(item.marks.map(\.symbol))
     for (name, image) in images where !names.contains(name) {
       image.removeFromSuperview()
       images[name] = nil
     }
     let emphasis = button.isEnabled ? 1 : Metric.dimEmphasis
-    let tint = button.isSelected ? button.window?.tintColor : nil
-    for mark in marks {
+    let tint = item.states.contains(.selected) ? button.window?.tintColor : nil
+    for mark in item.marks {
       let drawn = image(mark.symbol)
       drawn.center = CGPoint(x: button.bounds.midX, y: button.bounds.midY)
       drawn.alpha = mark.share * emphasis
