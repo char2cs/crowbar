@@ -61,7 +61,7 @@ impl View {
             .font_family(look.text)
             .text_color(look.ink)
             .children(sheets)
-            .child(self.back_button(&easel, &look, cx))
+            .children(self.room_of_the_button(easel.layout))
             .child(scenes.children(self.scenes(&easel, &look, cx)))
             .child(self.lens(&easel, &look, cx))
     }

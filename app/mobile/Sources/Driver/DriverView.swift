@@ -4,14 +4,17 @@ final class DriverView: UIView {
   private static let rest = "crowbar.rest"
 
   private let answers: Answers
+  private let header: HeaderView
   private lazy var quiet = UIAccessibilityElement(accessibilityContainer: self)
   private var kept: [String: UIAccessibilityElement] = [:]
 
   init(
     over host: UIView,
-    answers: Answers
+    answers: Answers,
+    header: HeaderView
   ) {
     self.answers = answers
+    self.header = header
     super.init(frame: host.bounds)
     isUserInteractionEnabled = false
     autoresizingMask = [.flexibleWidth, .flexibleHeight]
@@ -36,8 +39,12 @@ final class DriverView: UIView {
     UIAccessibility.post(notification: .layoutChanged, argument: nil)
   }
 
-  private func found() -> [UIAccessibilityElement] {
-    answers.read(ElementList.self, to: .findElements).map { take($0) } ?? []
+  private func found() -> [NSObject] {
+    guard let list = answers.read(ElementList.self, to: .findElements) else { return [] }
+    return zip(list.items, take(list)).map { item, element in
+      let button: NSObject? = header.button(item.id)
+      return button ?? element
+    }
   }
 
   @discardableResult

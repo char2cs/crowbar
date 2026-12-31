@@ -29,6 +29,7 @@ targets:
       - path: ../Sources/Menu
       - path: ../Sources/Metric
       - path: ../Sources/ModelPicker
+      - path: ../Sources/Header
       - path: ../Sources/NewThread
       - path: ../Sources/Part
       - path: ../Sources/Place

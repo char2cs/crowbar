@@ -1,3 +1,7 @@
+pub(crate) mod face;
+pub(crate) mod glass_button;
+pub(crate) mod mark;
+
 use serde::{Deserialize, Serialize};
 
 use crate::part::role::Role;

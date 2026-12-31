@@ -36,6 +36,7 @@ enum Message: Encodable, Equatable {
   case cameraRefused
   case picture(id: String, file: PickedFile)
   case newThread
+  case pressHeaderButton(id: String)
   case keyboard(KeyboardMove)
   case surroundings(Surroundings)
   case leave

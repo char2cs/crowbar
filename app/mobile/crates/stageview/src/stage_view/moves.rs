@@ -202,13 +202,8 @@ mod tests {
     }
 
     #[gpui::test]
-    fn the_buttons_lead_back_and_to_the_hosts(cx: &mut TestAppContext) {
-        let mut opened = open(cx, (Page::Code, px(PHONE)));
-        for (button, now) in [("back-code", Page::Thread), ("back-thread", Page::Threads)] {
-            opened.press(button);
-            assert_eq!(opened.stage().opened(), now, "{button}");
-        }
-        assert_eq!(opened.heard(), [StageEvent::Moved, StageEvent::Moved]);
+    fn what_lies_beside_the_hosts_closes_them(cx: &mut TestAppContext) {
+        let mut opened = open(cx, (Page::Threads, px(PHONE)));
         opened.change(|view, window, cx| view.open_strip(window, cx));
         opened.wait(Duration::from_secs(5));
         assert!(opened.stage().shows_strip());

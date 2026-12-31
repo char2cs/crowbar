@@ -1,4 +1,4 @@
-use sheet::Insets;
+use sheet::{Frame, Insets};
 use stage::LevelPlace;
 
 const NO_INSETS: Insets = Insets {
@@ -8,6 +8,13 @@ const NO_INSETS: Insets = Insets {
     right: 0.0,
 };
 
+const LEADING: Frame = Frame {
+    x: 12.0,
+    y: 6.0,
+    width: 44.0,
+    height: 44.0,
+};
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct Stand {
     pub level: u16,
@@ -15,6 +22,7 @@ pub struct Stand {
     pub x: f32,
     pub read: f32,
     pub insets: Insets,
+    pub leading: Frame,
 }
 
 impl Default for Stand {
@@ -25,6 +33,7 @@ impl Default for Stand {
             x: 0.0,
             read: 1.0,
             insets: NO_INSETS,
+            leading: LEADING,
         }
     }
 }

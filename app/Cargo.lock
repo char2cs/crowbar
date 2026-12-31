@@ -7896,6 +7896,7 @@ dependencies = [
  "gpui-pre",
  "gradient",
  "ideshell",
+ "sheet",
  "sidebar",
  "slotview",
  "stage",

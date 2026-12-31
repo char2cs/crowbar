@@ -1,20 +1,18 @@
 use gpui::{
-    AnyElement, App, Context, Div, IntoElement as _, ParentElement as _, Pixels, Stateful,
-    StatefulInteractiveElement as _, Styled as _, Window, div, px,
+    AnyElement, App, Context, Div, InteractiveElement as _, IntoElement as _, ParentElement as _,
+    Pixels, Styled as _, Window, div, px,
 };
+use sheet::Face;
 use stage::Page;
-use ui::{IconName, Theme};
+use ui::{ReadPart, Readable as _, Theme};
 
-use crate::page::drawing::icon_button::icon_button;
+use crate::glass::header_place::{EDGE, SIDE};
 use crate::page::drawing::words::words;
 use crate::page::header::Header;
-use crate::page::header::header_button::HeaderButton;
 use crate::page::header::title::Title;
 use crate::stage_view::StageView;
-use crate::stage_view::stage_event::StageEvent;
 
 const HEIGHT: f32 = 56.0;
-const EDGE: f32 = 12.0;
 const EDGE_WITHOUT_BUTTON: f32 = 20.0;
 const GAP: f32 = 10.0;
 
@@ -25,16 +23,12 @@ impl StageView {
         window: &Window,
         cx: &mut Context<'_, Self>,
     ) -> Option<Div> {
-        let leading = self.leading(page, window, cx);
+        let leading = self.leading(page);
         if leading.is_none() && header.is_none() {
             return None;
         }
         let edge = leading.as_ref().map_or(EDGE_WITHOUT_BUTTON, |_| EDGE);
         let title = header.map(|header| title((page, &header.title), window, cx));
-        let buttons = header.into_iter().flat_map(|header| &header.buttons);
-        let buttons: Vec<_> = buttons
-            .map(|button| trailing((page, button), window, cx))
-            .collect();
         let bar = div()
             .flex()
             .flex_none()
@@ -43,48 +37,33 @@ impl StageView {
             .h(height(window, cx))
             .pl(px(edge))
             .pr(px(EDGE))
-            .children(leading)
+            .children(leading.map(room))
             .child(div().flex_1().min_w_0().children(title))
-            .children(buttons);
+            .children(self.trailing(page).map(room));
         Some(bar)
     }
-
-    fn leading(
-        &self,
-        page: Page,
-        window: &Window,
-        cx: &Context<'_, Self>,
-    ) -> Option<AnyElement> {
-        if !self.stage().shows_back(page) {
-            return None;
-        }
-        let button = button("back", IconName::CaretLeft, "Back");
-        let back = cx.listener(|this, _, window, cx| this.go_back(window, cx));
-        let button = icon_button(page, &button, window, cx);
-        Some(button.on_click(back).into_any_element())
-    }
 }
 
-fn button(
-    id: &'static str,
-    icon: IconName,
-    label: &'static str,
-) -> HeaderButton {
-    HeaderButton {
-        id,
-        icon,
-        label: label.into(),
-    }
-}
-
-fn trailing(
-    (page, button): (Page, &HeaderButton),
+pub(crate) fn middle_of_the_bar(
+    page: Page,
     window: &Window,
-    cx: &Context<'_, StageView>,
-) -> Stateful<Div> {
-    let id = button.id;
-    let press = cx.listener(move |_, _, _, cx| cx.emit(StageEvent::Button(page, id)));
-    icon_button(page, button, window, cx).on_click(press)
+    cx: &App,
+) -> f32 {
+    let height = match page {
+        Page::Threads => HEIGHT,
+        _ => height(window, cx).into(),
+    };
+    height / 2.0
+}
+
+fn room(face: Face) -> Div {
+    let selector = face.id.clone();
+    div()
+        .debug_selector(move || selector)
+        .relative()
+        .flex_none()
+        .size(px(SIDE))
+        .readable(ReadPart::button(face.id, face.label))
 }
 
 fn height(
@@ -117,7 +96,8 @@ mod tests {
     use crate::page::body::Body;
     use crate::page::filling::Filling;
     use crate::page::header::words::Words;
-    use crate::test_support::opened::open;
+    use crate::stage_view::stage_event::StageEvent;
+    use crate::test_support::opened::{Opened, open};
 
     fn with_a_button() -> Filling {
         let title = Title::Words(Words {
@@ -127,7 +107,7 @@ mod tests {
         });
         let header = Header {
             title,
-            buttons: vec![button("files", IconName::Folder, "Files")],
+            button: Some(Face::new(("files", "Files"), "Folder")),
         };
         Filling {
             header: Some(header),
@@ -135,21 +115,32 @@ mod tests {
         }
     }
 
+    fn stand_in_their_rooms(opened: &mut Opened) {
+        for (button, room) in opened.glass().into_iter().zip(["back-code", "files-code"]) {
+            let room = opened.bounds(room);
+            let (frame, corner) = (button.frame, room.origin);
+            let apart = [frame.x - f32::from(corner.x), frame.y - f32::from(corner.y)];
+            assert!(apart.iter().all(|by| by.abs() < 0.5), "{apart:?}");
+            assert_eq!([frame.width, frame.height], [44.0; 2]);
+            assert_eq!([room.size.width, room.size.height], [px(44.0); 2]);
+        }
+    }
+
     #[gpui::test]
-    fn the_title_and_the_buttons_tell_the_owner_of_the_page(cx: &mut TestAppContext) {
+    fn the_title_leaves_the_buttons_their_room(cx: &mut TestAppContext) {
         let mut opened = open(cx, (Page::Code, px(402.0)));
         opened.change(|view, _, cx| view.fill(Page::Code, with_a_button(), cx));
         opened.press("title-code");
-        opened.press("files-code");
-        let want = [
-            StageEvent::Title(Page::Code),
-            StageEvent::Button(Page::Code, "files"),
-        ];
-        assert_eq!(opened.heard(), want);
+        assert_eq!(opened.heard(), [StageEvent::Title(Page::Code)]);
         let bounds = ["back-code", "title-code", "files-code"].map(|part| opened.bounds(part));
         let is_apart = bounds.windows(2).all(|two| two[0].right() <= two[1].left());
         assert!(is_apart, "{bounds:?}");
-        assert_eq!(bounds[2].right(), px(402.0 - EDGE));
+        for size in [15.0, 20.0] {
+            let scaled = |cx: &mut App| Theme::app(cx).with_ui_font_size(size).install(cx);
+            opened.window.update(|_, cx| scaled(cx));
+            opened.draw();
+            stand_in_their_rooms(&mut opened);
+        }
     }
 
     #[gpui::test]
@@ -157,8 +148,8 @@ mod tests {
         let mut opened = open(cx, (Page::Code, px(402.0)));
         opened.change(|view, _, cx| view.fill(Page::Code, Filling::default(), cx));
         assert!(opened.window.debug_bounds("title-code").is_none());
-        opened.press("back-code");
-        assert_eq!(opened.stage().opened(), Page::Thread);
+        let shown = opened.glass().into_iter().map(|button| button.face.id);
+        assert_eq!(shown.collect::<Vec<_>>(), ["back-code"]);
     }
 
     #[gpui::test]

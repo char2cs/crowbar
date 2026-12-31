@@ -6,6 +6,7 @@ use gpui::{
     App, Bounds, Context, Entity, Modifiers, Pixels, TestAppContext, VisualTestContext, Window, px,
     size,
 };
+use sheet::GlassButton;
 use sidebar::{Host, HostId, HostKind, HostState};
 use stage::{Page, Scene, Stage};
 
@@ -44,7 +45,7 @@ pub(crate) fn named(name: &'static str) -> Filling {
     });
     let header = Header {
         title,
-        buttons: Vec::new(),
+        button: None,
     };
     Filling {
         header: Some(header),
@@ -140,6 +141,19 @@ impl Opened {
         let at = self.bounds(selector).center();
         self.window.simulate_click(at, Modifiers::none());
         self.wait(SETTLED);
+    }
+
+    pub(crate) fn glass(&mut self) -> Vec<GlassButton> {
+        let view = self.view.clone();
+        let glass = |window: &mut Window, cx: &mut App| view.read(cx).header_buttons(window, cx);
+        self.window.update(glass)
+    }
+
+    pub(crate) fn press_glass(
+        &mut self,
+        id: &str,
+    ) {
+        self.settle(|view, window, cx| view.press(id, window, cx));
     }
 
     pub(crate) fn stage(&mut self) -> Stage {

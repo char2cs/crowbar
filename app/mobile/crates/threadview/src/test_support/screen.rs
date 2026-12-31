@@ -191,6 +191,15 @@ impl<'a> Screen<'a> {
         id: &str,
     ) {
         let at = self.part_of(id, 0.5);
+        let faces = |view: &View, _: &gpui::App| [0, 1].map(|level| view.leading(level).id);
+        let is_a_button_of_ios = self
+            .view
+            .read_with(self.cx, faces)
+            .iter()
+            .any(|face| face == id);
+        if is_a_button_of_ios {
+            self.view.update(self.cx, |view, cx| view.press(id, cx));
+        }
         self.cx.simulate_click(at, Modifiers::default());
         self.cx.run_until_parked();
         self.follow_level();

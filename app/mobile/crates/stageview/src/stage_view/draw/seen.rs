@@ -1,6 +1,7 @@
 use stage::{Page, PagePlace, Scene};
 
 const CORNER: f32 = 52.0;
+const HAIRLINE: f32 = 1.0;
 const QUICKLY: f32 = 8.0;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -9,6 +10,7 @@ pub(crate) struct Seen {
     pub(crate) x: f32,
     pub(crate) width: f32,
     pub(crate) shade: f32,
+    pub(crate) line: f32,
     pub(crate) from: f32,
     pub(crate) to: f32,
     pub(crate) body: (f32, f32),
@@ -17,14 +19,16 @@ pub(crate) struct Seen {
 
 impl Seen {
     fn of(place: &PagePlace) -> Self {
+        let line = line_at(place.x);
         Self {
             page: place.page,
             x: place.x,
             width: place.width,
             shade: place.shade,
+            line,
             from: place.x,
             to: place.x + place.width,
-            body: (place.x, place.x + place.width),
+            body: (place.x + line, place.x + place.width),
             round: (0.0, 0.0),
         }
     }
@@ -97,6 +101,13 @@ impl Seen {
     }
 }
 
+fn line_at(left: f32) -> f32 {
+    if left > 0.0 {
+        return HAIRLINE;
+    }
+    0.0
+}
+
 fn radius(moved: f32) -> f32 {
     (moved * QUICKLY).clamp(0.0, 1.0) * CORNER
 }
@@ -146,7 +157,7 @@ mod tests {
             (
                 (Threads, 0, 402.0),
                 Some((DEEPER, -100.0)),
-                &[(Threads, 0.0, 302.0), (Thread, 302.0, 402.0)],
+                &[(Threads, 0.0, 302.0), (Thread, 303.0, 402.0)],
             ),
             (
                 (Threads, 1, 402.0),
@@ -156,7 +167,7 @@ mod tests {
             (
                 (Files, 0, 402.0),
                 None,
-                &[(Code, 0.0, 50.0), (Files, 50.0, 402.0)],
+                &[(Code, 0.0, 50.0), (Files, 51.0, 402.0)],
             ),
             (
                 (Code, 0, 402.0),
@@ -166,12 +177,12 @@ mod tests {
             (
                 (Threads, 0, 402.0),
                 Some((Gesture::Strip, 88.0)),
-                &[(Threads, 88.0, 402.0)],
+                &[(Threads, 89.0, 402.0)],
             ),
             (
                 (Thread, 0, 834.0),
                 None,
-                &[(Threads, 0.0, 360.0), (Thread, 360.0, 834.0)],
+                &[(Threads, 0.0, 360.0), (Thread, 361.0, 834.0)],
             ),
         ];
         for (start, slide, want) in cases {

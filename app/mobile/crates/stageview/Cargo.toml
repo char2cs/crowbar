@@ -13,6 +13,7 @@ backdrop.workspace = true
 gpui.workspace = true
 gradient.workspace = true
 ideshell.workspace = true
+sheet.workspace = true
 sidebar.workspace = true
 slotview.workspace = true
 stage.workspace = true

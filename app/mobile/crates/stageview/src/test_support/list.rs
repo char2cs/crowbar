@@ -4,6 +4,7 @@ use gpui::{
     AnyView, App, AppContext as _, Context, Entity, InteractiveElement as _, IntoElement, Render,
     Styled as _, Window, div,
 };
+use sheet::Face;
 
 use crate::page::body::Body;
 use crate::page::filling::Filling;
@@ -14,6 +15,7 @@ use crate::page::standing::Standing;
 pub(crate) struct Drawing {
     told: Option<Standing>,
     drawn: Option<Standing>,
+    pressed: Vec<String>,
 }
 
 #[derive(Debug, Clone)]
@@ -37,6 +39,13 @@ impl List {
     ) -> Standing {
         self.0.read(cx).drawn.clone().expect("a drawn list")
     }
+
+    pub(crate) fn pressed(
+        &self,
+        cx: &App,
+    ) -> Vec<String> {
+        self.0.read(cx).pressed.clone()
+    }
 }
 
 impl Levels for List {
@@ -50,6 +59,24 @@ impl Levels for List {
             cx.notify();
         });
         self.0.clone().into()
+    }
+
+    fn leading(
+        &self,
+        level: u16,
+        _: &App,
+    ) -> Face {
+        let id = format!("way-{level}");
+        Face::new((&id, &id), "Way")
+    }
+
+    fn press(
+        &self,
+        id: &str,
+        cx: &mut App,
+    ) {
+        self.0
+            .update(cx, |list, _| list.pressed.push(id.to_owned()));
     }
 }
 

@@ -4,18 +4,19 @@ use gpui::{
     ParentElement as _, Pixels, StatefulInteractiveElement as _, Styled as _, Window, div, px,
 };
 use stage::{Page, Scene};
-use ui::{ReadPart, Readable as _, Surface, Theme};
+use ui::{Surface, Theme};
 use webview::Touches;
 
+use crate::glass::header_place::HeaderPlace;
 use crate::page::body::Body;
+use crate::page::drawing::bar::middle_of_the_bar;
 use crate::page::part::part;
 use crate::page::standing::Standing;
 use crate::stage_view::StageView;
 use crate::stage_view::draw::seen::Seen;
 use crate::stage_view::moves::moment;
 
-const CLOSE_FILES: &str = "close-files";
-const HAIRLINE: f32 = 1.0;
+const WAY_TO_CODE: &str = "way-to-code";
 
 impl StageView {
     pub(crate) fn sheet(
@@ -39,9 +40,9 @@ impl StageView {
             .child(ground)
             .child(round(over(), corners).bg(palette.pane_chrome_bg()))
             .child(self.contents((seen, scene), window, cx))
-            .when(seen.x > 0.0, |page| {
+            .when(seen.line > 0.0, |page| {
                 let line = over().top(corners.top_left).bottom(corners.bottom_left);
-                page.child(line.right_auto().w(px(HAIRLINE)).bg(palette.border()))
+                page.child(line.right_auto().w(px(seen.line)).bg(palette.border()))
             })
             .when(seen.shade > 0.0, |page| {
                 page.child(round(over(), corners).bg(gpui::black().opacity(seen.shade)))
@@ -100,7 +101,14 @@ impl StageView {
         window: &Window,
         cx: &App,
     ) -> Standing {
+        let place = HeaderPlace {
+            column: None,
+            left: 0.0,
+            right: seen.width,
+            middle: f32::from(self.top(window)) + middle_of_the_bar(seen.page, window, cx),
+        };
         Standing {
+            leading: place.leading_frame(),
             level: self.stage().level(),
             levels: scene.levels.clone(),
             x: seen.x,
@@ -135,13 +143,10 @@ impl StageView {
         cx: &Context<'_, Self>,
     ) -> Option<AnyElement> {
         let open = cx.listener(|this, _, window, cx| this.open(Page::Code, window, cx));
-        let part = ReadPart::button(CLOSE_FILES, "Close the files sidebar");
         self.is_open_beneath(page).then(|| {
             over()
-                .id(CLOSE_FILES)
-                .debug_selector(|| CLOSE_FILES.into())
+                .id(WAY_TO_CODE)
                 .occlude()
-                .readable(part)
                 .on_click(open)
                 .into_any_element()
         })
@@ -265,6 +270,20 @@ mod tests {
         let (_, seen) = *web.places().last().unwrap();
         assert_eq!(seen.right(), code);
         assert!(web.shades().last().is_some_and(|shade| *shade > 0.0));
+    }
+
+    #[gpui::test]
+    fn a_web_page_is_seen_beside_the_line_of_its_column(cx: &mut TestAppContext) {
+        for (width, line) in [(PHONE, 0.0), (834.0, 1.0), (1210.0, 1.0)] {
+            let mut opened = open(cx, (Page::Thread, px(width)));
+            let web = with_a_web_page(Page::Thread, &mut opened);
+            opened.settle(|_, _, cx| cx.notify());
+            let column = opened.bounds("page-thread");
+            let (page, seen) = *web.places().last().unwrap();
+            assert_eq!((page.left(), page.right()), (column.left(), column.right()));
+            assert_eq!(seen.left(), column.left() + px(line), "{width}");
+            assert_eq!(seen.right(), column.right());
+        }
     }
 
     #[gpui::test]

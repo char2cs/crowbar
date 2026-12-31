@@ -33,6 +33,19 @@ impl Stage {
         position.clamp(Page::Threads.stop(), Page::Thread.stop())
     }
 
+    #[must_use]
+    pub fn share_of(
+        &self,
+        page: Page,
+        moment: Moment,
+    ) -> f32 {
+        let position = self.fitted(moment).pages.position(moment.now);
+        match Arrangement::of(moment.width) {
+            Arrangement::OnePage => (1.0 - (position - page.stop()).abs()).clamp(0.0, 1.0),
+            Arrangement::SideBySide => 1.0,
+        }
+    }
+
     pub(crate) fn is_beneath_others(
         &self,
         page: Page,
@@ -134,6 +147,20 @@ mod tests {
     ) -> Vec<Page> {
         let scene = Stage::resting(opened, 0, width).scene(start(width));
         from_left_to_right(&scene)
+    }
+
+    #[test]
+    fn where_one_page_shows_at_a_time_two_share_a_slide() {
+        let deeper = Gesture::Deeper(Layer::Pages);
+        for (width, want) in [(PHONE, [0.75, 0.25, 0.0, 0.0]), (ON_ITS_SIDE, [1.0; 4])] {
+            let moment = start(width);
+            let mut stage = Stage::resting(Threads, 0, width);
+            stage.begin(deeper, moment);
+            stage.follow(-width / 4.0, moment);
+            let shares = Page::ALL.map(|page| stage.share_of(page, moment));
+            let is_near = |(one, other): (&f32, &f32)| (one - other).abs() < 0.01;
+            assert!(shares.iter().zip(&want).all(is_near), "{width}: {shares:?}");
+        }
     }
 
     #[test]

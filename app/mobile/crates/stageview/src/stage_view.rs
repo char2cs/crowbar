@@ -91,6 +91,14 @@ impl StageView {
         &*self.faces
     }
 
+    pub(crate) fn slots(&self) -> &BTreeMap<Page, Filled> {
+        &self.slots
+    }
+
+    pub(crate) fn shown_cover(&self) -> Option<Rc<dyn Cover>> {
+        self.cover.clone()
+    }
+
     pub(crate) fn is_covered(&self) -> bool {
         self.cover.is_some()
     }

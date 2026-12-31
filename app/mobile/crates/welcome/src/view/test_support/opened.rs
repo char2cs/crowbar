@@ -8,7 +8,7 @@ use gpui::{
     Styled as _, TestAppContext, VisualTestContext, Window, div, px, size,
 };
 use protocol::HostId;
-use sheet::{Answer, Frame, Phase, Point, Request};
+use sheet::{Answer, Frame, GlassButton, Phase, Point, Request};
 use tokio::runtime::Runtime;
 use transport::{HostRegistry, MemoryTokenStore, Transport};
 use ui::{PartState, ReadPart, Readout};
@@ -148,6 +148,29 @@ impl<'a> Opened<'a> {
         self.settle();
     }
 
+    pub(crate) fn hold(
+        &mut self,
+        phase: Phase,
+        along: f32,
+    ) {
+        for phase in [Phase::Began, phase] {
+            self.answer(&slide(phase, along));
+        }
+    }
+
+    pub(crate) fn go_on_to(
+        &mut self,
+        step: Step,
+    ) {
+        self.change(|view, cx| view.go_to(step, cx));
+    }
+
+    pub(crate) fn glass(&mut self) -> Vec<GlassButton> {
+        let view = self.view.clone();
+        self.cx
+            .update(|window, cx| view.read(cx).buttons(window, cx))
+    }
+
     pub(crate) fn stand_at(
         &mut self,
         step: Step,
@@ -254,6 +277,9 @@ impl<'a> Opened<'a> {
         id: &str,
     ) {
         let middle = self.element(id).frame.center();
+        if self.glass().iter().any(|button| button.face.id == id) {
+            self.view.update(self.cx, View::go_back);
+        }
         self.cx.simulate_click(middle, Modifiers::default());
         self.cx.run_until_parked();
     }

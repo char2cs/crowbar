@@ -6,6 +6,7 @@ final class Interface {
   let picks: Picks
   let menu: AnchorMenu
   let newThread: NewThreadButton
+  let header: HeaderView
   let driver: DriverView
   let keyboard: Keyboard
   let shortcuts: Shortcuts
@@ -36,7 +37,8 @@ final class Interface {
     )
     menu = AnchorMenu(in: view, symbols: symbols, say: say)
     newThread = NewThreadButton(in: view, symbols: symbols, say: say)
-    driver = DriverView(over: view, answers: answers)
+    header = HeaderView(over: view, symbols: symbols, say: say)
+    driver = DriverView(over: view, answers: answers, header: header)
     keyboard = Keyboard(under: view, say: say)
     shortcuts = Shortcuts(on: host, say: say)
     alerts = Alerts(over: covers, say: say)
@@ -53,6 +55,7 @@ final class Interface {
   func follow(_ request: LookRequest) {
     guard let window else { return }
     look.follow(request, on: window)
+    header.tintColor = request.colors.text.ink
   }
 
   func openIosSettings() {

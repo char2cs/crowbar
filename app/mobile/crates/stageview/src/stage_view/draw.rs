@@ -183,6 +183,7 @@ mod tests {
     use std::rc::Rc;
 
     use gpui::{AnyView, AppContext as _, Entity, TestAppContext};
+    use sheet::GlassButton;
 
     use super::*;
     use crate::test_support::opened::open;
@@ -212,6 +213,20 @@ mod tests {
             _: &App,
         ) -> bool {
             self.1.get()
+        }
+
+        fn buttons(
+            &self,
+            _: &Window,
+            _: &App,
+        ) -> Vec<GlassButton> {
+            Vec::new()
+        }
+
+        fn leave(
+            &self,
+            _: &mut App,
+        ) {
         }
     }
 
