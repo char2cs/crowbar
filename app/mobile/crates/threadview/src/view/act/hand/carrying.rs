@@ -1,8 +1,8 @@
 use std::time::Duration;
 
 use gpui::{Context, Pixels, Point, Task, px};
-use sheet::{DropOperation, Phase, Request, Tick};
-use sidebar::{Command, DropHint, DropRefusal, EdgeScroll};
+use sheet::{Phase, Request, Tick};
+use sidebar::EdgeScroll;
 use ui::Motion;
 
 use crate::look::thing::Thing;
@@ -40,14 +40,6 @@ impl View {
             },
             Phase::Cancelled => Some(self.call_off(cx)),
         }
-    }
-
-    pub(crate) fn landed(
-        &mut self,
-        cx: &mut Context<'_, Self>,
-    ) {
-        self.landing = None;
-        cx.notify();
     }
 
     pub(crate) fn drop_carried(
@@ -161,137 +153,18 @@ impl View {
             Door::Into(row) => self.open_rows((row, self.stand.level), cx),
         }
     }
-
-    fn proposal(&self) -> Option<Request> {
-        let carried = self.carried.as_ref()?;
-        let operation = operation(carried.aim.as_ref());
-        let is_move = operation == DropOperation::Move;
-        let frame = is_move.then(|| self.frame_ahead(carried)).flatten();
-        Some(Request::Drop { operation, frame })
-    }
-
-    fn put_down(
-        &mut self,
-        cx: &mut Context<'_, Self>,
-    ) -> Request {
-        let Some(carried) = self.carried.take() else {
-            return nowhere();
-        };
-        let hint = carried.aim.as_ref().and_then(|aim| aim.hint.clone());
-        let Some(hint) = hint else {
-            self.say_why_not(&carried, cx);
-            return self.fly_back(carried.parting, cx);
-        };
-        self.drop_on(hint, carried, cx)
-    }
-
-    fn drop_on(
-        &mut self,
-        hint: DropHint,
-        carried: Carried,
-        cx: &mut Context<'_, Self>,
-    ) -> Request {
-        let frame = self.frame_ahead(&carried);
-        let gap = carried.gap();
-        let command = Command::Drop {
-            row: carried.row.id,
-            target: hint.row,
-            mode: hint.mode,
-        };
-        self.settle(carried.parting, gap, cx);
-        self.send(command, cx);
-        Request::Drop {
-            operation: DropOperation::Move,
-            frame,
-        }
-    }
-
-    fn call_off(
-        &mut self,
-        cx: &mut Context<'_, Self>,
-    ) -> Request {
-        let Some(carried) = self.carried.take() else {
-            return nowhere();
-        };
-        let refusal = carried.aim.and_then(|aim| aim.refusal);
-        if let Some(refusal) = refusal {
-            self.say_no(refusal, cx);
-        }
-        self.fly_back(carried.parting, cx)
-    }
-
-    fn say_why_not(
-        &mut self,
-        carried: &Carried,
-        cx: &mut Context<'_, Self>,
-    ) {
-        let refusal = carried.aim.as_ref().and_then(|aim| aim.refusal.clone());
-        let is_home = self.is_over_its_own_place(carried);
-        let refusal = refusal.or_else(|| (!is_home).then(|| DropRefusal::unnamed(&carried.row)));
-        if let Some(refusal) = refusal {
-            self.say_no(refusal, cx);
-        }
-    }
-
-    fn say_no(
-        &mut self,
-        refusal: DropRefusal,
-        cx: &mut Context<'_, Self>,
-    ) {
-        Self::feel(Tick::Refusal, cx);
-        self.refuse(refusal.title.map(str::to_owned), refusal.reason, cx);
-    }
-
-    fn fly_back(
-        &mut self,
-        parting: Parting,
-        cx: &Context<'_, Self>,
-    ) -> Request {
-        let frame = self.frame_home(&parting);
-        self.settle(parting, Some(Room::Home), cx);
-        Request::Drop {
-            operation: DropOperation::Cancel,
-            frame,
-        }
-    }
-
-    fn settle(
-        &mut self,
-        mut parting: Parting,
-        room: Option<Room>,
-        cx: &Context<'_, Self>,
-    ) {
-        let room = room.filter(|room| self.has_room_for(&parting, room));
-        parting.open(room.as_ref(), self.clock.now(), Motion::of(cx));
-        self.landing = Some(parting);
-    }
-}
-
-fn operation(aim: Option<&Aim>) -> DropOperation {
-    match aim {
-        Some(Aim {
-            refusal: Some(_), ..
-        }) => DropOperation::Forbidden,
-        Some(Aim { hint: Some(_), .. }) => DropOperation::Move,
-        _ => DropOperation::Cancel,
-    }
-}
-
-fn nowhere() -> Request {
-    Request::Drop {
-        operation: DropOperation::Cancel,
-        frame: None,
-    }
 }
 
 #[cfg(test)]
 mod tests {
-    use gpui::{TestAppContext, point, px};
-    use sheet::{Answer, DropOperation};
-    use sidebar::{DropMode, RowId};
+    use gpui::TestAppContext;
+    use sheet::Answer;
+    use sidebar::{Command, DropMode, RowId};
 
     use super::*;
     use crate::test_support::screen::Screen;
+
+    const SETTLE: Duration = Duration::from_millis(400);
 
     fn screen(cx: &mut TestAppContext) -> Screen<'_> {
         Screen::at_home(cx)
@@ -329,21 +202,6 @@ mod tests {
             [dropped("locks", "ideas", DropMode::Into)]
         );
     }
-
-    #[gpui::test]
-    fn between_two_rows_is_a_place_too(cx: &mut TestAppContext) {
-        let mut screen = screen(cx);
-        lift(&mut screen, "row home locks");
-        let above = screen.element("row home crowbar").frame;
-        let gap = above.bottom_left() + point(px(1.0), px(1.0));
-        screen.carry("row home locks", gap, Phase::Ended);
-        assert_eq!(
-            *screen.shell.sent.borrow(),
-            [dropped("locks", "ideas", DropMode::Before)]
-        );
-    }
-
-    const SETTLE: Duration = Duration::from_millis(400);
 
     #[gpui::test]
     fn a_folder_opens_under_a_row_that_rests_on_it(cx: &mut TestAppContext) {
@@ -433,38 +291,6 @@ mod tests {
     }
 
     #[gpui::test]
-    fn letting_go_on_the_title_of_the_folder_that_opened_puts_the_row_in_it(
-        cx: &mut TestAppContext
-    ) {
-        let mut screen = screen(cx);
-        lift(&mut screen, "row home locks");
-        let folder = screen.part_of("row home ideas", 0.5);
-        screen.carry("row home locks", folder, Phase::Moved);
-        screen.cx.executor().advance_clock(DWELL);
-        screen.cx.run_until_parked();
-        screen.follow_level();
-        let title = screen.part_of("title", 0.5);
-        screen.carry("row home locks", title, Phase::Ended);
-        assert_eq!(
-            *screen.shell.sent.borrow(),
-            [dropped("locks", "ideas", DropMode::Into)]
-        );
-    }
-
-    fn said(screen: &mut Screen<'_>) -> Vec<(&'static str, String)> {
-        screen
-            .toasts
-            .read_with(screen.cx, |toasts, _| toasts.shown())
-    }
-
-    fn answered(reply: Option<Request>) -> DropOperation {
-        match reply {
-            Some(Request::Drop { operation, .. }) => operation,
-            other => panic!("an answer: {other:?}"),
-        }
-    }
-
-    #[gpui::test]
     fn the_rows_move_apart_where_the_carried_one_will_land(cx: &mut TestAppContext) {
         let mut screen = screen(cx);
         let tops = |screen: &mut Screen<'_>| {
@@ -479,54 +305,6 @@ mod tests {
         let [above, below] = tops(&mut screen);
         assert_eq!(above, first);
         assert_eq!(below, second + px(54.0));
-    }
-
-    #[gpui::test]
-    fn what_is_refused_is_forbidden_and_said_when_the_finger_lets_go(cx: &mut TestAppContext) {
-        let mut screen = screen(cx);
-        screen.press("row home crowbar");
-        lift(&mut screen, "row home later");
-        let branch = screen.part_of("row home release", 0.5);
-        let over = screen.carry("row home later", branch, Phase::Moved);
-        assert_eq!(answered(over), DropOperation::Forbidden);
-        assert_eq!(said(&mut screen), []);
-        let back = screen.carry("row home later", branch, Phase::Cancelled);
-        assert_eq!(answered(back), DropOperation::Cancel);
-        assert_eq!(
-            said(&mut screen),
-            [("error", "Can't move Later there".to_owned())]
-        );
-        assert_eq!(*screen.shell.sent.borrow(), []);
-    }
-
-    #[gpui::test]
-    fn a_drop_that_changes_nothing_is_never_silent(cx: &mut TestAppContext) {
-        let mut screen = screen(cx);
-        let own = screen.part_of("row home locks", 0.5);
-        screen.carry("row home locks", own, Phase::Began);
-        let stays = screen.carry("row home locks", own, Phase::Ended);
-        assert_eq!(answered(stays), DropOperation::Cancel);
-        assert_eq!(said(&mut screen), [], "it went back to its own place");
-        screen.answer(&Answer::Landed);
-        lift(&mut screen, "row home locks");
-        let header = screen.part_of("space home", 0.5);
-        screen.carry("row home locks", header, Phase::Ended);
-        let words = "Can't move Lock files there".to_owned();
-        assert_eq!(said(&mut screen), [("error", words)]);
-        assert_eq!(*screen.shell.sent.borrow(), []);
-    }
-
-    #[gpui::test]
-    fn a_dropped_row_is_not_drawn_until_ios_has_landed_it(cx: &mut TestAppContext) {
-        let mut screen = screen(cx);
-        lift(&mut screen, "row home locks");
-        let folder = screen.part_of("row home ideas", 0.5);
-        screen.carry("row home locks", folder, Phase::Ended);
-        screen.wait(SETTLE);
-        assert_eq!(screen.ids("row"), ["home crowbar", "home ideas"]);
-        screen.answer(&Answer::Landed);
-        screen.draw();
-        assert_eq!(screen.ids("row").len(), 3);
     }
 
     #[gpui::test]

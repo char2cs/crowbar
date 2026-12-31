@@ -174,8 +174,7 @@ impl View {
             .parting()
             .filter(|parting| parting.space == spot.space)?;
         let openings = parting.shares(self.clock.now(), Motion::of(cx));
-        let carried = (&parting.row, parting.height);
-        Some(Rc::new(Spread::of((page, &spot.place), carried, openings)))
+        Some(Rc::new(Spread::of((page, &spot.place), parting, openings)))
     }
 
     pub(crate) fn foot(&self) -> f32 {

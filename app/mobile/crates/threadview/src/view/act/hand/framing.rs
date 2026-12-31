@@ -6,6 +6,7 @@ use crate::look::thing::Thing;
 use crate::page::Page;
 use crate::page::line::Line;
 use crate::view::View;
+use crate::view::act::hand::aiming::spread_at_rest;
 use crate::view::carry::carried::Carried;
 use crate::view::carry::door::Door;
 use crate::view::carry::parting::Parting;
@@ -17,6 +18,7 @@ use crate::view::spot::Spot;
 
 const INTO_A_ROW: f32 = 0.5;
 const INTO_THE_WAY_OUT: f32 = 0.3;
+const MARGINS: f32 = 2.0;
 
 impl View {
     pub(crate) fn frame_ahead(
@@ -32,7 +34,7 @@ impl View {
         let (spot, page) = self.shown()?;
         let nests = hint.mode == DropMode::Into && !page.is_heading(&hint.row);
         if nests && self.standing_in() != Some(&hint.row) {
-            let spread = self.spread_at_rest((&spot, &page), &carried.parting);
+            let spread = spread_at_rest((&spot, &page), &carried.parting);
             let line = held(&page, &hint.row).start;
             let folder = self.frame_in((&spot, &page), &spread, Slot::Line(line))?;
             return Some(shrunk(folder, INTO_A_ROW));
@@ -55,7 +57,7 @@ impl View {
         room: &Room,
     ) -> Option<Frame> {
         let open = [(room, 1.0)];
-        let spread = Spread::of((page, &spot.place), (&parting.row, parting.height), open);
+        let spread = Spread::of((page, &spot.place), parting, open);
         let frame = self.frame_in((spot, page), &spread, Slot::Gap)?;
         let anchor = match room {
             Room::Home => Some(&parting.row),
@@ -67,7 +69,7 @@ impl View {
         Some(Frame {
             x: frame.x + deeper,
             width: frame.width - deeper,
-            height: BAR.mul_add(-2.0 * page.scale(), parting.head),
+            height: without_margins(parting.head, page.scale()),
             ..frame
         })
     }
@@ -96,7 +98,7 @@ impl View {
             x: f32::from(bounds.left()) + side,
             y: f32::from(bounds.top() + list.offset().y) + BAR.mul_add(scale, slot),
             width: SIDE.mul_add(-scale, f32::from(bounds.size.width) - side),
-            height: BAR.mul_add(-2.0 * scale, height),
+            height: without_margins(height, scale),
         })
     }
 }
@@ -107,6 +109,13 @@ fn indent_of(
 ) -> u8 {
     let line = page.lines.get(held(page, row).start);
     line.map_or(0, Line::indent)
+}
+
+fn without_margins(
+    height: f32,
+    scale: f32,
+) -> f32 {
+    BAR.mul_add(-MARGINS * scale, height)
 }
 
 fn shrunk(

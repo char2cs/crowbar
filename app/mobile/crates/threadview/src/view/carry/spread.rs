@@ -6,6 +6,7 @@ use ui::Extents;
 use crate::page::Page;
 use crate::page::line::Line;
 use crate::page::place::Place;
+use crate::view::carry::parting::Parting;
 use crate::view::carry::room::Room;
 use crate::view::carry::slot::Slot;
 
@@ -16,9 +17,10 @@ pub(crate) struct Spread {
 impl Spread {
     pub(crate) fn of<'a>(
         (page, place): (&Page, &Place),
-        (row, height): (&RowId, f32),
+        parting: &Parting,
         openings: impl IntoIterator<Item = (&'a Room, f32)>,
     ) -> Self {
+        let (row, height) = (&parting.row, parting.height);
         let held = held(page, row);
         let gaps = openings.into_iter().filter_map(|(room, share)| {
             let at = position((page, place), row, room)?;
@@ -148,14 +150,17 @@ mod tests {
         Page::new(Rc::new(tree), (lines, heights), (1.0, 402.0))
     }
 
+    fn parting(subject: &str) -> Parting {
+        Parting::new("home".into(), subject.into(), (TALL, TALL))
+    }
+
     fn drawn(
         place: &Place,
         subject: &str,
         room: &Room,
     ) -> Vec<String> {
         let page = page(place);
-        let row = RowId::from(subject);
-        let spread = Spread::of((&page, place), (&row, TALL), [(room, 1.0)]);
+        let spread = Spread::of((&page, place), &parting(subject), [(room, 1.0)]);
         let name = |slot: usize| {
             let line = page.lines.get(slot)?;
             Some(page.row_of(line)?.id.as_str().to_owned())
@@ -167,60 +172,45 @@ mod tests {
         spread.slots.iter().map(told).collect()
     }
 
+    type Case = (&'static str, Room, &'static str);
+
+    fn shows(
+        place: &Place,
+        cases: &[Case],
+    ) {
+        for (subject, room, wanted) in cases {
+            let shown = drawn(place, subject, room).join(" ");
+            assert_eq!(&shown, wanted, "{subject} {room:?} on {place:?}");
+        }
+    }
+
     #[test]
     fn the_carried_row_leaves_its_place_and_a_gap_opens_where_it_will_land() {
-        let home_page = Place::Home;
-        let inside = |id: &str| Place::Inside(RowId::from(id));
         let id = |id: &str| RowId::from(id);
-        let cases: [(&Place, &str, Room, &str); 8] = [
-            (&home_page, "locks", Room::Home, "crowbar ideas _"),
+        let cases: [Case; 5] = [
+            ("locks", Room::Home, "crowbar ideas _"),
+            ("locks", Room::Before(id("ideas")), "crowbar _ ideas"),
+            ("locks", Room::After(id("crowbar")), "crowbar _ ideas"),
+            ("locks", Room::Into(id("ideas")), "crowbar ideas"),
+            ("locks", Room::Before(id("game")), "crowbar ideas"),
+        ];
+        shows(&Place::Home, &cases);
+    }
+
+    #[test]
+    fn the_gap_at_the_end_of_a_page_or_a_branch_is_a_place_as_well() {
+        let id = |id: &str| RowId::from(id);
+        let ideas = [("locks", Room::Into(id("ideas")), "game map _")];
+        shows(&Place::Inside(id("ideas")), &ideas);
+        let branches = [
+            ("drafts", Room::Home, "main _ later release notes old -"),
             (
-                &home_page,
-                "locks",
-                Room::Before(id("ideas")),
-                "crowbar _ ideas",
-            ),
-            (
-                &home_page,
-                "locks",
-                Room::After(id("crowbar")),
-                "crowbar _ ideas",
-            ),
-            (
-                &home_page,
-                "locks",
-                Room::Into(id("ideas")),
-                "crowbar ideas",
-            ),
-            (
-                &inside("ideas"),
-                "locks",
-                Room::Into(id("ideas")),
-                "game map _",
-            ),
-            (
-                &inside("crowbar"),
-                "drafts",
-                Room::Home,
-                "main _ later release notes old -",
-            ),
-            (
-                &inside("crowbar"),
                 "notes",
                 Room::Into(id("main")),
                 "main drafts stops later _ release old -",
             ),
-            (
-                &home_page,
-                "locks",
-                Room::Before(id("game")),
-                "crowbar ideas",
-            ),
         ];
-        for (place, subject, room, wanted) in cases {
-            let shown = drawn(place, subject, &room).join(" ");
-            assert_eq!(shown, wanted, "{subject} {room:?} on {place:?}");
-        }
+        shows(&Place::Inside(id("crowbar")), &branches);
     }
 
     #[test]
@@ -229,7 +219,7 @@ mod tests {
         let page = page(&place);
         let row = RowId::from("locks");
         let room = Room::Before(RowId::from("ideas"));
-        let spread = Spread::of((&page, &place), (&row, TALL), [(&room, 0.5)]);
+        let spread = Spread::of((&page, &place), &parting("locks"), [(&room, 0.5)]);
         let cases = [
             (0.0, Some((Slot::Line(0), 0.0, TALL))),
             (12.0, Some((Slot::Gap, TALL, 5.0))),

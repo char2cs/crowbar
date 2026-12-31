@@ -32,7 +32,7 @@ impl View {
         let Some((spot, page)) = self.shown() else {
             return carried.aim.clone();
         };
-        let spread = self.spread_at_rest((&spot, &page), &carried.parting);
+        let spread = spread_at_rest((&spot, &page), &carried.parting);
         let y = f32::from(at.y - list.bounds().top() - list.offset().y);
         match spread.under(BAR.mul_add(page.scale(), y)) {
             Some((Slot::Gap, ..)) => {
@@ -40,7 +40,7 @@ impl View {
                 Aim::in_room(&page.tree.rows, subject, room)
             },
             Some((Slot::Line(line), top, height)) => {
-                self.aim_at_line((&page, line), subject, (y - top, height))
+                self.aim_at_line((&page, line), (y - top, height))
             },
             None => self.aim_at_the_end((&page, &spread), subject),
         }
@@ -73,25 +73,21 @@ impl View {
         carried: &Carried,
     ) -> bool {
         let is_open_there = carried.parting.wanted() == Some(&Room::Home);
-        let spot_and_list = self.shown().zip(self.listed_here());
-        is_open_there
-            && spot_and_list.is_some_and(|((spot, page), (_, list))| {
-                if !list.bounds().contains(&carried.at) {
-                    return false;
-                }
-                let spread = self.spread_at_rest((&spot, &page), &carried.parting);
-                let y = (carried.at.y - list.bounds().top() - list.offset().y).into();
-                matches!(spread.under(y), Some((Slot::Gap, ..)))
-            })
+        let slot = self.slot_under(carried);
+        is_open_there && matches!(slot, Some((Slot::Gap, ..)))
     }
 
-    pub(crate) fn spread_at_rest(
+    fn slot_under(
         &self,
-        (spot, page): (&Spot, &Page),
-        parting: &Parting,
-    ) -> Spread {
-        let open = parting.wanted().map(|room| (room, 1.0));
-        Spread::of((page, &spot.place), (&parting.row, parting.height), open)
+        carried: &Carried,
+    ) -> Option<(Slot, f32, f32)> {
+        let (spot, page) = self.shown()?;
+        let (_, list) = self.listed_here()?;
+        if !list.bounds().contains(&carried.at) {
+            return None;
+        }
+        let spread = spread_at_rest((&spot, &page), &carried.parting);
+        spread.under((carried.at.y - list.bounds().top() - list.offset().y).into())
     }
 
     pub(crate) fn shown(&self) -> Option<(Spot, Rc<Page>)> {
@@ -109,9 +105,9 @@ impl View {
     fn aim_at_line(
         &self,
         (page, line): (&Page, usize),
-        subject: &RowId,
         (under, height): (f32, f32),
     ) -> Option<Aim> {
+        let subject = &self.carried.as_ref()?.row.id;
         let line = page.lines.get(line)?;
         let rows = &page.tree.rows;
         let Some(row) = page.row_of(line) else {
@@ -122,10 +118,9 @@ impl View {
             return Some(Aim::into(rows, subject, &row.id));
         }
         let scale = page.scale();
-        let top = if matches!(line, Line::Heading { .. }) {
-            SIDE
-        } else {
-            BAR
+        let top = match line {
+            Line::Heading { .. } => SIDE,
+            _ => BAR,
         };
         let shell = BAR.mul_add(-scale, height - top * scale);
         let ratio = top.mul_add(-scale, under) / shell;
@@ -141,8 +136,8 @@ impl View {
             Line::Title { .. } => self.standing_in(),
             Line::Note(_) => {
                 let at = page.lines.iter().position(|one| one == line)?;
-                let above = page.lines.iter().take(at).rev();
-                let heading = above.filter_map(|one| page.row_of(one)).next();
+                let mut above = page.lines.iter().take(at).rev();
+                let heading = above.find_map(|one| page.row_of(one));
                 let heading = heading.filter(|row| page.is_heading(&row.id));
                 heading.map(|row| &row.id).or_else(|| self.standing_in())
             },
@@ -156,12 +151,12 @@ impl View {
         subject: &RowId,
     ) -> Option<Aim> {
         let rows = &page.tree.rows;
-        let shown = (0..spread.count()).filter_map(|at| match spread.slot(at)?.0 {
+        let mut shown = (0..spread.count()).filter_map(|at| match spread.slot(at)?.0 {
             Slot::Line(line) => page.row_of(page.lines.get(line)?),
             Slot::Gap => None,
         });
         let top = shown.clone().map(|row| row.depth).min();
-        let last = shown.filter(|row| Some(row.depth) == top).last();
+        let last = shown.rfind(|row| Some(row.depth) == top);
         match (last, self.standing_in()) {
             (Some(last), _) if page.is_heading(&last.id) => {
                 Some(Aim::into(rows, subject, &last.id))
@@ -170,5 +165,78 @@ impl View {
             (None, Some(inside)) => Some(Aim::into(rows, subject, inside)),
             (None, None) => None,
         }
+    }
+}
+
+pub(crate) fn spread_at_rest(
+    (spot, page): (&Spot, &Page),
+    parting: &Parting,
+) -> Spread {
+    let open = parting.wanted().map(|room| (room, 1.0));
+    Spread::of((page, &spot.place), parting, open)
+}
+
+#[cfg(test)]
+mod tests {
+    use std::time::Duration;
+
+    use gpui::{TestAppContext, point, px};
+    use sheet::Phase;
+    use sidebar::{Command, DropMode, RowId};
+
+    use crate::test_support::screen::Screen;
+
+    const DWELL: Duration = Duration::from_millis(640);
+
+    fn dropped(
+        row: &str,
+        target: &str,
+        mode: DropMode,
+    ) -> Command {
+        Command::Drop {
+            row: RowId::from(row),
+            target: RowId::from(target),
+            mode,
+        }
+    }
+
+    fn lift(
+        screen: &mut Screen<'_>,
+        row: &str,
+    ) {
+        let at = screen.part_of(row, 0.5);
+        screen.carry(row, at, Phase::Began);
+    }
+
+    #[gpui::test]
+    fn between_two_rows_is_a_place_too(cx: &mut TestAppContext) {
+        let mut screen = Screen::at_home(cx);
+        lift(&mut screen, "row home locks");
+        let above = screen.element("row home crowbar").frame;
+        let gap = above.bottom_left() + point(px(1.0), px(1.0));
+        screen.carry("row home locks", gap, Phase::Ended);
+        assert_eq!(
+            *screen.shell.sent.borrow(),
+            [dropped("locks", "ideas", DropMode::Before)]
+        );
+    }
+
+    #[gpui::test]
+    fn letting_go_on_the_title_of_the_folder_that_opened_puts_the_row_in_it(
+        cx: &mut TestAppContext
+    ) {
+        let mut screen = Screen::at_home(cx);
+        lift(&mut screen, "row home locks");
+        let folder = screen.part_of("row home ideas", 0.5);
+        screen.carry("row home locks", folder, Phase::Moved);
+        screen.cx.executor().advance_clock(DWELL);
+        screen.cx.run_until_parked();
+        screen.follow_level();
+        let title = screen.part_of("title", 0.5);
+        screen.carry("row home locks", title, Phase::Ended);
+        assert_eq!(
+            *screen.shell.sent.borrow(),
+            [dropped("locks", "ideas", DropMode::Into)]
+        );
     }
 }

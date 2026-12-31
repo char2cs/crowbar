@@ -96,15 +96,7 @@ fn gap(
 ) -> Room {
     let mut onward = rows.iter().skip_while(|row| row.id != hint.row);
     let depth = onward.next().map(|row| row.depth);
-    let mut lifted = None;
-    let next = onward.find(|row| {
-        let is_inside = lifted.is_some_and(|top| row.depth > top);
-        if &row.id == subject {
-            lifted = Some(row.depth);
-            return false;
-        }
-        !is_inside && Some(row.depth) <= depth
-    });
+    let next = onward.find(|row| &row.id != subject && Some(row.depth) <= depth);
     let beside = next.filter(|next| hint.mode == DropMode::After && Some(next.depth) == depth);
     beside.map_or_else(
         || Room::of(hint.row.clone(), hint.mode),
@@ -153,10 +145,12 @@ mod tests {
         }
     }
 
+    type Gap = (&'static str, &'static str, f32, Room);
+
     #[test]
     fn under_a_row_and_over_the_next_is_one_place() {
         let row = |id: &str| RowId::from(id);
-        let cases: [(&str, &str, f32, Room); 6] = [
+        let cases: [Gap; 6] = [
             ("locks", "crowbar", 0.9, Room::Before(row("ideas"))),
             ("locks", "ideas", 0.1, Room::Before(row("ideas"))),
             ("locks", "ideas", 0.5, Room::Into(row("ideas"))),
