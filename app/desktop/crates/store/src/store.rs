@@ -37,6 +37,7 @@ use crate::model::live::Follower;
 use crate::model::live::HostDesk;
 use crate::model::live::HostSpec;
 use crate::model::live::Hub;
+use crate::model::live::Presence;
 use crate::model::live::SettingsSlot;
 use crate::model::live::State;
 use crate::model::live::{Dialled, SlotWiring, relay_for, slot_for};
@@ -144,6 +145,10 @@ impl Store {
             follower,
             ..self.commands.clone()
         }
+    }
+
+    pub fn presence(&self) -> &Presence {
+        self.fleet.presence()
     }
 
     pub fn serves(command: &Command) -> bool {

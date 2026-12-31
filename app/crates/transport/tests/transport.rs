@@ -303,6 +303,7 @@ fn computer() -> Handler {
         let (status, body) = match (seen.method.as_str(), seen.target.as_str()) {
             ("GET", target) if target.starts_with("/v1/hello?") => (200, HELLO),
             ("POST", "/v1/pair") => redeemed(&seen.body),
+            ("DELETE", _) => (200, "{}"),
             _ if !paired => (401, "{}"),
             ("GET", STREAM) => (UPGRADES, ""),
             ("GET", "/v1/silent") => (NEVER_ANSWERS, ""),
@@ -475,6 +476,71 @@ async fn the_key_it_holds_is_shown_only_to_the_computer_it_belongs_to() -> TestR
     Ok(())
 }
 
+const LEFT: std::time::Duration = std::time::Duration::from_secs(5);
+const OLD_KEY: &str = "tok-0";
+
+#[derive(Clone, Copy, Debug)]
+enum Leaving {
+    WhileItAsks,
+    BeforeItHears,
+}
+
+type Left = (Leaving, Option<&'static str>, &'static str);
+
+const LEFT_BEHIND: [Left; 3] = [
+    (Leaving::WhileItAsks, None, "Bearer tok-1"),
+    (Leaving::WhileItAsks, Some(OLD_KEY), "Bearer tok-0"),
+    (Leaving::BeforeItHears, None, "Bearer tok-1"),
+];
+
+async fn leave(
+    leaving: Leaving,
+    (phone, link): (&Phone, &PairingLink),
+    arrived: &mut UnboundedReceiver<String>,
+) -> Result<(), Error> {
+    match leaving {
+        Leaving::WhileItAsks => tokio::select! {
+            biased;
+            () = arrival(arrived, "/v1/pair") => Ok(()),
+            joined = phone.join(link) => joined.map(drop),
+        },
+        Leaving::BeforeItHears => phone.join(link).await.map(drop),
+    }
+}
+
+#[ignore = "real-infra: fake computers on loopback TLS sockets"]
+async fn left_behind((leaving, held, revoked_with): Left) -> TestResult {
+    let (tell, mut arrived) = tokio::sync::mpsc::unbounded_channel();
+    let street = Street::open(telling(tell, computer())).await?;
+    let phone = Phone::start()?;
+    let link = street.link(&[Address::Right], "482913")?;
+    let text = street.link_text(&[Address::Right], "482913");
+    let pin = text.split(['&', '=']).nth(5).ok_or("no key")?;
+    let entry = held.map(|key| serde_json::json!({ "token": key, "pin": pin }).to_string());
+    let mut entry = entry.iter();
+    entry.try_for_each(|entry| phone.tokens.set("host-1", entry))?;
+    leave(leaving, (&phone, &link), &mut arrived).await?;
+    let revoked = arrival(&mut arrived, "/v1/clients/c1");
+    tokio::time::timeout(LEFT, revoked).await?;
+    let sent = street.right.requests().pop().ok_or("nothing was asked")?;
+    let key = sent.header("authorization");
+    assert_eq!(key, Some(revoked_with), "{leaving:?}");
+    assert!(phone.registry.list().is_empty(), "{leaving:?} {held:?}");
+    let kept = phone.tokens.load_entry("host-1")?;
+    let kept = kept.is_some_and(|kept| kept.contains(OLD_KEY));
+    assert_eq!(kept, held.is_some(), "{leaving:?}: the key from before");
+    Ok(())
+}
+
+#[tokio::test]
+#[ignore = "real-infra: fake computers on loopback TLS sockets"]
+async fn a_pairing_that_is_left_after_the_code_was_sent_is_undone() -> TestResult {
+    for left in LEFT_BEHIND {
+        left_behind(left).await?;
+    }
+    Ok(())
+}
+
 type Typed = (&'static str, fn(&Result<String, Error>) -> bool);
 
 const TYPED: [Typed; 3] = [
@@ -498,7 +564,8 @@ async fn typed(code: &str) -> Result<(Result<String, Error>, Option<String>), Fa
         code,
         name: "test phone",
     };
-    let answer = pair_remote_host(&phone.registry, &phone.tokens, &request).await;
+    let joined = pair_remote_host(&phone.registry, &phone.tokens, &request).await;
+    let answer = joined.map(transport::Joined::accept);
     let known = phone.registry.known(&HostId::new("host-1")?);
     let name = known.as_ref().and_then(transport::KnownHost::name);
     Ok((answer, name.map(str::to_owned)))
@@ -634,6 +701,22 @@ async fn a_computer_that_took_the_key_away_says_so_to_who_opens_a_stream() -> Te
     assert_eq!(told.as_deref(), Some(KEY_REFUSED));
     let link = phone.transport.host_link(&HostId::new("host-1")?);
     assert_eq!(link, Some(HostLink::KeyRefused));
+    Ok(())
+}
+
+#[tokio::test]
+#[ignore = "real-infra: fake computers on loopback TLS sockets"]
+async fn the_old_connections_end_before_the_computers_answer_the_call() -> TestResult {
+    let street = Street::open(computer()).await?;
+    let phone = Phone::start()?;
+    phone
+        .pair(&street.link(&[Address::Right], "482913")?)
+        .await?;
+    let mut page = phone.open_page(STREAM).await?;
+    assert!(echoes(&mut page).await, "the stream is open");
+    let called = phone.transport.resume();
+    ends(&mut page).await;
+    called.await;
     Ok(())
 }
 

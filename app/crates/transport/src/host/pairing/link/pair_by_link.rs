@@ -6,8 +6,8 @@ use crate::error::Error;
 use crate::host::hosts::{HostRegistry, check_registrable};
 use crate::host::pairing::greeting::{greeted, within_deadline};
 use crate::host::pairing::link::link_pair_request::LinkPairRequest;
-use crate::host::pairing::link::pairing_link::PairingLink;
-use crate::host::pairing::redemption::{Claim, Redeemed, keep, redeem};
+use crate::host::pairing::redeemed;
+use crate::host::pairing::redemption::{Book, Claim, Joined, Redeemed};
 use crate::transport::TokenStore;
 use crate::transport::remote::secrets::credential_io;
 
@@ -15,34 +15,33 @@ pub async fn pair_by_link(
     registry: &Arc<HostRegistry>,
     tokens: &Arc<dyn TokenStore>,
     request: &LinkPairRequest<'_>,
-) -> Result<String, Error> {
+) -> Result<Joined, Error> {
     let host_id = HostId::new(request.host_id)?;
     check_registrable(&host_id)?;
+    let link = request.link;
+    let held = credential_io::held(tokens, &host_id).await?;
     let claim = Claim {
-        code: request.link.code(),
-        name: request.name,
-        held: credential_io::held(tokens, &host_id).await?,
+        code: link.code().to_owned(),
+        name: request.name.to_owned(),
+        held: held.clone(),
     };
-    let redeemed = redeemed(request.link, claim).await?;
-    let known = request
-        .link
-        .known_at(redeemed.endpoint.clone(), registry.known(&host_id));
-    keep(registry, tokens, (host_id, known), redeemed).await
-}
-
-async fn redeemed(
-    link: &PairingLink,
-    claim: Claim<'_>,
-) -> Result<Redeemed, Error> {
     let named: Vec<String> = link.addresses().iter().map(ToString::to_string).collect();
     let greeted = within_deadline(&named.join(", "), greeted(link.hosts())).await?;
-    let endpoint = greeted.endpoint.clone();
-    within_deadline(&endpoint, redeem(greeted, claim)).await
+    let known = link.known_at(greeted.endpoint.clone(), registry.known(&host_id));
+    let book = Book {
+        registry: Arc::clone(registry),
+        tokens: Arc::clone(tokens),
+        host_id,
+        held,
+    };
+    let known = |_: &Redeemed| known;
+    book.settle(redeemed(greeted, claim), known).await
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::host::pairing::link::pairing_link::PairingLink;
     use crate::transport::MemoryTokenStore;
 
     const LINK: &str = "crowbar://pair?a=a.local:1&c=482913&f=7c1e94ab7c1e94ab7c1e94ab7c1e94ab7c1e94ab7c1e94ab7c1e94ab7c1e94ab";

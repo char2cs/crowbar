@@ -29,6 +29,7 @@ pub(crate) struct Desk {
     pub(crate) read: RefCell<Option<String>>,
     pub(crate) paired: Cell<usize>,
     pub(crate) asked: RefCell<Vec<Command>>,
+    pub(crate) left: Cell<usize>,
     pub(crate) woken: Cell<usize>,
     pub(crate) browsed: RefCell<Vec<String>>,
     pub(crate) mode: Cell<Option<&'static str>>,
@@ -53,6 +54,7 @@ impl Desk {
             paired: Cell::new(usize::MAX),
             read: RefCell::default(),
             asked: RefCell::default(),
+            left: Cell::default(),
             woken: Cell::default(),
             browsed: RefCell::default(),
             mode: Cell::default(),
@@ -310,6 +312,10 @@ impl Hosts for Desk {
     }
 
     fn deliver_settings(&self) {}
+
+    fn leave(&self) {
+        self.left.update(|left| left + 1);
+    }
 
     fn come_back(&self) {
         self.woken.update(|woken| woken + 1);

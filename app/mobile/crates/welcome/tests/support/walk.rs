@@ -10,7 +10,7 @@ use gpui::{
 use protocol::HostId;
 use sheet::{Answer, Frame, Phase, Point, Request};
 use tokio::runtime::Runtime;
-use transport::{HostRegistry, KnownHost, MemoryTokenStore, Transport};
+use transport::{HostRegistry, KnownHost, MemoryTokenStore, TokenStore, Transport};
 use ui::{ReadPart, Readout};
 use welcome::{Event, Parts, Start, View};
 
@@ -40,6 +40,7 @@ pub(crate) struct Town {
     pub(crate) runtime: Runtime,
     pub(crate) street: Street,
     pub(crate) registry: Arc<HostRegistry>,
+    pub(crate) tokens: Arc<dyn TokenStore>,
 }
 
 impl Town {
@@ -50,6 +51,7 @@ impl Town {
             runtime,
             street,
             registry: Arc::new(HostRegistry::in_memory()),
+            tokens: Arc::new(MemoryTokenStore::default()),
         })
     }
 
@@ -88,8 +90,8 @@ impl<'a> Walk<'a> {
     ) -> Built<Self> {
         cx.executor().allow_parking();
         cx.update(ui::init)?;
-        let tokens = Arc::new(MemoryTokenStore::default());
-        let transport = Transport::remote_only(Arc::clone(&town.registry), tokens);
+        let (registry, tokens) = (Arc::clone(&town.registry), Arc::clone(&town.tokens));
+        let transport = Transport::remote_only(registry, tokens);
         let shelf = Rc::new(Shelf::default());
         let parts = Parts {
             transport: Arc::new(transport),

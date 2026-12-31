@@ -9,7 +9,7 @@ mod swift;
 pub use ask::on_window::OnWindow;
 pub use ask::page_asks::PageAsks;
 pub(crate) use browser::open;
-pub use device_name::device_name;
+pub use device_name::{device_machine, device_name};
 pub use fix::foreign_gesture::{allow_foreign_gestures, finds_gestures};
 pub use fix::frame_rate::{draw_at_full_rate, finds_frame_timer};
 pub use fix::frame_step::{draw_in_step, finds_frame_end};

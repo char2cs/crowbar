@@ -1,12 +1,12 @@
 mod admission;
 mod claim;
-mod record;
 mod redeemed;
-mod unrecorded;
+mod settling;
 
 pub(crate) use claim::Claim;
-pub(crate) use record::keep;
 pub(crate) use redeemed::Redeemed;
+pub(crate) use settling::Book;
+pub use settling::Joined;
 
 use http::{Method, Request, Response, header};
 
@@ -18,7 +18,7 @@ use crate::transport::{Credential, REMOTE_BODY_LIMIT, bearer, send};
 
 pub(crate) async fn redeem(
     greeted: Greeted,
-    claim: Claim<'_>,
+    claim: Claim,
 ) -> Result<Redeemed, Error> {
     let Greeted {
         endpoint,

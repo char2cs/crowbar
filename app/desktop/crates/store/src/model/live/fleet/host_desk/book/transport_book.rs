@@ -53,9 +53,9 @@ impl HostBook for TransportBook {
     ) -> BookFuture<String> {
         let (registry, tokens) = (Arc::clone(&self.registry), Arc::clone(&self.tokens));
         Box::pin(async move {
-            transport::pair_remote_host(&registry, &tokens, &wire_of(&request))
-                .await
-                .map_err(BookError::new)
+            let request = wire_of(&request);
+            let joined = transport::pair_remote_host(&registry, &tokens, &request);
+            Ok(joined.await.map_err(BookError::new)?.accept())
         })
     }
 

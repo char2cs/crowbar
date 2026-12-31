@@ -16,17 +16,22 @@ final class Alerts {
 
   func show(_ request: AlertRequest) {
     let alert = request.controller { [weak self, covers, say] alert, button in
-      covers.leave(alert)
       self?.open[request.id] = nil
+      covers.leave(alert)
       let text = alert.textFields?.first?.text
       say(.pressButton(alert: request.id, button: button.id, text: text))
     }
     open[request.id] = alert
-    covers.put(alert) {}
+    covers.put(alert) { [weak self] in self?.left(request.id) }
   }
 
   func close(_ id: String) {
     guard let alert = open.removeValue(forKey: id) else { return }
     covers.close(alert)
+  }
+
+  private func left(_ id: String) {
+    guard open.removeValue(forKey: id) != nil else { return }
+    say(.closed(id: id))
   }
 }

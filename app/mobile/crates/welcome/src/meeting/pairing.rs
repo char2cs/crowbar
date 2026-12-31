@@ -3,13 +3,13 @@ use std::sync::Arc;
 use protocol::HostId;
 use store::new_host_id;
 use transport::{
-    Endpoint, Error, LinkPairRequest, PairRequest, PairingLink, Sighting, Transport, pair_by_link,
-    pair_remote_host, recognized_host,
+    Endpoint, Error, Joined, LinkPairRequest, PairRequest, PairingLink, Sighting, Transport,
+    pair_by_link, pair_remote_host, recognized_host,
 };
 
 use crate::meeting::computer::{host_of, name_in};
 
-pub(crate) type Paired = (HostId, String);
+pub(crate) type Paired = (HostId, Joined);
 
 #[derive(Debug, Clone)]
 pub(crate) struct Pairing {
@@ -32,8 +32,8 @@ impl Pairing {
             name: &self.device,
         };
         let (registry, tokens) = (self.transport.registry(), self.transport.tokens());
-        let client = pair_by_link(registry, tokens, &request).await?;
-        Ok((host, client))
+        let joined = pair_by_link(registry, tokens, &request).await?;
+        Ok((host, joined))
     }
 
     pub(crate) async fn by_code(
@@ -52,8 +52,8 @@ impl Pairing {
             name: &self.device,
         };
         let (registry, tokens) = (self.transport.registry(), self.transport.tokens());
-        let client = pair_remote_host(registry, tokens, &request).await?;
-        Ok((host, client))
+        let joined = pair_remote_host(registry, tokens, &request).await?;
+        Ok((host, joined))
     }
 
     async fn place_of(

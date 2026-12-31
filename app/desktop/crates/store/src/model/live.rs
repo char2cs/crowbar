@@ -5,7 +5,9 @@ pub(crate) mod panel_loader;
 pub(crate) mod results;
 mod state;
 
-pub use fleet::{BookError, BookFuture, HostBook, HostDesk, HostNotes, Note, PairingRequest};
+pub use fleet::{
+    BookError, BookFuture, HostBook, HostDesk, HostNotes, Note, PairingRequest, Presence,
+};
 pub(crate) use fleet::{
     Dialled, Fleet, Provider, Roster, SlotWiring, StreamControl, Surface, id_words, relay_for,
     slot_for,

@@ -46,6 +46,7 @@ impl Meeting {
     pub(crate) fn part(&mut self) {
         self.calm_down();
         self.computer = None;
+        self.spent = None;
     }
 
     pub(crate) fn name(&self) -> String {

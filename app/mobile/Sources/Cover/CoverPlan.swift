@@ -12,7 +12,7 @@ struct CoverPlan {
 
   private(set) var shown: [Int] = []
   private(set) var turn = 0
-  private var wanted: [Int] = []
+  private(set) var wanted: [Int] = []
   private var moving: Move?
   private var count = 0
 

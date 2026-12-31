@@ -1,3 +1,4 @@
+pub mod device_model;
 #[cfg(target_os = "ios")]
 mod home;
 pub mod look;

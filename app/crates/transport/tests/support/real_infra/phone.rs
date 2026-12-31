@@ -9,7 +9,7 @@ use tokio_tungstenite::tungstenite::client::IntoClientRequest;
 use tokio_tungstenite::tungstenite::http::header::{HeaderValue, ORIGIN, SEC_WEBSOCKET_PROTOCOL};
 use tokio_tungstenite::{WebSocketStream, client_async};
 use transport::{
-    Error, ExactOrigins, HostRegistry, LinkPairRequest, MemoryTokenStore, PairingLink,
+    Error, ExactOrigins, HostRegistry, Joined, LinkPairRequest, MemoryTokenStore, PairingLink,
     RELAY_SUBPROTOCOL, Relay, RelayConfig, ShellTransport, StreamAccess, TOKEN_SUBPROTOCOL_PREFIX,
     TokenStore, Transport, pair_by_link,
 };
@@ -63,6 +63,13 @@ impl Phone {
         &self,
         link: &PairingLink,
     ) -> Result<String, Error> {
+        Ok(self.join(link).await?.accept())
+    }
+
+    pub(crate) async fn join(
+        &self,
+        link: &PairingLink,
+    ) -> Result<Joined, Error> {
         let request = LinkPairRequest {
             host_id: "host-1",
             link,

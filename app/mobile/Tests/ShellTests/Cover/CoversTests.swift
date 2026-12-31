@@ -38,6 +38,24 @@ final class CoversTests: XCTestCase {
   }
 
   @MainActor
+  func testClearingLeavesEveryCoverOnceAndTheNextOneComesAfterThem() {
+    let root = HandController()
+    let covers = Covers(over: root, moves: HandController.moves)
+    let (below, above, next) = (HandController(), HandController(), HandController())
+    var told: [String] = []
+    covers.put(below) { told.append("below") }
+    root.arrive()
+    covers.put(above) { told.append("above") }
+    below.arrive()
+    covers.clear()
+    covers.put(next) { told.append("next") }
+    XCTAssertEqual(told, ["below", "above"])
+    XCTAssertNil(root.shown)
+    root.arrive()
+    XCTAssertIdentical(root.shown, next)
+  }
+
+  @MainActor
   func testACoverThatIOSRefusesIsLeftAndTheNextOneComes() {
     let root = HandController()
     let covers = Covers(over: root, moves: HandController.moves)

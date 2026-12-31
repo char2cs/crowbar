@@ -7,7 +7,7 @@ mod transport;
 pub use error::Error;
 pub use host::hosts::{Endpoint, HostRegistry, KnownHost};
 pub use host::pairing::{
-    LinkError, LinkPairRequest, PairRequest, PairingLink, greet_remote_host, pair_by_link,
+    Joined, LinkError, LinkPairRequest, PairRequest, PairingLink, greet_remote_host, pair_by_link,
     pair_remote_host, probe_fingerprint,
 };
 pub use host::recognition::recognized_host;

@@ -250,6 +250,7 @@
       "corner": 44.0,
       "ink": {"red": 1.0, "green": 1.0, "blue": 1.0, "alpha": 1.0}
     },
+    {"kind": "closeSheets"},
     {"kind": "closeCamera"},
     {
       "kind": "pickPicture",

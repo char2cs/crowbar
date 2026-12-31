@@ -2,7 +2,8 @@ use transport::PairingLink;
 
 #[derive(Debug, Clone)]
 pub(crate) enum Introduction {
-    Link(Box<PairingLink>),
+    Scanned(Box<PairingLink>),
+    Sent(Box<PairingLink>),
     Address {
         endpoint: String,
         fingerprint: String,
