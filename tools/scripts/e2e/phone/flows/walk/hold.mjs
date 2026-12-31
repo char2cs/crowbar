@@ -1,4 +1,4 @@
-import { BRANCHES, FOLDERS, THREADS } from '../../computer/household.mjs'
+import { FOLDERS, REPOSITORY, THREADS } from '../../computer/household.mjs'
 import { middleOf } from '../../driver/phone.mjs'
 import { KEYBOARD, button, row, says } from '../../driver/target.mjs'
 import { assert, assertEqual } from '../../../lib/wait.mjs'
@@ -71,11 +71,11 @@ async function letGoOutside({ phone, agent, household }, title) {
 }
 
 async function carryWhereItIsRefused({ phone, agent, household }) {
-  phone.step('carry a row into a branch')
-  const branch = row(BRANCHES[0])
-  await bring(phone, branch)
+  phone.step('carry a row into a repository')
+  const repository = row(REPOSITORY)
+  await bring(phone, repository)
   const [name, title] = await lowestThread(phone)
-  await carry(phone, row(title), middleOf(await phone.read(branch)))
+  await carry(phone, row(title), middleOf(await phone.read(repository)))
   await phone.see(REFUSED)
   assertEqual(await agent.placeOf(household.threads[name]), '', `“${title}” stayed in the space`)
 }
@@ -85,6 +85,6 @@ async function lowestThread(phone) {
   const isShown = ([, title]) =>
     parts.some((part) => part.id.startsWith('row ') && part.label === title)
   const lowest = Object.entries(THREADS).findLast(isShown)
-  assert(lowest, 'a thread and a branch are on the screen together')
+  assert(lowest, 'a thread and the repository are on the screen together')
   return lowest
 }

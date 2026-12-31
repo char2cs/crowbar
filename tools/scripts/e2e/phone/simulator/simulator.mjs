@@ -3,9 +3,11 @@ import { join } from 'node:path'
 import { tool } from './tool.mjs'
 
 export const BUNDLE = 'software.rabbyte.crowbar'
+const DRIVER = `${BUNDLE}.flows.xctrunner`
 const SCHEME = 'crowbar'
 const ASKS_FIRST = 'com.apple.launchservices.schemeapproval'
 const OPENER = 'com.apple.CoreSimulator.CoreSimulatorBridge'
+const KEYBOARD = 'com.apple.keyboard.preferences'
 const STATE = 'Library/Application Support/Crowbar'
 const ASKED = ['camera', 'photos']
 const SAMPLED_SECONDS = '2'
@@ -22,6 +24,7 @@ export class Simulator {
 
   async boot() {
     await simctl('bootstatus', this.udid, '-b')
+    await this.prefer(KEYBOARD, 'AutomaticMinimizationEnabled', '-bool', 'NO')
     await this.prefer(ASKS_FIRST, `${OPENER}-->${SCHEME}`, '-string', BUNDLE)
   }
 
@@ -55,6 +58,10 @@ export class Simulator {
 
   endApp() {
     return simctl('terminate', this.udid, BUNDLE)
+  }
+
+  endDriver() {
+    return simctl('terminate', this.udid, DRIVER)
   }
 
   async sample(file) {

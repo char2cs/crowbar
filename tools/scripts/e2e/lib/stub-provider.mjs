@@ -1,5 +1,5 @@
 import { chmodSync, mkdirSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 
 export const STUB_PROVIDER_ID = 'e2estub'
 
@@ -122,14 +122,23 @@ presentation:
 `
 }
 
+export function stubProviderFiles(home, runDir) {
+  const bin = join(runDir, 'bin', STUB_BIN_NAME)
+  return {
+    program: { path: bin, text: '#!/bin/sh\nexec cat\n' },
+    description: {
+      path: join(home, 'descriptors', `${STUB_PROVIDER_ID}.yaml`),
+      text: descriptor(bin),
+    },
+  }
+}
+
 export function installStubProvider(home, runDir) {
-  const binDir = join(runDir, 'bin')
-  mkdirSync(binDir, { recursive: true })
-  const bin = join(binDir, STUB_BIN_NAME)
-  writeFileSync(bin, '#!/bin/sh\nexec cat\n')
-  chmodSync(bin, 0o755)
-  const dir = join(home, 'descriptors')
-  mkdirSync(dir, { recursive: true })
-  writeFileSync(join(dir, `${STUB_PROVIDER_ID}.yaml`), descriptor(bin))
-  return bin
+  const { program, description } = stubProviderFiles(home, runDir)
+  for (const { path, text } of [program, description]) {
+    mkdirSync(dirname(path), { recursive: true })
+    writeFileSync(path, text)
+  }
+  chmodSync(program.path, 0o755)
+  return program.path
 }

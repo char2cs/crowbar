@@ -1,7 +1,14 @@
 import { spawn } from 'node:child_process'
+import { Readable } from 'node:stream'
 
-export async function tool(command, args, { cwd, env, take = 'utf8' } = {}) {
-  const child = spawn(command, args, { cwd, env: { ...process.env, ...env } })
+export async function tool(
+  command,
+  args,
+  { cwd, env, signal, give = Readable.from([]), take = 'utf8' } = {},
+) {
+  const child = spawn(command, args, { cwd, signal, env: { ...process.env, ...env } })
+  child.stdin.on('error', () => {})
+  give.pipe(child.stdin)
   const [said, complained, code] = await Promise.all([
     collect(child.stdout),
     collect(child.stderr),
