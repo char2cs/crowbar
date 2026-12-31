@@ -25,6 +25,7 @@ pub(crate) type Device = (f32, f32);
 pub(crate) const PHONE: Device = (402.0, 874.0);
 pub(crate) const WIDE: Device = (1210.0, 834.0);
 pub(crate) const UPRIGHT: Device = (834.0, 1210.0);
+pub(crate) const LINK: &str = "crowbar://pair?a=127.0.0.1:1&c=482913&f=abababababababababababababababababababababababababababababababab&n=Studio%20Mac";
 const HOST: &str = "host-1";
 const NAME: &str = "Studio Mac";
 const FRAMES: usize = 40;
@@ -269,6 +270,11 @@ impl<'a> Opened<'a> {
         let field = self.view.read_with(self.cx, |view, _| view.address.clone());
         field.update(self.cx, |field, cx| field.set_text("", cx));
         self.write(address);
+    }
+
+    pub(crate) fn is_connecting(&self) -> bool {
+        self.view
+            .read_with(self.cx, |view, _| view.meeting.is_busy())
     }
 
     pub(crate) fn answer(
