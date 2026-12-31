@@ -52,6 +52,20 @@ impl TerminalView {
         }
     }
 
+    pub fn press_with_control(
+        &mut self,
+        key: &str,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let input = KeyInput {
+            modifiers: Modifiers::CONTROL,
+            ..bare(key)
+        };
+        if let Some(bytes) = self.encode_held(&input) {
+            self.send_bytes(&bytes, cx);
+        }
+    }
+
     pub fn type_text(
         &mut self,
         text: &str,
@@ -112,6 +126,17 @@ mod tests {
         ];
         for (key, expected) in cases {
             harness.view.update(cx, |view, cx| view.press_key(key, cx));
+            assert_eq!(typed(&harness), expected, "{key}");
+        }
+    }
+
+    #[gpui::test]
+    fn a_letter_pressed_with_control_is_a_control_character(cx: &mut TestAppContext) {
+        let (harness, cx) = open(cx);
+        for (key, expected) in [("c", "\x03"), ("d", "\x04"), ("z", "\x1a")] {
+            harness
+                .view
+                .update(cx, |view, cx| view.press_with_control(key, cx));
             assert_eq!(typed(&harness), expected, "{key}");
         }
     }

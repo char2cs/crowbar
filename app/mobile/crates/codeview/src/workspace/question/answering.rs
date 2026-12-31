@@ -36,7 +36,7 @@ impl Workspace {
             Answer::Attach => self.upload(cx),
             Answer::Closed { id } => drop(self.questions.take(id)),
             Answer::MenuClosed { menu } => self.menu_closed(menu, cx),
-            Answer::Press { id } => self.key_pressed(id, cx),
+            Answer::Press { id } | Answer::Shortcut { id } => self.key_pressed(id, cx),
             _ => {},
         }
     }

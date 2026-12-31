@@ -57,9 +57,10 @@ impl PhoneView {
         let everywhere = [KeyCommand::Settings, KeyCommand::Search];
         let everywhere = everywhere.into_iter().filter(|_| !self.is_covered());
         let commands = new_thread.into_iter().chain(close_tab).chain(everywhere);
-        let items = commands
-            .filter_map(|command| command.shortcut(&keymap))
-            .collect();
+        let terminal = self.work.desk.read(cx).shortcuts().into_iter();
+        let terminal = terminal.filter(|_| !self.is_covered());
+        let commands = commands.filter_map(|command| command.shortcut(&keymap));
+        let items = commands.chain(terminal).collect();
         let shortcuts = Request::Shortcuts { items };
         if self.shortcuts.as_ref() == Some(&shortcuts) {
             return;
@@ -211,6 +212,25 @@ mod tests {
         );
         assert_eq!(opened.button_at(), None);
         assert_eq!(opened.shortcuts(), ["settings", "search"]);
+    }
+
+    #[gpui::test]
+    fn control_and_a_letter_are_the_terminals_while_it_is_typed_in(cx: &mut TestAppContext) {
+        let mut route = Route::default();
+        route.enter_host("local");
+        route.open_thread(("inv", "chat"));
+        let mut opened = open(cx, (route, px(402.0)));
+        opened.window.update(|window, _| window.activate_window());
+        opened.press("open-code-thread");
+        opened.settle();
+        opened.press_part("open terminal");
+        opened.settle();
+        opened.press_part("terminal");
+        opened.settle();
+        assert!(opened.shortcuts().contains(&"control-c".to_owned()));
+        opened.at_the_desk(|desk, cx| desk.open_file("main.rs", cx));
+        opened.settle();
+        assert!(!opened.shortcuts().contains(&"control-c".to_owned()));
     }
 
     #[gpui::test]

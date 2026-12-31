@@ -1,5 +1,5 @@
 use protocol::PaneId;
-use sheet::{Alert, Answer, Entry, Request};
+use sheet::{Alert, Answer, Entry, Request, Shortcut};
 
 use crate::test_support::screen::Screen;
 use crate::workspace::part::event::Event;
@@ -82,6 +82,18 @@ impl Screen<'_> {
         id: &str,
     ) {
         self.answer(&Answer::Press { id: id.to_owned() });
+    }
+
+    pub(crate) fn shortcuts(&self) -> Vec<Shortcut> {
+        let workspace = &self.workspace;
+        workspace.read_with(self.cx, |workspace, _| workspace.shortcuts())
+    }
+
+    pub(crate) fn press_shortcut(
+        &mut self,
+        id: &str,
+    ) {
+        self.answer(&Answer::Shortcut { id: id.to_owned() });
     }
 
     pub(crate) fn press_keys(
