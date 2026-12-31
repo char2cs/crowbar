@@ -1,4 +1,5 @@
 const LEAST_STEP = 5
+const FRAMES_TOLD = 12
 
 export function edgeIn(pixels, { width, rows }) {
   const found = { x: null, step: LEAST_STEP }
@@ -15,9 +16,19 @@ export function trailsIn(ours, webs, { width, rows, scale }) {
   const trails = Array.from({ length: Math.floor(count) }, (_, frame) => {
     const part = (film) => film.subarray(frame * size, (frame + 1) * size)
     const edges = [ours, webs].map((film) => edgeIn(part(film), { width, rows }))
-    return apart(edges, width, scale)
+    const [our, web] = edges.map((edge) => (edge === null ? null : edge / scale))
+    return { frame, ours: our, web, apart: apart(edges, width, scale) }
   })
-  return trails.filter((trail) => trail !== null)
+  return trails.filter((trail) => trail.apart !== null)
+}
+
+export function tellTrails(trails, most) {
+  const late = trails.filter((trail) => trail.apart > most)
+  const lines = late.slice(0, FRAMES_TOLD).map(({ frame, ours, web }) => {
+    const [our, theirs] = [ours, web].map((edge) => edge?.toFixed(1) ?? 'not seen')
+    return `  frame ${frame}: our edge at ${our}, the web page’s at ${theirs}`
+  })
+  return [`${late.length} of ${trails.length} frames are apart`, ...lines].join('\n')
 }
 
 function steadyStep(pixels, { x, width, rows }) {

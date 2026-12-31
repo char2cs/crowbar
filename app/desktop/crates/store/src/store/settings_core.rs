@@ -19,6 +19,7 @@ use settings::{Change, Key, Snapshot, Value, Values};
 use tokio::runtime::Handle;
 
 use crate::extensions::HostExtensionSet;
+use crate::model::live::Asked;
 use crate::model::live::ChangeSignal;
 use crate::model::live::Hub;
 use crate::model::live::OutcomeSink;
@@ -193,7 +194,8 @@ impl SettingsCore {
         let announced = value.clone();
         let target = self.engine_target();
         let name = key.as_str().to_owned();
-        let previous = self.edit_saved(|values| values.insert(name, value));
+        let asked = Asked::Setting(key.clone());
+        let previous = self.edit_saved(Some(asked), |values| values.insert(name, value));
         match (key.as_str(), target) {
             (PERMISSION, Some(target)) => self.send_permission(target, previous, level),
             (settings::DEVICE_CONNECTIONS, Some(target)) => self.send_access(target, previous),
@@ -204,6 +206,7 @@ impl SettingsCore {
 
     pub(crate) fn edit_saved<R>(
         &self,
+        asked: Option<Asked>,
         edit: impl FnOnce(&mut BTreeMap<String, Value>) -> R,
     ) -> R {
         let saved = |values: &BTreeMap<String, Value>| {
@@ -216,7 +219,7 @@ impl SettingsCore {
         let made = edit(&mut values);
         let after = saved(&values);
         if before != after {
-            self.writer.submit(after);
+            self.writer.submit((after, asked));
         }
         made
     }

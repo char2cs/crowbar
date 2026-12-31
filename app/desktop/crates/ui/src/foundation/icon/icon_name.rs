@@ -80,6 +80,18 @@ impl IconName {
     }
 }
 
+impl From<IconName> for String {
+    fn from(icon: IconName) -> Self {
+        icon.symbol()
+    }
+}
+
+impl From<IconName> for &'static [u8] {
+    fn from(icon: IconName) -> Self {
+        icon.bytes()
+    }
+}
+
 fn capital(word: &str) -> String {
     let mut letters = word.chars();
     let first = letters.next().map(|letter| letter.to_ascii_uppercase());

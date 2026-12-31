@@ -36,6 +36,23 @@ impl Screen<'_> {
         self.answer(&Answer::Attach);
     }
 
+    pub(crate) fn close_the_upload(&mut self) {
+        let shown = self.asked(|request| match request {
+            Request::Show { id, .. } => Some(id.clone()),
+            _ => None,
+        });
+        let id = shown.expect("files are asked for");
+        self.answer(&Answer::Closed { id });
+    }
+
+    pub(crate) fn dropped_files(&self) -> Vec<String> {
+        let dropped = self.asked(|request| match request {
+            Request::DropFiles { paths } => Some(paths.clone()),
+            _ => None,
+        });
+        dropped.unwrap_or_default()
+    }
+
     fn adding(&self) -> Add {
         let asked = self.asked(|request| match request {
             Request::Show {

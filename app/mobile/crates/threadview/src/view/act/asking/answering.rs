@@ -30,6 +30,7 @@ impl View {
             Answer::Carry { row, at, phase } => {
                 self.carry(row, (point(px(at.x), px(at.y)), *phase), cx);
             },
+            Answer::Landed => self.landed(cx),
             Answer::Keyboard { height, .. } => {
                 self.keyboard = *height;
                 cx.notify();

@@ -27,7 +27,7 @@ struct ControlView: View {
     switch control {
     case .segmented(let segmented): SegmentedControl(setting: segmented, say: say)
     case .text(let text): TextControl(setting: text)
-    case .texts(let texts): TextsControl(setting: texts, say: say)
+    case .texts(let texts): TextsControl(setting: texts)
     default: EmptyView()
     }
   }

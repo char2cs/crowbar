@@ -18,4 +18,17 @@ final class SheetModelTests: XCTestCase {
     XCTAssertEqual(model.content, places)
     XCTAssertEqual(rust.told, [.attach])
   }
+
+  @MainActor
+  func testAPageIsLeftOnlyAfterWhatIsWrittenOnItIsSaid() throws {
+    let rust = Rust()
+    let settings: SheetContent = try Contract.read("sheets", "settings")
+    let model = SheetModel(settings, say: rust.say, pick: { _ in }, close: {})
+    let draft = Draft()
+    draft.follow(.text(TextSetting(id: "one", label: "One", text: "", placeholder: nil)))
+    model.pen.take(draft)
+    draft.text = "main"
+    model.leave("agents")
+    XCTAssertEqual(rust.told, [.set(id: "one", value: .text("main")), .leavePage(page: "agents")])
+  }
 }

@@ -45,8 +45,8 @@ final class RowHoldTests: XCTestCase {
     RowHold(
       in: UIView(),
       symbols: SymbolShelf(.main),
-      answers: Answers(ask: rust.ask),
-      say: rust.say
+      pictures: RowPictures(),
+      wire: Wire(ask: rust.ask, say: rust.say)
     )
   }
 }

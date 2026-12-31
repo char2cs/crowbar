@@ -24,9 +24,7 @@ pub(crate) fn picked(
 }
 
 fn mark_of(checked: Option<Check>) -> Option<Icon> {
-    (checked == Some(Check::On)).then(|| Icon::Symbol {
-        name: IconName::Check.symbol(),
-    })
+    (checked == Some(Check::On)).then(|| Icon::of(IconName::Check))
 }
 
 fn grouped(
@@ -157,11 +155,10 @@ mod tests {
             checked,
             tooltip: None,
         };
-        let name = "Check".to_owned();
         let cases = [
             (None, None),
             (Some(Check::Off), None),
-            (Some(Check::On), Some(Icon::Symbol { name })),
+            (Some(Check::On), Some(Icon::of(IconName::Check))),
         ];
         for (checked, icon) in cases {
             let groups = groups(&[ticked(checked)]);

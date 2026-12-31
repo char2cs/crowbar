@@ -12,8 +12,8 @@ pub use model::editing::document_text::DocumentText;
 pub use model::editing::documents::Documents;
 pub use model::editing::language_servers::LanguageServers;
 pub use model::live::{
-    BookError, BookFuture, ChangeSignal, DraftThread, FileMove, Follower, HostBook, HostDesk,
-    HostNotes, HostSpec, Note, Origin, Outcome, OutcomeSink, PairingRequest,
+    Asked, BookError, BookFuture, ChangeSignal, DraftThread, FileMove, Follower, HostBook,
+    HostDesk, HostNotes, HostSpec, Note, Origin, Outcome, OutcomeSink, PairingRequest,
 };
 pub use model::sidebar::reads::owner_of::OwnerOf;
 pub use model::sidebar::rows::appearance::look::UNTITLED_CHAT;

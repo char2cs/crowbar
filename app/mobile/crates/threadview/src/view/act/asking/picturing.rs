@@ -33,6 +33,8 @@ impl View {
         };
         let icon = SpaceIcon::Image(path.to_owned());
         self.send(Command::SetSpaceIcon { project, icon }, cx);
+        let paths = vec![path.to_owned()];
+        Self::ask(Request::DropFiles { paths }, cx);
     }
 }
 
@@ -81,6 +83,8 @@ mod tests {
             icon: SpaceIcon::Image("/tmp/mark.png".to_owned()),
         };
         assert_eq!(*screen.shell.sent.borrow(), [sent]);
+        let paths = vec!["/tmp/mark.png".to_owned()];
+        assert_eq!(screen.asked(), Some(Request::DropFiles { paths }));
     }
 
     #[gpui::test]

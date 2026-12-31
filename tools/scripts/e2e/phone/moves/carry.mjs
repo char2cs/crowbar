@@ -1,19 +1,10 @@
-import { middleOf } from '../driver/phone.mjs'
-
-const UNTIL_LIFTED = 0.8
+const UNTIL_LIFTED = 0.9
 const CARRY_SPEED = 400
-
-export async function carry(phone, target, ...stops) {
-  const from = middleOf(await phone.read(target))
-  return phone.move([carrying(from, ...stops)])
-}
+export const A_MOMENT = 0.3
 
 export const carrying = (from, ...stops) => ({
   speed: CARRY_SPEED,
-  points: [{ ...from, rests: UNTIL_LIFTED }, ...stops],
+  points: [{ ...from, lies: UNTIL_LIFTED }, ...stops],
 })
 
-export const topOf = ({ area }) => ({
-  x: area.x + area.width / 2,
-  y: area.y + 2,
-})
+export const carry = (phone, target, place) => phone.carry(target, { ...place, lies: A_MOMENT })

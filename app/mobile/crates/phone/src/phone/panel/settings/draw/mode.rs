@@ -7,7 +7,7 @@ use crate::phone::panel::settings::draw::drawing::Drawing;
 use crate::phone::panel::settings::draw::piece;
 use crate::phone::panel::settings::opened::deed::Deed;
 
-const MODE: &str = "root:mode";
+pub(in crate::phone::panel::settings) const MODE: &str = "root:mode";
 const OPEN: &str = "open";
 
 pub(super) fn row(drawing: &mut Drawing<'_>) -> Row {

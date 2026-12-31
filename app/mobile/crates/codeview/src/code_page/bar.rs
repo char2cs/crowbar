@@ -29,6 +29,15 @@ impl Bar {
         reach_of(&self.scroll)
     }
 
+    pub(super) fn frame_of_tab(
+        &self,
+        pane: &PaneId,
+    ) -> Option<Bounds<Pixels>> {
+        let frames = self.frames.borrow();
+        let found = frames.iter().find(|(tab, _)| tab == pane);
+        found.map(|(_, frame)| *frame)
+    }
+
     pub(super) fn tab_at(
         &self,
         at: Point<Pixels>,

@@ -1,11 +1,12 @@
 use sheet::{Button, Entry, Icon, Role, Row, Section, Tone};
+use ui::IconName;
 
-const JOINT: char = '-';
-
-pub(super) fn glyph(stem: &str) -> Icon {
-    Icon::Symbol {
-        name: stem.split(JOINT).map(capital).collect(),
+pub(super) fn glyph(stem: &str) -> Option<Icon> {
+    let icon = IconName::named(stem);
+    if icon.is_none() {
+        tracing::warn!(stem, "the settings name an icon that is not there");
     }
+    icon.map(Icon::of)
 }
 
 pub(in crate::phone::panel::settings) fn button(
@@ -62,21 +63,19 @@ pub(super) fn row(
     }
 }
 
-fn capital(word: &str) -> String {
-    let mut letters = word.chars();
-    let first = letters.next().map(|letter| letter.to_ascii_uppercase());
-    first.into_iter().chain(letters).collect()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
-    fn a_stem_becomes_the_name_swift_looks_for() {
-        for (stem, name) in [("gear", "Gear"), ("terminal-window", "TerminalWindow")] {
-            let name = name.to_owned();
-            assert_eq!(glyph(stem), Icon::Symbol { name });
+    fn a_stem_finds_its_icon() {
+        const CASES: [(&str, Option<IconName>); 3] = [
+            ("gear", Some(IconName::Gear)),
+            ("pulse", Some(IconName::PulseDuotone)),
+            ("nothing", None),
+        ];
+        for (stem, icon) in CASES {
+            assert_eq!(glyph(stem), icon.map(Icon::of), "{stem}");
         }
     }
 }

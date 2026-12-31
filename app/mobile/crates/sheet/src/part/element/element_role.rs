@@ -7,6 +7,7 @@ pub enum ElementRole {
     Heading,
     Text,
     Field,
+    Search,
     Tab,
     Image,
 }

@@ -15,7 +15,7 @@ struct ChoiceRow: View {
   private var label: some View {
     HStack(spacing: RowMetrics.gap) {
       PartLabel(title: choice.title, detail: choice.detail, icon: choice.icon)
-      if isChosen { SymbolView(.named("Check")) }
+      if isChosen { SymbolView(.own(.check)) }
     }
     .contentShape(.rect)
   }

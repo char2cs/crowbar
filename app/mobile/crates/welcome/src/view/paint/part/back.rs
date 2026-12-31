@@ -1,6 +1,6 @@
 use gpui::{App, Div, Styled as _, Window, div, px};
 use sheet::{ElementState, Face, Frame, GlassButton};
-use ui::{ReadPart, Readable as _};
+use ui::{IconName, ReadPart, Readable as _};
 
 use crate::journey::pose::faded;
 use crate::journey::step::Step;
@@ -8,9 +8,11 @@ use crate::layout::Layout;
 use crate::view::View;
 use crate::view::ending::Ending;
 
+type Way = (&'static str, IconName);
+
 const ID: &str = "back";
-const BACK: (&str, &str) = ("Back", "CaretLeft");
-const CANCEL: (&str, &str) = ("Cancel", "X");
+const BACK: Way = ("Back", IconName::CaretLeft);
+const CANCEL: Way = ("Cancel", IconName::X);
 const SPOT: &str = "welcome";
 const SIDE: f32 = 44.0;
 const ON_PHONE: (f32, f32) = (14.0, 60.0);
@@ -34,10 +36,10 @@ impl View {
         let shown = (1.0 - pose.share_of(&[Step::Spaces])) * faded(pose.open, LAST_TO_COME);
         let frame = place(self.layout(window, now, cx));
         let state = (!self.can_go_back()).then_some(ElementState::Disabled);
-        let button = |((label, symbol), share): ((&str, &str), f32)| GlassButton {
+        let button = |((label, icon), share): (Way, f32)| GlassButton {
             spot: SPOT.to_owned(),
             frame,
-            face: Face::new((ID, label), symbol)
+            face: Face::new((ID, label), icon)
                 .in_state(state)
                 .seen_by(share * shown),
         };

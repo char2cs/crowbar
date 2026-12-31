@@ -3,7 +3,7 @@ use std::time::Duration;
 use gpui::{
     LongPressEvent, Modifiers, Pixels, Point, ScrollDelta, ScrollEvent, TouchPhase, point, px,
 };
-use sheet::{Answer, Frame, HeldRow, Phase};
+use sheet::{Frame, HeldRow, Phase, Request};
 use stage::Reach;
 use ui::{PartRole, PartState, ReadPart, Readout};
 
@@ -111,14 +111,12 @@ impl Screen<'_> {
         id: &str,
         onto: &str,
         phase: Phase,
-    ) {
+    ) -> Option<Request> {
         let at = self.middle_of(onto);
-        let at = sheet::Point {
-            x: at.x.into(),
-            y: at.y.into(),
-        };
-        let row = id.to_owned();
-        self.answer(&Answer::Carry { row, at, phase });
+        let code = self.stand.read_with(self.cx, |stand, _| stand.code.clone());
+        let reply = code.update(self.cx, |code, cx| code.carry(id, (at, phase), cx));
+        self.settle();
+        reply
     }
 
     pub(crate) fn reach_in_code(&mut self) -> (Reach, Reach) {
@@ -178,7 +176,7 @@ impl Screen<'_> {
         self.part(id).frame.center()
     }
 
-    fn part(
+    pub(crate) fn part(
         &mut self,
         id: &str,
     ) -> ReadPart {

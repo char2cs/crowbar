@@ -36,7 +36,8 @@ impl DropRefusal {
         }
     }
 
-    fn unnamed(row: &Row) -> Self {
+    #[must_use]
+    pub fn unnamed(row: &Row) -> Self {
         let label = Some(row.label.as_str()).filter(|label| !label.is_empty());
         let named = label.unwrap_or("this row");
         Self {

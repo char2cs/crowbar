@@ -9,7 +9,7 @@ struct AddFileRow: View {
     HStack(spacing: RowMetrics.gap) {
       details
       if case .failed(retry: true) = file.state { retry }
-      SymbolButton(symbol: .named("X")) { say(.removeFile(file: file.id)) }
+      SymbolButton(symbol: .own(.cross)) { say(.removeFile(file: file.id)) }
         .foregroundStyle(look.quiet)
         .accessibilityLabel("Remove \(file.name)")
     }

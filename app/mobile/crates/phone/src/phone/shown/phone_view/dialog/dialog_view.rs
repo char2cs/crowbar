@@ -6,7 +6,8 @@ use gpui::{
 use sheet::{Face, Frame, GlassButton};
 use stageview::{SafeArea, WebPage};
 use ui::{
-    ClickTarget as _, PartRole, ReadPart, Readable as _, Spinner, Surface, Theme, touch_wash,
+    ClickTarget as _, IconName, PartRole, ReadPart, Readable as _, Spinner, Surface, Theme,
+    touch_wash,
 };
 
 use webview::KeyboardMotion;
@@ -14,7 +15,6 @@ use webview::KeyboardMotion;
 use crate::phone::shown::phone_view::dialog::dialog_event::DialogEvent;
 
 const CANCEL: (&str, &str) = ("dialog-cancel", "Cancel");
-const CROSS: &str = "X";
 const SPOT: &str = "dialog";
 const APPROVAL: (&str, &str, DialogEvent) = (
     "dialog-approval",
@@ -121,7 +121,7 @@ impl DialogView {
         GlassButton {
             spot: SPOT.to_owned(),
             frame: Frame::square((f32::from(safe.left) + EDGE, top.into()), REACH.0),
-            face: Face::new(CANCEL, CROSS),
+            face: Face::new(CANCEL, IconName::X),
         }
     }
 

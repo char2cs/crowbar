@@ -13,7 +13,7 @@ const CANCEL: &str = "cancel";
 const OPEN: f32 = 1.0;
 
 impl View {
-    pub(in crate::view) fn open_link(
+    pub fn open_link(
         &mut self,
         text: &str,
         cx: &mut Context<'_, Self>,
@@ -115,9 +115,7 @@ mod tests {
         opened: &mut Opened<'_>,
         link: &str,
     ) -> String {
-        opened.answer(&Answer::OpenLink {
-            link: link.to_owned(),
-        });
+        opened.open_link(link);
         asked(opened).pop().expect("a question")
     }
 
@@ -166,9 +164,7 @@ mod tests {
     fn a_link_that_is_refused_leaves_the_page_as_it_was(cx: &mut TestAppContext) {
         let mut opened = Opened::first(cx);
         opened.stand_at(Step::Address);
-        opened.answer(&Answer::OpenLink {
-            link: "crowbar://elsewhere".to_owned(),
-        });
+        opened.open_link("crowbar://elsewhere");
         assert!(questions(&opened).is_empty(), "it is no pairing link");
         let alert = open_link(&mut opened, LINK);
         assert_eq!(questions(&opened), ["Connect to Studio Mac?"]);
