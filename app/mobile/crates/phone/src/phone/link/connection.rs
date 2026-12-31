@@ -72,6 +72,10 @@ impl Connection {
         })
     }
 
+    pub fn settings(&self) -> SettingsAdapter {
+        self.settings.clone()
+    }
+
     pub fn places(&self) -> impl Places + 'static {
         self.store.view(Follower::MAIN)
     }

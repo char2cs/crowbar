@@ -1,6 +1,7 @@
 pub mod boot;
 pub mod cover;
 pub mod link;
+pub mod panel;
 pub mod route;
 pub mod shown;
 pub mod swift;
