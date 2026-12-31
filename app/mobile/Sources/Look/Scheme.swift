@@ -15,9 +15,9 @@ enum Scheme: String, Codable, CaseIterable, Identifiable {
 
   var icon: Symbol {
     switch self {
-    case .light: .named("Sun")
-    case .dark: .named("Moon")
-    case .auto: .named("CircleHalf")
+    case .light: .own(.sun)
+    case .dark: .own(.moon)
+    case .auto: .own(.halfCircle)
     }
   }
 

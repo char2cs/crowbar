@@ -1,5 +1,6 @@
 use settings::{Record, RecordAction};
-use sheet::{Button, Control, Entry, Group, Role};
+use sheet::{Button, Control, Entry, Group, Icon, Role};
+use ui::IconName;
 
 use crate::phone::panel::settings::draw::drawing::Drawing;
 use crate::phone::panel::settings::draw::piece::{self, glyph};
@@ -61,7 +62,7 @@ fn rename(
     let deed = Deed::Rename(name.clone(), before.to_owned());
     let id = drawing.offer((row, RENAME), deed);
     Entry {
-        icon: Some(glyph("pencil-simple")),
+        icon: Some(Icon::of(IconName::PencilSimple)),
         ..piece::entry((id, "Rename\u{2026}"))
     }
 }
@@ -74,7 +75,7 @@ fn entry(
     let id = offer(drawing, place, action);
     Entry {
         detail: action.disabled_reason().map(str::to_owned),
-        icon: action.icon().map(glyph),
+        icon: action.icon().and_then(glyph),
         role: role(action),
         enabled: action.disabled_reason().is_none(),
         ..piece::entry((id, action.name()))

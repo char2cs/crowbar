@@ -30,6 +30,7 @@ use crate::phone::shown::phone_view::threads::{level_of, put_on, threads};
 use crate::phone::shown::phone_view::work::Work;
 use crate::phone::shown::ports::Ports;
 use crate::phone::shown::rest::Rest;
+use crate::phone::shown::screen::Screen;
 
 #[derive(Debug)]
 pub struct PhoneView {
@@ -45,6 +46,7 @@ pub struct PhoneView {
     ports: Ports,
     chosen: Option<Gesture>,
     rest: Rest,
+    screen: Option<Screen>,
     look: ChosenLook,
     button: Option<Request>,
     over: OverPages,
@@ -88,6 +90,7 @@ impl PhoneView {
             ports,
             chosen: None,
             rest: Rest::default(),
+            screen: None,
             look: ChosenLook::among(&ui::font::FAMILIES),
             button: None,
             over: OverPages::default(),
@@ -172,6 +175,7 @@ impl PhoneView {
         }
         let had_rested = self.has_rested();
         self.rest.arrive(drawings);
+        self.tell_a_new_screen(cx);
         if !had_rested && self.has_rested() {
             self.bring_the_pages(cx);
         }

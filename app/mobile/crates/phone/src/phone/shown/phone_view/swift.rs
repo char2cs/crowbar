@@ -1,6 +1,7 @@
+mod camera;
 mod hear;
 mod keyboard;
-mod notes;
 pub(crate) mod over_pages;
 mod say;
+mod screen;
 mod surroundings;

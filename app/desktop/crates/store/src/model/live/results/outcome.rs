@@ -66,6 +66,10 @@ pub enum Outcome {
         origin: crate::model::live::Origin,
         then: Box<Outcome>,
     },
+    Answered {
+        asked: crate::model::live::Asked,
+        then: Box<Outcome>,
+    },
     ShowPanel(sidebar::ExtensionPanel),
     EnterFolder(String),
     RevealFolder(String),
@@ -87,4 +91,32 @@ pub enum Outcome {
     },
 }
 
+impl Outcome {
+    #[must_use]
+    pub fn answering(
+        self,
+        asked: crate::model::live::Asked,
+    ) -> Self {
+        let then = Box::new(self);
+        Self::Answered { asked, then }
+    }
+}
+
 pub type OutcomeSink = Arc<dyn Fn(Outcome) + Send + Sync>;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::model::live::Asked;
+
+    #[test]
+    fn an_answer_keeps_what_is_told_and_the_command_it_belongs_to() {
+        let told = Outcome::Failed("No answer".to_owned());
+        let asked = Asked::record("hosts", "lab");
+        let then = Box::new(told.clone());
+        assert_eq!(
+            told.answering(asked.clone()),
+            Outcome::Answered { asked, then }
+        );
+    }
+}

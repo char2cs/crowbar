@@ -5,6 +5,7 @@ use sheet::Face;
 use stage::Page;
 use stageview::{Body, Filling, Header, Title, WebPage, Words};
 use store::extensions::ViewTarget;
+use ui::IconName;
 
 use crate::phone::shown::phone_view::PhoneView;
 use crate::phone::shown::phone_view::work::page::desk_frame::DeskFrame;
@@ -13,7 +14,6 @@ use crate::phone::shown::phone_view::work::page::thread_page::standing::Standing
 
 pub(crate) const TO_THE_CODE: &str = "open-code";
 const FILES_AND_TERMINAL: &str = "Files and terminal";
-const CODE: &str = "Code";
 
 impl PhoneView {
     pub(super) fn stand_on_the_page(
@@ -36,7 +36,7 @@ impl PhoneView {
         if is_same {
             return;
         }
-        let to_the_code = Face::new((TO_THE_CODE, FILES_AND_TERMINAL), CODE);
+        let to_the_code = Face::new((TO_THE_CODE, FILES_AND_TERMINAL), IconName::Code);
         let to_the_code = off.is_none().then_some(to_the_code);
         let filling = Filling {
             header: Some(header(words, to_the_code)),

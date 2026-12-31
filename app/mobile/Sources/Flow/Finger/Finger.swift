@@ -16,11 +16,10 @@ struct Finger: Decodable, Equatable {
       throw Problem(what: "The simulator loses points of a finger faster than \(Self.fastest)")
     }
     let start = FingerStep(across: first.across, down: first.down, time: starts ?? 0)
-    let down = [start] + rest(at: first, since: start.time)
+    let down = stay(at: first, after: [start])
     return points.dropFirst()
       .reduce(into: down) { steps, point in
-        steps += way(from: steps.last ?? start, to: point)
-        steps += rest(at: point, since: (steps.last ?? start).time)
+        steps = stay(at: point, after: steps + way(from: steps.last ?? start, to: point))
       }
   }
 
@@ -40,6 +39,16 @@ struct Finger: Decodable, Equatable {
           time: last.time + seconds * share
         )
       }
+  }
+
+  private func stay(
+    at point: FingerPoint,
+    after steps: [FingerStep]
+  ) -> [FingerStep] {
+    let time = steps.last?.time ?? 0
+    guard let lies = point.lies, lies > 0 else { return steps + rest(at: point, since: time) }
+    let still = FingerStep(across: point.across, down: point.down, time: time + lies)
+    return steps + [still] + rest(at: point, since: still.time)
   }
 
   private func rest(

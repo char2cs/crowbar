@@ -28,7 +28,7 @@ use crate::page::Page;
 use crate::page::roster::Roster;
 use crate::page::search::finder::Finder;
 use crate::view::carry::carried::Carried;
-use crate::view::carry::landing::Landing;
+use crate::view::carry::parting::Parting;
 use crate::view::event::Event;
 use crate::view::parts::Parts;
 use crate::view::spot::Spot;
@@ -57,7 +57,7 @@ pub struct View {
     dialogs: ModalRunner,
     dialog: Option<ModalRun>,
     carried: Option<Carried>,
-    landing: Option<Landing>,
+    landing: Option<Parting>,
     finder: Finder,
     follows: Option<Gesture>,
     keyboard: f32,

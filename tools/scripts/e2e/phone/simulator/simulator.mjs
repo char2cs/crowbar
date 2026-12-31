@@ -13,7 +13,12 @@ const ASKED = ['camera', 'photos']
 const SAMPLED_SECONDS = '2'
 const USUAL = { look: 'light', text: 'large', reducesMotion: false }
 
-const simctl = (...args) => tool('xcrun', ['simctl', ...args])
+const LIMIT_MS = 60_000
+const BOOT_LIMIT_MS = 10 * LIMIT_MS
+
+const within = (limit, ...args) =>
+  tool('xcrun', ['simctl', ...args], { signal: AbortSignal.timeout(limit) })
+const simctl = (...args) => within(LIMIT_MS, ...args)
 
 export class Simulator {
   constructor({ udid, name }) {
@@ -23,7 +28,7 @@ export class Simulator {
   }
 
   async boot() {
-    await simctl('bootstatus', this.udid, '-b')
+    await within(BOOT_LIMIT_MS, 'bootstatus', this.udid, '-b')
     await this.prefer(KEYBOARD, 'AutomaticMinimizationEnabled', '-bool', 'NO')
     await this.prefer(ASKS_FIRST, `${OPENER}-->${SCHEME}`, '-string', BUNDLE)
   }
@@ -35,7 +40,7 @@ export class Simulator {
   async installAnew(app) {
     await simctl('uninstall', this.udid, BUNDLE)
     await simctl('keychain', this.udid, 'reset')
-    await simctl('install', this.udid, app)
+    await within(BOOT_LIMIT_MS, 'install', this.udid, app)
     for (const service of ASKED) await simctl('privacy', this.udid, 'reset', service, BUNDLE)
   }
 
@@ -67,7 +72,8 @@ export class Simulator {
   async sample(file) {
     const pid = await this.pid()
     if (!pid) throw new Error('the app does not run any more')
-    return tool('sample', [String(pid), SAMPLED_SECONDS, '-file', file])
+    const args = [String(pid), SAMPLED_SECONDS, '-file', file]
+    return tool('sample', args, { signal: AbortSignal.timeout(LIMIT_MS) })
   }
 
   picture(file) {

@@ -55,6 +55,7 @@ impl StageView {
 mod tests {
     use gpui::{TestAppContext, px};
     use sheet::Face;
+    use ui::IconName;
 
     use super::*;
     use crate::page::filling::Filling;
@@ -84,7 +85,7 @@ mod tests {
         let mut opened = open(cx, (Page::Code, px(PHONE)));
         let header = Header {
             title: Title::Blank,
-            buttons: vec![Face::new(("files", "Files"), "Folder")],
+            buttons: vec![Face::new(("files", "Files"), IconName::Folder)],
         };
         let filling = Filling {
             header: Some(header),

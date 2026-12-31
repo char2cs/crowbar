@@ -26,7 +26,7 @@ extension Screen {
       id: snapshot.identifier,
       label: snapshot.label,
       role: roles[snapshot.elementType] ?? "other",
-      value: snapshot.value.map { "\($0)" },
+      value: snapshot.value.map { SeenPart.read("\($0)") },
       states: states.filter(\.0).map(\.1),
       area: Area(snapshot.frame)
     )

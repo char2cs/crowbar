@@ -332,7 +332,9 @@ mod tests {
         let mut opened = on_the_colour_step(cx);
         let shell = opened.shell.clone();
         shell.update_in(&mut opened.window, |shell, window, cx| {
+            let asked = store::Asked::record("hosts", "lab");
             let failed = store::Outcome::Failed("the daemon is gone".into());
+            let failed = failed.answering(asked);
             shell.on_data_outcome(failed, window, cx);
         });
         wait(&mut opened, SETTLED);

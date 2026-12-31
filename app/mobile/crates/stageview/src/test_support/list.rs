@@ -5,6 +5,7 @@ use gpui::{
     Styled as _, Window, div,
 };
 use sheet::Face;
+use ui::IconName;
 
 use crate::page::body::Body;
 use crate::page::filling::Filling;
@@ -68,7 +69,7 @@ impl Levels for List {
         _: &App,
     ) -> Face {
         let id = format!("way-{level}");
-        Face::new((&id, &id), "Way")
+        Face::new((&id, &id), IconName::SidebarToggle)
     }
 
     fn press(

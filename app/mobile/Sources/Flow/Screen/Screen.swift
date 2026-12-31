@@ -1,4 +1,6 @@
 struct Screen: Encodable, Equatable {
+  private static let text = "text"
+
   let area: Area
   let parts: [SeenPart]
 
@@ -9,6 +11,15 @@ struct Screen: Encodable, Equatable {
       throw Problem(what: "\(target.name) is not on the screen")
     }
     return seen[place]
+  }
+
+  func reads(_ text: String) -> Bool {
+    let shown = parts.filter { $0.role == Self.text && area.shows($0.area) }
+    return Self.letters(shown.map(\.label).joined()).contains(Self.letters(text))
+  }
+
+  private static func letters(_ text: String) -> String {
+    text.filter { !$0.isWhitespace }
   }
 
   func fulfils(

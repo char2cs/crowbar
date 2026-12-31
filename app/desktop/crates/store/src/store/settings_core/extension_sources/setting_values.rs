@@ -1,6 +1,7 @@
 use std::sync::Arc;
 
 use crate::extensions::Command;
+use crate::model::live::Asked;
 use crate::model::live::SettingScope;
 use crate::model::live::State;
 use crate::store::settings_core::SettingsCore;
@@ -48,7 +49,8 @@ impl SettingsCore {
             value: json,
             space: decl.space_of(self.active_space().as_deref()),
         };
-        self.run_extension_command(extensions, command);
+        let asked = Asked::Setting(key.clone());
+        self.run_extension_command(extensions, (command, asked));
         true
     }
 }

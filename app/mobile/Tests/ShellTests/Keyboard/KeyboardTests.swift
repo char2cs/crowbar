@@ -4,6 +4,13 @@ import XCTest
 @testable import Crowbar
 
 final class KeyboardTests: XCTestCase {
+  private struct Case {
+    let keys: [ActionButton]?
+    let frame: CGRect
+    let covered: CGFloat
+    let isTouched: Bool
+  }
+
   private static let floating = CGRect(x: 60, y: 400, width: 320, height: 260)
   private static let docked = CGRect(x: 0, y: 464, width: 400, height: 336)
 
@@ -44,6 +51,31 @@ final class KeyboardTests: XCTestCase {
     XCTAssertGreaterThan(try XCTUnwrap(heights(rust).last), Self.docked.height)
     keyboard.show([])
     XCTAssertEqual(heights(rust).last, Self.docked.height)
+  }
+
+  @MainActor
+  func testTheRowTakesTouchesOnlyWithKeysOverADockedKeyboard() throws {
+    let stage = Stage.lit()
+    let hand = HandGuide(in: stage.view)
+    let keyboard = Keyboard(under: stage.view, from: hand.guide, say: { _ in })
+    let row = try XCTUnwrap(stage.view.subviews.lazy.compactMap { $0 as? KeyRow }.first)
+    row.frame = CGRect(x: 0, y: 412, width: 400, height: 52)
+    let request: KeyRowRequest = try Contract.read("requests", "keys")
+    let cases = [
+      Case(keys: nil, frame: Self.docked, covered: 336, isTouched: false),
+      Case(keys: request.items, frame: Self.docked, covered: 336, isTouched: true),
+      Case(keys: nil, frame: Self.floating, covered: 0, isTouched: false),
+      Case(keys: nil, frame: Self.docked, covered: 336, isTouched: true),
+      Case(keys: [], frame: Self.docked, covered: 336, isTouched: false),
+      Case(keys: request.items, frame: Self.docked, covered: 336, isTouched: true),
+      Case(keys: nil, frame: .zero, covered: 0, isTouched: false),
+    ]
+    for item in cases {
+      item.keys.map(keyboard.show)
+      announce(item.frame)
+      hand.cover(item.covered)
+      XCTAssertEqual(row.hitTest(CGPoint(x: 200, y: 26), with: nil) != nil, item.isTouched)
+    }
   }
 
   @MainActor

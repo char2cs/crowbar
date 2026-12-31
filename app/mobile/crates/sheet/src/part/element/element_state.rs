@@ -5,4 +5,6 @@ use serde::{Deserialize, Serialize};
 pub enum ElementState {
     Selected,
     Disabled,
+    Expanded,
+    Collapsed,
 }

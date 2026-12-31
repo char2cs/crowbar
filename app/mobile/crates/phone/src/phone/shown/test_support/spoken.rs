@@ -43,6 +43,13 @@ impl Spoken {
         self.1.borrow().clone()
     }
 
+    pub(crate) fn times(
+        &self,
+        is_meant: impl Fn(&Request) -> bool,
+    ) -> usize {
+        self.0.borrow().iter().filter(|said| is_meant(said)).count()
+    }
+
     pub(crate) fn count(&self) -> usize {
         self.0.borrow().len()
     }

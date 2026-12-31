@@ -18,12 +18,12 @@ impl View {
     ) -> Face {
         let share = self.share_of_the_header();
         if level == HOME {
-            return Face::new(HOSTS, &IconName::SidebarToggle.symbol()).seen_by(share);
+            return Face::new(HOSTS, IconName::SidebarToggle).seen_by(share);
         }
         let carried = self.carried.as_ref();
         let aim = carried.and_then(|carried| carried.aim.as_ref());
         let takes_the_row = aim.is_some_and(|aim| aim.door == Some(Door::Back));
-        Face::new((&Thing::Back.id(), BACK), &IconName::CaretLeft.symbol())
+        Face::new((&Thing::Back.id(), BACK), IconName::CaretLeft)
             .in_state(takes_the_row.then_some(ElementState::Selected))
             .seen_by(share)
     }

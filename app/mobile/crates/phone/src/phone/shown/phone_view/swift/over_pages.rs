@@ -1,3 +1,6 @@
+mod capsule;
+mod notes;
+
 use sheet::{Note, Request};
 
 #[derive(Debug, Default)]

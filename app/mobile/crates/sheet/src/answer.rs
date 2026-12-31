@@ -110,6 +110,7 @@ pub enum Answer {
         at: Point,
         phase: Phase,
     },
+    Landed,
     FindSwipe {
         at: Point,
         movement: Point,
@@ -149,9 +150,6 @@ pub enum Answer {
         dark: bool,
         text_scale: f32,
         traits: Vec<DeviceTrait>,
-    },
-    OpenLink {
-        link: String,
     },
     Leave,
     Return,

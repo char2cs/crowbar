@@ -30,6 +30,7 @@ fn role(role: PartRole) -> ElementRole {
         PartRole::Heading => ElementRole::Heading,
         PartRole::Text => ElementRole::Text,
         PartRole::Field => ElementRole::Field,
+        PartRole::Search => ElementRole::Search,
         PartRole::Tab => ElementRole::Tab,
         PartRole::Image => ElementRole::Image,
     }
@@ -39,6 +40,8 @@ fn state(state: PartState) -> ElementState {
     match state {
         PartState::Selected => ElementState::Selected,
         PartState::Disabled => ElementState::Disabled,
+        PartState::Expanded => ElementState::Expanded,
+        PartState::Collapsed => ElementState::Collapsed,
     }
 }
 
@@ -61,6 +64,42 @@ mod tests {
     type Told<'a> = (PartRole, Option<&'a str>, Option<PartState>);
     type Case = (Told<'static>, &'static str, &'static str, &'static str);
 
+    const DISABLED: Option<PartState> = Some(PartState::Disabled);
+    const SELECTED: Option<PartState> = Some(PartState::Selected);
+    const EXPANDED: Option<PartState> = Some(PartState::Expanded);
+    const COLLAPSED: Option<PartState> = Some(PartState::Collapsed);
+    const CASES: [Case; 9] = [
+        (
+            (PartRole::Button, None, DISABLED),
+            "button",
+            "null",
+            r#""disabled""#,
+        ),
+        ((PartRole::Heading, None, None), "heading", "null", ""),
+        ((PartRole::Text, None, None), "text", "null", ""),
+        ((PartRole::Field, Some("a"), None), "field", r#""a""#, ""),
+        ((PartRole::Search, None, None), "search", "null", ""),
+        (
+            (PartRole::Button, None, EXPANDED),
+            "button",
+            "null",
+            r#""expanded""#,
+        ),
+        (
+            (PartRole::Button, None, COLLAPSED),
+            "button",
+            "null",
+            r#""collapsed""#,
+        ),
+        (
+            (PartRole::Tab, None, SELECTED),
+            "tab",
+            "null",
+            r#""selected""#,
+        ),
+        ((PartRole::Image, None, None), "image", "null", ""),
+    ];
+
     fn part((role, value, state): Told<'static>) -> ReadPart {
         let frame = Bounds::new(point(px(12.0), px(60.0)), size(px(44.0), px(40.0)));
         let part = ReadPart::new("back-thread", "Back", role);
@@ -69,26 +108,6 @@ mod tests {
 
     #[test]
     fn a_part_becomes_an_element_of_its_kind() {
-        const DISABLED: Option<PartState> = Some(PartState::Disabled);
-        const SELECTED: Option<PartState> = Some(PartState::Selected);
-        const CASES: [Case; 6] = [
-            (
-                (PartRole::Button, None, DISABLED),
-                "button",
-                "null",
-                r#""disabled""#,
-            ),
-            ((PartRole::Heading, None, None), "heading", "null", ""),
-            ((PartRole::Text, None, None), "text", "null", ""),
-            ((PartRole::Field, Some("a"), None), "field", r#""a""#, ""),
-            (
-                (PartRole::Tab, None, SELECTED),
-                "tab",
-                "null",
-                r#""selected""#,
-            ),
-            ((PartRole::Image, None, None), "image", "null", ""),
-        ];
         let frame = r#"{"x":12.0,"y":60.0,"width":44.0,"height":40.0}"#;
         for (told, want, value, states) in CASES {
             let said = elements(3, vec![part(told)]).to_json().unwrap();

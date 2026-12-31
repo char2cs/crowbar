@@ -53,10 +53,11 @@ final class Interface {
     shortcuts = Shortcuts(on: host, say: say)
     alerts = Alerts(over: covers, say: say)
     sharing = Sharing(over: covers, in: view)
+    let pictures = RowPictures()
     watchers = [
       Fingers(on: view, answers: answers, tell: say),
-      RowHold(in: view, symbols: symbols, answers: answers, say: say),
-      RowCarry(in: view, answers: answers, say: say),
+      RowHold(in: view, symbols: symbols, pictures: pictures, wire: wire),
+      RowCarry(in: view, pictures: pictures, answers: answers, say: say),
       SurroundingsView(in: view, say: say),
       Presence(say: say),
     ]
@@ -66,6 +67,12 @@ final class Interface {
     guard let window else { return }
     look.follow(request, on: window)
     for glass: UIView in [capsule, notes, header] { glass.tintColor = request.colors.text.ink }
+  }
+
+  func close(_ id: String) {
+    sheets.close(id)
+    alerts.close(id)
+    menu.close(id)
   }
 
   func openIosSettings() {

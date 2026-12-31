@@ -2,4 +2,6 @@
 pub enum PartState {
     Selected,
     Disabled,
+    Expanded,
+    Collapsed,
 }

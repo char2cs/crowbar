@@ -10,7 +10,7 @@ use self::spec::spec_on;
 use self::values::held_value;
 use crate::extensions::declaration::settings_lists;
 use crate::extensions::{Command, HostExtensions};
-use crate::model::live::{Outcome, State};
+use crate::model::live::{Asked, Outcome, State};
 use crate::model::sidebar::reads::active_project;
 use crate::store::settings_core::SettingsCore;
 
@@ -78,10 +78,10 @@ impl SettingsCore {
 
     pub(crate) fn apply_extension(
         self: &Arc<Self>,
-        (source, record): (&str, &str),
+        (name, record): (&str, &str),
         command: &RecordCommand,
     ) -> Option<Result<(), Error>> {
-        let source = Source::of(source)?;
+        let source = Source::of(name)?;
         if *command == RecordCommand::Refresh {
             return Some(Ok(()));
         }
@@ -91,7 +91,8 @@ impl SettingsCore {
                 "{record} cannot be changed from here"
             ))));
         };
-        self.run_extension_command(extensions, command);
+        let asked = Asked::record(name, record);
+        self.run_extension_command(extensions, (command, asked));
         Some(Ok(()))
     }
 
@@ -116,28 +117,33 @@ impl SettingsCore {
     fn run_extension_command(
         self: &Arc<Self>,
         extensions: Arc<HostExtensions>,
-        command: Command,
+        asked: (Command, Asked),
     ) {
         let core = Arc::clone(self);
-        self.handle.spawn(run_and_report(core, extensions, command));
+        self.handle.spawn(run_and_report(core, extensions, asked));
     }
 
     fn refuse(
         &self,
+        asked: (&Arc<HostExtensions>, Asked),
         error: &crate::error::Error,
     ) {
         tracing::warn!(%error, "an extension command was refused");
-        (self.outcome)(Outcome::Refused {
+        let (extensions, asked) = asked;
+        let shown = self.host_extensions();
+        let is_shown = shown.is_some_and(|shown| Arc::ptr_eq(&shown, extensions));
+        let refused = Outcome::Refused {
             title: "Couldn't change the extension".to_owned(),
             reason: error.reason(),
-        });
+        };
+        self.answer(is_shown.then_some(asked), refused);
     }
 }
 
 async fn run_and_report(
     core: Arc<SettingsCore>,
     extensions: Arc<HostExtensions>,
-    command: Command,
+    (command, asked): (Command, Asked),
 ) {
     let put = match &command {
         Command::PutSetting { key, space, .. } => Some((key.clone(), space.clone())),
@@ -147,7 +153,7 @@ async fn run_and_report(
         Ok(notice) => notice
             .into_iter()
             .for_each(|text| (core.outcome)(Outcome::Noted(text))),
-        Err(error) => core.refuse(&error),
+        Err(error) => core.refuse((&extensions, asked), &error),
     }
     core.push(Change::Records(EXTENSION_RECORDS.to_owned()));
     let held = put.and_then(|(key, space)| {
@@ -167,7 +173,7 @@ mod tests {
     use std::sync::Arc;
 
     use super::spec::spec_of;
-    use super::{Command, Outcome, run_and_report};
+    use super::{Asked, Command, Outcome, run_and_report};
     use crate::test_support::SettingsRig;
 
     pub(super) const DENSE: &str = "git.dense";
@@ -220,9 +226,37 @@ mod tests {
         rig.extensions.ok("DELETE", "/v1/extensions/git", &answer);
         let extensions = rig.core.host_extensions().unwrap();
         let removal = Command::Uninstall("git".to_owned());
-        run_and_report(Arc::clone(&rig.core), extensions, removal).await;
+        let asked = Asked::record("extension-uninstall:git", "git");
+        run_and_report(Arc::clone(&rig.core), extensions, (removal, asked)).await;
         let told = rig.told.lock().unwrap().clone();
         assert_eq!(told, [Outcome::Noted(NOTICE.to_owned())]);
+    }
+
+    async fn fail_a_removal(
+        shown: &SettingsRig,
+        host: &SettingsRig,
+        asked: Asked,
+    ) {
+        const REMOVAL: (&str, &str) = ("DELETE", "/v1/extensions/git");
+        const REFUSAL: &str = r#"{"success":false,"error":"disk"}"#;
+        host.extensions.answer(REMOVAL, 500, REFUSAL);
+        let extensions = host.core.host_extensions().unwrap();
+        let removal = Command::Uninstall("git".to_owned());
+        run_and_report(Arc::clone(&shown.core), extensions, (removal, asked)).await;
+    }
+
+    #[tokio::test]
+    async fn a_refusal_names_its_command_only_for_the_extensions_that_are_shown() {
+        let (rig, other) = (rig_with_settings().await, rig_with_settings().await);
+        let refused = Outcome::Refused {
+            title: "Couldn't change the extension".to_owned(),
+            reason: "disk".to_owned(),
+        };
+        let asked = || Asked::record("extension-uninstall:git", "git");
+        fail_a_removal(&rig, &rig, asked()).await;
+        fail_a_removal(&rig, &other, asked()).await;
+        let told = rig.told.lock().unwrap().clone();
+        assert_eq!(told, [refused.clone().answering(asked()), refused]);
     }
 
     #[tokio::test]

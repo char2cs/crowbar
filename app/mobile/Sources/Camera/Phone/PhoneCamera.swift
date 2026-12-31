@@ -6,6 +6,7 @@ final class PhoneCamera: NSObject {
   private let session = AVCaptureSession()
   private let queue = DispatchQueue(label: "camera")
   private var read: CameraSource.Read?
+  private var wake: CameraWake?
 
   var source: CameraSource {
     CameraSource(
@@ -22,6 +23,7 @@ final class PhoneCamera: NSObject {
   ) async -> Bool {
     guard let device = AVCaptureDevice.default(for: .video), connect(device) else { return false }
     self.read = read
+    wake = wake ?? CameraWake(of: session) { [weak self] in self?.runAgain() }
     preview.show(session, of: device)
     await withCheckedContinuation { run($0) }
     return true
@@ -32,6 +34,11 @@ final class PhoneCamera: NSObject {
       session.startRunning()
       done.resume()
     }
+  }
+
+  private func runAgain() {
+    guard read != nil else { return }
+    queue.async { [session] in session.startRunning() }
   }
 
   private func stop() {
@@ -55,6 +62,7 @@ final class PhoneCamera: NSObject {
     session.beginConfiguration()
     session.addInput(input)
     session.addOutput(codes)
+    session.isMultitaskingCameraAccessEnabled = session.isMultitaskingCameraAccessSupported
     codes.setMetadataObjectsDelegate(self, queue: .main)
     codes.metadataObjectTypes = codes.availableMetadataObjectTypes.filter { $0 == .qr }
     session.commitConfiguration()

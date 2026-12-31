@@ -30,6 +30,7 @@ enum Message: Encodable, Equatable {
   case findRow(place: Spot)
   case findElements
   case carry(row: String, place: Spot, phase: Phase)
+  case landed
   case findSwipe(FingerTouch)
   case slide(Slide)
   case readCode(text: String)

@@ -11,7 +11,7 @@ use crate::phone::swift::said::notes::{area, note};
 const MOST: usize = 3;
 
 impl PhoneView {
-    pub(super) fn say_notes(
+    pub(crate) fn say_notes(
         &mut self,
         window: &Window,
         cx: &App,
@@ -35,7 +35,7 @@ impl PhoneView {
         self.over.notes = notes;
     }
 
-    pub(super) fn dismiss_note(
+    pub(crate) fn dismiss_note(
         &self,
         id: &str,
         cx: &mut Context<'_, Self>,

@@ -1,5 +1,5 @@
 mod control;
-mod row;
+pub(in crate::phone::panel::settings) mod row;
 
 use settings::{Block, ButtonSpec, EXTENSION_RECORDS, PageId, TitleControl};
 use sheet::{Button, Page, Role, Section};

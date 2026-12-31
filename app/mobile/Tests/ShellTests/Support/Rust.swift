@@ -5,9 +5,13 @@ import Foundation
 @MainActor
 final class Rust {
   private(set) var told: [Message] = []
-  private let answer: Data
+  private let answer: (Message) -> Data
 
   init(answering answer: Data = Data()) {
+    self.answer = { _ in answer }
+  }
+
+  init(each answer: @escaping (Message) -> Data) {
     self.answer = answer
   }
 
@@ -17,6 +21,6 @@ final class Rust {
 
   func ask(_ message: Message) -> Data {
     told.append(message)
-    return answer
+    return answer(message)
   }
 }
