@@ -1,6 +1,8 @@
 use std::rc::Rc;
 
-use gpui::{Bounds, Context, IntoElement, Pixels, Render, Styled as _, Window, canvas, px, size};
+use gpui::{
+    Bounds, Context, Corners, IntoElement, Pixels, Render, Styled as _, Window, canvas, px, size,
+};
 use webview::{KeyboardMotion, Touches};
 
 use crate::web::web_frame::WebFrame;
@@ -12,8 +14,9 @@ pub(crate) type Place = (Bounds<Pixels>, Bounds<Pixels>);
 pub struct WebPage {
     frame: Rc<dyn WebFrame>,
     placed: Option<Place>,
-    shade: f32,
-    touches: Touches,
+    shade: Option<f32>,
+    touches: Option<Touches>,
+    corners: Corners<Pixels>,
 }
 
 impl std::fmt::Debug for WebPage {
@@ -35,8 +38,9 @@ impl WebPage {
         Self {
             frame,
             placed: None,
-            shade: 0.0,
-            touches: Touches::Taken,
+            shade: None,
+            touches: None,
+            corners: Corners::default(),
         }
     }
 
@@ -45,10 +49,13 @@ impl WebPage {
         shade: f32,
         cx: &mut Context<'_, Self>,
     ) {
-        if self.shade.total_cmp(&shade).is_eq() {
+        let is_told = self
+            .shade
+            .is_some_and(|told| told.total_cmp(&shade).is_eq());
+        if is_told {
             return;
         }
-        self.shade = shade;
+        self.shade = Some(shade);
         self.frame.darken(shade, cx);
     }
 
@@ -57,11 +64,27 @@ impl WebPage {
         touches: Touches,
         cx: &mut Context<'_, Self>,
     ) {
-        if self.touches == touches {
+        if self.touches == Some(touches) {
             return;
         }
-        self.touches = touches;
+        self.touches = Some(touches);
         self.frame.set_touches(touches, cx);
+    }
+
+    pub(crate) fn round(
+        &mut self,
+        page: Corners<Pixels>,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let below = Corners {
+            top_left: Pixels::ZERO,
+            top_right: Pixels::ZERO,
+            ..page
+        };
+        if self.corners != below {
+            self.corners = below;
+            self.frame.round(below, cx);
+        }
     }
 
     pub(crate) fn hide(
@@ -73,7 +96,7 @@ impl WebPage {
         }
     }
 
-    pub(crate) fn rise(
+    pub fn rise(
         &mut self,
         by: Pixels,
         motion: KeyboardMotion,
@@ -225,7 +248,7 @@ mod tests {
         page.update(cx, |page, cx| {
             [0.0, 0.2, 0.2, 0.0].map(|shade| page.darken(shade, cx))
         });
-        assert_eq!(web.shades(), [0.2, 0.0]);
+        assert_eq!(web.shades(), [0.0, 0.2, 0.0]);
     }
 
     #[gpui::test]
@@ -236,6 +259,6 @@ mod tests {
         page.update(cx, |page, cx| {
             [Taken, LetThrough, LetThrough, Taken].map(|touches| page.set_touches(touches, cx))
         });
-        assert_eq!(web.touches(), [LetThrough, Taken]);
+        assert_eq!(web.touches(), [Taken, LetThrough, Taken]);
     }
 }

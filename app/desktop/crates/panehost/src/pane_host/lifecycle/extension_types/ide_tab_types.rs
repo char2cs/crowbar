@@ -16,7 +16,7 @@ impl PaneHost {
         extension: &ExtensionId,
         tab: &str,
     ) -> Option<IdeTab> {
-        self.ide_tabs.find(&self.config.host, (extension, tab))
+        self.ide_tabs.find(&self.extension_host, (extension, tab))
     }
 
     #[must_use]
@@ -24,7 +24,7 @@ impl PaneHost {
         &self,
         command: &str,
     ) -> Option<IdeTab> {
-        self.ide_tabs.opened_by(&self.config.host, command)
+        self.ide_tabs.opened_by(&self.extension_host, command)
     }
 
     #[must_use]
@@ -32,7 +32,7 @@ impl PaneHost {
         &self,
         context: &TabContext,
     ) -> Vec<IdeTab> {
-        let tabs = self.ide_tabs.of(&self.config.host).into_iter();
+        let tabs = self.ide_tabs.of(&self.extension_host).into_iter();
         tabs.filter(|tab| tab.is_offered_in(context)).collect()
     }
 
@@ -49,7 +49,7 @@ impl PaneHost {
 
     #[must_use]
     pub fn ide_tabs_read(&self) -> bool {
-        self.ide_tabs.declared(&self.config.host)
+        self.ide_tabs.declared(&self.extension_host)
     }
 
     #[must_use]
@@ -74,7 +74,7 @@ impl PaneHost {
             .is_none_or(|found| found.surface == Some(Surface::IdeTab));
         let offered = self
             .ide_tabs
-            .of(&self.config.host)
+            .of(&self.extension_host)
             .iter()
             .any(|tab| tab.type_id().as_ref().ok() == Some(type_id));
         ide_tab && !offered
@@ -99,7 +99,7 @@ impl PaneHost {
     }
 
     pub(crate) fn host_ide_tabs(&mut self) -> Result<()> {
-        let wanted = wanted_types(&self.ide_tabs, &self.config.host)?;
+        let wanted = wanted_types(&self.ide_tabs, &self.extension_host)?;
         let kept: BTreeSet<PaneTypeId> = wanted.iter().map(|wanted| wanted.id.clone()).collect();
         for gone in self.ide_tab_types.difference(&kept) {
             self.registry.unregister(gone);

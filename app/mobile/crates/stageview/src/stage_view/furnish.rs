@@ -18,7 +18,9 @@ impl StageView {
         cx: &mut Context<'_, Self>,
     ) {
         let filled = self.filled(page, cx);
-        filled.hide_web(cx);
+        if filled.filling.body.web() != filling.body.web() {
+            filled.hide_web(cx);
+        }
         filled.filling = filling;
         cx.notify();
     }

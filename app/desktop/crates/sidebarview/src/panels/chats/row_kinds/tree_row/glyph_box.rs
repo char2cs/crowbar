@@ -4,11 +4,11 @@ use gpui::{
 use sidebar::{Expansion, Row};
 use ui::{Icon, Palette};
 
-use crate::chrome::tone_color;
 use crate::column::{SPACE_TILE, row_mark_view};
 use crate::panels::chats::row_elements::RowGlyph;
 use crate::panels::chats::row_kinds::tree_row::editable_mark;
 use crate::sidebar::Sidebar;
+use ideshell::tone_color;
 
 const GLYPH: f32 = 16.0;
 

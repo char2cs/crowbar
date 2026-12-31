@@ -77,6 +77,15 @@ impl View {
         }
     }
 
+    pub fn open_search(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) {
+        self.finder.slide.go(1.0, self.clock.now(), movement(cx));
+        self.search_opened(window, cx);
+    }
+
     fn search_opened(
         &mut self,
         window: &mut Window,
@@ -128,6 +137,8 @@ impl View {
 
 #[cfg(test)]
 mod tests {
+    use std::time::Duration;
+
     use gpui::{TestAppContext, point, px};
     use sheet::{Answer, HeldRow};
     use sidebar::{Command, HostId, ProjectId, RemovalTray, RowId};
@@ -185,6 +196,18 @@ mod tests {
         assert_eq!(screen.element("search-note").label, "Recent");
         screen.press("search-end");
         assert_eq!(search_of(&mut screen), Search::Shut);
+    }
+
+    #[gpui::test]
+    fn it_also_opens_without_a_finger(cx: &mut TestAppContext) {
+        let mut screen = Screen::open(cx, Shell::new(vec![(project("here", "home"), home())]));
+        let view = screen.view.clone();
+        view.update_in(screen.cx, View::open_search);
+        screen.wait(Duration::from_secs(2));
+        screen.cx.simulate_input("map");
+        screen.draw();
+        assert_eq!(search_of(&mut screen), Search::Open);
+        assert_eq!(screen.ids("found"), ["home map"]);
     }
 
     #[gpui::test]

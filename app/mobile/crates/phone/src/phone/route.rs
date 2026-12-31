@@ -1,7 +1,7 @@
 pub mod adapters;
-pub mod keeper;
+pub mod keeping;
 pub mod place;
-mod saved;
+pub mod row_kind;
 mod steps;
 mod stop;
 pub mod thread;
@@ -11,6 +11,7 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 use stage::Page;
 
+use crate::phone::route::row_kind::RowKind;
 use crate::phone::route::stop::Stop;
 use crate::phone::route::thread::Thread;
 
@@ -53,13 +54,14 @@ impl Route {
     }
 
     #[must_use]
-    pub fn thread_id(&self) -> Option<&str> {
-        self.thread().map(|thread| thread.id.as_str())
+    pub fn read_thread(&self) -> Option<&str> {
+        let thread = self.thread().filter(|row| row.kind == RowKind::Thread);
+        thread.map(|thread| thread.id.as_str())
     }
 
     #[must_use]
-    pub fn tab(&self) -> Option<&str> {
-        self.stop.tab.as_deref()
+    pub fn thread_id(&self) -> Option<&str> {
+        self.thread().map(|thread| thread.id.as_str())
     }
 }
 

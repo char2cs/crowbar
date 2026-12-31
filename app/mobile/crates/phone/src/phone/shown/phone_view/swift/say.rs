@@ -21,14 +21,19 @@ impl PhoneView {
         self.button = Some(button);
     }
 
-    pub(crate) fn say_shortcuts(&mut self) {
+    pub(crate) fn say_shortcuts(
+        &mut self,
+        cx: &App,
+    ) {
         let keymap = self.ports.hosts.keymap();
         let new_thread = self.ports.places.active_project();
-        let new_thread = new_thread.filter(|_| self.arrival.is_none());
+        let new_thread = new_thread.filter(|_| !self.is_covered());
         let new_thread = new_thread.map(|_| KeyCommand::NewThread);
-        let close_tab = self.route.tab().filter(|_| self.arrival.is_none());
+        let close_tab = self.tab_to_close(cx).filter(|_| !self.is_covered());
         let close_tab = close_tab.map(|_| KeyCommand::CloseTab);
-        let commands = new_thread.into_iter().chain(close_tab);
+        let everywhere = [KeyCommand::Settings, KeyCommand::Search];
+        let everywhere = everywhere.into_iter().filter(|_| !self.is_covered());
+        let commands = new_thread.into_iter().chain(close_tab).chain(everywhere);
         let items = commands
             .filter_map(|command| command.shortcut(&keymap))
             .collect();
@@ -38,6 +43,20 @@ impl PhoneView {
         }
         self.ports.voice.say(&shortcuts);
         self.shortcuts = Some(shortcuts);
+    }
+
+    pub(crate) fn say_the_ground(
+        &mut self,
+        cx: &App,
+    ) {
+        let arrival = self.arrival.as_ref();
+        let ground =
+            arrival.map_or_else(|| Theme::app(cx).appearance(), |arrival| arrival.ground(cx));
+        if self.ground == Some(ground) {
+            return;
+        }
+        self.ports.voice.put_the_bar_on(ground);
+        self.ground = Some(ground);
     }
 
     pub(crate) fn say_look(
@@ -52,7 +71,7 @@ impl PhoneView {
         window: &Window,
         cx: &App,
     ) -> Request {
-        let is_open = self.arrival.is_none();
+        let is_open = !self.is_covered();
         let is_known =
             is_open && self.chosen_host().is_some() && self.ports.places.active_project().is_some();
         if !is_known {
@@ -94,7 +113,7 @@ mod tests {
             DemoShell::on_empty_host(),
         );
         assert_eq!(opened.button_at(), None);
-        assert_eq!(opened.shortcuts(), Vec::<String>::new());
+        assert_eq!(opened.shortcuts(), ["settings", "search"]);
     }
 
     #[gpui::test]
@@ -102,14 +121,19 @@ mod tests {
         let mut route = Route::default();
         route.enter_host("local");
         route.open_thread(("inv", "chat"));
-        route.open_tab("main.rs");
         let mut opened = open(cx, (route, px(402.0)));
-        assert_eq!(opened.shortcuts(), ["new-thread", "close-tab"]);
-        assert_eq!(opened.keys(), ["n", "w"]);
+        assert_eq!(opened.shortcuts(), ["new-thread", "settings", "search"]);
+        opened.at_the_desk(|desk, cx| desk.open_file("main.rs", cx));
+        assert_eq!(
+            opened.shortcuts(),
+            ["new-thread", "close-tab", "settings", "search"]
+        );
+        assert_eq!(opened.keys(), ["n", "w", ",", "k"]);
         opened.choose(Some("mod+shift+y"), None);
-        assert_eq!(opened.keys(), ["y", "w"]);
+        assert_eq!(opened.keys(), ["y", "w", ",", "k"]);
         opened.tell(r#"{"kind":"shortcut","id":"close-tab"}"#);
-        assert_eq!(opened.route().tab(), None);
-        assert_eq!(opened.shortcuts(), ["new-thread"]);
+        opened.settle();
+        assert_eq!(opened.tabs(), 0);
+        assert_eq!(opened.shortcuts(), ["new-thread", "settings", "search"]);
     }
 }

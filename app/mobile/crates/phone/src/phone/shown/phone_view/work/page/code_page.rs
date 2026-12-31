@@ -1,0 +1,197 @@
+use codeview::Thread;
+use gpui::{App, Context, Window};
+use sheet::Answer;
+use slotview::{Segment, Tone};
+use stage::Page;
+use stageview::{Filling, Header, HeaderButton, Title, Words};
+use ui::IconName;
+
+use crate::phone::shown::phone_view::PhoneView;
+
+pub(crate) const TO_THE_FILES: &str = "open-files";
+const FILES_SIDEBAR: &str = "Files sidebar";
+
+impl PhoneView {
+    pub(crate) fn show_the_code(
+        &mut self,
+        thread: Option<&Thread>,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let words = thread.map(|thread| self.words_of_the_code(thread, cx));
+        if self.work.beside.words == words {
+            return;
+        }
+        self.work.beside.words.clone_from(&words);
+        let filled = words.map(|words| self.fillings(words));
+        let [code, files] = filled.unwrap_or_default();
+        self.stage.update(cx, |stage, cx| {
+            stage.fill(Page::Code, code, cx);
+            stage.fill(Page::Files, files, cx);
+        });
+    }
+
+    fn fillings(
+        &self,
+        words: Words,
+    ) -> [Filling; 2] {
+        let [code, files] = self.work.beside.bodies();
+        let code = Filling {
+            header: Some(header(words)),
+            body: code,
+        };
+        let files = Filling {
+            header: None,
+            body: files,
+        };
+        [code, files]
+    }
+
+    pub(crate) fn name_the_shown_file(
+        &mut self,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let thread = self.work.desk.read(cx).thread().cloned();
+        let shown = thread.filter(|_| self.work.beside.words.is_some());
+        if let Some(thread) = shown {
+            self.show_the_code(Some(&thread), cx);
+        }
+    }
+
+    pub(crate) fn turn_the_files(
+        &self,
+        window: &Window,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let page = match self.stage.read(cx).stage().opened() {
+            Page::Files => Page::Code,
+            _ => Page::Files,
+        };
+        self.turn_to(page, window, cx);
+    }
+
+    pub(crate) fn tell_the_code(
+        &self,
+        answer: &Answer,
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) {
+        self.work
+            .beside
+            .code
+            .update(cx, |code, cx| code.answer(answer, window, cx));
+    }
+
+    pub(crate) fn tab_to_close(
+        &self,
+        cx: &App,
+    ) -> Option<protocol::PaneId> {
+        let is_seen = matches!(self.route.page(), Page::Code | Page::Files);
+        self.work.desk.read(cx).shown_pane().filter(|_| is_seen)
+    }
+
+    pub(crate) fn close_the_tab(
+        &self,
+        cx: &mut Context<'_, Self>,
+    ) {
+        self.work.desk.update(cx, codeview::Workspace::close_shown);
+    }
+
+    fn words_of_the_code(
+        &self,
+        thread: &Thread,
+        cx: &App,
+    ) -> Words {
+        let file = self.work.desk.read(cx).shown_path();
+        let parts = [Some(thread.route.clone()), file];
+        let parts: Vec<_> = parts.into_iter().flatten().collect();
+        let place = Segment {
+            text: parts.join("/"),
+            tone: Tone::Muted,
+            mono: true,
+        };
+        Words {
+            name: thread.title.clone().into(),
+            place: vec![place],
+            opens: None,
+        }
+    }
+}
+
+fn header(words: Words) -> Header {
+    let to_the_files = HeaderButton {
+        id: TO_THE_FILES,
+        icon: IconName::SidebarToggleRight,
+        label: FILES_SIDEBAR.into(),
+    };
+    Header {
+        title: Title::Words(words),
+        buttons: vec![to_the_files],
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use gpui::{TestAppContext, px};
+
+    use super::*;
+    use crate::phone::route::Route;
+    use crate::phone::shown::test_support::opened::{Opened, open};
+
+    fn in_a_thread(cx: &mut TestAppContext) -> Opened {
+        let mut route = Route::default();
+        route.enter_host("local");
+        route.open_thread(("inv", "chat"));
+        open(cx, (route, px(402.0)))
+    }
+
+    #[gpui::test]
+    fn the_code_says_which_file_is_shown_and_leads_to_the_files(cx: &mut TestAppContext) {
+        let mut opened = in_a_thread(cx);
+        opened.press("open-code-thread");
+        opened.settle();
+        assert_eq!(opened.standing().0, Page::Code);
+        let place = |opened: &mut Opened| opened.read_part("title-code").value;
+        let before = place(&mut opened).expect("where the thread works");
+        opened.at_the_desk(|desk, cx| desk.open_file("src/main.rs", cx));
+        opened.settle();
+        let file = format!("{before}/src/main.rs");
+        assert_eq!(place(&mut opened).as_deref(), Some(file.as_str()));
+        opened.press("open-files-code");
+        opened.settle();
+        assert_eq!(opened.standing().0, Page::Files);
+        assert_eq!(opened.part_label("files heading"), "Files");
+        opened.press("back-files");
+        opened.settle();
+        assert_eq!(opened.standing().0, Page::Code);
+    }
+
+    #[gpui::test]
+    fn the_new_tab_opens_what_it_offers_and_a_tab_closes(cx: &mut TestAppContext) {
+        let mut opened = in_a_thread(cx);
+        opened.press("open-code-thread");
+        opened.settle();
+        opened.press_part("open new-file");
+        opened.settle();
+        assert_eq!(opened.tabs(), 1);
+        opened.press_part("close p2");
+        opened.settle();
+        assert_eq!(opened.tabs(), 0);
+    }
+
+    fn open_three(opened: &mut Opened) {
+        for file in ["a.rs", "b.rs", "c.rs"] {
+            opened.at_the_desk(|desk, cx| desk.open_file(file, cx));
+        }
+        opened.settle();
+    }
+
+    #[gpui::test]
+    fn as_many_tabs_stay_open_as_the_person_chose(cx: &mut TestAppContext) {
+        let mut opened = in_a_thread(cx);
+        for (limit, stay) in [(2.0, 2), (9.0, 3)] {
+            opened.set("maxOpenTabs", limit);
+            open_three(&mut opened);
+            assert_eq!(opened.tabs(), stay);
+        }
+    }
+}

@@ -1,7 +1,7 @@
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use gpui::{Bounds, Corners, Pixels, RenderImage, Window, point, px, size};
+use gpui::{Bounds, Corners, Pixels, Point, RenderImage, Window, point, px, size};
 use gradient::{Texture, TextureKind, Tile};
 use ui::{CubicBezier, Glide, Motion};
 
@@ -84,9 +84,10 @@ impl Grain {
 
     pub(super) fn paint(
         &mut self,
-        bounds: Bounds<Pixels>,
+        shape: (Bounds<Pixels>, Corners<Pixels>),
         window: &mut Window,
     ) {
+        let (bounds, corners) = shape;
         let scale = window.scale_factor();
         let Some(image) = self.cache_tile((self.kind, scale)) else {
             return;
@@ -99,12 +100,19 @@ impl Grain {
             let starts = std::iter::successors(Some(from), move |at| Some(*at + side));
             starts.take_while(move |at| *at < to)
         };
-        let mut corners = steps(bounds.top(), bounds.bottom())
+        let mut places = steps(bounds.top(), bounds.bottom())
             .flat_map(|y| steps(bounds.left(), bounds.right()).map(move |x| point(x, y)));
-        let painted = corners.try_for_each(|corner| {
-            let tile = Bounds::new(corner, size(side, side));
+        let painted = places.try_for_each(|place| {
+            let tile = Bounds::new(place, size(side, side));
             let image = Arc::clone(&image);
-            window.paint_image(bounds, tile, Corners::default(), image, 0, false)
+            window.paint_image(
+                bounds,
+                tile,
+                rounded((bounds, corners), tile),
+                image,
+                0,
+                false,
+            )
         });
         if let Err(error) = painted {
             tracing::warn!(%error, "the space's texture could not be painted");
@@ -122,6 +130,35 @@ impl Grain {
         self.tiles.push((key, image.clone()));
         image
     }
+}
+
+fn rounded(
+    (bounds, corners): (Bounds<Pixels>, Corners<Pixels>),
+    tile: Bounds<Pixels>,
+) -> Corners<Pixels> {
+    let seen = tile.intersect(&bounds);
+    Corners {
+        top_left: kept(corners.top_left, (seen.origin, bounds.origin)),
+        top_right: kept(corners.top_right, (seen.top_right(), bounds.top_right())),
+        bottom_right: kept(
+            corners.bottom_right,
+            (seen.bottom_right(), bounds.bottom_right()),
+        ),
+        bottom_left: kept(
+            corners.bottom_left,
+            (seen.bottom_left(), bounds.bottom_left()),
+        ),
+    }
+}
+
+fn kept(
+    radius: Pixels,
+    (tile, whole): (Point<Pixels>, Point<Pixels>),
+) -> Pixels {
+    if tile != whole {
+        return Pixels::ZERO;
+    }
+    radius
 }
 
 fn decoded((kind, scale): Key) -> Option<Arc<RenderImage>> {
@@ -238,5 +275,30 @@ mod tests {
         let [first, again, ..] = keys.map(|key| grain.cache_tile(key).expect("a tile"));
         assert!(Arc::ptr_eq(&first, &again), "kept");
         assert_eq!(grain.tiles.len(), 3);
+    }
+
+    #[test]
+    fn only_the_tiles_in_the_corners_are_rounded() {
+        let square =
+            |x: f32, y: f32, side: f32| Bounds::new(point(px(x), px(y)), size(px(side), px(side)));
+        let whole = square(0.0, 0.0, 100.0);
+        let round = Corners::all(px(8.0));
+        let cases = [
+            ((0.0, 0.0), [8.0, 0.0, 0.0, 0.0]),
+            ((60.0, 0.0), [0.0, 8.0, 0.0, 0.0]),
+            ((60.0, 60.0), [0.0, 0.0, 8.0, 0.0]),
+            ((0.0, 60.0), [0.0, 0.0, 0.0, 8.0]),
+            ((30.0, 30.0), [0.0; 4]),
+        ];
+        for ((x, y), want) in cases {
+            let tile = rounded((whole, round), square(x, y, 60.0));
+            let radii = [
+                tile.top_left,
+                tile.top_right,
+                tile.bottom_right,
+                tile.bottom_left,
+            ];
+            assert_eq!(radii, want.map(px), "{x} {y}");
+        }
     }
 }

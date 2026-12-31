@@ -8,10 +8,11 @@ use sidebar::{Row, Titling};
 use ui::Palette;
 use ui::text_size;
 
-use crate::chrome::{subtitle_view, tone_color};
+use crate::chrome::subtitle_view;
 use crate::panels::chats::row_elements::face::row_label::look::{Look, Timing};
 use crate::panels::chats::row_elements::face::row_label::row_input::RowInput;
 use crate::sidebar::SPACE_XS;
+use ideshell::tone_color;
 
 const TITLE_SIZE: f32 = 13.0;
 const SUBLABEL_SIZE: f32 = 10.5;

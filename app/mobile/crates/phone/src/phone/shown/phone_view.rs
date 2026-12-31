@@ -1,27 +1,31 @@
 mod arrival;
-mod follow;
-mod lead;
-mod notice;
-mod pump;
+mod dialog;
+mod news;
+mod panels;
 mod swift;
 pub(crate) mod threads;
+mod work;
 
 use std::rc::Rc;
 
+use codeview::Parts;
 use gpui::{
     AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render, Styled as _,
     Subscription, Task, Window, div, px,
 };
 use sheet::Request;
 use stage::{Gesture, Stage};
-use stageview::{RailButton, StageView};
-use ui::{ToastPlacement, ToastQueue};
+use stageview::StageView;
+use ui::{Appearance, ToastQueue};
 
 use crate::phone::panel::chosen_look::ChosenLook;
 use crate::phone::route::Route;
 use crate::phone::shown::faces::Faces;
 use crate::phone::shown::phone_view::arrival::Arrival;
+use crate::phone::shown::phone_view::dialog::Dialog;
+use crate::phone::shown::phone_view::panels::Panels;
 use crate::phone::shown::phone_view::threads::{put_on, threads};
+use crate::phone::shown::phone_view::work::Work;
 use crate::phone::shown::ports::Ports;
 use crate::phone::shown::rest::Rest;
 
@@ -31,7 +35,10 @@ const NEW_THREAD_ROOM: f32 = 60.0;
 pub struct PhoneView {
     stage: Entity<StageView>,
     arrival: Option<Arrival>,
+    dialog: Option<Dialog>,
+    panels: Panels,
     threads: Entity<threadview::View>,
+    pub(crate) work: Work,
     toasts: Entity<ToastQueue>,
     route: Route,
     awaited: Option<String>,
@@ -41,6 +48,7 @@ pub struct PhoneView {
     look: ChosenLook,
     button: Option<Request>,
     shortcuts: Option<Request>,
+    ground: Option<Appearance>,
     lost: Option<Task<()>>,
     _heard: Vec<Subscription>,
 }
@@ -48,7 +56,7 @@ pub struct PhoneView {
 impl PhoneView {
     #[must_use]
     pub fn new(
-        ports: Ports,
+        (ports, parts): (Ports, Parts),
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) -> Self {
@@ -56,17 +64,19 @@ impl PhoneView {
         let width = window.viewport_size().width.into();
         let stage = Stage::resting(route.page(), route.level(), width);
         let stage = cx.new(|cx| StageView::new(stage, Rc::new(Faces::Desktop), window, cx));
-        let toasts = cx.new(|_| ToastQueue::new(ToastPlacement::default()));
+        let toasts = parts.toasts.clone();
         let threads = threads((&ports, &route), &toasts, cx);
-        stage.update(cx, |stage, cx| {
-            put_on(stage, &threads, cx);
-            stage.offer(vec![RailButton::AddHost], cx);
-        });
-        let heard = Self::ears((&stage, &threads), window, cx);
+        stage.update(cx, |stage, cx| put_on(stage, &threads, cx));
+        let work = Work::new((parts, &*ports.keeper), window, cx);
+        let mut heard = Self::ears((&stage, &threads), window, cx);
+        heard.push(Self::listen_to(&work, window, cx));
         let mut view = Self {
             stage,
             arrival: None,
+            dialog: None,
+            panels: Panels::new(&ports),
             threads,
+            work,
             toasts,
             route,
             awaited: None,
@@ -76,11 +86,12 @@ impl PhoneView {
             look: ChosenLook::among(&ui::font::FAMILIES),
             button: None,
             shortcuts: None,
+            ground: None,
             lost: None,
             _heard: heard,
         };
         view.say_look(cx);
-        view.ports.hosts.read(view.route.thread_id());
+        view.ports.hosts.read(view.route.read_thread());
         view.follow(window, cx);
         view
     }
@@ -119,12 +130,13 @@ impl PhoneView {
         window: &Window,
         cx: &Context<'_, Self>,
     ) {
-        let is_moving =
-            self.stage.read(cx).is_moving(window, cx) || self.threads.read(cx).is_moving(cx);
+        let are_threads_moving = self.dialog.is_none() && self.threads.read(cx).is_moving(cx);
+        let is_moving = self.stage.read(cx).is_moving(window, cx) || are_threads_moving;
         let arrival = self.arrival.as_ref();
         let is_waiting = match arrival {
             Some(arrival) => arrival.is_busy(cx),
-            None => self.is_loading() || self.is_patient(),
+            None if self.dialog.is_some() => self.is_dialog_busy(cx),
+            None => self.is_loading() || self.is_patient() || self.work.is_loading(cx),
         };
         let is_busy = is_moving || is_waiting;
         if !is_busy {
@@ -148,7 +160,11 @@ impl Render for PhoneView {
         cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
         self.rest.draw();
+        self.blend_the_spaces(cx);
+        self.keep_the_keyboard_with_a_field(window, cx);
         self.say_new_thread(window, cx);
+        self.say_shortcuts(cx);
+        self.say_the_ground(cx);
         let (view, drawings) = (cx.weak_entity(), self.rest.drawings());
         window.on_next_frame(move |window, cx| {
             let rested = view.update(cx, |view, cx| view.come_to_rest(drawings, window, cx));

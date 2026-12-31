@@ -1,6 +1,6 @@
 use std::time::Instant;
 
-use gpui::{Bounds, Pixels, Window};
+use gpui::{Bounds, Corners, Pixels, Window};
 use gradient::{Conditions, SpaceTheme};
 use ui::Motion;
 
@@ -35,18 +35,18 @@ impl Layer {
 
     pub(super) fn paint_fill(
         &mut self,
-        bounds: Bounds<Pixels>,
+        shape: (Bounds<Pixels>, Corners<Pixels>),
         window: &mut Window,
     ) {
-        self.wash.paint_fill(bounds, window);
+        self.wash.paint_fill(shape, window);
     }
 
     pub(super) fn paint_grain(
         &mut self,
-        bounds: Bounds<Pixels>,
+        shape: (Bounds<Pixels>, Corners<Pixels>),
         window: &mut Window,
     ) {
-        self.grain.paint(bounds, window);
+        self.grain.paint(shape, window);
     }
 }
 

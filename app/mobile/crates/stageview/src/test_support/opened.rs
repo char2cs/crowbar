@@ -12,6 +12,7 @@ use stage::{Page, Scene, Stage};
 use crate::page::filling::Filling;
 use crate::page::header::Header;
 use crate::page::header::title::Title;
+use crate::page::header::words::Words;
 use crate::rail::rail_hosts::RailHosts;
 use crate::stage_view::StageView;
 use crate::stage_view::stage_event::StageEvent;
@@ -37,10 +38,10 @@ pub(crate) fn host(id: &str) -> Host {
 }
 
 pub(crate) fn named(name: &'static str) -> Filling {
-    let title = Title::Words {
+    let title = Title::Words(Words {
         name: name.into(),
-        place: None,
-    };
+        ..Words::default()
+    });
     let header = Header {
         title,
         buttons: Vec::new(),

@@ -7,14 +7,14 @@ mod new_tab;
 mod tab_bar;
 
 use gpui::{
-    Bounds, Context, Entity, IntoElement, ParentElement as _, Pixels, Point, Render, Styled as _,
-    Subscription, Window, div,
+    AnyView, Bounds, Context, Div, Entity, IntoElement, ParentElement as _, Pixels, Point, Render,
+    Styled as _, Subscription, Window, div,
 };
 use layout::{Reach as Scrolls, ScrollFacts};
 use panehost::IdeTab;
 use protocol::Params;
 use sheet::Answer;
-use stage::{Page, Reach};
+use stage::Reach;
 
 use crate::code_page::bar::Bar;
 use crate::code_page::held::Held;
@@ -24,6 +24,7 @@ const FAR: f32 = 1_000.0;
 
 pub struct CodePage {
     workspace: Entity<Workspace>,
+    hole: AnyView,
     bar: Bar,
     held: Option<Held>,
     _seen: Subscription,
@@ -34,12 +35,14 @@ ui::opaque_debug!(CodePage);
 impl CodePage {
     pub fn new(
         workspace: Entity<Workspace>,
+        hole: AnyView,
         cx: &mut Context<'_, Self>,
     ) -> Self {
         gpui_kit::component::input::set_native_touch_selection(true, cx);
         let seen = cx.observe(&workspace, |_, _, cx| cx.notify());
         Self {
             workspace,
+            hole,
             bar: Bar::default(),
             held: None,
             _seen: seen,
@@ -134,8 +137,8 @@ impl CodePage {
         });
     }
 
-    fn place(&self) -> gpui::AnyElement {
-        crate::look::hole::hole(self.workspace.clone(), Page::Code)
+    fn place(&self) -> Div {
+        div().absolute().inset_0().child(self.hole.clone())
     }
 }
 

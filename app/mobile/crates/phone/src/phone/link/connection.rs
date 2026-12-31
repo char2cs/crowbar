@@ -1,5 +1,9 @@
+mod composing;
 mod hosting;
 mod offered;
+mod page_host;
+mod serving;
+pub(crate) mod working;
 
 use std::path::Path;
 use std::rc::Rc;
@@ -7,6 +11,7 @@ use std::sync::Arc;
 
 use daemonapi::CORE_ORIGIN;
 use protocol::DaemonTransport;
+use store::extensions::HostExtensionSet;
 use store::{HostDesk, Ports, SettingsAdapter, Store, SystemFonts};
 use tokio::runtime::{Handle, Runtime};
 use transport::{HostRegistry, Relay, ShellTransport, TokenStore, Transport};
@@ -22,6 +27,8 @@ pub struct Connection {
     settings: SettingsAdapter,
     transport: Arc<Transport>,
     relay: Arc<Relay>,
+    daemons: Arc<dyn DaemonTransport>,
+    extensions: Arc<HostExtensionSet>,
     runtime: Runtime,
 }
 
@@ -56,6 +63,7 @@ impl Connection {
         let daemons = daemons(runtime.handle(), &transport, &relay);
         let desk = HostDesk::open(directory, (registry, Arc::clone(tokens)), &daemons)?;
         let hosts = desk.paired(registry);
+        let extensions = Arc::clone(&desk.extensions);
         let ports = Ports {
             desk,
             signal: inbox.signal(),
@@ -69,6 +77,8 @@ impl Connection {
             settings,
             transport,
             relay,
+            daemons,
+            extensions,
             runtime,
         })
     }
@@ -96,7 +106,7 @@ mod tests {
     use transport::MemoryTokenStore;
 
     use super::*;
-    use crate::phone::shown::hosts::Hosts as _;
+    use crate::phone::shown::ports::hosts::Hosts as _;
     use crate::phone::shown::test_support::linked::paired;
 
     const HOME: &str = "/nonexistent-crowbar-home";

@@ -69,6 +69,7 @@ impl PhoneView {
         if self.arrival.is_some() {
             return;
         }
+        self.finish_the_dialog(None, window, cx);
         let (transport, runtime) = self.ports.hosts.line();
         let spaces = ArrivedSpaces {
             places: Rc::clone(&self.ports.places),
@@ -93,6 +94,9 @@ impl PhoneView {
         });
         self.stage
             .update(cx, |stage, cx| stage.cover(Some(cover), cx));
+        cx.defer_in(window, |view, window, cx| {
+            view.give_the_keyboard_to_the_shown_page(window, cx);
+        });
         self.follow(window, cx);
     }
 }

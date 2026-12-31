@@ -7,10 +7,9 @@ mod switch;
 mod tree;
 
 use gpui::{
-    AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render, ScrollHandle,
-    Styled as _, Subscription, Window, div, px,
+    AnyView, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render,
+    ScrollHandle, Styled as _, Subscription, Window, div, px,
 };
-use stage::Page;
 use ui::{
     IconName, PartRole, ReadPart, Readable as _, Surface, TextInput, TextInputEvent, TextInputStyle,
 };
@@ -18,7 +17,6 @@ use ui::{Theme, text_size};
 
 use crate::files_page::framing::{Frames, framing};
 use crate::files_page::listed::Listed;
-use crate::look::hole::hole;
 use crate::workspace::Workspace;
 use crate::workspace::file::offering::ROOT;
 use crate::workspace::part::section::Section;
@@ -31,6 +29,7 @@ const PADDING: f32 = 12.0;
 
 pub struct FilesPage {
     workspace: Entity<Workspace>,
+    hole: AnyView,
     filter: Entity<TextInput>,
     listed: Option<Listed>,
     scroll: ScrollHandle,
@@ -43,6 +42,7 @@ ui::opaque_debug!(FilesPage);
 impl FilesPage {
     pub fn new(
         workspace: Entity<Workspace>,
+        hole: AnyView,
         cx: &mut Context<'_, Self>,
     ) -> Self {
         let filter = cx.new(|cx| {
@@ -57,6 +57,7 @@ impl FilesPage {
         ];
         Self {
             workspace,
+            hole,
             filter,
             listed: None,
             scroll: ScrollHandle::new(),
@@ -129,7 +130,7 @@ impl Render for FilesPage {
         let shown = self.workspace.read(cx).shown_panel();
         if self.workspace.read(cx).section != Section::Files {
             let title = shown.map_or_default(|panel| panel.title);
-            let place = hole(self.workspace.clone(), Page::Files);
+            let place = self.hole.clone();
             return page
                 .child(self.heading(title, window, cx))
                 .child(div().relative().flex_1().min_h_0().child(place));

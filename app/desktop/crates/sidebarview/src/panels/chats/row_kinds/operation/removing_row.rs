@@ -11,7 +11,6 @@ use gpui::{
 use sidebar::{Deadline, Expansion, Hold, Intent, RemovalTray, Row, Titling};
 use ui::{ClickTarget as _, Icon, IconName, Palette, Surface, Theme, Tooltip, radius, spacing};
 
-use crate::chrome::tone_color;
 use crate::column::row_mark_view;
 use crate::panels::chats::row_elements::RowGlyph;
 use crate::panels::chats::row_elements::report;
@@ -19,6 +18,7 @@ use crate::panels::chats::row_elements::row_shell;
 use crate::panels::chats::row_elements::{hovered_by, row_hover, row_wash, wash_share};
 use crate::sidebar::{ICON_LARGE, ICON_SMALL, SCALED_BODY, SCALED_SMALL};
 use crate::sidebar::{RowAction, RowHandler};
+use ideshell::tone_color;
 
 const BAR_INSET: f32 = 8.0;
 const BAR_BOTTOM: f32 = 3.0;

@@ -68,6 +68,19 @@ impl Workspace {
         }
     }
 
+    pub(crate) fn offers(
+        &self,
+        action: IdeMenuAction,
+    ) -> bool {
+        let page = self.thread.as_ref().and_then(|thread| thread.page.as_ref());
+        let is_in_a_folder = page.is_some_and(|(kind, _)| kind.is_folder());
+        let has_closed = self.offers_reopening();
+        match action {
+            IdeMenuAction::ReopenClosed => has_closed,
+            _ => !is_in_a_folder,
+        }
+    }
+
     pub(crate) fn offered_tabs(&self) -> Vec<IdeTab> {
         let context = self.chat().and_then(|chat| {
             let shown = self.layout().tab_of(&chat);

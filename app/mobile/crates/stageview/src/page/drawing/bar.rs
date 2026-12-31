@@ -1,18 +1,15 @@
-use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, Context, Div, InteractiveElement as _, IntoElement as _, ParentElement as _,
-    SharedString, Stateful, StatefulInteractiveElement as _, Styled as _, Window, div, px,
+    AnyElement, App, Context, Div, IntoElement as _, ParentElement as _, Pixels, Stateful,
+    StatefulInteractiveElement as _, Styled as _, Window, div, px,
 };
 use stage::Page;
-use ui::{
-    ClickTarget as _, IconName, PartRole, ReadPart, Readable as _, Surface, Theme, touch_wash,
-};
+use ui::{IconName, Theme};
 
 use crate::page::drawing::icon_button::icon_button;
+use crate::page::drawing::words::words;
 use crate::page::header::Header;
 use crate::page::header::header_button::HeaderButton;
 use crate::page::header::title::Title;
-use crate::page::part::part;
 use crate::stage_view::StageView;
 use crate::stage_view::stage_event::StageEvent;
 
@@ -20,11 +17,6 @@ const HEIGHT: f32 = 56.0;
 const EDGE: f32 = 12.0;
 const EDGE_WITHOUT_BUTTON: f32 = 20.0;
 const GAP: f32 = 10.0;
-const NAME: (f32, f32) = (22.0, 25.0);
-const PLACE: (f32, f32) = (11.5, 14.0);
-const TITLE_CORNERS: f32 = 10.0;
-
-type Words = (SharedString, Option<SharedString>);
 
 impl StageView {
     pub(crate) fn bar(
@@ -48,7 +40,7 @@ impl StageView {
             .flex_none()
             .items_center()
             .gap(px(GAP))
-            .h(px(HEIGHT * Theme::of(window, cx).ui_scale().max(1.0)))
+            .h(height(window, cx))
             .pl(px(edge))
             .pr(px(EDGE))
             .children(leading)
@@ -95,53 +87,26 @@ fn trailing(
     icon_button(page, button, window, cx).on_click(press)
 }
 
+fn height(
+    window: &Window,
+    cx: &App,
+) -> Pixels {
+    px(HEIGHT * Theme::of(window, cx).ui_scale().max(1.0))
+}
+
 fn title(
     (page, title): (Page, &Title),
     window: &Window,
     cx: &Context<'_, StageView>,
 ) -> AnyElement {
     match title {
+        Title::Blank => div().into_any_element(),
         Title::View(view) => view.clone().into_any_element(),
-        Title::Words { name, place } => {
-            words(page, (name.clone(), place.clone()), window, cx).into_any_element()
+        Title::Words(said) => {
+            let height = height(window, cx);
+            words((page, said, height), window, cx).into_any_element()
         },
     }
-}
-
-fn words(
-    page: Page,
-    words: Words,
-    window: &Window,
-    cx: &Context<'_, StageView>,
-) -> Stateful<Div> {
-    let (name, place) = words;
-    let theme = Theme::of(window, cx);
-    let palette = theme.palette(Surface::Window);
-    let scaled = |size: f32| px(size * theme.ui_scale());
-    let line = |(size, height): (f32, f32), text: SharedString| {
-        let line = div().truncate().text_size(scaled(size));
-        line.line_height(scaled(height)).child(text)
-    };
-    let id = part("title", page);
-    let selector = id.clone();
-    let press = cx.listener(move |_, _, _, cx| cx.emit(StageEvent::Title(page)));
-    div()
-        .id(id.clone())
-        .debug_selector(move || selector.to_string())
-        .relative()
-        .flex()
-        .flex_col()
-        .justify_center()
-        .h(px(HEIGHT * theme.ui_scale().max(1.0)))
-        .click_target()
-        .child(touch_wash(palette.accent(), px(TITLE_CORNERS)))
-        .child(line(NAME, name.clone()).font_family(theme.heading_family()))
-        .when_some(place, |title, place| {
-            let place = line(PLACE, place).font_family(theme.mono_family());
-            title.child(place.text_color(palette.muted_foreground()))
-        })
-        .readable(ReadPart::new(id, name, PartRole::Heading))
-        .on_click(press)
 }
 
 #[cfg(test)]
@@ -151,13 +116,15 @@ mod tests {
     use super::*;
     use crate::page::body::Body;
     use crate::page::filling::Filling;
+    use crate::page::header::words::Words;
     use crate::test_support::opened::open;
 
     fn with_a_button() -> Filling {
-        let title = Title::Words {
+        let title = Title::Words(Words {
             name: "main".into(),
-            place: Some("crowbar".into()),
-        };
+            opens: Some("review changes".into()),
+            ..Words::default()
+        });
         let header = Header {
             title,
             buttons: vec![button("files", IconName::Folder, "Files")],

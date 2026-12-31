@@ -1,7 +1,7 @@
 use editorview::DocumentRequest;
 use gpui::{Context, Window};
 use ideshell::page_toast;
-use panehost::{HostEvent, Inbound, MenuAsk, PageNotice};
+use panehost::{HostEvent, Inbound, Keyboard, MenuAsk, PageNotice};
 use protocol::{DisplayText, PaneId};
 use store::extensions::PageCall;
 use ui::{ToastContent, ToastKind};
@@ -54,12 +54,14 @@ impl Workspace {
         events: Vec<HostEvent>,
         cx: &mut Context<'_, Self>,
     ) {
+        let chat = self.chat();
         let changes: Vec<_> = events.iter().filter_map(HostEvent::layout_change).collect();
         let has_changed = !changes.is_empty();
         for change in changes {
             self.layout.apply(change).or_tell("keeping a page's state");
         }
         for event in events {
+            self.follow_the_chat(chat.as_ref(), &event, cx);
             self.page_did(event, cx);
         }
         if has_changed {
@@ -74,6 +76,9 @@ impl Workspace {
         cx: &mut Context<'_, Self>,
     ) {
         match event {
+            HostEvent::TitleChanged { ref pane, .. } if self.dialog().as_ref() == Some(pane) => {
+                cx.emit(Event::Page(Box::new(event)));
+            },
             HostEvent::TitleChanged { pane, title } => {
                 self.titles.set(pane, title);
                 cx.notify();
@@ -83,7 +88,10 @@ impl Workspace {
                 cx.notify();
             },
             HostEvent::DirtyChanged { pane, dirty: false } => self.turned_clean(&pane, cx),
-            HostEvent::Mounted { pane } => self.send_page_text(&pane, cx),
+            HostEvent::Mounted { ref pane } => {
+                self.send_page_text(pane, cx);
+                cx.emit(Event::Page(Box::new(event)));
+            },
             HostEvent::OpenRequested { from, open } => self.page_opens(from, open, cx),
             HostEvent::CommandRequested { pane, command } => {
                 self.page_commands(pane, command.as_str(), cx);
@@ -91,8 +99,13 @@ impl Workspace {
             HostEvent::OpenExternal { url } => {
                 cx.emit(Event::OpenLink(url.as_str().to_owned()));
             },
+            HostEvent::PageFocused { ref pane } => {
+                self.hold_keyboard(Keyboard::Panel(pane.clone()), cx);
+                cx.emit(Event::Page(Box::new(event)));
+            },
             HostEvent::BrowserPage { pane, update } => self.browsed(&pane, update, cx),
             HostEvent::PageRequested { .. } => Self::page_calls(event, cx),
+            HostEvent::SlotActionRequested { .. } => self.page_acts(event, cx),
             other => self.page_told(other, cx),
         }
     }

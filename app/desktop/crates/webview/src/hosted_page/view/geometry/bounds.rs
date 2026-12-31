@@ -1,6 +1,6 @@
 const SIDES: usize = 4;
 
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct Bounds {
     pub x: f64,
     pub y: f64,

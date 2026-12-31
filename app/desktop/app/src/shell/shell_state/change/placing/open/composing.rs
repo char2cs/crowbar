@@ -1,13 +1,12 @@
 use layout::{Command, PaneInstance, SpaceId, THREAD_ID};
+use pagefeed::{draft_of, draft_params};
 use panehost::{chat_type, promote_composer};
 use protocol::{PaneId, PaneState};
 use store::DraftThread;
 
 use crate::error::Result;
 use crate::panes::surface::kinds::core::composer_surface::ComposerSurface;
-use crate::panes::surface::kinds::core::core_panes::{
-    AWAITING, awaiting_first_message, draft_of, draft_params,
-};
+use crate::panes::surface::kinds::core::core_panes::{AWAITING, awaiting_first_message};
 use crate::shell::shell_state::ShellState;
 
 impl ShellState {

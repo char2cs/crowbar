@@ -60,7 +60,7 @@ impl PaneHost {
         let Some(assignment) = self.origins.get(view) else {
             return;
         };
-        let scope = RelayScope::new(self.config.host.clone(), assignment.pane, assignment.origin);
+        let scope = RelayScope::new(assignment.host, assignment.pane, assignment.origin);
         self.transport.revoke_pane(&scope);
     }
 
@@ -143,7 +143,7 @@ impl PaneHost {
         if is_browser(&pane_type.id) {
             return first_url(layout.pane(&visible.pane).map(|instance| &instance.state));
         }
-        entry_url(&self.config.scheme, &self.config.host, pane_type)
+        entry_url(&self.config.scheme, self.host_of(pane_type), pane_type)
     }
 
     fn web_view_kind(
@@ -157,9 +157,9 @@ impl PaneHost {
             Some(extension) => webview::Kind::Extension {
                 install: self
                     .installs
-                    .of(&(self.config.host.clone(), extension.clone())),
+                    .of(&(self.host_of(pane_type).clone(), extension.clone())),
                 scheme: self.config.scheme.clone(),
-                host: self.config.host.clone(),
+                host: self.host_of(pane_type).clone(),
                 extension,
             },
             None => webview::Kind::Core,
@@ -205,7 +205,7 @@ impl PaneHost {
         let assignment = Assignment {
             pane: visible.pane.clone(),
             origin,
-            host: self.config.host.clone(),
+            host: self.host_of(pane_type).clone(),
         };
         self.origins.set(slot.handle.id(), assignment);
         Ok(slot.handle.navigate(&url)?)
@@ -216,7 +216,7 @@ impl PaneHost {
         pane_type: &PaneType,
         generation: u64,
     ) -> String {
-        let url = entry_url(&self.config.scheme, &self.config.host, pane_type);
+        let url = entry_url(&self.config.scheme, self.host_of(pane_type), pane_type);
         tagged(&url, &pane_type.id, generation)
     }
 

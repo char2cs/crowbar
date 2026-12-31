@@ -19,7 +19,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use protocol::{
-    DaemonTransport, KeyBinding, PaneId, PaneTypeId, SettingValues, ShellFrame, encode,
+    DaemonTransport, HostId, KeyBinding, PaneId, PaneTypeId, SettingValues, ShellFrame, encode,
 };
 use webview::ParentWindow;
 
@@ -67,6 +67,7 @@ pub struct PaneHost {
     pub(crate) inbox: async_channel::Receiver<Inbound>,
     pub(crate) gate: Arc<Gate>,
     pub(crate) pictures: Pictures,
+    pub(crate) extension_host: HostId,
     pub(crate) config: Config,
 }
 
@@ -124,6 +125,7 @@ impl PaneHost {
             inbox,
             gate,
             pictures: Pictures::default(),
+            extension_host: config.host.clone(),
             config,
         }
     }

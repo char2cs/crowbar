@@ -8,11 +8,11 @@ use crate::pane_host::slot::Slot;
 
 impl PaneHost {
     pub fn apply_keyboard(&mut self) -> Result<()> {
-        self.handed = None;
+        let held = self.handed.take();
         let page = self.keyboard.page(self.focused.as_ref()).cloned();
         match page.filter(|pane| self.keyboard_page(pane).is_some()) {
             Some(pane) => self.hand_focus_to_page(&pane),
-            None => self.hand_focus_to_native(),
+            None => self.hand_focus_to_native(held),
         }
     }
 
@@ -21,7 +21,7 @@ impl PaneHost {
         held_by: &Keyboard,
     ) -> Result<()> {
         if *held_by == self.keyboard {
-            return self.hand_focus_to_native();
+            return self.hand_focus_to_native(self.handed);
         }
         self.apply_keyboard()
     }
@@ -53,7 +53,10 @@ impl PaneHost {
         Ok(())
     }
 
-    fn hand_focus_to_native(&mut self) -> Result<()> {
+    fn hand_focus_to_native(
+        &mut self,
+        held: Option<KeyHolder>,
+    ) -> Result<()> {
         let page = self.keyboard.page(self.focused.as_ref());
         let page = page.and_then(|pane| self.panes.get(pane));
         let page_keeps_it = page.is_none_or(|runtime| runtime.slot.is_some());
@@ -64,11 +67,14 @@ impl PaneHost {
         if self.handed == window {
             return Ok(());
         }
-        let mut in_key_window = self
-            .pool
-            .slots()
-            .filter(|slot| Some(slot.parent) == self.key);
-        let Some(holder) = in_key_window.next() else {
+        let holds = |slot: &&Slot| held == Some(KeyHolder::Page(slot.handle.id()));
+        let in_key_window = || {
+            self.pool
+                .slots()
+                .filter(|slot| Some(slot.parent) == self.key)
+        };
+        let holder = in_key_window().find(holds);
+        let Some(holder) = holder.or_else(|| in_key_window().next()) else {
             return Ok(());
         };
         holder.handle.focus_parent()?;
@@ -126,6 +132,27 @@ mod tests {
                 .filter_map(focus_call)
                 .collect();
             assert_eq!(focus_calls, Vec::from_iter(wanted), "{name}");
+        }
+    }
+
+    #[test]
+    fn the_page_that_holds_the_keyboard_is_the_one_that_lets_go() {
+        let mut f = fixture();
+        let panes = [instance("p1", "core.chat"), instance("p2", "core.chat")];
+        for held in ["p2", "p1"] {
+            let page = PaneId::new(held).unwrap();
+            f.sync_with(&panes, &["p1", "p2"], (None, Keyboard::Panel(page.clone())));
+            f.sync_with(&panes, &["p1", "p2"], (None, Keyboard::Shell));
+            let id = f.host.handle(&page).unwrap().id();
+            let last = f
+                .mock
+                .calls()
+                .into_iter()
+                .rfind(|call| focus_call(call).is_some());
+            assert!(
+                matches!(last, Some(Call::FocusParent { id: told }) if told == id),
+                "{held}"
+            );
         }
     }
 

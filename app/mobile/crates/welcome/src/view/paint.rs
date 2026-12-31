@@ -8,12 +8,13 @@ pub(crate) mod part;
 
 use std::time::Instant;
 
+use backdrop::conditions_of;
 use gpui::{
-    AnyElement, Context, Div, InteractiveElement as _, IntoElement as _, ParentElement as _,
+    AnyElement, App, Context, Div, InteractiveElement as _, IntoElement as _, ParentElement as _,
     Styled as _, Window, div,
 };
-use gradient::SpaceTheme;
-use ui::Theme;
+use gradient::{Scheme, SpaceTheme, Tint};
+use ui::{Appearance, Theme};
 
 use crate::journey::pose::Pose;
 use crate::journey::step::Step;
@@ -28,6 +29,7 @@ use crate::view::paint::part::scene::Scene;
 
 const SCENES_GO: f32 = 2.4;
 const PAPER_COMES: f32 = 1.6;
+const MOSTLY: f32 = 0.5;
 
 impl View {
     pub(in crate::view) fn painted(
@@ -62,6 +64,24 @@ impl View {
             .child(self.back_button(&easel, &look, cx))
             .child(scenes.children(self.scenes(&easel, &look, cx)))
             .child(self.lens(&easel, &look, cx))
+    }
+
+    pub fn ground(
+        &self,
+        cx: &App,
+    ) -> Appearance {
+        let theme = Theme::app(cx);
+        let spaces = self.arrived(cx).unwrap_or_default();
+        let pose = self.journey.pose(cx.background_executor().now());
+        let (paper, colors) = Self::paper_shares(&pose, &spaces);
+        if colors - paper < MOSTLY {
+            return theme.appearance();
+        }
+        let tint = Tint::of(&self.theme_of(&spaces), conditions_of(&theme));
+        match tint.chrome() {
+            Scheme::Light => Appearance::Light,
+            Scheme::Dark => Appearance::Dark,
+        }
     }
 
     fn theme_of(
@@ -111,8 +131,10 @@ impl View {
 #[cfg(test)]
 mod tests {
     use gpui::{Context, TestAppContext};
+    use gradient::{Backing, Conditions};
+    use ui::ThemeMode;
 
-    use crate::view::View;
+    use super::*;
     use crate::view::test_support::opened::Opened;
 
     fn shares(
@@ -132,6 +154,48 @@ mod tests {
             opened.shelf.has(names);
             let shares = opened.view.update(opened.cx, |view, cx| shares(view, cx));
             assert_eq!(shares, wanted, "{names:?}");
+        }
+    }
+
+    const STRONG: f64 = 0.8;
+
+    fn colored(ground: Scheme) -> SpaceTheme {
+        let mut found = gradient::pages().iter().flatten().map(|preset| {
+            let mut theme = SpaceTheme::default();
+            theme.field_mut().apply(preset);
+            theme.set_opacity(STRONG);
+            theme
+        });
+        let light = Conditions::new(Scheme::Light, Backing::Opaque);
+        let is_wanted = |theme: &SpaceTheme| Tint::of(theme, light).chrome() == ground;
+        found.find(is_wanted).expect("such a preset")
+    }
+
+    #[gpui::test]
+    fn it_stands_on_paper_until_a_space_shows_its_colors(cx: &mut TestAppContext) {
+        let mut opened = Opened::connected(&["Home"], cx);
+        opened.settle();
+        let light = |cx: &mut App| Theme::app(cx).with_mode(ThemeMode::Light).install(cx);
+        opened.cx.update(|_, cx| light(cx));
+        for (scheme, ground) in [
+            (Scheme::Dark, Appearance::Dark),
+            (Scheme::Light, Appearance::Light),
+        ] {
+            opened.shelf.has_wearing(&["Home"], &colored(scheme));
+            opened.settle();
+            let found = opened.view.read_with(opened.cx, View::ground);
+            assert_eq!(found, ground, "a space of its own colors");
+        }
+        opened.shelf.has_wearing(&["Home"], &colored(Scheme::Dark));
+        opened.stand_at(Step::Scan);
+        for (mode, ground) in [
+            (ThemeMode::Light, Appearance::Light),
+            (ThemeMode::Dark, Appearance::Dark),
+        ] {
+            let worn = |cx: &mut App| Theme::app(cx).with_mode(mode).install(cx);
+            opened.cx.update(|_, cx| worn(cx));
+            let found = opened.view.read_with(opened.cx, View::ground);
+            assert_eq!(found, ground, "paper in {mode:?}");
         }
     }
 }

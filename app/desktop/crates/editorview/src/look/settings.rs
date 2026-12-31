@@ -1,6 +1,7 @@
 pub(crate) mod assists;
 pub(crate) mod highlighting;
 pub(crate) mod save_format;
+mod stored;
 pub(crate) mod word_wrap;
 
 use editor::WhitespaceMode;

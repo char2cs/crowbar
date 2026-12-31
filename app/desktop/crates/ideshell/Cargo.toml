@@ -17,6 +17,7 @@ layout.workspace = true
 protocol.workspace = true
 serde_json.workspace = true
 sidebar.workspace = true
+slotview.workspace = true
 ui.workspace = true
 webview.workspace = true
 

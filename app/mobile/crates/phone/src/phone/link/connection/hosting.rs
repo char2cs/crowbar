@@ -12,7 +12,7 @@ use transport::{Relay, Transport};
 
 use crate::phone::link::connection::Connection;
 use crate::phone::link::error::Result;
-use crate::phone::shown::hosts::Hosts;
+use crate::phone::shown::ports::hosts::Hosts;
 
 impl Hosts for Connection {
     fn theme(
@@ -51,6 +51,10 @@ impl Hosts for Connection {
     ) -> Result<()> {
         let registry = self.transport.registry();
         Ok(self.store.adopt(host, registry, client.to_owned())?)
+    }
+
+    fn deliver_settings(&self) {
+        self.settings.deliver_pending();
     }
 
     fn come_back(&self) {

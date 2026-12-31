@@ -66,6 +66,16 @@ pub(crate) fn extension() -> ExtensionSpec {
         .settings_page("settings.html")
 }
 
+pub(crate) fn source(backend: FakeBackend) -> SettingsSource {
+    let shared = Rc::new(backend);
+    SettingsSource {
+        settings: Rc::clone(&shared) as _,
+        records: shared,
+        schema: Rc::new(|| schema_with_extensions(&[extension()])),
+        renderer: gpui::SvgRenderer::new(std::sync::Arc::new(())),
+    }
+}
+
 impl Room {
     pub(crate) fn open(backend: FakeBackend) -> Self {
         Self::open_on(Client::Touch { shortcuts: vec![] }, backend)
@@ -76,18 +86,12 @@ impl Room {
         backend: FakeBackend,
     ) -> Self {
         let spoken = Rc::new(Spoken::default());
-        let shared = Rc::new(backend.clone());
-        let source = SettingsSource {
-            settings: Rc::clone(&shared) as _,
-            records: shared,
-            schema: Rc::new(|| schema_with_extensions(&[extension()])),
-            renderer: gpui::SvgRenderer::new(std::sync::Arc::new(())),
-        };
-        let mut panel = SettingsPanel::new(source, Rc::clone(&spoken) as _);
+        let mut panel = SettingsPanel::new(source(backend.clone()), Rc::clone(&spoken) as _);
         panel.open(Opening {
             host: Some("studio".into()),
             space: Some("Inventory".into()),
             client,
+            page: None,
         });
         Self {
             backend,

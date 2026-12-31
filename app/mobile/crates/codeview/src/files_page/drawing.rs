@@ -5,8 +5,9 @@ use gpui::{
     px,
 };
 use ideshell::FileGlyph;
+use ideshell::tone_color;
 use sidebar::{Expansion, FileKind, FileRow, FileTreeView};
-use slotview::{Badges, Tone};
+use slotview::Badges;
 use ui::{
     ClickTarget as _, Icon, IconName, MaterialTable, Palette, ReadPart, Readable as _, Surface,
     Theme, text_size, touch_wash,
@@ -88,7 +89,7 @@ fn letters(
     let theme = Theme::of(window, cx);
     let palette = theme.palette(Surface::Window);
     let told = badges.trailing().filter_map(|badge| {
-        let ink = tone(&palette, badge.tone);
+        let ink = tone_color(badge.tone, &palette);
         Some(div().text_color(ink).child(badge.text.clone()?))
     });
     div()
@@ -141,20 +142,6 @@ fn words_of(row: &FileRow) -> SharedString {
     let told = badges.trailing().filter_map(|badge| badge.text.as_deref());
     let words = std::iter::once(row.name.as_str()).chain(told);
     words.collect::<Vec<_>>().join(", ").into()
-}
-
-fn tone(
-    palette: &Palette,
-    tone: Tone,
-) -> gpui::Hsla {
-    match tone {
-        Tone::Neutral => palette.foreground(),
-        Tone::Muted => palette.muted_foreground(),
-        Tone::Positive => palette.success(),
-        Tone::Negative => palette.destructive(),
-        Tone::Warning => palette.warning(),
-        Tone::Accent => palette.pane_accent(),
-    }
 }
 
 #[cfg(test)]

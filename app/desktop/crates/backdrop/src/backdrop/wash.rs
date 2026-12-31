@@ -34,7 +34,7 @@ impl Wash {
 
     pub(super) fn paint_fill(
         &mut self,
-        bounds: Bounds<Pixels>,
+        (bounds, corners): (Bounds<Pixels>, Corners<Pixels>),
         window: &mut Window,
     ) {
         let Some(fill) = self.shown.clone() else {
@@ -42,13 +42,13 @@ impl Wash {
         };
         if let Fill::Solid(color) = *fill {
             self.discard(window);
-            return window.paint_quad(gpui::fill(bounds, color_of(color)));
+            return window.paint_quad(gpui::fill(bounds, color_of(color)).corner_radii(corners));
         }
         let Some(image) = self.rasterize((fill, bounds.size), window) else {
             return;
         };
         let grown = grown(bounds, &image);
-        let painted = window.paint_image(bounds, grown, Corners::default(), image, 0, false);
+        let painted = window.paint_image(bounds, grown, corners, image, 0, false);
         if let Err(error) = painted {
             tracing::warn!(%error, "the space's gradient could not be painted");
         }

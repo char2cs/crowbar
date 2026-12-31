@@ -2,6 +2,7 @@ mod ansi_colors;
 mod channel_byte;
 mod font;
 mod settings;
+mod stored;
 mod theme_palette;
 
 pub(crate) use font::{base_font, styled_font};

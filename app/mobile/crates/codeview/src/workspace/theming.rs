@@ -14,6 +14,7 @@ impl Workspace {
     ) {
         self.choices = choices.wearing(Theme::app(cx));
         self.terminals.apply(self.choices.terminal.clone(), cx);
+        self.choices.editor.install(cx);
         cx.notify();
     }
 

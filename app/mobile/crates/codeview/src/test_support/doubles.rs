@@ -1,3 +1,6 @@
+pub(crate) mod daemon;
+pub(crate) mod host;
+
 use std::cell::Cell;
 use std::rc::Rc;
 
@@ -9,7 +12,7 @@ use terminalview::{ChatHosts, telling_sessions};
 use ui::ToastQueue;
 use webview::{MockPlatform, ParentWindow};
 
-use crate::test_support::host::host;
+use crate::test_support::doubles::host::host;
 use crate::test_support::work::TestWork;
 use crate::workspace::part::choices::Choices;
 use crate::workspace::part::parts::Parts;

@@ -1,4 +1,4 @@
-use gpui::{App, Bounds, Pixels};
+use gpui::{App, Bounds, Corners, Pixels};
 use webview::{KeyboardMotion, Touches};
 
 pub trait WebFrame {
@@ -18,6 +18,12 @@ pub trait WebFrame {
     fn darken(
         &self,
         shade: f32,
+        cx: &mut App,
+    );
+
+    fn round(
+        &self,
+        corners: Corners<Pixels>,
         cx: &mut App,
     );
 

@@ -1,10 +1,12 @@
 use gpui::{Bounds, point, px, size};
+use panehost::{Keyboard, ModalPage, VisiblePane};
 use protocol::{PaneId, WishAnchor};
 use sheet::Frame;
 use stage::Page;
-use webview::{Call, KeyboardMotion};
+use webview::{Call, Corners, KeyboardMotion};
 
 use crate::test_support::screen::Screen;
+use crate::workspace::Workspace;
 use crate::workspace::pane::page::pages::Place;
 
 const HEADER: f32 = 56.0;
@@ -38,6 +40,20 @@ impl Screen<'_> {
         });
     }
 
+    pub(crate) fn keyboard(&self) -> Keyboard {
+        self.workspace
+            .read_with(self.cx, |workspace, _| workspace.pages.keys.clone())
+    }
+
+    pub(crate) fn give_keyboard_to(
+        &mut self,
+        page: Option<Page>,
+    ) {
+        self.workspace.update(self.cx, |workspace, cx| {
+            workspace.give_keyboard_to(page, cx);
+        });
+    }
+
     pub(crate) fn moves_of_the_chat(&mut self) -> Vec<f64> {
         let chat = self.chat();
         let view = self.view_of(&chat);
@@ -66,5 +82,38 @@ impl Screen<'_> {
     ) -> bool {
         let workspace = self.workspace.clone();
         self.cx.read(|cx| workspace.read(cx).is_loading(page))
+    }
+
+    pub(crate) fn show_dialog(
+        &mut self,
+        top: f32,
+    ) -> PaneId {
+        let page = ModalPage {
+            extension: "git".to_owned(),
+            modal: "discard".to_owned(),
+            entry: "ui/discard.html".to_owned(),
+            params: Vec::new(),
+        };
+        let page = VisiblePane::modal(page, webview::Bounds::default(), Corners::default());
+        let page = page.expect("a page");
+        let bounds = Bounds::new(point(px(0.0), px(top)), size(px(402.0), px(600.0)));
+        self.workspace.update(self.cx, |desk, cx| {
+            desk.show_dialog(page, cx);
+            desk.place_dialog(Some((bounds, bounds)), cx);
+        });
+        self.dialog().expect("a dialog")
+    }
+
+    pub(crate) fn dialog(&mut self) -> Option<PaneId> {
+        self.workspace.read_with(self.cx, |desk, _| desk.dialog())
+    }
+
+    pub(crate) fn is_dialog_loading(&mut self) -> bool {
+        self.workspace
+            .read_with(self.cx, |desk, _| desk.is_dialog_loading())
+    }
+
+    pub(crate) fn close_dialog(&mut self) {
+        self.workspace.update(self.cx, Workspace::close_dialog);
     }
 }

@@ -11,5 +11,4 @@ pub(crate) struct Stop {
     pub(super) path: Vec<String>,
     pub(super) level: u16,
     pub(super) thread: Option<Thread>,
-    pub(super) tab: Option<String>,
 }

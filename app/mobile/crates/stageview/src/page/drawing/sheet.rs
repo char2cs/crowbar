@@ -1,7 +1,7 @@
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, App, Context, Div, InteractiveElement as _, IntoElement as _, ParentElement as _,
-    StatefulInteractiveElement as _, Styled as _, Window, div, px,
+    AnyElement, App, Context, Corners, Div, InteractiveElement as _, IntoElement as _,
+    ParentElement as _, Pixels, StatefulInteractiveElement as _, Styled as _, Window, div, px,
 };
 use stage::{Page, Scene};
 use ui::{ReadPart, Readable as _, Surface, Theme};
@@ -27,6 +27,8 @@ impl StageView {
         let id = part("page", seen.page);
         let palette = Theme::of(window, cx).palette(Surface::Window);
         let ground = self.filled(seen.page, cx).ground.clone();
+        let corners = corners_of(seen);
+        ground.update(cx, |ground, cx| ground.round(corners, cx));
         let page = div()
             .debug_selector(move || id.to_string())
             .absolute()
@@ -35,13 +37,14 @@ impl StageView {
             .left(px(seen.x - seen.from))
             .w(px(seen.width))
             .child(ground)
-            .child(over().bg(palette.pane_chrome_bg()))
+            .child(round(over(), corners).bg(palette.pane_chrome_bg()))
             .child(self.contents((seen, scene), window, cx))
             .when(seen.x > 0.0, |page| {
-                page.child(over().right_auto().w(px(HAIRLINE)).bg(palette.border()))
+                let line = over().top(corners.top_left).bottom(corners.bottom_left);
+                page.child(line.right_auto().w(px(HAIRLINE)).bg(palette.border()))
             })
             .when(seen.shade > 0.0, |page| {
-                page.child(over().bg(gpui::black().opacity(seen.shade)))
+                page.child(round(over(), corners).bg(gpui::black().opacity(seen.shade)))
             })
             .children(self.way_to_code(seen.page, cx));
         div()
@@ -61,16 +64,19 @@ impl StageView {
         cx: &mut Context<'_, Self>,
     ) -> Div {
         let filling = self.filled(seen.page, cx).filling.clone();
+        let web = filling.body.web().filter(|_| !self.is_covered());
+        if let Some(page) = web {
+            let touches = self.touches_of(seen.page);
+            page.update(cx, |page, cx| page.darken(seen.shade, cx));
+            page.update(cx, |page, cx| page.set_touches(touches, cx));
+            let below = corners_of(seen);
+            page.update(cx, |page, cx| page.round(below, cx));
+        }
         let body = match filling.body {
             Body::Empty => None,
-            Body::View(view) => Some(view.into_any_element()),
-            Body::Web(_) if self.is_covered() => None,
-            Body::Web(page) => {
-                let touches = self.touches_of(seen.page);
-                page.update(cx, |page, cx| page.darken(seen.shade, cx));
-                page.update(cx, |page, cx| page.set_touches(touches, cx));
-                Some(page.into_any_element())
-            },
+            Body::Web(_) | Body::Around(..) if self.is_covered() => None,
+            Body::View(view) | Body::Around(view, _) => Some(view.into_any_element()),
+            Body::Web(page) => Some(page.into_any_element()),
             Body::Levels(levels) => {
                 let standing = self.standing((seen, scene), window, cx);
                 return div().size_full().child(levels.stand(standing, cx));
@@ -85,7 +91,7 @@ impl StageView {
             .pt(self.top(window))
             .pb(self.keyboard())
             .children(bar)
-            .child(div().relative().flex_1().min_h_0().children(body))
+            .child(div().relative().flex_1().min_h_0().child(cut(seen, body)))
     }
 
     fn standing(
@@ -142,6 +148,48 @@ impl StageView {
     }
 }
 
+fn corners_of(seen: Seen) -> Corners<Pixels> {
+    let (left, right) = seen.round;
+    Corners {
+        top_left: px(left),
+        top_right: px(right),
+        bottom_right: px(right),
+        bottom_left: px(left),
+    }
+}
+
+fn round(
+    sheet: Div,
+    corners: Corners<Pixels>,
+) -> Div {
+    let left = sheet
+        .rounded_tl(corners.top_left)
+        .rounded_bl(corners.bottom_left);
+    left.rounded_tr(corners.top_right)
+        .rounded_br(corners.bottom_right)
+}
+
+fn cut(
+    seen: Seen,
+    body: Option<AnyElement>,
+) -> Div {
+    let (from, to) = seen.body;
+    let whole = div()
+        .absolute()
+        .top_0()
+        .bottom_0()
+        .left(px(seen.x - from))
+        .w(px(seen.width));
+    div()
+        .absolute()
+        .top_0()
+        .bottom_0()
+        .left(px(from - seen.x))
+        .w(px((to - from).max(0.0)))
+        .overflow_hidden()
+        .child(whole.children(body))
+}
+
 fn over() -> Div {
     div().absolute().inset_0()
 }
@@ -189,6 +237,23 @@ mod tests {
     }
 
     #[gpui::test]
+    fn a_page_that_slides_in_is_round_and_its_web_page_below(cx: &mut TestAppContext) {
+        for (width, radius) in [(PHONE, 52.0), (834.0, 0.0)] {
+            let mut opened = open(cx, (Page::Threads, px(width)));
+            let web = with_a_web_page(Page::Thread, &mut opened);
+            let deeper = Gesture::Deeper(Layer::Pages);
+            opened.change(|view, window, cx| view.begin(deeper, window, cx));
+            opened.change(|view, window, cx| view.follow(-120.0, window, cx));
+            let corners = web.corners().last().copied().unwrap_or_default();
+            assert_eq!(corners.top_left, px(0.0), "the header is above it");
+            assert_eq!(corners.bottom_left, px(radius), "{width}");
+            opened.settle(|view, window, cx| view.open(Page::Thread, window, cx));
+            let at_rest = web.corners().last().copied().unwrap_or_default();
+            assert_eq!(at_rest, Corners::default());
+        }
+    }
+
+    #[gpui::test]
     fn a_web_page_under_another_is_cut_and_darkened(cx: &mut TestAppContext) {
         let mut opened = open(cx, (Page::Thread, px(PHONE)));
         let web = with_a_web_page(Page::Thread, &mut opened);
@@ -223,10 +288,14 @@ mod tests {
         for (width, page, [lie_over, leave]) in CASES {
             let mut opened = open(cx, (page, px(width)));
             let web = with_a_web_page(page, &mut opened);
-            assert_eq!(web.touches(), [], "nothing lies over it");
+            assert_eq!(web.touches(), [Taken], "nothing lies over it");
             opened.settle(lie_over);
             opened.settle(leave);
-            assert_eq!(web.touches(), [LetThrough, Taken], "{page:?} at {width}");
+            assert_eq!(
+                web.touches(),
+                [Taken, LetThrough, Taken],
+                "{page:?} at {width}"
+            );
         }
     }
 

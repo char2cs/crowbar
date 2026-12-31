@@ -9,6 +9,7 @@ pub(crate) mod turns;
 use std::rc::Rc;
 
 use gpui::{App, Hsla, Pixels, Rems, SharedString, TextRun, Window, WindowTextSystem, font, px};
+use ideshell::tone_color;
 use slotview::Tone;
 use ui::{Palette, Surface, Theme, text_size};
 
@@ -38,7 +39,7 @@ impl Look {
     ) -> Self {
         let theme = Theme::of(window, cx);
         Self {
-            palette: theme.palette(Surface::Chrome),
+            palette: theme.palette(Surface::Window),
             text: theme.ui_family(),
             heading: theme.heading_family(),
             mono: theme.mono_family(),
@@ -95,6 +96,10 @@ impl Look {
         self.palette.muted_foreground()
     }
 
+    pub(crate) fn raised(&self) -> Hsla {
+        self.palette.card()
+    }
+
     pub(crate) fn pressed(&self) -> Hsla {
         self.ink().opacity(PRESSED)
     }
@@ -110,14 +115,7 @@ impl Look {
         &self,
         tone: Tone,
     ) -> Hsla {
-        match tone {
-            Tone::Neutral => self.palette.foreground(),
-            Tone::Muted => self.palette.muted_foreground(),
-            Tone::Positive => self.palette.success(),
-            Tone::Negative => self.palette.destructive(),
-            Tone::Warning => self.palette.warning(),
-            Tone::Accent => self.palette.pane_accent(),
-        }
+        tone_color(tone, &self.palette)
     }
 }
 
@@ -125,8 +123,9 @@ impl Look {
 mod tests {
     use std::time::Instant;
 
-    use gpui::TestAppContext;
-    use ui::{Motion, Rotation};
+    use gpui::{TestAppContext, rgb};
+    use ui::testing::contrast_ratio;
+    use ui::{Appearance, Motion, Rotation, SpaceLook, SpaceTint, ThemeMode};
 
     use super::*;
 
@@ -143,6 +142,46 @@ mod tests {
             cx.update(|window, _| window.set_rem_size(px(rem)));
             let points = cx.update(|window, cx| Look::of(window, cx, still()).points(44.0));
             assert_eq!(points, px(wanted));
+        }
+    }
+
+    const READS: f32 = 4.5;
+
+    fn worn(
+        (mode, tint): (ThemeMode, SpaceTint),
+        window: &Window,
+        cx: &mut App,
+    ) -> (Look, Hsla) {
+        Theme::app(cx).with_mode(mode).install(cx);
+        let id = window.window_handle().window_id();
+        Theme::wear(id, SpaceLook::new(tint), cx);
+        let page = Theme::of(window, cx).palette(Surface::Window);
+        (Look::of(window, cx, still()), page.pane_chrome_bg())
+    }
+
+    #[gpui::test]
+    fn what_is_written_reads_on_the_page_and_on_what_is_raised(cx: &mut TestAppContext) {
+        const CASES: [(ThemeMode, Appearance, u32); 4] = [
+            (ThemeMode::Light, Appearance::Light, 0x0000_0000),
+            (ThemeMode::Light, Appearance::Dark, 0x00ff_ffff),
+            (ThemeMode::Dark, Appearance::Light, 0x0000_0000),
+            (ThemeMode::Dark, Appearance::Dark, 0x00ff_ffff),
+        ];
+        cx.update(|cx| ui::init(cx).expect("ui installs"));
+        let cx = cx.add_empty_window();
+        for case in CASES {
+            let (mode, chrome, ink) = case;
+            let tint = SpaceTint::of(rgb(0x0060_6c38), chrome).with_ink(rgb(ink));
+            let (look, page) = cx.update(|window, cx| worn((mode, tint), window, cx));
+            let grounds = [page, look.raised()];
+            let ratios = grounds
+                .map(|ground| [look.ink(), look.quiet()].map(|text| contrast_ratio(text, ground)));
+            let lowest = ratios
+                .as_flattened()
+                .iter()
+                .copied()
+                .fold(f32::MAX, f32::min);
+            assert!(lowest >= READS, "{case:?}: {ratios:?}");
         }
     }
 

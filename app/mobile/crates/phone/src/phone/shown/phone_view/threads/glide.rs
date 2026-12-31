@@ -55,18 +55,24 @@ impl PhoneView {
         if moved == Point::default() {
             return true;
         }
-        if self.arrival.is_some() {
+        if self.is_covered() {
             return false;
         }
         let across = event.position.x.into();
         let page = self.stage.read(cx).scene(window, cx).page_at(across);
-        let reach = match page {
-            Some(Page::Threads) => self.threads.read(cx).reach(event.position),
-            Some(Page::Thread) => Reach::default(),
+        let (across, along) = match page {
+            Some(Page::Threads) => (
+                Reach::default(),
+                self.threads.read(cx).reach(event.position),
+            ),
+            Some(Page::Code) => self.work.beside.code.read(cx).reach(event.position, cx),
+            Some(Page::Thread) => (Reach::default(), Reach::default()),
             _ => return true,
         };
-        let is_along = moved.y.abs() >= moved.x.abs();
-        is_along && has_room(reach, moved.y)
+        if moved.y.abs() >= moved.x.abs() {
+            return has_room(along, moved.y);
+        }
+        has_room(across, moved.x)
     }
 }
 

@@ -1,8 +1,8 @@
-use gpui::{Context, Pixels, Window, px};
-use sheet::{Answer, KeyboardHolder};
-use webview::KeyboardMotion;
+use gpui::{Context, Window};
+use sheet::Answer;
 
 use crate::phone::shown::phone_view::PhoneView;
+use crate::phone::swift::heard::around::around;
 use crate::phone::swift::heard::key_command::KeyCommand;
 use crate::phone::swift::heard::surroundings::Surroundings;
 
@@ -13,25 +13,39 @@ impl PhoneView {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
+        let is_kept = self.is_kept_from_the_pages(answer);
         self.tell_the_arrival(answer, window, cx);
-        if self.is_kept_from_the_pages(answer) {
+        self.tell_the_panels(answer, window, cx);
+        if is_kept {
             return;
+        }
+        if let Some(wish) = self.wish_of(answer) {
+            return self.answer_wish(&wish, answer, cx);
         }
         match answer {
             Answer::OpenLink { link } => self.follow_link(link, window, cx),
             Answer::Slide { .. } => self.slide(answer, window, cx),
             Answer::Keyboard { .. } => {
-                self.make_room(answer, cx);
+                self.make_room(answer, window, cx);
                 self.tell_threads(answer, cx);
             },
             Answer::Surroundings { .. } => self.follow_the_device(answer, window, cx),
-            Answer::NewThread
-            | Answer::PickEntry { .. }
+            Answer::NewThread => self.tell_threads(answer, cx),
+            Answer::PickEntry { .. }
             | Answer::PressButton { .. }
             | Answer::PickPlace { .. }
             | Answer::Closed { .. }
-            | Answer::Carry { .. } => self.tell_threads(answer, cx),
-            Answer::Shortcut { id } => self.press_key(id, cx),
+            | Answer::Carry { .. } => {
+                self.tell_threads(answer, cx);
+                self.tell_the_code(answer, window, cx);
+            },
+            Answer::MenuClosed { .. }
+            | Answer::Press { .. }
+            | Answer::AddFiles { .. }
+            | Answer::RemoveFile { .. }
+            | Answer::Attach => self.tell_the_code(answer, window, cx),
+            Answer::Shortcut { id } => self.press_key(id, window, cx),
+            Answer::Leave => self.keep_the_tabs(cx),
             Answer::Return => self.ports.hosts.come_back(),
             other => tracing::debug!(?other, "no page of this app answers this yet"),
         }
@@ -42,7 +56,8 @@ impl PhoneView {
         answer: &Answer,
     ) -> bool {
         let is_for_a_page = matches!(answer, Answer::NewThread | Answer::Shortcut { .. });
-        is_for_a_page && self.arrival.is_some()
+        let is_covered = is_for_a_page && self.is_covered();
+        is_covered || self.is_for_a_panel(answer)
     }
 
     fn tell_threads(
@@ -63,51 +78,24 @@ impl PhoneView {
         if let Some(surroundings) = Surroundings::of(told) {
             self.stand_in(surroundings, window, cx);
         }
-    }
-
-    fn make_room(
-        &self,
-        told: &Answer,
-        cx: &mut Context<'_, Self>,
-    ) {
-        let Answer::Keyboard {
-            height,
-            duration,
-            curve,
-            holder,
-        } = told
-        else {
-            return;
-        };
-        let motion = KeyboardMotion {
-            seconds: f64::from(*duration),
-            curve: *curve,
-        };
-        let room = room_for(*holder, px(*height));
-        self.stage
-            .update(cx, |stage, cx| stage.make_room(room, motion, cx));
+        if let Some(around) = around(told) {
+            self.surround_the_pages(around, cx);
+        }
     }
 
     fn press_key(
         &mut self,
         id: &str,
+        window: &Window,
         cx: &mut Context<'_, Self>,
     ) {
         match KeyCommand::of_id(id) {
             Some(KeyCommand::NewThread) => self.tell_threads(&Answer::NewThread, cx),
-            Some(KeyCommand::CloseTab) => self.close_tab(),
+            Some(KeyCommand::CloseTab) => self.close_the_tab(cx),
+            Some(KeyCommand::Settings) => self.open_settings(None),
+            Some(KeyCommand::Search) => self.search(window, cx),
             None => tracing::warn!(id, "Swift pressed a key nobody offered"),
         }
-    }
-}
-
-fn room_for(
-    holder: KeyboardHolder,
-    height: Pixels,
-) -> Pixels {
-    match holder {
-        KeyboardHolder::Gpui | KeyboardHolder::Web => height,
-        KeyboardHolder::Sheet | KeyboardHolder::Nobody => Pixels::ZERO,
     }
 }
 
@@ -115,10 +103,9 @@ fn room_for(
 mod tests {
     use std::time::Duration;
 
-    use gpui::TestAppContext;
+    use gpui::{TestAppContext, px};
     use stage::Page;
 
-    use super::*;
     use crate::phone::route::Route;
     use crate::phone::shown::test_support::opened::{Opened, open};
 
@@ -164,17 +151,5 @@ mod tests {
         assert_eq!(opened.woken(), 0);
         opened.tell(r#"{"kind":"return"}"#);
         assert_eq!(opened.woken(), 1);
-    }
-
-    #[test]
-    fn only_a_page_of_ours_makes_room() {
-        for (holder, room) in [
-            (KeyboardHolder::Gpui, 300.0),
-            (KeyboardHolder::Web, 300.0),
-            (KeyboardHolder::Sheet, 0.0),
-            (KeyboardHolder::Nobody, 0.0),
-        ] {
-            assert_eq!(room_for(holder, px(300.0)), px(room), "{holder:?}");
-        }
     }
 }

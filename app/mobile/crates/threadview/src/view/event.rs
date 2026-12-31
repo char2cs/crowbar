@@ -15,6 +15,9 @@ pub enum Event {
         row: RowId,
     },
     OpenHosts,
+    EditTheme {
+        space: ProjectId,
+    },
     PairAgain {
         host: HostId,
     },

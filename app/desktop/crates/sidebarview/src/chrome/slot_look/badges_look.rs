@@ -3,7 +3,7 @@ use slotview::Badges;
 use ui::Palette;
 use ui::text_size;
 
-use super::tone_color;
+use ideshell::tone_color;
 
 const TIGHT_GAP: Pixels = px(2.0);
 const LOOSE_GAP: Pixels = px(4.0);

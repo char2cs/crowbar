@@ -7,10 +7,10 @@ use gpui::{Context, EventEmitter, FocusHandle, SharedString, Task, WeakFocusHand
 use panehost::ModalPage;
 use protocol::PaneId;
 
-use crate::shell::dialogs::modal::modal_attribution::ModalAttribution;
 use crate::shell::dialogs::modal::modal_size::ModalSize;
 use crate::shell::dialogs::modal::pane_modal::close::dismissal::Dismissal;
 use crate::shell::dialogs::modal::pane_modal_event::PaneModalEvent;
+use pagefeed::ModalAttribution;
 use store::extensions::ModalRun;
 
 pub(crate) struct PaneModal {

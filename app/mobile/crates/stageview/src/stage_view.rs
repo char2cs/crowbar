@@ -30,6 +30,7 @@ pub struct StageView {
     notice: Option<SharedString>,
     theme: SpaceTheme,
     ground: Entity<Backdrop>,
+    blend: Option<([SpaceTheme; 2], f32)>,
     keyboard: Pixels,
 }
 
@@ -65,6 +66,7 @@ impl StageView {
             notice: None,
             theme: SpaceTheme::default(),
             ground: cx.new(|_| Backdrop::default()),
+            blend: None,
             keyboard: Pixels::ZERO,
         };
         view.wear(SpaceTheme::default(), window, cx);

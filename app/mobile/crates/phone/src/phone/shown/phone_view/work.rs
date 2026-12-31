@@ -1,0 +1,76 @@
+mod acting;
+mod composing;
+mod feeding;
+mod hearing;
+mod page;
+mod tabs;
+mod wish;
+
+use std::collections::BTreeMap;
+
+use codeview::{Parts, Workspace};
+use gpui::{App, AppContext as _, Entity, Window};
+use stage::Page;
+
+use crate::phone::route::keeping::keeper::Keeper;
+use crate::phone::route::keeping::tabs::kept_tabs;
+use crate::phone::shown::phone_view::work::page::beside::Beside;
+use crate::phone::shown::phone_view::work::page::standing::Standing;
+use crate::phone::shown::phone_view::work::wish::wished::Wished;
+
+#[derive(Debug)]
+pub(crate) struct Work {
+    pub(crate) desk: Entity<Workspace>,
+    pub(super) beside: Beside,
+    shown: Option<Standing>,
+    wishes: BTreeMap<String, Wished>,
+}
+
+impl Work {
+    pub(crate) fn new(
+        (parts, keeper): (Parts, &dyn Keeper),
+        window: &mut Window,
+        cx: &mut App,
+    ) -> Self {
+        let saved = kept_tabs(keeper);
+        let parts = Parts { saved, ..parts };
+        let desk = cx.new(|cx| Workspace::new(parts, window, cx));
+        let beside = Beside::new(&desk, cx);
+        Self {
+            desk,
+            beside,
+            shown: None,
+            wishes: BTreeMap::default(),
+        }
+    }
+
+    pub(crate) fn is_loading(
+        &self,
+        cx: &App,
+    ) -> bool {
+        self.shown.is_some() && self.desk.read(cx).is_loading(Page::Thread)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use gpui::{TestAppContext, VisualTestContext, px};
+
+    use crate::phone::route::Route;
+    use crate::phone::shown::test_support::opened::open;
+
+    #[gpui::test]
+    fn only_the_page_of_an_open_thread_is_waited_for(cx: &mut TestAppContext) {
+        let mut opened = open(cx, (Route::default(), px(402.0)));
+        let view = opened.ear.view.clone();
+        let is_loading =
+            |cx: &mut VisualTestContext| view.read_with(cx, |view, cx| view.work.is_loading(cx));
+        opened.web.end_the_spare();
+        opened.settle();
+        assert!(!is_loading(&mut opened.window), "nobody looks at it");
+        opened.hear_outcome("chat");
+        assert!(is_loading(&mut opened.window));
+        opened.load();
+        assert!(!is_loading(&mut opened.window));
+    }
+}

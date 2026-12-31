@@ -1,0 +1,84 @@
+use codeview::Workspace;
+use gpui::{App, Bounds, Corners, Entity, Pixels};
+use stage::Page;
+use stageview::WebFrame;
+use webview::{KeyboardMotion, Touches};
+
+#[derive(Debug)]
+pub(super) struct DeskFrame(pub(super) Entity<Workspace>, pub(super) Page);
+
+impl WebFrame for DeskFrame {
+    fn place(
+        &self,
+        place: (Bounds<Pixels>, Bounds<Pixels>),
+        cx: &mut App,
+    ) {
+        self.0.update(cx, |desk, cx| {
+            desk.place(self.1, Some(place), cx);
+        });
+    }
+
+    fn place_with_keyboard(
+        &self,
+        place: (Bounds<Pixels>, Bounds<Pixels>),
+        motion: KeyboardMotion,
+        cx: &mut App,
+    ) {
+        self.0.update(cx, |desk, _| {
+            desk.place_with_keyboard(self.1, place, motion);
+        });
+    }
+
+    fn darken(
+        &self,
+        shade: f32,
+        cx: &mut App,
+    ) {
+        self.0.read(cx).darken(self.1, shade);
+    }
+
+    fn round(
+        &self,
+        corners: Corners<Pixels>,
+        cx: &mut App,
+    ) {
+        if self.1 == Page::Thread {
+            self.0.update(cx, |desk, _| desk.round_the_chat(corners));
+        }
+    }
+
+    fn set_touches(
+        &self,
+        touches: Touches,
+        cx: &mut App,
+    ) {
+        self.0.read(cx).set_touches(self.1, touches);
+    }
+
+    fn hide(
+        &self,
+        cx: &mut App,
+    ) {
+        self.0.update(cx, |desk, cx| desk.place(self.1, None, cx));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use gpui::{TestAppContext, px};
+
+    use crate::phone::route::Route;
+    use crate::phone::shown::test_support::opened::open;
+
+    #[gpui::test]
+    fn the_web_page_leaves_with_the_page_it_stands_on(cx: &mut TestAppContext) {
+        let mut route = Route::default();
+        route.enter_host("local");
+        route.open_thread(("inv", "chat"));
+        let mut opened = open(cx, (route, px(402.0)));
+
+        assert!(opened.web.shown().is_some());
+        opened.press("back-thread");
+        assert_eq!(opened.web.shown(), None);
+    }
+}

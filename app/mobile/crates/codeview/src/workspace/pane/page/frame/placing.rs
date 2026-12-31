@@ -1,16 +1,18 @@
 use gpui::{App, Bounds, Context, Pixels, Window};
-use panehost::{Keyboard, LayoutSnapshot, PaneWindow, SidebarPanel, VisiblePane, WindowLook};
+use panehost::{LayoutSnapshot, PaneWindow, SidebarPanel, VisiblePane, WindowLook};
 use protocol::PaneId;
 use sidebar::PanelEntry;
 use stage::Page;
 use ui::Theme;
-use webview::Corners;
+use webview::{Corners, Placement};
 
 use crate::workspace::Workspace;
 use crate::workspace::pane::page::kinds::Kinds;
 use crate::workspace::pane::page::pages::Place;
 use crate::workspace::part::section::Section;
 use crate::workspace::part::trouble::Trouble as _;
+
+const OPAQUE: f32 = 1.0;
 
 impl Workspace {
     pub fn place(
@@ -25,7 +27,20 @@ impl Workspace {
         if *held != place {
             *held = place;
             self.sync(cx);
+            self.tell_the_chat_its_height(0.0);
         }
+    }
+
+    pub fn round_the_chat(
+        &mut self,
+        corners: gpui::Corners<Pixels>,
+    ) {
+        self.pages.chat_corners = Corners {
+            top_left: corners.top_left.into(),
+            top_right: corners.top_right.into(),
+            bottom_right: corners.bottom_right.into(),
+            bottom_left: corners.bottom_left.into(),
+        };
     }
 
     pub(crate) fn dress(
@@ -45,15 +60,16 @@ impl Workspace {
         cx: &mut Context<'_, Self>,
     ) {
         self.claim_shown_terminal(cx);
-        let visible = [self.chat_place(), self.tab_place(), self.panel_place()];
-        let visible = visible.into_iter().flatten().collect();
+        let pages = [self.chat_place(), self.tab_place(), self.panel_place()];
+        let visible = pages.into_iter().chain([self.dialog_place()]);
+        let visible = visible.flatten().collect();
         let window = PaneWindow::new(self.pages.parent, visible);
         let kinds = Kinds(&self.editors);
         let snapshot = LayoutSnapshot::from_layout(
             self.layout.layout(),
             window.with_look(self.pages.look.clone()),
         )
-        .with_keyboard(Keyboard::Shell)
+        .with_keyboard(self.pages.keys.clone())
         .with_kinds(&kinds);
         let report = self.pages.host.sync(&snapshot);
         if let Some(error) = report.failure {
@@ -73,7 +89,10 @@ impl Workspace {
     fn chat_place(&self) -> Option<VisiblePane> {
         let nowhere = (Bounds::default(), Bounds::default());
         let place = self.pages.chat.unwrap_or(nowhere);
-        Some(placed(self.chat()?, place))
+        Some(VisiblePane {
+            corners: self.pages.chat_corners,
+            ..placed(self.chat()?, place)
+        })
     }
 
     fn tab_place(&self) -> Option<VisiblePane> {
@@ -132,6 +151,14 @@ fn look_of(
         theme: ideshell::tokens_of(theme).or_tell("telling the pages the colors"),
         background: Some(ideshell::surface_color(theme)),
         ..WindowLook::default()
+    }
+}
+
+pub(super) fn placement((page, seen): Place) -> Placement {
+    Placement {
+        page: within(page),
+        clip: within(seen),
+        opacity: OPAQUE,
     }
 }
 

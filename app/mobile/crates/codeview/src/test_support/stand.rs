@@ -7,6 +7,7 @@ use stage::Page;
 use crate::code_page::CodePage;
 use crate::files_page::FilesPage;
 use crate::terminal_page::TerminalPage;
+use crate::test_support::hole::Hole;
 use crate::workspace::Workspace;
 use crate::workspace::part::parts::Parts;
 
@@ -25,10 +26,12 @@ impl Stand {
         cx: &mut Context<'_, Self>,
     ) -> Self {
         let workspace = cx.new(|cx| Workspace::new(parts, window, cx));
+        let [in_code, in_files] =
+            [Page::Code, Page::Files].map(|page| cx.new(|_| Hole(workspace.clone(), page)));
         Self {
             page: Page::Code,
-            code: cx.new(|cx| CodePage::new(workspace.clone(), cx)),
-            files: cx.new(|cx| FilesPage::new(workspace.clone(), cx)),
+            code: cx.new(|cx| CodePage::new(workspace.clone(), in_code.into(), cx)),
+            files: cx.new(|cx| FilesPage::new(workspace.clone(), in_files.into(), cx)),
             chat: None,
             workspace,
         }

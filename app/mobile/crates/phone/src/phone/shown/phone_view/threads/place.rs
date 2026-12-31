@@ -3,8 +3,11 @@ use sidebar::{Command, Host, HostId, ProjectId};
 use stage::Page;
 
 use crate::phone::route::Route;
+use crate::phone::route::row_kind::RowKind;
 use crate::phone::shown::phone_view::PhoneView;
 use crate::phone::shown::phone_view::threads::rows;
+
+const NO_PAGE: &str = "The extension that brings this page is off.";
 
 impl PhoneView {
     pub(crate) fn pick_host(
@@ -61,13 +64,36 @@ impl PhoneView {
         window: &Window,
         cx: &mut Context<'_, Self>,
     ) {
+        self.open_row((thread, RowKind::Thread), window, cx);
+    }
+
+    pub(crate) fn open_page(
+        &mut self,
+        row: (&str, &str),
+        window: &Window,
+        cx: &mut Context<'_, Self>,
+    ) {
+        if self.page_of_the_folder(row.1, cx) == pagefeed::Route::Refuse {
+            return self.show_note(NO_PAGE.to_owned(), cx);
+        }
+        self.open_row((row, RowKind::Folder), window, cx);
+    }
+
+    fn open_row(
+        &mut self,
+        row: ((&str, &str), RowKind),
+        window: &Window,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let (thread, kind) = row;
         self.lead_the_desk_to(thread.0);
         self.go_where_the_host_was_left(window, cx);
         self.awaited = Some(thread.1.to_owned());
-        self.go(|route| route.open_thread(thread));
+        self.go(|route| route.open_row(thread, kind));
         self.stage
             .update(cx, |stage, cx| stage.open(Page::Thread, window, cx));
         self.leave_a_gone_thread(window, cx);
+        self.show_the_thread(cx);
     }
 
     pub(crate) fn leave_the_thread(
@@ -80,7 +106,7 @@ impl PhoneView {
             .update(cx, |stage, cx| stage.open(Page::Threads, window, cx));
     }
 
-    fn lead_the_desk_to(
+    pub(crate) fn lead_the_desk_to(
         &self,
         space: &str,
     ) {

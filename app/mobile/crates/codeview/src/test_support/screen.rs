@@ -12,6 +12,7 @@ use std::rc::Rc;
 use editorview::FakeDocuments;
 use gpui::{AppContext as _, Entity, TestAppContext, VisualTestContext, px, size};
 use layout::Layout;
+use protocol::Params;
 use sidebar::{ExtensionPanel, FileRow, PanelEntry};
 use stage::Page;
 use ui::{ToastPlacement, ToastQueue};
@@ -116,16 +117,40 @@ impl<'a> Screen<'a> {
         id: &str,
     ) {
         self.documents.loading(id);
-        let thread = Thread {
-            id: id.to_owned(),
-            title: "A thread".to_owned(),
-            route: "app".to_owned(),
-            space: "space".to_owned(),
-            host: "Studio".to_owned(),
-        };
+        let thread = thread(id);
         self.workspace
             .update(self.cx, |workspace, cx| workspace.show_thread(thread, cx));
         self.settle();
+    }
+
+    pub(crate) fn compose(
+        &mut self,
+        params: Params,
+    ) {
+        let draft = thread("draft-1");
+        self.workspace.update(self.cx, |workspace, cx| {
+            workspace.compose(draft, params, cx);
+        });
+        self.settle();
+    }
+
+    pub(crate) fn params_of(
+        &self,
+        thread: &str,
+    ) -> Option<Params> {
+        let workspace = &self.workspace;
+        workspace.read_with(self.cx, |workspace, _| workspace.params_of(thread).cloned())
+    }
+
+    pub(crate) fn count(
+        &self,
+        is_it: impl Fn(&Event) -> bool,
+    ) -> usize {
+        self.told
+            .borrow()
+            .iter()
+            .filter(|event| is_it(event))
+            .count()
     }
 
     pub(crate) fn close_thread(
@@ -208,6 +233,17 @@ impl<'a> Screen<'a> {
     pub(crate) fn toasts(&mut self) -> Vec<String> {
         let shown = self.toasts.read_with(self.cx, |toasts, _| toasts.shown());
         shown.into_iter().map(|(_, text)| text).collect()
+    }
+}
+
+fn thread(id: &str) -> Thread {
+    Thread {
+        id: id.to_owned(),
+        title: "A thread".to_owned(),
+        route: "app".to_owned(),
+        space: "space".to_owned(),
+        host: "Studio".to_owned(),
+        page: None,
     }
 }
 

@@ -1,6 +1,7 @@
 use gpui::Context;
-use panehost::{PaneSpec, chat_of_pane};
+use panehost::{HostEvent, PaneSpec, chat_of_pane};
 use protocol::{PaneId, PaneOpen, Params};
+use store::extensions::SlotAction;
 
 use crate::workspace::Workspace;
 use crate::workspace::part::event::Event;
@@ -41,6 +42,43 @@ impl Workspace {
         self.open_extension_tab(Some(from), (&tab, open.params), cx);
     }
 
+    pub fn act(
+        &mut self,
+        pane: PaneId,
+        action: SlotAction,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let Some(tab) = self.pages.host.ide_tab_opened_by(&action.action) else {
+            return cx.emit(Event::Act { pane, action });
+        };
+        let mut params = action.params.into_iter();
+        let params = params.try_fold(Params::default(), |all, (key, value)| all.with(key, value));
+        let params = params.or_tell("opening a page").unwrap_or_default();
+        self.open_extension_tab(Some(pane), (&tab, params), cx);
+    }
+
+    pub(crate) fn page_acts(
+        &mut self,
+        event: HostEvent,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let HostEvent::SlotActionRequested {
+            pane,
+            extension_id,
+            action,
+            params,
+        } = event
+        else {
+            return;
+        };
+        let action = SlotAction {
+            extension: extension_id.as_str().to_owned(),
+            action: action.as_str().to_owned(),
+            params,
+        };
+        self.act(pane, action, cx);
+    }
+
     pub(crate) fn page_commands(
         &mut self,
         pane: PaneId,
@@ -58,6 +96,7 @@ impl Workspace {
 #[cfg(test)]
 mod tests {
     use gpui::TestAppContext;
+    use panehost::HostEvent;
 
     use crate::test_support::screen::Screen;
 
@@ -75,5 +114,33 @@ mod tests {
         assert_eq!(screen.param_of(&shown, "commit").as_deref(), Some("abc123"));
         screen.page_says(&panel, open);
         assert_eq!(screen.tabs().len(), 2, "the same diff is not opened twice");
+    }
+
+    #[gpui::test]
+    fn an_action_of_a_page_opens_the_tab_it_names_or_goes_to_the_owner(cx: &mut TestAppContext) {
+        let mut screen = Screen::open(cx);
+        let chat = screen.chat();
+        let press = |action: &str| {
+            format!(
+                r#"{{"sdk":1,"kind":"slot.action","extensionId":"git","action":"{action}","params":{{"commit":"abc123"}}}}"#
+            )
+        };
+        screen.page_says(&chat, &press("git.retry"));
+        assert_eq!(screen.acts(), [(chat.clone(), "git.retry".to_owned())]);
+        assert_eq!(screen.turned(), None);
+        screen.page_says(&chat, &press("git.openDiff"));
+        let shown = screen.shown_pane();
+        assert_eq!(screen.param_of(&shown, "commit").as_deref(), Some("abc123"));
+        assert_eq!(screen.turned(), Some(stage::Page::Code));
+        assert_eq!(screen.acts().len(), 1);
+    }
+
+    #[gpui::test]
+    fn the_owner_hears_that_a_page_is_ready(cx: &mut TestAppContext) {
+        let mut screen = Screen::open(cx);
+        let pane = screen.chat();
+        assert_eq!(screen.passed_on(), []);
+        screen.say_ready(&pane);
+        assert_eq!(screen.passed_on(), [HostEvent::Mounted { pane }]);
     }
 }

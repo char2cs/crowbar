@@ -1,7 +1,7 @@
 use std::cell::{Cell, RefCell};
 use std::sync::Arc;
 
-use gradient::SpaceTheme;
+use gradient::{Point, SpaceTheme};
 use keymap::Keymap;
 use settings::LookChoice;
 use sidebar::{
@@ -9,15 +9,19 @@ use sidebar::{
     HostSpaces, HostState, MoveTarget, PaneFocus, Project, ProjectId, ProjectTree, RowActions,
     RowId, ScopeSync, SearchSource, SearchSpace, Sink, SpaceActions, SpaceList,
 };
-use slotview::SpaceAction;
+use slotview::{Action, SpaceAction};
 use store::FolderListing;
-use store::extensions::RowOpening;
+use store::extensions::{ModalOpening, RowOpening};
 use threadview::{Extensions, Folders};
 use tokio::runtime::{Handle, Runtime};
 use transport::{HostRegistry, MemoryTokenStore, Transport};
 
 use crate::phone::link::error::Result;
-use crate::phone::shown::hosts::Hosts;
+use crate::phone::shown::ports::hosts::Hosts;
+
+pub(crate) const BOARD: &str = "board";
+const ACTIONS: &str =
+    r#"[{"id":"git.discard","placement":"menu","on":"always","label":"Discard…"}]"#;
 
 pub(crate) struct Desk {
     demo: DemoShell,
@@ -30,7 +34,10 @@ pub(crate) struct Desk {
     pub(crate) mode: Cell<Option<&'static str>>,
     pub(crate) chord: Cell<Option<&'static str>>,
     pub(crate) state: Cell<Option<HostState>>,
+    pub(crate) viewed: Cell<Option<&'static str>>,
     pub(crate) adopted: RefCell<Vec<(String, String)>>,
+    pub(crate) dialog: RefCell<Option<ModalOpening>>,
+    pub(crate) gone: RefCell<Option<String>>,
     transport: Arc<Transport>,
     runtime: Runtime,
 }
@@ -50,12 +57,41 @@ impl Desk {
             mode: Cell::default(),
             chord: Cell::default(),
             state: Cell::default(),
+            viewed: Cell::default(),
             adopted: RefCell::default(),
+            dialog: RefCell::default(),
+            gone: RefCell::default(),
             transport: Arc::new(transport),
             runtime: runtime.expect("a runtime"),
             demo,
         }
     }
+}
+
+impl Desk {
+    fn marked(
+        &self,
+        mut tree: ProjectTree,
+    ) -> ProjectTree {
+        let viewed = self.viewed.get();
+        let rows = tree.rows.iter_mut();
+        for row in rows.filter(|row| Some(row.id.as_str()) == viewed) {
+            row.view = Some(BOARD.to_owned());
+        }
+        if self.dialog.borrow().is_some() {
+            let rows = tree.rows.iter_mut();
+            rows.for_each(|row| row.actions = offered());
+        }
+        tree
+    }
+}
+
+fn offered() -> Vec<Action> {
+    let actions = Action::read_all(ACTIONS).expect("a menu");
+    let actions = actions.into_iter();
+    actions
+        .map(|action| action.of_extension("git", "Git"))
+        .collect()
 }
 
 impl HostChoice for Desk {
@@ -77,7 +113,10 @@ impl HostSpaces for Desk {
         &self,
         host: &HostId,
     ) -> ScopeSync {
-        self.demo.sync_on(host)
+        if self.demo.shown_host().as_ref() == Some(host) {
+            return self.demo.sync_on(host);
+        }
+        ScopeSync::Pending
     }
 
     fn projects_on(
@@ -154,14 +193,16 @@ impl Extensions for Desk {
         &self,
         _: (&RowId, &str, &str),
     ) -> std::result::Result<RowOpening, Error> {
-        Ok(RowOpening::Call)
+        let dialog = self.dialog.borrow().clone();
+        let opening = dialog.map(|dialog| RowOpening::Modal(Box::new(dialog)));
+        Ok(opening.unwrap_or(RowOpening::Call))
     }
 
     fn dialog_gone(
         &self,
         _: (&str, &str),
     ) -> Option<String> {
-        None
+        self.gone.borrow().clone()
     }
 }
 
@@ -194,13 +235,12 @@ impl ActiveSpace for Desk {
         &self,
         project: &ProjectId,
     ) -> ProjectTree {
-        if self.shown_host() == self.demo.shown_host() {
-            return self.demo.tree(project);
+        let is_shown = self.shown_host() == self.demo.shown_host();
+        let is_known = self.projects().iter().any(|space| &space.id == project);
+        if is_shown && is_known {
+            return self.marked(self.demo.tree(project));
         }
-        ProjectTree {
-            sync: ScopeSync::Pending,
-            ..ProjectTree::default()
-        }
+        ProjectTree::default()
     }
 }
 
@@ -220,9 +260,13 @@ impl Sink for Desk {
 impl Hosts for Desk {
     fn theme(
         &self,
-        _: Option<&str>,
+        space: Option<&str>,
     ) -> SpaceTheme {
-        SpaceTheme::default()
+        let mut theme = SpaceTheme::default();
+        if space == Some("website") {
+            theme.field_mut().place(Point::at_share([0.2, 0.2]));
+        }
+        theme
     }
 
     fn read(
@@ -258,6 +302,8 @@ impl Hosts for Desk {
         self.paired.set(usize::MAX);
         Ok(())
     }
+
+    fn deliver_settings(&self) {}
 
     fn come_back(&self) {
         self.woken.update(|woken| woken + 1);

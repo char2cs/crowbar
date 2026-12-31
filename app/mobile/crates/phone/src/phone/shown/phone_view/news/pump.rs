@@ -1,0 +1,215 @@
+use async_channel::Receiver;
+use gpui::{AsyncWindowContext, Context, WeakEntity, Window};
+use sheet::Answer;
+use store::Outcome;
+use ui::{ToastContent, ToastKind, ToastLifetime};
+
+use crate::phone::link::inbox::Inbox;
+use crate::phone::shown::phone_view::PhoneView;
+use crate::phone::swift::said::problem::problem;
+
+const NOTE: &str = "command";
+
+impl PhoneView {
+    pub fn listen(
+        &self,
+        inbox: &Inbox,
+        window: &Window,
+        cx: &Context<'_, Self>,
+    ) {
+        let (changes, outcomes) = (inbox.changes(), inbox.outcomes());
+        let links = inbox.links();
+        cx.spawn_in(window, async move |view, cx| {
+            follow_changes(&changes, &view, cx).await;
+        })
+        .detach();
+        cx.spawn_in(window, async move |view, cx| {
+            hear_outcomes(&outcomes, &view, cx).await;
+        })
+        .detach();
+        cx.spawn_in(window, async move |view, cx| {
+            hear_links(&links, &view, cx).await;
+        })
+        .detach();
+    }
+
+    pub(crate) fn hear_outcome(
+        &mut self,
+        outcome: Outcome,
+        window: &Window,
+        cx: &mut Context<'_, Self>,
+    ) {
+        if self.panels.settings_took(&outcome) {
+            return;
+        }
+        match outcome {
+            Outcome::OpenChat { chat, project } => {
+                self.open_thread((&project, &chat), window, cx);
+            },
+            Outcome::OpenDraft(draft) | Outcome::ComposeChat(draft) => {
+                self.compose(draft, window, cx);
+            },
+            Outcome::EnterFolder(folder) => self.enter_folder(&folder, window, cx),
+            Outcome::AskedFrom { then, .. } => self.hear_outcome(*then, window, cx),
+            Outcome::Failed(reason) => self.ports.fail(&reason),
+            Outcome::Refused {
+                title,
+                reason: message,
+            }
+            | Outcome::Alert { title, message } => {
+                self.ports.voice.say(&problem((&title, &message)));
+            },
+            Outcome::RemovalRefused { row, reason } => self
+                .threads
+                .update(cx, |threads, cx| threads.removal_refused(&row, reason, cx)),
+            Outcome::RowKept(row) => self
+                .threads
+                .update(cx, |threads, cx| threads.row_kept(&row, cx)),
+            Outcome::AlsoRemoved { titles } => self
+                .threads
+                .update(cx, |threads, cx| threads.also_removed(&titles, cx)),
+            Outcome::Noted(text) => self.show_note(text, cx),
+            other => self.hear_for_the_pages(other, cx),
+        }
+    }
+
+    fn hear_for_the_pages(
+        &mut self,
+        outcome: Outcome,
+        cx: &mut Context<'_, Self>,
+    ) {
+        match outcome {
+            Outcome::Footer {
+                pane,
+                space,
+                contributors,
+            } => self.offer_places((&pane, &space), &contributors, cx),
+            Outcome::NeedsApproval { extension, message } => self.ask_approval(extension, message),
+            Outcome::ExtensionsChanged(host) => self.follow_extensions(&host, cx),
+            Outcome::Attach {
+                pane,
+                type_id,
+                blob_key,
+            } => self.attach_to_the_page((&pane, &type_id, &blob_key), cx),
+            other => self.pass_to_the_work(other, cx),
+        }
+    }
+
+    pub(crate) fn show_note(
+        &self,
+        text: String,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let note = (
+            ToastContent::new(ToastKind::Info, text),
+            ToastLifetime::default(),
+        );
+        self.toasts
+            .update(cx, |toasts, cx| toasts.show(NOTE, note, cx));
+    }
+}
+
+async fn follow_changes(
+    changes: &Receiver<()>,
+    view: &WeakEntity<PhoneView>,
+    cx: &mut AsyncWindowContext,
+) {
+    while changes.recv().await.is_ok() {
+        pass_on(view, |view, window, cx| view.follow(window, cx), cx);
+    }
+}
+
+async fn hear_outcomes(
+    outcomes: &Receiver<Outcome>,
+    view: &WeakEntity<PhoneView>,
+    cx: &mut AsyncWindowContext,
+) {
+    while let Ok(outcome) = outcomes.recv().await {
+        pass_on(view, hearing(outcome), cx);
+    }
+}
+
+async fn hear_links(
+    links: &Receiver<String>,
+    view: &WeakEntity<PhoneView>,
+    cx: &mut AsyncWindowContext,
+) {
+    while let Ok(link) = links.recv().await {
+        let link = Answer::OpenLink { link };
+        pass_on(view, |view, window, cx| view.hear(&link, window, cx), cx);
+    }
+}
+
+fn hearing(
+    outcome: Outcome
+) -> impl FnOnce(&mut PhoneView, &mut Window, &mut Context<'_, PhoneView>) {
+    move |view, window, cx| view.hear_outcome(outcome, window, cx)
+}
+
+fn pass_on(
+    view: &WeakEntity<PhoneView>,
+    news: impl FnOnce(&mut PhoneView, &mut Window, &mut Context<'_, PhoneView>),
+    cx: &mut AsyncWindowContext,
+) {
+    let heard = view.update_in(cx, |view, window, cx| news(view, window, cx));
+    if heard.is_err() {
+        tracing::debug!("the window is gone");
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use gpui::{TestAppContext, px};
+
+    use super::*;
+    use crate::phone::route::Route;
+    use crate::phone::shown::test_support::opened::{Opened, open};
+
+    #[gpui::test]
+    fn what_goes_wrong_is_said_in_an_alert(cx: &mut TestAppContext) {
+        let mut opened = open(cx, (Route::default(), px(402.0)));
+        let refused = Outcome::Refused {
+            title: "Not now".into(),
+            reason: "The host is busy.".into(),
+        };
+        let alert = Outcome::Alert {
+            title: "Sorry".into(),
+            message: "No room.".into(),
+        };
+        for (outcome, want) in [
+            (
+                Outcome::Failed("No disk.".into()),
+                ("That did not work", "No disk."),
+            ),
+            (refused, ("Not now", "The host is busy.")),
+            (alert, ("Sorry", "No room.")),
+        ] {
+            opened.send(outcome);
+            let (title, message) = opened.problem().expect("an alert");
+            assert_eq!((title.as_str(), message.as_str()), want);
+        }
+    }
+
+    #[gpui::test]
+    fn a_note_is_shown_for_a_moment_and_a_text_is_copied(cx: &mut TestAppContext) {
+        let mut opened = open(cx, (Route::default(), px(402.0)));
+        let shown = |opened: &Opened| {
+            let view = opened
+                .ear
+                .view
+                .read_with(&opened.window, |view, _| view.toasts.clone());
+            view.read_with(&opened.window, |toasts, _| !toasts.is_empty())
+        };
+        opened.send(Outcome::Noted("Moved".into()));
+        assert!(shown(&opened));
+        opened.settle();
+        opened.settle();
+        assert!(!shown(&opened));
+        opened.send(Outcome::CopyText("feat/link".into()));
+        let copied = opened.window.read_from_clipboard();
+        assert_eq!(
+            copied.and_then(|item| item.text()),
+            Some("feat/link".into())
+        );
+    }
+}

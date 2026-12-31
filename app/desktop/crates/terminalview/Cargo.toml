@@ -19,6 +19,7 @@ layout.workspace = true
 panehost.workspace = true
 protocol.workspace = true
 ptysession.workspace = true
+settings.workspace = true
 store.workspace = true
 terminal.workspace = true
 tokio = { version = "1", features = ["rt", "time", "net"], optional = true }

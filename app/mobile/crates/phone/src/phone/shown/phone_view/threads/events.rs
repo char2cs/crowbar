@@ -1,10 +1,9 @@
 use gpui::{Context, Window};
+use sheet::Request;
 use sidebar::RowId;
 use threadview::Event;
 
 use crate::phone::shown::phone_view::PhoneView;
-
-const NO_DIALOG: &str = "This page does not open on a phone yet.";
 
 impl PhoneView {
     pub(crate) fn hear_threads(
@@ -16,17 +15,22 @@ impl PhoneView {
         match event {
             Event::OpenThread { space, row } => {
                 self.open_thread((space.as_str(), row.as_str()), window, cx);
+                self.give_the_keyboard_to_the_shown_page(window, cx);
             },
-            Event::OpenPage { .. } | Event::CloseDialog | Event::FollowUp { .. } => {
-                tracing::debug!(?event, "the page that answers this is not open");
+            Event::OpenPage { space, row } => {
+                self.open_page((space.as_str(), row.as_str()), window, cx);
+                self.give_the_keyboard_to_the_shown_page(window, cx);
             },
-            Event::OpenDialog(_) => {
-                self.ports.fail(NO_DIALOG);
-                self.threads
-                    .update(cx, |threads, cx| threads.dialog_closed(None, cx));
-            },
+            Event::CloseDialog => self.take_down_the_dialog(cx),
+            Event::FollowUp {
+                extension,
+                space,
+                then,
+            } => self.follow_the_dialog((extension, space.as_deref(), then), window, cx),
+            Event::OpenDialog(opening) => self.open_dialog(opening, window, cx),
             Event::Follow(outcome) => self.hear_outcome((**outcome).clone(), window, cx),
             Event::PairAgain { host } => Self::pair_again(host, window, cx),
+            Event::EditTheme { space } => self.open_theme(space, window, cx),
             Event::OpenHosts => self
                 .stage
                 .update(cx, |stage, cx| stage.open_strip(window, cx)),
@@ -35,6 +39,7 @@ impl PhoneView {
                 .update(cx, |stage, cx| stage.open_level(*level, window, cx)),
             Event::NewThread { command } => self.ports.ask(command.clone()),
             Event::Held { rows } => self.leave_what_goes(rows, window, cx),
+            Event::Ask(request) if **request == Request::HideKeyboard => window.blur(cx),
             Event::Ask(request) => self.ports.voice.say(request),
         }
     }

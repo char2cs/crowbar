@@ -6,7 +6,7 @@ use sidebar::{Activity, Attention, Project, Row, RowKind, ScopeSync};
 use threadview::Source;
 use welcome::{Space, Spaces, Threads};
 
-use crate::phone::shown::hosts::Hosts;
+use crate::phone::shown::ports::hosts::Hosts;
 
 pub(super) struct ArrivedSpaces {
     pub(super) places: Rc<dyn Source>,

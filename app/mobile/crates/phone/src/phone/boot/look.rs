@@ -1,7 +1,9 @@
 use gpui::App;
 
 pub fn dress(cx: &mut App) -> Result<(), ui::Error> {
-    ui::init(cx)
+    ui::init(cx)?;
+    editorview::init(cx);
+    Ok(())
 }
 
 #[cfg(test)]

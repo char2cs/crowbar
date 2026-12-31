@@ -1,9 +1,9 @@
 use gpui::Context;
 use layout::{Command, PaneInstance, SpaceId};
+use pagefeed::draft_of;
 use protocol::Params;
 use ui::ToastKind;
 
-use crate::panes::surface::kinds::core::core_panes::draft_of;
 use crate::shell::shell_view::ShellView;
 use crate::shell::window::notice::notice_key::NoticeKey;
 

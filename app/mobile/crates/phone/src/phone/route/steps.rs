@@ -2,6 +2,7 @@ use stage::Page;
 
 use crate::phone::route::Route;
 use crate::phone::route::place::Place;
+use crate::phone::route::row_kind::RowKind;
 use crate::phone::route::thread::Thread;
 
 impl Route {
@@ -37,35 +38,28 @@ impl Route {
 
     pub fn open_thread(
         &mut self,
+        thread: (&str, &str),
+    ) {
+        self.open_row(thread, RowKind::Thread);
+    }
+
+    pub fn open_row(
+        &mut self,
         (space, id): (&str, &str),
+        kind: RowKind,
     ) {
         let thread = Thread {
             space: space.to_owned(),
             id: id.to_owned(),
+            kind,
         };
-        if self.thread() != Some(&thread) {
-            self.stop.tab = None;
-        }
         self.stop.thread = Some(thread);
         self.stop.place = Place::Thread;
     }
 
     pub fn leave_thread(&mut self) {
         self.stop.thread = None;
-        self.stop.tab = None;
         self.stop.place = Place::Threads;
-    }
-
-    pub fn open_tab(
-        &mut self,
-        tab: &str,
-    ) {
-        self.stop.tab = Some(tab.to_owned());
-        self.stop.place = Place::Code;
-    }
-
-    pub fn close_tab(&mut self) {
-        self.stop.tab = None;
     }
 
     pub fn stand_at(
@@ -87,45 +81,40 @@ mod tests {
         route.enter_host("studio");
         route.walk(("crowbar", vec!["mobile".into(), "ios".into()]));
         route.open_thread(("crowbar", "t1"));
-        route.open_tab("main.rs");
         route.stand_at(Page::Code, 2);
         route
     }
 
     fn told(route: &Route) -> String {
         let thread = route.thread().map(|thread| thread.id.as_str());
-        let [thread, tab] = [thread, route.tab()].map(|part| part.unwrap_or("-"));
+        let thread = thread.unwrap_or("-");
         let path = route.path().map(|(_, path)| path.join("/"));
         let path = path.unwrap_or_default();
-        format!("{:?} {path} {} {thread} {tab}", route.page(), route.level())
+        format!("{:?} {path} {} {thread}", route.page(), route.level())
     }
 
     #[test]
     fn each_step_keeps_what_lies_above_it_and_forgets_what_lies_below() {
         type Step = fn(&mut Route);
-        const CASES: [(Step, &str); 8] = [
-            (
-                |route| route.enter_host("studio"),
-                "Code mobile/ios 2 t1 main.rs",
-            ),
-            (|route| route.enter_host("laptop"), "Threads  0 - -"),
+        const CASES: [(Step, &str); 7] = [
+            (|route| route.enter_host("studio"), "Code mobile/ios 2 t1"),
+            (|route| route.enter_host("laptop"), "Threads  0 -"),
             (
                 |route| route.walk(("crowbar", vec!["docs".into()])),
-                "Code docs 2 t1 main.rs",
+                "Code docs 2 t1",
             ),
             (
                 |route| route.open_thread(("crowbar", "t1")),
-                "Thread mobile/ios 2 t1 main.rs",
+                "Thread mobile/ios 2 t1",
             ),
             (
                 |route| route.open_thread(("crowbar", "t2")),
-                "Thread mobile/ios 2 t2 -",
+                "Thread mobile/ios 2 t2",
             ),
-            (Route::leave_thread, "Threads mobile/ios 2 - -"),
-            (Route::close_tab, "Code mobile/ios 2 t1 -"),
+            (Route::leave_thread, "Threads mobile/ios 2 -"),
             (
                 |route| route.stand_at(Page::Threads, 1),
-                "Threads mobile/ios 1 t1 main.rs",
+                "Threads mobile/ios 1 t1",
             ),
         ];
         for (at, (step, want)) in CASES.into_iter().enumerate() {
@@ -144,7 +133,7 @@ mod tests {
         route.enter_host("studio");
         assert_eq!(told(&route), left);
         route.enter_host("laptop");
-        assert_eq!(told(&route), "Thread  0 t9 -");
+        assert_eq!(told(&route), "Thread  0 t9");
     }
 
     #[test]
@@ -153,6 +142,6 @@ mod tests {
         route.enter_host("laptop");
         route.forget_all_but(&["laptop"]);
         route.enter_host("studio");
-        assert_eq!(told(&route), "Threads  0 - -");
+        assert_eq!(told(&route), "Threads  0 -");
     }
 }

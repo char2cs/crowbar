@@ -2,12 +2,20 @@ use std::path::Path;
 use std::rc::Rc;
 use std::sync::Arc;
 
+use codeview::Parts;
 use daemonapi::FakeDaemon;
+use editorview::{MemoryDraftFile, memory_drafts};
+use gpui::Entity;
+use panehost::PaneHost;
 use protocol::{DaemonTransport, HostId};
-use store::{HostDesk, Ports, Store};
+use store::{HostDesk, Ports, Store, SystemFonts};
 use tokio::runtime::Runtime;
 use transport::{Endpoint, HostRegistry, MemoryTokenStore, TokenStore};
+use ui::ToastQueue;
+use webview::ParentWindow;
 
+use crate::phone::link::connection::Connection;
+use crate::phone::link::connection::working::parts;
 use crate::phone::link::inbox::Inbox;
 
 const HOME: &str = "/nonexistent-crowbar-home";
@@ -20,6 +28,17 @@ pub(crate) struct Linked {
 }
 
 impl Linked {
+    pub(crate) fn parts(
+        &self,
+        pages: (PaneHost, ParentWindow),
+        toasts: Entity<ToastQueue>,
+    ) -> Parts {
+        let daemons: Arc<dyn DaemonTransport> = Arc::clone(&self.daemon) as _;
+        let line = (daemons, self.runtime.handle().clone());
+        let drafts = memory_drafts(&MemoryDraftFile::default());
+        parts((&self.store, line), (drafts, pages), toasts).expect("the parts of a workspace")
+    }
+
     pub(crate) fn hear_a_change(&self) {
         let changes = self.inbox.changes();
         self.runtime.block_on(changes.recv()).expect("a change");
@@ -34,6 +53,12 @@ pub(crate) fn paired(ids: &[&str]) -> Arc<HostRegistry> {
         runtime.block_on(registry.insert(id, endpoint)).unwrap();
     }
     registry
+}
+
+pub(crate) fn started(ids: &[&str]) -> Connection {
+    let tokens: Arc<dyn TokenStore> = Arc::new(MemoryTokenStore::default());
+    let own = (&Inbox::default(), SystemFonts::default());
+    Connection::start(Path::new(HOME), (&paired(ids), &tokens), own).expect("a connection")
 }
 
 pub(crate) fn linked(ids: &[&str]) -> Linked {

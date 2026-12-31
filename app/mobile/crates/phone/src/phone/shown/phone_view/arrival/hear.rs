@@ -75,7 +75,7 @@ impl PhoneView {
         cx: &mut Context<'_, Self>,
     ) {
         let arrival = self.arrival.take();
-        self.stage.update(cx, |stage, cx| stage.cover(None, cx));
+        self.lay_the_cover(cx);
         if let Some((host, space)) = arrival.and_then(|arrival| arrival.lands_in) {
             self.enter((&host, &space), window, cx);
         }

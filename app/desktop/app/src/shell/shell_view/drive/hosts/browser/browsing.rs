@@ -15,9 +15,6 @@ use crate::shell::shell_view::ShellView;
 use crate::shell::shell_view::drive::hosts::browser::browser_homepage::{
     HOMEPAGE_KEY, homepage_state,
 };
-use crate::shell::shell_view::drive::hosts::browser::search_engine_setting::{
-    CUSTOM_URL_KEY, ENGINE_KEY, engine_from,
-};
 
 impl ShellView {
     pub(crate) fn attach_agent_peer(&mut self) {
@@ -109,12 +106,10 @@ impl ShellView {
         let Some(backend) = self.settings_backend() else {
             return SearchEngine::DuckDuckGo;
         };
-        let engine = backend.get(&Key::new(ENGINE_KEY));
-        let custom = backend.get(&Key::new(CUSTOM_URL_KEY));
-        engine_from(
-            engine.as_ref().and_then(Value::as_text),
-            custom.as_ref().and_then(Value::as_text),
-        )
+        SearchEngine::stored(|key| {
+            let stored = backend.get(&Key::new(key))?;
+            stored.as_text().map(str::to_owned)
+        })
     }
 }
 

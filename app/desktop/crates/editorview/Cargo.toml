@@ -23,6 +23,7 @@ lsp-types.workspace = true
 panehost.workspace = true
 protocol.workspace = true
 serde_json.workspace = true
+settings.workspace = true
 store.workspace = true
 tracing.workspace = true
 ui.workspace = true

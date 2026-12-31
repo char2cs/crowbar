@@ -1,5 +1,5 @@
 use gpui::{Context, Pixels, Point, ScrollHandle, Window};
-use sidebar::Command;
+use sidebar::{Command, ProjectId};
 use stage::{Gesture, List, Reach, Search, Track, Ways};
 
 use crate::look::along::along;
@@ -108,6 +108,17 @@ impl View {
         place.map_or(ONE, |place| place.width.max(ONE))
     }
 
+    #[must_use]
+    pub fn space_blend(&self) -> Option<([ProjectId; 2], f32)> {
+        let position = self.spaces.position(self.clock.now()).max(0.0);
+        let mut spaces = self.shelf.spaces().iter().enumerate();
+        let begins = |(at, _): &(usize, _)| (0.0..ONE).contains(&(position - along(*at)));
+        let (at, from) = spaces.find(begins)?;
+        let (_, to) = spaces.next()?;
+        let come = position - along(at);
+        (come > 0.0).then(|| ([from.id.clone(), to.id.clone()], come))
+    }
+
     fn arrive(
         &mut self,
         cx: &mut Context<'_, Self>,
@@ -144,7 +155,6 @@ impl View {
 #[cfg(test)]
 mod tests {
     use gpui::{TestAppContext, point, px};
-    use sidebar::ProjectId;
 
     use super::*;
     use crate::test_support::rows::home;
@@ -166,6 +176,22 @@ mod tests {
             let active = screen.view.update(screen.cx, |view, _| view.spot(0));
             let space = active.map(|spot| spot.space);
             assert_eq!(space, Some(ProjectId::from(wanted)), "{by}");
+        }
+    }
+
+    #[gpui::test]
+    fn two_spaces_are_one_while_a_finger_is_between_them(cx: &mut TestAppContext) {
+        let spaces = ["home", "work"].map(|name| (project("here", name), home()));
+        let screen = Screen::open(cx, Shell::new(spaces.to_vec()));
+        for (by, is_between) in [(0.0, false), (-100.0, true), (100.0, false)] {
+            let to = point(px(by), px(0.0));
+            let view = &screen.view;
+            view.update(screen.cx, |view, cx| view.begin(Gesture::NextSpace, cx));
+            view.update(screen.cx, |view, cx| view.follow(to, cx));
+            let blend = view.update(screen.cx, |view, _| view.space_blend());
+            let ends = blend.map(|(ends, come)| (ends, come > 0.0 && come < 1.0));
+            let both = ["home", "work"].map(ProjectId::from);
+            assert_eq!(ends, is_between.then_some((both, true)), "{by}");
         }
     }
 }

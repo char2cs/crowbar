@@ -1,35 +1,13 @@
-use panehost::{PaneDisplay, PaneHost};
-use protocol::{PaneId, WishAnchor};
+use panehost::{ExtensionView, PaneDisplay, PaneHost};
+use protocol::{ExtensionId, HostId, PaneId, WishAnchor};
 use sheet::Frame;
 use stage::Page;
-use webview::{Handle, KeyboardMotion, Placement, Touches};
+use webview::{Handle, Touches};
 
 use crate::workspace::Workspace;
-use crate::workspace::pane::page::frame::placing::within;
-use crate::workspace::pane::page::pages::Place;
 use crate::workspace::part::trouble::Trouble as _;
 
-const OPAQUE: f32 = 1.0;
-
 impl Workspace {
-    pub fn place_with_keyboard(
-        &mut self,
-        page: Page,
-        place: Place,
-        motion: KeyboardMotion,
-    ) {
-        if let Some(held) = self.pages.place_on(page) {
-            *held = Some(place);
-        }
-        let placement = Placement {
-            page: within(place.0),
-            clip: within(place.1),
-            opacity: OPAQUE,
-        };
-        let move_it = |handle: &Handle| handle.place_with_keyboard(placement, motion);
-        self.on_page(page, move_it);
-    }
-
     pub fn darken(
         &self,
         page: Page,
@@ -63,10 +41,12 @@ impl Workspace {
         within: WishAnchor,
     ) -> Frame {
         let is_panel = self.pages.host.is_panel(pane);
+        let is_dialog = self.dialog().as_ref() == Some(pane);
         let page = match self.chat() {
-            Some(chat) if chat == *pane => Page::Thread,
-            _ if is_panel => Page::Files,
-            _ => Page::Code,
+            _ if is_dialog => None,
+            Some(chat) if chat == *pane => Some(Page::Thread),
+            _ if is_panel => Some(Page::Files),
+            _ => Some(Page::Code),
         };
         self.pages.frame_in(page, within)
     }
@@ -78,7 +58,23 @@ impl Workspace {
         tell(&mut self.pages.host).or_tell("telling the pages something");
     }
 
-    fn on_page(
+    pub fn take_extensions_from(
+        &mut self,
+        host: HostId,
+    ) {
+        self.pages.host.take_extensions_from(host);
+    }
+
+    #[must_use]
+    pub fn declared_view(
+        &self,
+        extension: &ExtensionId,
+        view: &str,
+    ) -> Option<ExtensionView> {
+        self.pages.host.extension_view(extension, view)
+    }
+
+    pub(super) fn on_page(
         &self,
         page: Page,
         change: impl FnOnce(&Handle) -> webview::Result<()>,
@@ -90,7 +86,7 @@ impl Workspace {
         }
     }
 
-    fn pane_on(
+    pub(super) fn pane_on(
         &self,
         page: Page,
     ) -> Option<PaneId> {
@@ -116,16 +112,6 @@ mod tests {
         width: 30.0,
         height: 40.0,
     };
-
-    #[gpui::test]
-    fn the_chat_moves_with_the_keyboard_and_stays_there(cx: &mut TestAppContext) {
-        let mut screen = Screen::open(cx);
-        screen.place_the_chat(600.0);
-        screen.raise_the_keyboard(300.0);
-        assert_eq!(screen.moves_of_the_chat(), [600.0, 300.0]);
-        screen.show_thread("t1");
-        assert_eq!(screen.moves_of_the_chat().last(), Some(&300.0));
-    }
 
     #[gpui::test]
     fn what_a_page_points_at_is_found_on_the_screen(cx: &mut TestAppContext) {

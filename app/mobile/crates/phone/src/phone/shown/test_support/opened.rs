@@ -5,19 +5,25 @@ use gpui::{
     AppContext as _, Bounds, Context, Modifiers, Pixels, Point, TestAppContext, TouchEvent,
     TouchId, TouchPhase, VisualTestContext, Window, WindowBounds, WindowOptions, point, px, size,
 };
+use settings::{FakeBackend, Read as _, Write as _};
 use sheet::{Alert, Answer, Request, Scheme};
 use sidebar::{Command, DemoShell, HostState, Sink as _};
 use stage::Page;
 use store::Outcome;
-use ui::{ReadPart, Readout};
+use ui::{Appearance, ReadPart, Readout, ToastPlacement, ToastQueue};
+use webview::ParentWindow;
 
+use crate::phone::boot::look::dress;
 use crate::phone::link::inbox::Inbox;
+use crate::phone::panel::settings::test_support::{backend, source};
 use crate::phone::route::Route;
 use crate::phone::shown::phone_view::PhoneView;
 use crate::phone::shown::ports::Ports;
 use crate::phone::shown::test_support::desk::Desk;
+use crate::phone::shown::test_support::linked::{Linked, linked};
 use crate::phone::shown::test_support::shelf::Shelf;
 use crate::phone::shown::test_support::spoken::Spoken;
+use crate::phone::shown::test_support::web::Web;
 use crate::phone::swift::ear::Ear;
 
 const HEIGHT: Pixels = px(874.0);
@@ -27,11 +33,14 @@ const SETTLED: Duration = Duration::from_secs(5);
 pub(crate) struct Opened {
     pub(crate) ear: Ear,
     pub(crate) window: VisualTestContext,
-    desk: Rc<Desk>,
+    pub(crate) desk: Rc<Desk>,
+    pub(crate) web: Rc<Web>,
+    settings: FakeBackend,
     shelf: Rc<Shelf>,
-    spoken: Rc<Spoken>,
+    pub(crate) spoken: Rc<Spoken>,
     inbox: Inbox,
     width: Pixels,
+    _link: Linked,
 }
 
 pub(crate) fn open(
@@ -56,13 +65,17 @@ fn on_the_shelf(
     (shelf, width): (Rc<Shelf>, Pixels),
     demo: DemoShell,
 ) -> Opened {
-    cx.update(|cx| ui::init(cx).expect("the design system"));
+    cx.update(|cx| dress(cx).expect("the design system"));
     let (desk, spoken) = (Rc::new(Desk::of(demo)), Rc::new(Spoken::default()));
-    let ports = ports(&desk, &shelf, &spoken);
+    let settings = backend();
+    let (web, link) = (Rc::new(Web::default()), linked(&[]));
+    let ports = ports((&desk, &web), (&settings, &shelf), Rc::clone(&spoken));
+    let toasts = cx.new(|_| ToastQueue::new(ToastPlacement::default()));
+    let parts = link.parts((web.host(), ParentWindow::X11(1)), toasts);
     let inbox = Inbox::default();
     let ends = inbox.clone();
     let phone = move |window: &mut Window, cx: &mut Context<'_, PhoneView>| {
-        let view = PhoneView::new(ports, window, cx);
+        let view = PhoneView::new((ports, parts), window, cx);
         view.listen(&ends, window, cx);
         view
     };
@@ -79,28 +92,36 @@ fn on_the_shelf(
         ear,
         window: cx,
         desk,
+        web,
+        settings,
         shelf,
         spoken,
         inbox,
         width,
+        _link: link,
     };
     opened.wait(Duration::ZERO);
+    opened.load();
     opened
 }
 
-fn ports(
-    desk: &Rc<Desk>,
-    shelf: &Rc<Shelf>,
-    spoken: &Rc<Spoken>,
+pub(crate) fn ports(
+    ends: (&Rc<Desk>, &Rc<Web>),
+    (settings, shelf): (&FakeBackend, &Rc<Shelf>),
+    voice: Rc<Spoken>,
 ) -> Ports {
+    let (desk, web) = ends;
     Ports {
         places: Rc::clone(desk) as _,
         sink: Rc::clone(desk) as _,
         extensions: Rc::clone(desk) as _,
         folders: Rc::clone(desk) as _,
         hosts: Rc::clone(desk) as _,
+        pages: Rc::clone(web) as _,
+        composing: Rc::clone(web) as _,
+        settings: source(settings.clone()),
         keeper: Rc::clone(shelf) as _,
-        voice: Rc::clone(spoken) as _,
+        voice,
         device: "phone".to_owned(),
     }
 }
@@ -128,6 +149,37 @@ impl Opened {
         self.window.executor().advance_clock(time);
         self.window.update(|window, _| window.refresh());
         self.window.run_until_parked();
+    }
+
+    pub(crate) fn load(&mut self) {
+        self.web.ready();
+        self.wait(Duration::ZERO);
+    }
+
+    pub(crate) fn set(
+        &mut self,
+        key: &str,
+        value: impl Into<settings::Value>,
+    ) {
+        let kept = self.settings.set(&settings::Key::new(key), value.into());
+        kept.expect("a setting");
+        self.change();
+    }
+
+    pub(crate) fn setting(
+        &self,
+        key: &str,
+    ) -> Option<String> {
+        let kept = self.settings.get(&settings::Key::new(key));
+        kept.and_then(|kept| kept.as_text().map(str::to_owned))
+    }
+
+    pub(crate) fn page_says(
+        &mut self,
+        frame: &str,
+    ) {
+        self.web.say(frame);
+        self.wait(Duration::ZERO);
     }
 
     pub(crate) fn frame(&mut self) {
@@ -278,13 +330,20 @@ impl Opened {
         self.wait(SETTLED);
     }
 
-    fn read_part(
+    pub(crate) fn read_part(
         &mut self,
         id: &str,
     ) -> ReadPart {
+        let found = self.find_part(id);
+        found.unwrap_or_else(|| panic!("{id} is not on the screen"))
+    }
+
+    pub(crate) fn find_part(
+        &mut self,
+        id: &str,
+    ) -> Option<ReadPart> {
         let parts = self.window.update(Readout::of);
-        let found = parts.iter().find(|part| part.id == id).cloned();
-        found.unwrap_or_else(|| panic!("{id} is not among {parts:#?}"))
+        parts.iter().find(|part| part.id == id).cloned()
     }
 
     pub(crate) fn part(
@@ -445,6 +504,10 @@ impl Opened {
             Request::Look { scheme, .. } => Some(*scheme),
             _ => None,
         })
+    }
+
+    pub(crate) fn grounds(&self) -> Vec<Appearance> {
+        self.spoken.grounds()
     }
 
     pub(crate) fn problem(&self) -> Option<(String, String)> {

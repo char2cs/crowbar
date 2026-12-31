@@ -1,19 +1,37 @@
 use std::collections::BTreeSet;
 
-use protocol::{ExtensionId, PaneTypeId};
+use protocol::{ExtensionId, HostId, PaneTypeId};
 
 use crate::catalog::{ExtensionView, ExtensionViews, PaneType, ViewScope};
 use crate::error::Result;
 use crate::pane_host::PaneHost;
 
 impl PaneHost {
+    pub fn take_extensions_from(
+        &mut self,
+        host: HostId,
+    ) {
+        self.extension_host = host;
+    }
+
+    pub(crate) fn host_of(
+        &self,
+        pane_type: &PaneType,
+    ) -> &HostId {
+        let is_brought = pane_type.id.extension().is_some();
+        if is_brought {
+            return &self.extension_host;
+        }
+        &self.config.host
+    }
+
     #[must_use]
     pub fn extension_view(
         &self,
         extension: &ExtensionId,
         view: &str,
     ) -> Option<ExtensionView> {
-        self.views.find(&self.config.host, (extension, view))
+        self.views.find(&self.extension_host, (extension, view))
     }
 
     #[must_use]
@@ -22,11 +40,12 @@ impl PaneHost {
         extension: &ExtensionId,
         scope: ViewScope,
     ) -> Option<ExtensionView> {
-        self.views.of_scope(&self.config.host, (extension, scope))
+        self.views
+            .of_scope(&self.extension_host, (extension, scope))
     }
 
     pub(crate) fn host_views(&mut self) -> Result<()> {
-        let wanted = wanted_types(&self.views, &self.config.host)?;
+        let wanted = wanted_types(&self.views, &self.extension_host)?;
         let kept: BTreeSet<PaneTypeId> = wanted.iter().map(|wanted| wanted.id.clone()).collect();
         for gone in self.view_types.difference(&kept) {
             self.registry.unregister(gone);
@@ -41,7 +60,7 @@ impl PaneHost {
 
 fn wanted_types(
     views: &ExtensionViews,
-    host: &protocol::HostId,
+    host: &HostId,
 ) -> Result<Vec<PaneType>> {
     views
         .of(host)
@@ -73,7 +92,7 @@ mod tests {
     #[test]
     fn declared_views_are_registered_on_the_view_surface_until_withdrawn() {
         let mut f = fixture();
-        let host = protocol::HostId::new("local").unwrap();
+        let host = HostId::new("local").unwrap();
         let dw = ExtensionId::new("dw").unwrap();
         f.host.host_views().unwrap();
         assert_eq!(registered(&f), None, "nothing declared");
@@ -93,7 +112,7 @@ mod tests {
     #[test]
     fn the_host_finds_an_extensions_view_for_a_scope() {
         let f = fixture();
-        let host = protocol::HostId::new("local").unwrap();
+        let host = HostId::new("local").unwrap();
         let dw = ExtensionId::new("dw").unwrap();
         let run = ExtensionView {
             id: "run".to_owned(),
@@ -103,5 +122,24 @@ mod tests {
         f.host.views.declare(&host, [board(), run]);
         let thread = f.host.extension_view_of(&dw, ViewScope::Thread);
         assert_eq!(thread.map(|found| found.id).as_deref(), Some("run"));
+    }
+
+    const CASES: &[(&str, &str)] = &[("ext.dw.board", "studio"), ("core.chat", "local")];
+
+    #[test]
+    fn an_extension_comes_from_the_computer_that_is_shown_and_the_chat_from_its_own() {
+        let mut f = fixture();
+        let studio = HostId::new("studio").unwrap();
+        let dw = ExtensionId::new("dw").unwrap();
+        f.host.views.declare(&studio, [board()]);
+        assert!(f.host.extension_view(&dw, "board").is_none());
+        f.host.take_extensions_from(studio);
+        assert!(f.host.extension_view(&dw, "board").is_some());
+        f.host.host_views().unwrap();
+        for &(kind, computer) in CASES {
+            let kind = PaneTypeId::new(kind).unwrap();
+            let kind = f.host.registry().get(&kind).expect("a kind of page");
+            assert_eq!(f.host.host_of(kind).as_str(), computer);
+        }
     }
 }

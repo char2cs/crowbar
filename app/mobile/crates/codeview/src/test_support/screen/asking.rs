@@ -1,3 +1,4 @@
+use protocol::PaneId;
 use sheet::{Alert, Answer, Entry, Request};
 
 use crate::test_support::screen::Screen;
@@ -78,6 +79,15 @@ impl Screen<'_> {
         for id in ids {
             self.press_key(id);
         }
+    }
+
+    pub(crate) fn acts(&self) -> Vec<(PaneId, String)> {
+        let heard = self.told.borrow();
+        let acts = heard.iter().filter_map(|event| match event {
+            Event::Act { pane, action } => Some((pane.clone(), action.action.clone())),
+            _ => None,
+        });
+        acts.collect()
     }
 
     pub(crate) fn link_opened(&self) -> Option<String> {
