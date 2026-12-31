@@ -1,0 +1,96 @@
+use gpui::Context;
+use layout::Command;
+use protocol::PaneId;
+
+use crate::workspace::Workspace;
+use crate::workspace::question::inquiry::Inquiry;
+
+impl Workspace {
+    pub fn close_shown(
+        &mut self,
+        cx: &mut Context<'_, Self>,
+    ) {
+        match self.shown_pane() {
+            Some(pane) => self.close(&pane, cx),
+            None => self.close_new_tab(cx),
+        }
+    }
+
+    pub(crate) fn close(
+        &mut self,
+        pane: &PaneId,
+        cx: &mut Context<'_, Self>,
+    ) {
+        if self.dirty.contains(pane) {
+            return self.ask(Inquiry::Unsaved(pane.clone()), cx);
+        }
+        self.close_at_once(pane.clone(), cx);
+    }
+
+    pub(crate) fn close_at_once(
+        &mut self,
+        pane: PaneId,
+        cx: &mut Context<'_, Self>,
+    ) {
+        self.apply(vec![Command::ClosePane { pane }], cx);
+    }
+
+    pub(crate) fn close_new_tab(
+        &mut self,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let last = self.group().and_then(|group| group.tabs().last().cloned());
+        if let Some(pane) = last {
+            self.select(&pane, cx);
+        }
+    }
+
+    pub(crate) fn turned_clean(
+        &mut self,
+        pane: &PaneId,
+        cx: &mut Context<'_, Self>,
+    ) {
+        self.dirty.clear(pane);
+        self.waiting.remove(pane);
+        if self.closing.remove(pane) {
+            return self.close_at_once(pane.clone(), cx);
+        }
+        self.refresh(cx);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use gpui::TestAppContext;
+
+    use crate::test_support::screen::Screen;
+
+    #[gpui::test]
+    fn a_tab_with_changes_closes_after_the_answer(cx: &mut TestAppContext) {
+        let cases = [
+            ("Cancel", vec!["a.rs"], None),
+            ("Discard", vec!["New tab"], None),
+            ("Save", vec!["New tab"], Some("xsaved")),
+        ];
+        for (button, tabs, written) in cases {
+            let mut screen = Screen::open(cx);
+            screen.open_file("a.rs");
+            screen.type_into_file("x");
+            screen.press("close a.rs");
+            screen.answer_alert(button, None);
+            assert_eq!(screen.tabs(), tabs, "{button}");
+            assert_eq!(screen.written().as_deref(), written, "{button}");
+        }
+    }
+
+    #[gpui::test]
+    fn the_new_tab_goes_when_it_is_closed_and_another_is_there(cx: &mut TestAppContext) {
+        let mut screen = Screen::open(cx);
+        screen.open_file("a.rs");
+        screen.press("new tab");
+        assert_eq!(screen.tabs(), ["a.rs", "New tab"]);
+        screen.press("close New tab");
+        assert_eq!(screen.tabs(), ["a.rs"]);
+        assert_eq!(screen.selected().as_deref(), Some("a.rs"));
+    }
+}
