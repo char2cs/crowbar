@@ -2,7 +2,7 @@ use std::time::Duration;
 
 use gpui::{Context, Pixels, Point, Task, px};
 use sheet::{Phase, Request, Tick};
-use sidebar::{DropMode, DropRefusal, EdgeScroll};
+use sidebar::{DropRefusal, EdgeScroll};
 use ui::Motion;
 
 use crate::look::thing::Thing;
@@ -12,7 +12,6 @@ use crate::view::carry::carried::Carried;
 use crate::view::carry::door::Door;
 use crate::view::carry::parting::Parting;
 use crate::view::carry::room::Room;
-use crate::view::carry::spread::opens_above;
 
 const DWELL: Duration = Duration::from_millis(640);
 
@@ -32,9 +31,7 @@ impl View {
                 None
             },
             Phase::Moved => {
-                if self.parting().is_none() {
-                    self.lift(&thing, at, cx);
-                }
+                self.lift_if_not_begun(&thing, at, cx);
                 self.aim(cx);
                 self.proposal()
             },
@@ -97,30 +94,16 @@ impl View {
         let Some(carried) = &self.carried else {
             return;
         };
-        let room = match aim {
-            None => Some(Room::Home),
-            Some(aim) if aim.hint.is_none() => return,
-            Some(aim) => self.room_for(&carried.parting, aim),
-        };
+        if self.shown().is_none() {
+            return;
+        }
+        let gap = aim.and_then(|aim| aim.gap.clone());
+        let room = gap.filter(|room| self.has_room_for(&carried.parting, room));
         let (now, motion) = (self.clock.now(), Motion::of(cx));
         if let Some(carried) = &mut self.carried {
-            carried.parting.open(room.as_ref(), now, motion);
+            let wanted = room.unwrap_or(Room::Home);
+            carried.parting.open(Some(&wanted), now, motion);
         }
-    }
-
-    fn room_for(
-        &self,
-        parting: &Parting,
-        aim: &Aim,
-    ) -> Option<Room> {
-        let gap = aim.gap.clone();
-        if let Some(room) = gap.filter(|room| self.has_room_for(parting, room)) {
-            return Some(room);
-        }
-        let hint = aim.hint.as_ref();
-        let into = hint.filter(|hint| hint.mode == DropMode::Into)?;
-        let (spot, page) = self.shown()?;
-        opens_above((&page, &spot.place), parting, &into.row).then_some(Room::Above)
     }
 
     fn rest_on(
@@ -163,17 +146,26 @@ impl View {
         self.aim(cx);
     }
 
+    fn lift_if_not_begun(
+        &mut self,
+        thing: &Thing,
+        at: Point<Pixels>,
+        cx: &mut Context<'_, Self>,
+    ) {
+        if self.parting().is_none() {
+            self.lift(thing, at, cx);
+        }
+    }
+
     fn open_door(
         &mut self,
         door: &Door,
         cx: &mut Context<'_, Self>,
     ) {
-        let (now, motion) = (self.clock.now(), Motion::of(cx));
         let Some(carried) = &mut self.carried else {
             return;
         };
         (carried.aim, carried.rest) = (None, None);
-        carried.parting.open(None, now, motion);
         match door {
             Door::Back => self.go_back(cx),
             Door::Into(row) => self.open_rows((row, self.stand.level), cx),
@@ -183,7 +175,7 @@ impl View {
 
 #[cfg(test)]
 mod tests {
-    use gpui::TestAppContext;
+    use gpui::{Bounds, Pixels, Point, TestAppContext, point, px};
     use sheet::Answer;
     use sidebar::{Command, DropMode, ProjectId, RowId};
 
@@ -306,15 +298,17 @@ mod tests {
             ("row home ideas", 0.5, 3, SETTLE),
         ];
         let mut screen = screen(cx);
+        let rest = ["row home crowbar", "row home ideas"];
+        let rest = rest.map(|id| (id, screen.element(id).frame));
         lift(&mut screen, "row home locks");
         assert_eq!(screen.ticks(), [], "lifting is felt by itself");
-        for (row, ratio, felt, rest) in CASES {
-            let at = screen.part_of(row, ratio);
+        for (row, ratio, felt, pause) in CASES {
+            let at = at_rest(&rest, row, ratio);
             screen.carry("row home locks", at, Phase::Moved);
-            screen.wait(rest);
+            screen.wait(pause);
             assert_eq!(screen.ticks(), vec![Tick::Selection; felt], "{row} {ratio}");
         }
-        let at = screen.part_of("row home ideas", 0.5);
+        let at = at_rest(&rest, "row home ideas", 0.5);
         screen.carry("row home locks", at, Phase::Ended);
         assert_eq!(screen.ticks(), [Tick::Selection; 3]);
     }
@@ -352,6 +346,16 @@ mod tests {
         assert_eq!(screen.told.borrow().len(), screen.ticks().len());
     }
 
+    fn at_rest(
+        rest: &[(&str, Bounds<Pixels>)],
+        row: &str,
+        share: f32,
+    ) -> Point<Pixels> {
+        let found = rest.iter().find(|(id, _)| *id == row);
+        let (_, frame) = found.expect("a row that was measured");
+        point(frame.center().x, frame.top() + frame.size.height * share)
+    }
+
     fn holes(screen: &mut Screen<'_>) -> usize {
         let shown = screen.elements().into_iter();
         let rows = shown.filter(|part| part.id.starts_with("row "));
@@ -381,10 +385,12 @@ mod tests {
         let rows = ["a", "b", "c", "d", "e"].map(|id| thread(id, 0, id));
         let shell = Shell::new(vec![(project("here", "home"), rows.to_vec())]);
         let mut screen = Screen::open(cx, shell);
+        let ids = ["row home b", "row home c", "row home d"];
+        let rest = ids.map(|id| (id, screen.element(id).frame));
         lift(&mut screen, "row home a");
         for (row, ratio, lit) in CASES {
             let id = format!("row home {row}");
-            let at = screen.part_of(&id, ratio);
+            let at = at_rest(&rest, &id, ratio);
             screen.carry("row home a", at, Phase::Moved);
             screen.wait(SETTLE);
             assert_eq!(nests(&mut screen), lit.map(RowId::from), "{row} {ratio}");

@@ -61,19 +61,6 @@ impl Aim {
         }
     }
 
-    pub(crate) fn in_room(
-        rows: &[Row],
-        subject: &RowId,
-        room: &Room,
-    ) -> Option<Self> {
-        match room {
-            Room::Home | Room::Above => None,
-            Room::Before(row) => Some(Self::over(rows, subject, (row, 0.0))),
-            Room::After(row) => Some(Self::after(rows, subject, row)),
-            Room::Into(row) => Some(Self::into(rows, subject, row)),
-        }
-    }
-
     fn at(
         rows: &[Row],
         pair: (&RowId, &RowId),
@@ -163,18 +150,6 @@ mod tests {
             let aim = Aim::over(&home(), &row(subject), over);
             assert_eq!(aim.gap, Some(room), "{subject} over {target} at {ratio}");
         }
-    }
-
-    #[test]
-    fn a_gap_is_aimed_at_as_what_opened_it() {
-        let locks = RowId::from("locks");
-        for (target, ratio) in [("ideas", 0.1), ("map", 0.9), ("game", 0.9)] {
-            let opened = Aim::over(&home(), &locks, (&RowId::from(target), ratio));
-            let room = opened.gap.clone().expect("a gap");
-            let again = Aim::in_room(&home(), &locks, &room).expect("a place");
-            assert_eq!(again.gap, Some(room), "{target}");
-        }
-        assert_eq!(Aim::in_room(&home(), &locks, &Room::Home), None);
     }
 
     #[test]

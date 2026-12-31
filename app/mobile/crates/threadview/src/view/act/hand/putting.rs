@@ -1,10 +1,11 @@
 use gpui::Context;
 use sheet::{DropOperation, Request, Tick};
-use sidebar::{Command, DropHint, DropRefusal};
+use sidebar::{Command, DropHint, DropRefusal, Row};
 use ui::Motion;
 
 use crate::view::View;
 use crate::view::act::send::words;
+use crate::view::carry::aim::Aim;
 use crate::view::carry::carried::Carried;
 use crate::view::carry::parting::Parting;
 use crate::view::carry::room::Room;
@@ -42,10 +43,7 @@ impl View {
         };
         let hint = carried.aim.as_ref().and_then(|aim| aim.hint.clone());
         let Some(hint) = hint else {
-            let refusal = carried.aim.map(|aim| {
-                let unnamed = || DropRefusal::unnamed(&carried.row);
-                aim.refusal.unwrap_or_else(unnamed)
-            });
+            let refusal = carried.aim.map(|aim| why_not(aim, &carried.row));
             return self.turn_back(carried.parting, refusal, cx);
         };
         self.drop_on(hint, carried, cx)
@@ -134,6 +132,13 @@ impl View {
         parting.open(room.as_ref(), self.clock.now(), Motion::of(cx));
         self.landing = Some(parting);
     }
+}
+
+fn why_not(
+    aim: Aim,
+    row: &Row,
+) -> DropRefusal {
+    aim.refusal.unwrap_or_else(|| DropRefusal::unnamed(row))
 }
 
 fn in_words(refusal: DropRefusal) -> (Option<String>, String) {

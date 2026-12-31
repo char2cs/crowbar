@@ -59,11 +59,6 @@ impl Parting {
         self.openings.iter().map(move |one| (&one.0, share(one)))
     }
 
-    pub(crate) fn wanted(&self) -> Option<&Room> {
-        let is_wanted = |one: &&(Room, Glide)| one.1.target() > 0.0;
-        self.openings.iter().find(is_wanted).map(|one| &one.0)
-    }
-
     pub(crate) fn is_moving(
         &self,
         now: Instant,
@@ -99,12 +94,10 @@ mod tests {
         assert_eq!(shares(&parting, start, motion), [(Room::Home, 1.0)]);
         let next = Room::Before("b".into());
         parting.open(Some(&next), start, motion);
-        assert_eq!(parting.wanted(), Some(&next));
         assert!(parting.is_moving(start, motion));
         let opened = [(Room::Home, 0.0), (next.clone(), 1.0)];
         assert_eq!(shares(&parting, start + LATER, motion), opened);
         parting.open(None, start + LATER, motion);
-        assert_eq!(parting.wanted(), None);
         assert_eq!(shares(&parting, start + LATER * 2, motion), [(next, 0.0)]);
     }
 
