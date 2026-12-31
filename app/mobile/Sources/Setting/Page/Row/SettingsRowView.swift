@@ -4,7 +4,7 @@ struct SettingsRowView: View {
   static let column: CGFloat = 58
 
   let row: SettingsRow
-  let columns: Int
+  let columns: [String]
   let say: Message.Say
   @Environment(Look.self) private var look
   @Environment(\.dynamicTypeSize) private var textSize
@@ -16,11 +16,22 @@ struct SettingsRowView: View {
       .accessibilityIdentifier(row.id)
   }
 
-  private var content: some View {
+  @ViewBuilder private var content: some View {
+    if textSize.isAccessibilitySize {
+      LargeRow(row: row, columns: columns, say: say) { pressed }
+    }
+    if !textSize.isAccessibilitySize { usual }
+  }
+
+  private var usual: some View {
     layout {
-      RowPress(place: row.label, say: say) { label }
+      pressed
       controls
     }
+  }
+
+  private var pressed: some View {
+    RowPress(place: row.label, say: say) { label }
   }
 
   private var label: some View {
@@ -33,7 +44,7 @@ struct SettingsRowView: View {
   }
 
   private var layout: AnyLayout {
-    textSize.isAccessibilitySize || row.isWide
+    row.isWide
       ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.small))
       : AnyLayout(HStackLayout(spacing: RowMetrics.gap))
   }
@@ -44,11 +55,8 @@ struct SettingsRowView: View {
 
   private var hands: some View {
     ForEach(Array(row.controls.enumerated()), id: \.offset) { _, control in
-      RowControl(control: control, row: row, say: say).frame(width: width)
+      RowControl(control: control, row: row, say: say)
+        .frame(width: columns.count > 1 ? Self.column : nil)
     }
-  }
-
-  private var width: CGFloat? {
-    columns > 1 && !textSize.isAccessibilitySize ? Self.column : nil
   }
 }

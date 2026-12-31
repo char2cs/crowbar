@@ -25,7 +25,39 @@
   flex-wrap: wrap;
 }
 :root[data-large-text] .agent-chat .underbar[data-touch] > .left {
-  flex: 1 0 100%;
+  flex: 1 1 0;
+}
+:root[data-large-text] .agent-chat .underbar[data-touch]::after {
+  content: '';
+  order: 1;
+  flex: 0 0 100%;
+}
+:root[data-large-text] .agent-chat .underbar[data-touch] > .right {
+  display: contents;
+}
+:root[data-large-text] .agent-chat .underbar[data-touch] > .place {
+  flex: 1 1 50%;
+}
+:root[data-large-text] .agent-chat .underbar[data-touch] :is(.place, .ctx-pill) {
+  order: 2;
+}
+:root[data-large-text] .agent-chat .underbar[data-touch] .ctx-compacting {
+  order: 3;
+  flex: 0 0 100%;
+}
+:root[data-large-text] .agent-chat .underbar[data-touch] :is(.chip, .ctx-pill, .ctx-compacting) {
+  padding-inline: 0;
+}
+:root[data-large-text] .agent-chat .underbar[data-touch] .chip.model {
+  max-width: none;
+}
+:root[data-large-text]
+  .agent-chat
+  .underbar[data-touch]
+  .chip
+  :is([data-provider-icon], [data-provider-icon] svg) {
+  width: 1em;
+  height: 1em;
 }
 :root[data-large-text] .agent-chat :is(.rq-hsum, .rq-acts, .rq-answers) {
   flex-wrap: wrap;
