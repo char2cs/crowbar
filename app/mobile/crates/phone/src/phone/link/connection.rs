@@ -1,4 +1,6 @@
+use std::cell::RefCell;
 use std::path::Path;
+use std::rc::Rc;
 use std::sync::Arc;
 
 use daemonapi::CORE_ORIGIN;
@@ -6,19 +8,20 @@ use gradient::SpaceTheme;
 use protocol::DaemonTransport;
 use sidebar::Sink;
 use store::{Follower, HostDesk, Ports, SettingsAdapter, Store, StoredTheme, SystemFonts};
+use threadview::Source;
 use tokio::runtime::{Handle, Runtime};
 use transport::{HostRegistry, Relay, ShellTransport, TokenStore, Transport};
 
 use crate::phone::link::error::Result;
+use crate::phone::link::host_folders::HostFolders;
 use crate::phone::link::inbox::Inbox;
 use crate::phone::shown::hosts::Hosts;
-use crate::phone::shown::places::Places;
 
 const SETTINGS_FILE: &str = "settings.json";
 const THREADS: usize = 2;
 
 pub struct Connection {
-    store: Store,
+    store: Rc<Store>,
     settings: SettingsAdapter,
     transport: Arc<Transport>,
     relay: Arc<Relay>,
@@ -49,7 +52,8 @@ impl Connection {
             .build()?;
         let transport = Transport::remote_only(Arc::clone(registry), Arc::clone(tokens));
         let transport = Arc::new(transport);
-        let relay = Arc::new(runtime.block_on(Relay::serve(Arc::clone(&transport), CORE_ORIGIN))?);
+        let relay = Relay::open(runtime.handle(), Arc::clone(&transport), CORE_ORIGIN)?;
+        let relay = Arc::new(relay);
         let daemons = daemons(runtime.handle(), &transport, &relay);
         let desk = HostDesk::open(directory, (registry, Arc::clone(tokens)), &daemons)?;
         let hosts = desk.paired(registry);
@@ -62,7 +66,7 @@ impl Connection {
         let file = directory.join(SETTINGS_FILE);
         let settings = store.settings(file, inbox.signal(), SystemFonts::default())?;
         Ok(Self {
-            store,
+            store: Rc::new(store),
             settings,
             transport,
             relay,
@@ -70,8 +74,19 @@ impl Connection {
         })
     }
 
-    pub fn places(&self) -> impl Places + 'static {
+    pub fn places(&self) -> impl Source + 'static {
         self.store.view(Follower::MAIN)
+    }
+
+    pub fn folders(
+        &self,
+        inbox: &Inbox,
+    ) -> HostFolders {
+        HostFolders {
+            store: Rc::clone(&self.store),
+            signal: inbox.signal(),
+            opened: RefCell::default(),
+        }
     }
 
     pub fn commands(&self) -> impl Sink + 'static {
@@ -86,6 +101,13 @@ impl Hosts for Connection {
     ) -> SpaceTheme {
         let stored = store::stored_theme(&self.settings, space);
         stored.map_or_default(|stored| StoredTheme::read(&stored))
+    }
+
+    fn read(
+        &self,
+        thread: Option<&str>,
+    ) {
+        self.store.follow(Follower::MAIN, thread);
     }
 
     fn come_back(&self) {
@@ -122,24 +144,13 @@ fn daemons(
 
 #[cfg(test)]
 mod tests {
-    use protocol::HostId;
     use sidebar::HostChoice as _;
-    use transport::{Endpoint, MemoryTokenStore};
+    use transport::MemoryTokenStore;
 
     use super::*;
+    use crate::phone::shown::test_support::linked::paired;
 
     const HOME: &str = "/nonexistent-crowbar-home";
-
-    fn paired(ids: &[&str]) -> Arc<HostRegistry> {
-        let registry = Arc::new(HostRegistry::in_memory());
-        let runtime = tokio::runtime::Builder::new_current_thread().build();
-        let runtime = runtime.unwrap();
-        for id in ids.iter().map(|id| HostId::new(*id).unwrap()) {
-            let endpoint = Endpoint::parse("192.0.2.1:9").unwrap();
-            runtime.block_on(registry.insert(id, endpoint)).unwrap();
-        }
-        registry
-    }
 
     #[test]
     fn a_phone_knows_the_hosts_it_was_paired_with_and_no_other() {

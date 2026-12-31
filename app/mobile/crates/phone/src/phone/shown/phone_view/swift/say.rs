@@ -9,7 +9,7 @@ use crate::phone::swift::said::look::look;
 use crate::phone::swift::said::new_thread::new_thread;
 
 impl PhoneView {
-    pub(super) fn say_new_thread(
+    pub(crate) fn say_new_thread(
         &mut self,
         window: &Window,
         cx: &Context<'_, Self>,
@@ -22,9 +22,10 @@ impl PhoneView {
         self.button = Some(button);
     }
 
-    pub(super) fn say_shortcuts(&mut self) {
+    pub(crate) fn say_shortcuts(&mut self) {
         let keymap = Keymap::defaults();
-        let new_thread = self.route.space().map(|_| KeyCommand::NewThread);
+        let new_thread = self.ports.places.active_project();
+        let new_thread = new_thread.map(|_| KeyCommand::NewThread);
         let close_tab = self.route.tab().map(|_| KeyCommand::CloseTab);
         let commands = new_thread.into_iter().chain(close_tab);
         let items = commands
@@ -38,7 +39,7 @@ impl PhoneView {
         self.shortcuts = Some(shortcuts);
     }
 
-    pub(super) fn say_look(
+    pub(crate) fn say_look(
         &self,
         cx: &App,
     ) {
@@ -50,7 +51,7 @@ impl PhoneView {
         window: &Window,
         cx: &App,
     ) -> Request {
-        let is_known = self.chosen_host().is_some() && self.route.space().is_some();
+        let is_known = self.chosen_host().is_some() && self.ports.places.active_project().is_some();
         if !is_known {
             return Request::HideNewThread;
         }
@@ -84,7 +85,11 @@ mod tests {
 
     #[gpui::test]
     fn without_a_space_there_is_nothing_to_start(cx: &mut TestAppContext) {
-        let opened = open_with(cx, (Route::default(), px(402.0)), DemoShell::loading());
+        let opened = open_with(
+            cx,
+            (Route::default(), px(402.0)),
+            DemoShell::on_empty_host(),
+        );
         assert_eq!(opened.button_at(), None);
         assert_eq!(opened.shortcuts(), Vec::<String>::new());
     }
@@ -93,8 +98,7 @@ mod tests {
     fn a_key_is_offered_while_it_has_something_to_do(cx: &mut TestAppContext) {
         let mut route = Route::default();
         route.enter_host("local");
-        route.enter_space("inv");
-        route.open_thread("t1");
+        route.open_thread(("inv", "t1"));
         route.open_tab("main.rs");
         let mut opened = open(cx, (route, px(402.0)));
         assert_eq!(opened.shortcuts(), ["new-thread", "close-tab"]);

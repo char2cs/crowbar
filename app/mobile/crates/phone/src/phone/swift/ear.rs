@@ -3,7 +3,7 @@ use sheet::{Answer, Request};
 use ui::Readout;
 
 use crate::phone::shown::phone_view::PhoneView;
-use crate::phone::swift::heard::touches::touch;
+use crate::phone::swift::heard::touches::{point, touch};
 use crate::phone::swift::said::elements::elements;
 
 #[derive(Clone)]
@@ -33,7 +33,7 @@ impl Ear {
     ) -> Option<Request> {
         match Answer::from_json(question).ok()? {
             Answer::FindElements => self.elements(),
-            Answer::FindRow { .. } => Some(Request::Row { row: None }),
+            Answer::FindRow { at } => self.row(at),
             question => self.swipe(&question),
         }
     }
@@ -66,6 +66,14 @@ impl Ear {
         let begins = self.with_view(|view, window, cx| view.takes(touch, window, cx));
         let begins = begins.unwrap_or_default();
         Some(Request::Swipe { begins })
+    }
+
+    fn row(
+        &self,
+        at: sheet::Point,
+    ) -> Option<Request> {
+        let row = self.with_view(|view, window, cx| view.row_at(point(at), window, cx))?;
+        Some(Request::Row { row })
     }
 
     fn elements(&self) -> Option<Request> {
@@ -139,10 +147,10 @@ mod tests {
     fn a_swipe_begins_only_where_it_leads_somewhere(cx: &mut TestAppContext) {
         let mut with_a_thread = Route::default();
         with_a_thread.enter_host("local");
-        with_a_thread.open_thread("t1");
+        with_a_thread.open_thread(("inv", "t1"));
         for (route, width, (x, across), want) in [
             (Route::default(), PHONE, (10.0, 12.0), true),
-            (Route::default(), PHONE, (200.0, -12.0), false),
+            (Route::default(), PHONE, (200.0, -12.0), true),
             (Route::default(), PAD, (600.0, -12.0), false),
             (with_a_thread.clone(), PAD, (600.0, -12.0), true),
             (with_a_thread.clone(), PHONE, (200.0, -12.0), true),
@@ -157,7 +165,7 @@ mod tests {
     fn the_parts_on_the_screen_are_listed_and_asking_is_no_change(cx: &mut TestAppContext) {
         let mut route = Route::default();
         route.enter_host("local");
-        route.open_thread("t1");
+        route.open_thread(("inv", "t1"));
         let mut opened = open(cx, (route, PHONE));
         opened.frame();
         let first = opened.ear.asked(r#"{"kind":"findElements"}"#);

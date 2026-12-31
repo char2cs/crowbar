@@ -1,5 +1,5 @@
 use gpui::{Context, Pixels, Window, px};
-use sheet::{Answer, KeyboardHolder, Phase};
+use sheet::{Answer, KeyboardHolder};
 use webview::KeyboardMotion;
 
 use crate::phone::shown::phone_view::PhoneView;
@@ -10,23 +10,35 @@ impl PhoneView {
     pub fn hear(
         &mut self,
         answer: &Answer,
-        window: &Window,
+        window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
         match answer {
-            Answer::Slide {
-                travelled,
-                speed,
-                phase,
-                ..
-            } => self.slide((*phase, moved(*phase, (travelled.x, speed.x))), window, cx),
-            Answer::Keyboard { .. } => self.make_room(answer, cx),
+            Answer::Slide { .. } => self.slide(answer, window, cx),
+            Answer::Keyboard { .. } => {
+                self.make_room(answer, cx);
+                self.tell_threads(answer, cx);
+            },
             Answer::Surroundings { .. } => self.follow_the_device(answer, window, cx),
-            Answer::NewThread => self.start_thread(),
-            Answer::Shortcut { id } => self.press_key(id),
+            Answer::NewThread
+            | Answer::PickEntry { .. }
+            | Answer::PressButton { .. }
+            | Answer::PickPlace { .. }
+            | Answer::Closed { .. }
+            | Answer::Carry { .. } => self.tell_threads(answer, cx),
+            Answer::Shortcut { id } => self.press_key(id, cx),
             Answer::Return => self.ports.hosts.come_back(),
             other => tracing::debug!(?other, "no page of this app answers this yet"),
         }
+    }
+
+    fn tell_threads(
+        &self,
+        answer: &Answer,
+        cx: &mut Context<'_, Self>,
+    ) {
+        self.threads
+            .update(cx, |threads, cx| threads.answer(answer, cx));
     }
 
     fn follow_the_device(
@@ -66,45 +78,13 @@ impl PhoneView {
     fn press_key(
         &mut self,
         id: &str,
+        cx: &mut Context<'_, Self>,
     ) {
         match KeyCommand::of_id(id) {
-            Some(KeyCommand::NewThread) => self.start_thread(),
+            Some(KeyCommand::NewThread) => self.tell_threads(&Answer::NewThread, cx),
             Some(KeyCommand::CloseTab) => self.close_tab(),
             None => tracing::warn!(id, "Swift pressed a key nobody offered"),
         }
-    }
-
-    fn slide(
-        &mut self,
-        (phase, moved): (Phase, f32),
-        window: &Window,
-        cx: &mut Context<'_, Self>,
-    ) {
-        let Some(gesture) = self.chosen else {
-            return;
-        };
-        self.stage.update(cx, |stage, cx| match phase {
-            Phase::Began => {
-                stage.begin(gesture, window, cx);
-                stage.follow(moved, window, cx);
-            },
-            Phase::Moved => stage.follow(moved, window, cx),
-            Phase::Ended | Phase::Cancelled => stage.release(moved, window, cx),
-        });
-        if matches!(phase, Phase::Ended | Phase::Cancelled) {
-            self.chosen = None;
-        }
-    }
-}
-
-fn moved(
-    phase: Phase,
-    (travelled, speed): (f32, f32),
-) -> f32 {
-    match phase {
-        Phase::Began | Phase::Moved => travelled,
-        Phase::Ended => speed,
-        Phase::Cancelled => 0.0,
     }
 }
 
@@ -145,7 +125,7 @@ mod tests {
     fn a_finger_leads_the_page_and_lets_go(cx: &mut TestAppContext) {
         let mut route = Route::default();
         route.enter_host("local");
-        route.open_thread("t1");
+        route.open_thread(("inv", "t1"));
         for (phase, speed, page) in [
             ("ended", 900.0, Page::Threads),
             ("cancelled", 900.0, Page::Thread),

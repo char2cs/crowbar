@@ -5,10 +5,11 @@ use gpui::{
     AppContext as _, Bounds, Context, Modifiers, Pixels, Point, TestAppContext, VisualTestContext,
     Window, WindowBounds, WindowOptions, px, size,
 };
-use sheet::{Request, Scheme};
+use sheet::{Answer, Request, Scheme};
 use sidebar::{Command, DemoShell};
 use stage::Page;
 use store::Outcome;
+use ui::{ReadPart, Readout};
 
 use crate::phone::link::inbox::Inbox;
 use crate::phone::route::Route;
@@ -60,6 +61,7 @@ fn on_the_shelf(
     let ports = Ports {
         places: Rc::clone(&desk) as _,
         sink: Rc::clone(&desk) as _,
+        folders: Rc::clone(&desk) as _,
         hosts: Rc::clone(&desk) as _,
         keeper: Rc::clone(&shelf) as _,
         voice: Rc::clone(&spoken) as _,
@@ -179,6 +181,101 @@ impl Opened {
             ));
         }
         self.wait(SETTLED);
+    }
+
+    pub(crate) fn show_host(
+        &mut self,
+        host: &str,
+    ) {
+        self.desk.shown.replace(Some(host.into()));
+        self.inbox.signal()();
+        self.settle();
+    }
+
+    pub(crate) fn settle(&mut self) {
+        self.wait(SETTLED);
+    }
+
+    fn read_part(
+        &mut self,
+        id: &str,
+    ) -> ReadPart {
+        let parts = self.window.update(Readout::of);
+        let found = parts.iter().find(|part| part.id == id).cloned();
+        found.unwrap_or_else(|| panic!("{id} is not among {parts:#?}"))
+    }
+
+    pub(crate) fn part(
+        &mut self,
+        id: &str,
+    ) -> Bounds<Pixels> {
+        self.read_part(id).frame
+    }
+
+    pub(crate) fn part_label(
+        &mut self,
+        id: &str,
+    ) -> String {
+        self.read_part(id).label.into()
+    }
+
+    pub(crate) fn press_part(
+        &mut self,
+        id: &str,
+    ) {
+        let at = self.part(id).center();
+        self.window.simulate_click(at, Modifiers::none());
+        self.settle();
+    }
+
+    pub(crate) fn pick(
+        &mut self,
+        row: &str,
+        label: &str,
+    ) {
+        let at = self.part(row).center();
+        let (x, y) = (f32::from(at.x), f32::from(at.y));
+        let asked = format!(r#"{{"kind":"findRow","at":{{"x":{x},"y":{y}}}}}"#);
+        let Some(Request::Row { row: Some(held) }) = self.ear.asked(&asked) else {
+            panic!("{row} has no menu");
+        };
+        assert_eq!(held.id, row);
+        let mut entries = held.groups.iter().flat_map(|group| &group.entries);
+        let entry = entries.find(|entry| entry.title == label).expect(label);
+        self.tell(&format!(
+            r#"{{"kind":"pickEntry","menu":"{row}","entry":"{}"}}"#,
+            entry.id
+        ));
+    }
+
+    pub(crate) fn press_alert(
+        &mut self,
+        label: &str,
+        text: Option<&str>,
+    ) {
+        let alert = self.spoken.last(|said| match said {
+            Request::Alert(alert) => Some(alert.clone()),
+            _ => None,
+        });
+        let alert = alert.expect("an alert");
+        let button = alert.buttons.iter().find(|button| button.title == label);
+        let answer = Answer::PressButton {
+            alert: alert.id,
+            button: button.expect(label).id.clone(),
+            text: text.map(str::to_owned),
+        };
+        self.tell(&serde_json::to_string(&answer).expect("an answer"));
+    }
+
+    pub(crate) fn read(&self) -> Option<String> {
+        self.desk.read.borrow().clone()
+    }
+
+    pub(crate) fn asked_any(
+        &self,
+        is_it: impl Fn(&Command) -> bool,
+    ) -> bool {
+        self.desk.asked.borrow().iter().any(is_it)
     }
 
     pub(crate) fn left_of(

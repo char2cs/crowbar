@@ -6,5 +6,10 @@ pub trait Hosts {
         space: Option<&str>,
     ) -> SpaceTheme;
 
+    fn read(
+        &self,
+        thread: Option<&str>,
+    );
+
     fn come_back(&self);
 }

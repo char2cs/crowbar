@@ -28,6 +28,7 @@ stage.workspace = true
 stageview.workspace = true
 store.workspace = true
 thiserror.workspace = true
+threadview.workspace = true
 tokio = { version = "1", features = ["rt-multi-thread"] }
 tracing.workspace = true
 transport.workspace = true
@@ -43,8 +44,11 @@ platform.workspace = true
 transport = { workspace = true, features = ["os-keychain"] }
 
 [dev-dependencies]
+daemonapi = { workspace = true, features = ["fake"] }
 gpui = { workspace = true, features = ["test-support"] }
 sidebar = { workspace = true, features = ["fixtures"] }
+slotview.workspace = true
+ui = { workspace = true, features = ["test-support"] }
 
 [lints]
 workspace = true

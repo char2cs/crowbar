@@ -39,10 +39,10 @@ mod tests {
     fn a_saved_route_comes_back() {
         let mut route = Route::default();
         route.enter_host("studio");
-        route.enter_space("crowbar");
-        route.enter_folder("mobile");
-        route.open_thread("t1");
+        route.walk(vec!["mobile".into()]);
+        route.open_thread(("crowbar", "t1"));
         route.open_tab("main.rs");
+        route.enter_host("laptop");
         let shelf = Shelf::default();
         route.save(&shelf);
         assert_eq!(Route::read(&shelf), route);
@@ -53,7 +53,7 @@ mod tests {
         for kept in [
             None,
             Some("no json"),
-            Some(r#"{"place":"moon"}"#),
+            Some(r#"{"stop":{"place":"moon"}}"#),
             Some("{}"),
         ] {
             let read = Route::read(&Shelf::holding(kept));

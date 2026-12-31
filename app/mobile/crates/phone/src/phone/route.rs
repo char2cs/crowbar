@@ -3,62 +3,62 @@ pub mod keeper;
 pub mod place;
 mod saved;
 mod steps;
+mod stop;
+pub mod thread;
+
+use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 use stage::Page;
 
-use crate::phone::route::place::Place;
+use crate::phone::route::stop::Stop;
+use crate::phone::route::thread::Thread;
 
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Route {
-    place: Place,
     host: Option<String>,
-    space: Option<String>,
-    folders: Vec<String>,
-    level: u16,
-    thread: Option<String>,
-    tab: Option<String>,
+    stop: Stop,
+    elsewhere: BTreeMap<String, Stop>,
 }
 
 impl Route {
-    #[must_use]
-    pub fn page(&self) -> Page {
-        if self.thread.is_none() {
-            return Page::Threads;
-        }
-        self.place.into()
-    }
-
-    #[must_use]
-    pub fn level(&self) -> u16 {
-        self.level
-    }
-
     #[must_use]
     pub fn host(&self) -> Option<&str> {
         self.host.as_deref()
     }
 
     #[must_use]
-    pub fn space(&self) -> Option<&str> {
-        self.space.as_deref()
+    pub fn page(&self) -> Page {
+        if self.stop.thread.is_none() {
+            return Page::Threads;
+        }
+        self.stop.place.into()
     }
 
     #[must_use]
-    pub fn folder(&self) -> Option<&str> {
-        let above = usize::from(self.level).checked_sub(1)?;
-        self.folders.get(above).map(String::as_str)
+    pub fn level(&self) -> u16 {
+        self.stop.level
     }
 
     #[must_use]
-    pub fn thread(&self) -> Option<&str> {
-        self.thread.as_deref()
+    pub fn path(&self) -> &[String] {
+        &self.stop.path
+    }
+
+    #[must_use]
+    pub fn thread(&self) -> Option<&Thread> {
+        self.stop.thread.as_ref()
+    }
+
+    #[must_use]
+    pub fn thread_id(&self) -> Option<&str> {
+        self.thread().map(|thread| thread.id.as_str())
     }
 
     #[must_use]
     pub fn tab(&self) -> Option<&str> {
-        self.tab.as_deref()
+        self.stop.tab.as_deref()
     }
 }
 
@@ -72,7 +72,7 @@ mod tests {
             let mut route = Route::default();
             route.stand_at(page, 0);
             assert_eq!(route.page(), Page::Threads, "{page:?}");
-            route.open_thread("t1");
+            route.open_thread(("home", "t1"));
             route.stand_at(page, 0);
             assert_eq!(route.page(), page);
         }
