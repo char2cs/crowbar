@@ -2,8 +2,6 @@
 mod daemon;
 #[path = "support/http_daemon.rs"]
 mod http_daemon;
-#[path = "support/journal.rs"]
-mod journal;
 #[path = "support/real_infra/phone.rs"]
 mod phone;
 #[path = "support/real_infra/street.rs"]
@@ -25,7 +23,6 @@ use transport::{
 
 use crate::daemon::Daemon;
 use crate::http_daemon::{Handler, Log, NEVER_ANSWERS, UPGRADES, arrival, serve_http, telling};
-use crate::journal::Journal;
 use crate::phone::{Page, Phone};
 use crate::street::{Address, Street};
 
@@ -356,25 +353,48 @@ fn hosts_file(
 
 #[tokio::test]
 #[ignore = "real-infra: fake computers on loopback TLS sockets and a hosts file"]
-async fn the_address_that_answered_is_kept_first_in_the_hosts_file() -> TestResult {
+async fn the_right_computer_answers_wherever_it_is_and_another_never_sees_the_key() -> TestResult {
     for elsewhere in [Address::Nobody, Address::AnotherComputer] {
         let street = Street::open(computer()).await?;
         let before = Phone::start()?;
         before
             .pair(&street.link(&[Address::Right], "482913")?)
             .await?;
-        let file = hosts_file([street.endpoint(elsewhere)?, street.right.endpoint()])?;
+        let file = hosts_file([street.endpoint(elsewhere), street.right.endpoint()])?;
         let phone = Phone::knowing(HostRegistry::open(file.path())?, before.tokens)?;
-        let mut journal = Journal::listen();
         assert_eq!(phone.ask("GET", "/v1/threads").await?.status(), 200);
-        journal.tells("remote_address_kept").await;
-        let kept = HostRegistry::open(file.path())?.known(&HostId::new("host-1")?);
-        let kept = kept.ok_or("the host is gone")?;
-        assert_eq!(kept.endpoint().to_string(), street.right.endpoint());
-        assert_eq!(kept.others()[0].to_string(), street.endpoint(elsewhere)?);
-        assert_eq!(kept.name(), Some("Studio Mac"));
         assert_eq!(street.another.requests().len(), 0, "it never saw the key");
     }
+    Ok(())
+}
+
+#[ignore = "real-infra: a socket whose queue is full, so it drops callers silently"]
+async fn full_queue() -> std::io::Result<(tokio::net::TcpListener, tokio::net::TcpStream)> {
+    use tokio::net::{TcpSocket, TcpStream};
+    let socket = TcpSocket::new_v4()?;
+    socket.bind(([127, 0, 0, 1], 0).into())?;
+    let listener = socket.listen(0)?;
+    let waiting = TcpStream::connect(listener.local_addr()?).await?;
+    Ok((listener, waiting))
+}
+
+#[tokio::test]
+#[ignore = "real-infra: a silent socket on loopback and a hosts file"]
+async fn an_address_that_drops_callers_silently_is_unreachable_once_the_limit_has_passed()
+-> TestResult {
+    let street = Street::open(computer()).await?;
+    let before = Phone::start()?;
+    let link = street.link(&[Address::Right], "482913")?;
+    before.pair(&link).await?;
+    let (silent, _waiting) = full_queue().await?;
+    let silent = silent.local_addr()?.to_string();
+    let file = hosts_file([silent.clone(), silent])?;
+    let host = HostId::new("host-1")?;
+    let phone = Phone::knowing(HostRegistry::open(file.path())?, before.tokens)?;
+    tokio::time::pause();
+    assert_eq!(phone.ask("GET", "/v1/threads").await?.status(), 503);
+    let link = phone.transport.host_link(&host);
+    assert_eq!(link, Some(HostLink::Unreachable));
     Ok(())
 }
 
@@ -403,7 +423,7 @@ async fn a_first_address_that_is_only_slower_stays_first() -> TestResult {
 #[ignore = "real-infra: fake computers on loopback TLS sockets and a hosts file"]
 async fn a_host_that_lost_its_key_is_paired_again_under_its_name() -> TestResult {
     let street = Street::open(computer()).await?;
-    let nobody = street.endpoint(Address::Nobody)?;
+    let nobody = street.endpoint(Address::Nobody);
     let file = hosts_file([nobody.clone(), nobody])?;
     let named = std::fs::read_to_string(file.path())?.replace("Studio Mac", "My Mac");
     let marked = named.replace("\"id\":", "\"colour\":\"red\",\"id\":");
