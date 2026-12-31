@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use settings::Error;
 
-use crate::model::live::{Outcome, Provider};
+use crate::model::live::{Outcome, Provider, id_words};
 use crate::store::settings_core::agents::descriptor::descriptors;
 use crate::store::settings_core::devices::engine_target::EngineTarget;
 use crate::store::settings_core::{SettingsCore, locked};
@@ -54,7 +54,7 @@ impl SettingsCore {
         let agents = locked(&self.agents);
         let known = agents.ready().map_or_default(Vec::as_slice);
         let agent = known.iter().find(|provider| provider.id == id);
-        agent.map_or(id, Provider::name).to_owned()
+        agent.map_or_else(|| id_words(id), Provider::name)
     }
 }
 

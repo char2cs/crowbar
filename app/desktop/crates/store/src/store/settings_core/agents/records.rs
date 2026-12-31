@@ -2,8 +2,8 @@ use daemonapi::Switch;
 use serde_json::{Value, json};
 use settings::{AGENT_ENABLED, AGENT_TOOLS, Confirm, Record, RecordAction, RecordFlag, Records};
 
-use crate::model::live::Provider;
 use crate::model::live::fleet::catalog;
+use crate::model::live::{Provider, id_words};
 use crate::store::settings_core::agents::artwork;
 use crate::store::settings_core::agents::descriptor::descriptor_fact::finding_line;
 use crate::store::settings_core::agents::descriptor::descriptor_report::{DescriptorReport, ERROR};
@@ -58,7 +58,7 @@ fn blocked(
 ) -> Option<Record> {
     let mut findings = report.findings.iter();
     let first = findings.find(|finding| finding.severity == ERROR)?;
-    let record = Record::new(report.id.as_str(), report.id.as_str())
+    let record = Record::new(report.id.as_str(), id_words(&report.id))
         .icon(ICON)
         .line(finding_line(first).wrapping());
     Some(removable(record, host))
@@ -260,7 +260,7 @@ mod tests {
             .aside("r")
             .toned(Tone::Error)
             .wrapping();
-        assert_eq!((row.title(), row.lines()), ("mine", [why].as_slice()));
+        assert_eq!((row.title(), row.lines()), ("Mine", [why].as_slice()));
         assert!(row.flags().is_empty() && !row.is_movable());
     }
     const CASES: [fn(); 5] = [

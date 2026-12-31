@@ -4,6 +4,7 @@ import (
 	"context"
 	"time"
 
+	"github.com/char2cs/crowbar/api/internal/app/usecase/pairing"
 	domainclient "github.com/char2cs/crowbar/api/internal/domain/client"
 )
 
@@ -27,8 +28,7 @@ type Codes interface {
 	)
 	Redeem(
 		ctx context.Context,
-		code string,
-		name string,
+		request pairing.Request,
 		now time.Time,
 	) (
 		token string,
