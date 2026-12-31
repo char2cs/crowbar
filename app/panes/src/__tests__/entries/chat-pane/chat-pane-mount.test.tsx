@@ -301,6 +301,19 @@ describe('a page that takes another thread', () => {
     expect(result.current[0]).toBe(false)
   })
 
+  it('starts the same draft in the place it was moved to, on the same page', async () => {
+    const send = startedMount()
+    send('mount', { threadId: 'draft-1', spaceId: 's1', folderId: 'gone' })
+    await vi.waitFor(() => expect(container.textContent).toBe('draft-1'))
+    const { seat } = chatSession.getState()
+
+    send('activate', { threadId: 'draft-1', spaceId: 's1' })
+
+    expect(draftOfPane(ROOT_PANE_ID)).toMatchObject({ spaceId: 's1', folderId: '' })
+    expect(chatSession.getState().seat).toBe(seat)
+    expect(setParams).not.toHaveBeenCalled()
+  })
+
   it('stays in its seat when it is told about the thread it has', async () => {
     const send = startedMount()
     send('mount', { threadId: 'draft-1', spaceId: 's1' })

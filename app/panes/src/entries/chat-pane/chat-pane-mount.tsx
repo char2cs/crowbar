@@ -63,7 +63,9 @@ export class ChatPaneMount {
 
   private takeNext(params: PaneParams): void {
     const next = params.threadId
-    if (next && next !== chatSession.getState().chatId) this.seat(next, params)
+    if (!next) return
+    if (next !== chatSession.getState().chatId) return this.seat(next, params)
+    holdTarget(next, params)
   }
 
   private seat(chatId: string, params: PaneParams): void {
