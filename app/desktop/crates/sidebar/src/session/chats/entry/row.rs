@@ -105,6 +105,11 @@ impl Row {
         self.operation.as_ref()?.cancellable()
     }
 
+    pub fn waiting_move(&self) -> Option<String> {
+        let place = self.pending_move.as_ref()?;
+        Some(format!("Moving to {place} after this turn"))
+    }
+
     pub fn stays_put(&self) -> bool {
         let is_folder_drawn = self.is_container() || self.owner.is_some();
         is_folder_drawn && self.owner_off.is_some()
@@ -174,6 +179,15 @@ mod tests {
             assert_eq!(row.is_folder_of_off_extension(), own, "{name}");
             assert_eq!(row.stays_put(), stays, "{name}");
         }
+    }
+
+    #[test]
+    fn a_row_that_waits_to_move_says_where_to_and_when() {
+        let mut row = Row::new("r", RowKind::Chat, 0, "r");
+        assert_eq!(row.waiting_move(), None);
+        row.pending_move = Some("feat".into());
+        let told = row.waiting_move();
+        assert_eq!(told.as_deref(), Some("Moving to feat after this turn"));
     }
 
     fn running(id: Option<&str>) -> Operation {

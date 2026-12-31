@@ -227,6 +227,7 @@ func (e threading) info(
 		State:        e.state(found),
 		LastTurn:     lastTurn(held),
 		PendingMove:  pending,
+		MovingTo:     movingTo(held.PendingMove),
 		MoveFailed:   held.MoveFailed,
 		Asking:       held.Asking,
 	}, nil
@@ -250,6 +251,15 @@ func (e threading) pendingKey(
 		return "", nil
 	}
 	return key, err
+}
+
+func movingTo(
+	move *runner.Move,
+) *string {
+	if move == nil {
+		return nil
+	}
+	return &move.To
 }
 
 func toKey(

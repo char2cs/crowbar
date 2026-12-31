@@ -42,9 +42,22 @@ impl Intent {
             Self::MoveCancelled { .. } => store
                 .threads
                 .get(id)
-                .is_none_or(|thread| thread.pending_move.is_empty()),
+                .is_none_or(|thread| !thread.is_moving()),
             Self::ActionRun(_) => false,
         }
+    }
+
+    pub(crate) fn waits(
+        &self,
+        store: &Entities,
+    ) -> bool {
+        let Self::ThreadPlaced { thread, .. } = self else {
+            return false;
+        };
+        store
+            .threads
+            .get(thread)
+            .is_some_and(ThreadRecord::is_moving)
     }
 
     fn is_named(

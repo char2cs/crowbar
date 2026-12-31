@@ -45,10 +45,15 @@ func FactsOf(
 func (f LedgerFacts) DiffersFrom(
 	other LedgerFacts,
 ) bool {
-	return f.Busy != other.Busy || f.Asking != other.Asking ||
+	return f.FlipsTo(other) ||
 		!slices.EqualFunc(f.Conversations, other.Conversations, sameConversation) ||
-		!sameExit(f.LastExit, other.LastExit) ||
-		f.pendingMoveID() != other.pendingMoveID()
+		!sameExit(f.LastExit, other.LastExit)
+}
+
+func (f LedgerFacts) FlipsTo(
+	other LedgerFacts,
+) bool {
+	return f.Busy != other.Busy || f.Asking != other.Asking || f.pendingMoveID() != other.pendingMoveID()
 }
 
 func (f LedgerFacts) pendingMoveID() string {
