@@ -100,15 +100,19 @@ export function forgetDraftFiles(draftId: string): Promise<void> {
   })
 }
 
+async function moveStored(draftId: string, chatId: string): Promise<void> {
+  const tx = (await getDB()).transaction(STORE, 'readwrite')
+  await commit(tx, async () => {
+    const stored = await tx.store.get(draftId)
+    if (stored) await tx.store.put(stored, chatId)
+    await tx.store.delete(draftId)
+  })
+}
+
 export function moveDraftFiles(draftId: string, chatId: string): Promise<void> {
   return inTurn('Could not hand the attached files on', async () => {
     show(draftId, undefined)
-    const tx = (await getDB()).transaction(STORE, 'readwrite')
-    await commit(tx, async () => {
-      const stored = await tx.store.get(draftId)
-      if (stored) await tx.store.put(stored, chatId)
-      await tx.store.delete(draftId)
-    })
+    await moveStored(draftId, chatId)
   })
 }
 
@@ -118,14 +122,14 @@ export async function whileSendingFiles(chatId: string, send: () => Promise<void
   await navigator.locks.request(sendingOf(chatId), send)
 }
 
+async function forgetUnlessSending(id: string): Promise<void> {
+  await navigator.locks.request(sendingOf(id), { ifAvailable: true }, (free) =>
+    free ? forgetDraftFiles(id) : undefined,
+  )
+}
+
 export async function forgetDraftFilesUnless(isThere: (id: string) => boolean): Promise<void> {
   const ids = await (await getDB()).getAllKeys(STORE)
   const gone = ids.filter((id) => !isThere(id))
-  await Promise.all(
-    gone.map((id) =>
-      navigator.locks.request(sendingOf(id), { ifAvailable: true }, (free) =>
-        free ? forgetDraftFiles(id) : undefined,
-      ),
-    ),
-  )
+  await Promise.all(gone.map(forgetUnlessSending))
 }
