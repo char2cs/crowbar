@@ -21,6 +21,7 @@ final class Interface {
   private let covers: Covers
   private let look = Look()
   private let pictures = RowPictures()
+  private let symbols = SymbolShelf(.main)
   private let watchers: [AnyObject]
   private weak var window: UIWindow?
 
@@ -32,7 +33,6 @@ final class Interface {
   ) {
     let view: UIView = host.view
     let say = wire.say
-    let symbols = SymbolShelf(.main)
     let answers = Answers(ask: wire.ask)
     self.window = window
     covers = Covers(over: host)
