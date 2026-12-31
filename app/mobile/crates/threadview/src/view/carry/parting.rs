@@ -12,6 +12,7 @@ pub(crate) struct Parting {
     pub(crate) row: RowId,
     pub(crate) height: f32,
     pub(crate) head: f32,
+    pub(crate) unsaid: Option<(Option<String>, String)>,
     openings: Vec<(Room, Glide)>,
 }
 
@@ -26,6 +27,7 @@ impl Parting {
             row,
             height,
             head,
+            unsaid: None,
             openings: vec![(Room::Home, slip::glide(1.0))],
         }
     }

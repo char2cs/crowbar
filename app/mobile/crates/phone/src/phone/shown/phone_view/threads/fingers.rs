@@ -17,7 +17,9 @@ impl PhoneView {
             self.chosen = None;
             return arrival.takes_slide(touch.movement, cx);
         }
-        if self.is_covered() {
+        let code = self.work.beside.code.read(cx);
+        let is_carrying = self.threads.read(cx).is_carrying() || code.is_carrying();
+        if self.is_covered() || is_carrying {
             self.chosen = None;
             return false;
         }
@@ -163,6 +165,21 @@ mod tests {
         assert!(opened.swipe((-300.0, 0.0)));
         assert!(opened.asked(&Command::SelectProject(ProjectId::from("website"))));
         assert_eq!(opened.left_of("page-threads"), px(0.0), "the page stays");
+    }
+
+    #[gpui::test]
+    fn a_finger_that_carries_a_row_slides_nothing(cx: &mut TestAppContext) {
+        let mut opened = open(cx, (Route::default(), PHONE));
+        let at = opened.part("row inv demo").center();
+        let began = format!(
+            r#"{{"kind":"carry","row":"row inv demo","at":{{"x":{},"y":{}}},"phase":"began"}}"#,
+            f32::from(at.x),
+            f32::from(at.y)
+        );
+        opened.tell(&began);
+        for way in [(-300.0, 0.0), (0.0, 300.0), (300.0, 0.0)] {
+            assert!(!opened.swipe(way), "{way:?}");
+        }
     }
 
     #[gpui::test]

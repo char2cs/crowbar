@@ -2,7 +2,7 @@ use std::time::Duration;
 
 use gpui::{Context, Pixels, Point, Task, px};
 use sheet::{Phase, Request, Tick};
-use sidebar::{DropMode, EdgeScroll};
+use sidebar::{DropMode, DropRefusal, EdgeScroll};
 use ui::Motion;
 
 use crate::look::thing::Thing;
@@ -32,6 +32,9 @@ impl View {
                 None
             },
             Phase::Moved => {
+                if self.parting().is_none() {
+                    self.lift(&thing, at, cx);
+                }
                 self.aim(cx);
                 self.proposal()
             },
@@ -47,8 +50,15 @@ impl View {
         &mut self,
         cx: &mut Context<'_, Self>,
     ) {
-        (self.carried, self.landing) = (None, None);
-        cx.notify();
+        self.landed(cx);
+        if let Some(carried) = self.carried.take() {
+            self.say_no(DropRefusal::unnamed(&carried.row), cx);
+        }
+    }
+
+    #[must_use]
+    pub fn is_carrying(&self) -> bool {
+        self.carried.is_some()
     }
 
     pub(crate) fn parting(&self) -> Option<&Parting> {
@@ -148,7 +158,7 @@ impl View {
         };
         let heights = self.heights_of(&row.id);
         let parting = Parting::new(space, row.id.clone(), heights);
-        self.landing = None;
+        self.landed(cx);
         self.carried = Some(Carried::new(parting, row, at));
         self.aim(cx);
     }
@@ -175,10 +185,10 @@ impl View {
 mod tests {
     use gpui::TestAppContext;
     use sheet::Answer;
-    use sidebar::{Command, DropMode, RowId};
+    use sidebar::{Command, DropMode, ProjectId, RowId};
 
     use super::*;
-    use crate::test_support::rows::thread;
+    use crate::test_support::rows::{home, thread};
     use crate::test_support::screen::Screen;
     use crate::test_support::shell::{Shell, project};
 
@@ -277,6 +287,7 @@ mod tests {
         let branch = screen.part_of("row home release", 0.5);
         screen.carry("row home later", branch, Phase::Ended);
         assert_eq!(*screen.shell.sent.borrow(), []);
+        screen.answer(&Answer::Landed);
         let said = screen
             .toasts
             .read_with(screen.cx, |toasts, _| toasts.shown());
@@ -385,5 +396,41 @@ mod tests {
             let is_under = lit.is_none() || screen.element(&id).frame.contains(&at);
             assert!(is_under, "{row} stays under the finger");
         }
+    }
+
+    #[gpui::test]
+    fn a_finger_that_moves_before_the_drag_has_begun_lifts_the_row(cx: &mut TestAppContext) {
+        let mut screen = screen(cx);
+        let at = screen.part_of("row home ideas", 0.05);
+        let reply = screen.carry("row home locks", at, Phase::Moved);
+        assert!(reply.is_some(), "{reply:?}");
+        assert!(
+            screen
+                .view
+                .read_with(screen.cx, |view, _| view.is_carrying())
+        );
+    }
+
+    #[gpui::test]
+    fn a_carry_that_loses_its_space_says_so(cx: &mut TestAppContext) {
+        let spaces = [("here", "home"), ("here", "away")];
+        let spaces = spaces.map(|(host, name)| (project(host, name), home()));
+        let mut screen = Screen::open(cx, Shell::new(spaces.to_vec()));
+        lift(&mut screen, "row home locks");
+        let away = ProjectId::from("away");
+        screen.shell.active.borrow_mut().insert("here".into(), away);
+        screen.refresh();
+        let toasts = screen
+            .toasts
+            .read_with(screen.cx, |toasts, _| toasts.shown());
+        assert_eq!(
+            toasts,
+            [("error", "Can't move Lock files there".to_owned())]
+        );
+        assert!(
+            !screen
+                .view
+                .read_with(screen.cx, |view, _| view.is_carrying())
+        );
     }
 }

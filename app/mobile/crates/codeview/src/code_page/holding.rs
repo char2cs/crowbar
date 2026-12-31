@@ -10,6 +10,11 @@ const CORNER: f32 = 22.0;
 
 impl CodePage {
     #[must_use]
+    pub fn is_carrying(&self) -> bool {
+        self.held.is_some()
+    }
+
+    #[must_use]
     pub fn row_at(
         &self,
         at: Point<Pixels>,

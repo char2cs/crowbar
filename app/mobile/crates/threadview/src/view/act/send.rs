@@ -26,14 +26,9 @@ impl View {
         sent: Result<(), Error>,
         cx: &mut Context<'_, Self>,
     ) {
-        match sent {
-            Ok(()) => {},
-            Err(Error::Refused { reason }) => self.refuse(None, reason, cx),
-            Err(Error::Failed { title, reason }) => self.refuse(Some(title), reason, cx),
-            Err(error) => {
-                tracing::warn!(%error, "a command from the lists failed");
-                self.refuse(None, error.to_string(), cx);
-            },
+        if let Err(error) = sent {
+            let (title, reason) = words(error);
+            self.refuse(title, reason, cx);
         }
     }
 
@@ -73,6 +68,17 @@ impl View {
         cx: &mut Context<'_, Self>,
     ) {
         cx.emit(Event::Ask(Box::new(request)));
+    }
+}
+
+pub(crate) fn words(error: Error) -> (Option<String>, String) {
+    match error {
+        Error::Refused { reason } => (None, reason),
+        Error::Failed { title, reason } => (Some(title), reason),
+        error => {
+            tracing::warn!(%error, "a command from the lists failed");
+            (None, error.to_string())
+        },
     }
 }
 

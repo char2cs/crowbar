@@ -65,28 +65,6 @@ impl View {
         shown.is_some_and(|(spot, page)| has_room((&page, &spot.place), &parting.row, room))
     }
 
-    pub(crate) fn is_over_its_own_place(
-        &self,
-        carried: &Carried,
-    ) -> bool {
-        let is_open_there = carried.parting.wanted() == Some(&Room::Home);
-        let slot = self.slot_under(carried);
-        is_open_there && matches!(slot, Some((Slot::Gap, ..)))
-    }
-
-    fn slot_under(
-        &self,
-        carried: &Carried,
-    ) -> Option<(Slot, f32, f32)> {
-        let (spot, page) = self.shown()?;
-        let (_, list) = self.listed_here()?;
-        if !list.bounds().contains(&carried.at) {
-            return None;
-        }
-        let spread = spread_at_rest((&spot, &page), &carried.parting);
-        spread.under((carried.at.y - list.bounds().top() - list.offset().y).into())
-    }
-
     pub(crate) fn shown(&self) -> Option<(Spot, Rc<Page>)> {
         let spot = self.spot(self.stand.level)?;
         let page = Rc::clone(self.pages.get(&spot)?);
