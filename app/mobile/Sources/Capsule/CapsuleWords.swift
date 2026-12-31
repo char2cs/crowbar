@@ -4,6 +4,7 @@ final class CapsuleWords: UIView {
   private static let gap: CGFloat = 11
   private static let leading: CGFloat = 15
   private static let trailing: CGFloat = 20
+  private static let half: CGFloat = 0.5
 
   let mark: GlassMark
   let word = GlassText.word()
@@ -30,7 +31,7 @@ final class CapsuleWords: UIView {
       let start = isFromRight ? bounds.width - left - width : left
       part.frame = CGRect(
         x: start,
-        y: (bounds.height - size.height) / 2,
+        y: (bounds.height - size.height) * Self.half,
         width: width,
         height: size.height
       )

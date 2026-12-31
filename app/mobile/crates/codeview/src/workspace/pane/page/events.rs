@@ -140,7 +140,7 @@ impl Workspace {
         }
     }
 
-    fn withdraw(
+    pub(crate) fn withdraw(
         &mut self,
         pane: &PaneId,
         said: ToastContent,
@@ -151,6 +151,7 @@ impl Workspace {
             .withdraw(pane)
             .or_tell("taking back a refused tab");
         self.refresh(cx);
+        cx.emit(Event::Changed);
     }
 
     fn page_calls(
@@ -228,5 +229,17 @@ mod tests {
         let close = r#"{"sdk":1,"kind":"shell.toastClose","key":"k"}"#;
         screen.page_says(&panel, close);
         assert_eq!(screen.toasts(), [] as [String; 0]);
+    }
+
+    #[gpui::test]
+    fn a_page_that_refuses_to_open_leaves_no_tab_over_a_restart(cx: &mut TestAppContext) {
+        let mut screen = Screen::open(cx);
+        screen.open_file("notes.md");
+        let page = screen.shown_page();
+        assert!(screen.saved().pane(&page).is_some());
+        let refused = r#"{"sdk":1,"kind":"pane.openRefused","message":"It is too large"}"#;
+        screen.page_says(&page, refused);
+        assert_eq!(screen.toasts(), ["It is too large"]);
+        assert!(screen.saved().pane(&page).is_none());
     }
 }

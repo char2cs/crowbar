@@ -2,6 +2,7 @@ import UIKit
 
 final class CapsuleView: GlassLayer {
   private static let above: CGFloat = -22
+  private static let half: CGFloat = 0.5
 
   let card = GlassCard(comingFrom: CapsuleView.above)
   let words: CapsuleWords
@@ -43,7 +44,7 @@ final class CapsuleView: GlassLayer {
     frame = request.clip.rect
     let most = request.frame.rect
     let width = words.width(within: most.width)
-    let place = most.insetBy(dx: (most.width - width) / 2, dy: 0)
+    let place = most.insetBy(dx: (most.width - width) * Self.half, dy: 0)
     card.stand(in: place.offsetBy(dx: -frame.minX, dy: -frame.minY))
   }
 }

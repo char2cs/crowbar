@@ -46,9 +46,19 @@ impl StageView {
 #[cfg(test)]
 mod tests {
     use gpui::{TestAppContext, px};
+    use ui::Theme;
 
     use super::*;
-    use crate::test_support::opened::{between, open_between};
+    use crate::test_support::opened::{Opened, between, open_between};
+
+    fn room(
+        opened: &mut Opened,
+        about: Page,
+    ) -> (Option<Page>, Frame) {
+        let mut room = None;
+        opened.change(|view, window, cx| room = Some(view.message_room(about, window, cx)));
+        room.expect("the stage was drawn")
+    }
 
     #[gpui::test]
     fn a_message_has_the_column_it_is_about_or_the_page_in_front(cx: &mut TestAppContext) {
@@ -59,11 +69,22 @@ mod tests {
             (Page::Thread, 1210.0, Page::Files, Page::Thread),
         ] {
             let mut opened = open_between(cx, (shown, px(width)), between(0.0, 0.0));
-            let mut room = None;
-            opened.change(|view, window, cx| room = Some(view.message_room(about, window, cx)));
-            let (page, frame) = room.unwrap();
+            let (page, frame) = room(&mut opened, about);
             assert_eq!(page, Some(found), "{shown:?} {width} {about:?}");
             assert_eq!(frame.width < width, width > 402.0, "{frame:?}");
+        }
+    }
+
+    #[gpui::test]
+    fn a_message_on_one_page_begins_under_the_grown_header(cx: &mut TestAppContext) {
+        let mut opened = open_between(cx, (Page::Thread, px(402.0)), between(0.0, 0.0));
+        for (scale, under) in [(1.0, 50.0), (3.0, 106.0)] {
+            opened
+                .window
+                .update(|_, cx| Theme::app(cx).with_text_scale(scale).install(cx));
+            opened.draw();
+            let (_, room) = room(&mut opened, Page::Thread);
+            assert_eq!((room.y, room.y + room.height), (under, 874.0), "{scale}");
         }
     }
 }

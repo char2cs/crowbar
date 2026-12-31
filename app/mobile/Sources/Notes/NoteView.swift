@@ -17,12 +17,11 @@ final class NoteView: UIView {
     self.say = say
     super.init(frame: .zero)
     card.accessibilityIdentifier = "note"
-    card.accessibilityCustomActions = [
-      UIAccessibilityCustomAction(name: "Dismiss") { [weak self] _ in
-        self?.dismiss()
-        return true
-      }
-    ]
+    let dismissal = UIAccessibilityCustomAction(name: "Dismiss") { [weak self] _ in
+      self?.dismiss()
+      return true
+    }
+    card.accessibilityCustomActions = [dismissal]
     card.contentView.addSubview(words)
     addSubview(card)
     addGestureRecognizer(UIPanGestureRecognizer(target: self, action: #selector(drag)))

@@ -3,6 +3,7 @@ import UIKit
 final class GlassMark: UIView {
   private static let side: CGFloat = 20
   private static let dotSide: CGFloat = 9
+  private static let half: CGFloat = 0.5
 
   let spinner: DotSpinner
   let dot = UIView()
@@ -13,7 +14,7 @@ final class GlassMark: UIView {
     spinner = DotSpinner(strip)
     super.init(frame: .zero)
     dot.alpha = 0
-    dot.layer.cornerRadius = Self.dotSide / 2
+    dot.layer.cornerRadius = Self.dotSide * Self.half
     addSubview(spinner)
     addSubview(dot)
   }
