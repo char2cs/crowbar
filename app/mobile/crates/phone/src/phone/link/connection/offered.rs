@@ -16,7 +16,7 @@ impl Connection {
     }
 
     pub fn places(&self) -> impl Source + 'static {
-        self.store.view(Follower::MAIN)
+        self.store.view(Follower::MAIN).naming_unpaired_hosts()
     }
 
     pub fn folders(

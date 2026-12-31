@@ -42,7 +42,8 @@ impl SpaceList for SidebarView {
 
 impl HostChoice for SidebarView {
     fn hosts(&self) -> Vec<Host> {
-        self.hub.read(host_reads::hosts)
+        self.hub
+            .read(|state| host_reads::hosts(state, self.unpaired))
     }
 
     fn shown_host(&self) -> Option<HostId> {

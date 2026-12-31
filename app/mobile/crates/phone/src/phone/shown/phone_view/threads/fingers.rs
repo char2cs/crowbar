@@ -12,6 +12,10 @@ impl PhoneView {
         window: &Window,
         cx: &Context<'_, Self>,
     ) -> bool {
+        if let Some(arrival) = &self.arrival {
+            self.chosen = None;
+            return arrival.takes_slide(touch.movement, cx);
+        }
         let (stage, threads) = (self.stage.read(cx), self.threads.read(cx));
         let along = match stage.scene(window, cx).page_at(at.x.into()) {
             Some(Page::Threads) => threads.reach(at),
@@ -29,6 +33,9 @@ impl PhoneView {
         window: &Window,
         cx: &mut Context<'_, Self>,
     ) -> Option<HeldRow> {
+        if self.arrival.is_some() {
+            return None;
+        }
         let scene = self.stage.read(cx).scene(window, cx);
         let page = scene.page_at(at.x.into());
         page.filter(|page| *page == Page::Threads)?;

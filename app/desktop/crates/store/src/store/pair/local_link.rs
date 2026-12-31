@@ -31,9 +31,12 @@ fn link_of(state: &State) -> LocalLink {
     match local_slot(state).map(|slot| slot.link) {
         None => LocalLink::Unfollowed,
         Some(LinkState::Live) => LocalLink::Live,
-        Some(LinkState::Connecting | LinkState::Down | LinkState::UpdateRequired) => {
-            LocalLink::Lost
-        },
+        Some(
+            LinkState::Connecting
+            | LinkState::Down
+            | LinkState::UpdateRequired
+            | LinkState::Unpaired,
+        ) => LocalLink::Lost,
     }
 }
 

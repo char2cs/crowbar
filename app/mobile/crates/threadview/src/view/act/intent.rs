@@ -44,6 +44,7 @@ impl View {
     ) {
         match command {
             Command::Thread(_) | Command::NewThread(_) => cx.emit(Event::NewThread { command }),
+            Command::OpenHostSettings(host) => cx.emit(Event::PairAgain { host }),
             Command::CreateFolder(within) => self.ask_folder_here(within, cx),
             command => self.run_or_send(command, cx),
         }

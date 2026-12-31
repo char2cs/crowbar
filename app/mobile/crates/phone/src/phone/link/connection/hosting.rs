@@ -2,13 +2,16 @@ use std::sync::Arc;
 
 use gradient::SpaceTheme;
 use keymap::Keymap;
+use protocol::HostId;
 use settings::{
     KEYBINDING_OVERRIDES, KEYBINDING_PRESET, Key, LookChoice, Read as _, chosen_chords,
 };
 use store::{Follower, StoredTheme};
-use transport::Relay;
+use tokio::runtime::Handle;
+use transport::{Relay, Transport};
 
 use crate::phone::link::connection::Connection;
+use crate::phone::link::error::Result;
 use crate::phone::shown::hosts::Hosts;
 
 impl Hosts for Connection {
@@ -35,6 +38,19 @@ impl Hosts for Connection {
         thread: Option<&str>,
     ) {
         self.store.follow(Follower::MAIN, thread);
+    }
+
+    fn line(&self) -> (Arc<Transport>, Handle) {
+        (Arc::clone(&self.transport), self.runtime.handle().clone())
+    }
+
+    fn adopt(
+        &self,
+        host: &HostId,
+        client: &str,
+    ) -> Result<()> {
+        let registry = self.transport.registry();
+        Ok(self.store.adopt(host, registry, client.to_owned())?)
     }
 
     fn come_back(&self) {

@@ -16,6 +16,7 @@ pub use rail::rail_button::RailButton;
 pub use rail::rail_faces::RailFaces;
 pub use rail::rail_hosts::RailHosts;
 pub use stage_view::StageView;
+pub use stage_view::draw::cover::Cover;
 pub use stage_view::stage_event::StageEvent;
 pub use web::web_frame::WebFrame;
 pub use web::web_page::WebPage;

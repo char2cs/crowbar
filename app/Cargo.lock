@@ -6094,6 +6094,7 @@ dependencies = [
  "transport",
  "ui",
  "webview",
+ "welcome",
 ]
 
 [[package]]

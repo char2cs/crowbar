@@ -24,8 +24,10 @@ impl PhoneView {
     pub(crate) fn say_shortcuts(&mut self) {
         let keymap = self.ports.hosts.keymap();
         let new_thread = self.ports.places.active_project();
+        let new_thread = new_thread.filter(|_| self.arrival.is_none());
         let new_thread = new_thread.map(|_| KeyCommand::NewThread);
-        let close_tab = self.route.tab().map(|_| KeyCommand::CloseTab);
+        let close_tab = self.route.tab().filter(|_| self.arrival.is_none());
+        let close_tab = close_tab.map(|_| KeyCommand::CloseTab);
         let commands = new_thread.into_iter().chain(close_tab);
         let items = commands
             .filter_map(|command| command.shortcut(&keymap))
@@ -50,7 +52,9 @@ impl PhoneView {
         window: &Window,
         cx: &App,
     ) -> Request {
-        let is_known = self.chosen_host().is_some() && self.ports.places.active_project().is_some();
+        let is_open = self.arrival.is_none();
+        let is_known =
+            is_open && self.chosen_host().is_some() && self.ports.places.active_project().is_some();
         if !is_known {
             return Request::HideNewThread;
         }

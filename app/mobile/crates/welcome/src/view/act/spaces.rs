@@ -1,4 +1,4 @@
-use gpui::Context;
+use gpui::{App, Context};
 use sheet::Phase;
 use stage::{Track, Ways};
 
@@ -36,7 +36,7 @@ fn track(
 impl View {
     pub(in crate::view) fn arrived(
         &self,
-        cx: &Context<'_, Self>,
+        cx: &App,
     ) -> Option<Vec<Space>> {
         let connected = self.connected.as_ref()?;
         self.parts.spaces.arrived_from(&connected.host, cx)

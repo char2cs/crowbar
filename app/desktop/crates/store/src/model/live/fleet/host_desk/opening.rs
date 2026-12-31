@@ -38,7 +38,7 @@ impl HostDesk {
             .collect()
     }
 
-    fn spec(
+    pub(crate) fn spec(
         &self,
         registry: &HostRegistry,
         (id, endpoint): (&HostId, Endpoint),

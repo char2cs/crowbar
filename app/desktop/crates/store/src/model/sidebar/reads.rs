@@ -52,7 +52,7 @@ fn sync_of(
 }
 
 fn reach_of(slot: &HostSlot) -> Reach {
-    if slot.link == LinkState::Down {
+    if matches!(slot.link, LinkState::Down | LinkState::Unpaired) {
         return Reach::Unreachable;
     }
     Reach::Reachable

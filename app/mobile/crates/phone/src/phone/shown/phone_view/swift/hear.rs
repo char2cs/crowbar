@@ -13,7 +13,12 @@ impl PhoneView {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
+        self.tell_the_arrival(answer, window, cx);
+        if self.is_kept_from_the_pages(answer) {
+            return;
+        }
         match answer {
+            Answer::OpenLink { link } => self.follow_link(link, window, cx),
             Answer::Slide { .. } => self.slide(answer, window, cx),
             Answer::Keyboard { .. } => {
                 self.make_room(answer, cx);
@@ -30,6 +35,14 @@ impl PhoneView {
             Answer::Return => self.ports.hosts.come_back(),
             other => tracing::debug!(?other, "no page of this app answers this yet"),
         }
+    }
+
+    fn is_kept_from_the_pages(
+        &self,
+        answer: &Answer,
+    ) -> bool {
+        let is_for_a_page = matches!(answer, Answer::NewThread | Answer::Shortcut { .. });
+        is_for_a_page && self.arrival.is_some()
     }
 
     fn tell_threads(

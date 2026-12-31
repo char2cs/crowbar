@@ -1,18 +1,22 @@
 use std::cell::{Cell, RefCell};
+use std::sync::Arc;
 
 use gradient::SpaceTheme;
 use keymap::Keymap;
 use settings::LookChoice;
 use sidebar::{
     ActiveSpace, Command, CurrentChat, DemoShell, Error, Focus, Host, HostChoice, HostId,
-    HostSpaces, MoveTarget, PaneFocus, Project, ProjectId, ProjectTree, RowActions, RowId,
-    ScopeSync, SearchSource, SearchSpace, Sink, SpaceActions, SpaceList,
+    HostSpaces, HostState, MoveTarget, PaneFocus, Project, ProjectId, ProjectTree, RowActions,
+    RowId, ScopeSync, SearchSource, SearchSpace, Sink, SpaceActions, SpaceList,
 };
 use slotview::SpaceAction;
 use store::FolderListing;
 use store::extensions::RowOpening;
 use threadview::{Extensions, Folders};
+use tokio::runtime::{Handle, Runtime};
+use transport::{HostRegistry, MemoryTokenStore, Transport};
 
+use crate::phone::link::error::Result;
 use crate::phone::shown::hosts::Hosts;
 
 pub(crate) struct Desk {
@@ -25,10 +29,17 @@ pub(crate) struct Desk {
     pub(crate) browsed: RefCell<Vec<String>>,
     pub(crate) mode: Cell<Option<&'static str>>,
     pub(crate) chord: Cell<Option<&'static str>>,
+    pub(crate) state: Cell<Option<HostState>>,
+    pub(crate) adopted: RefCell<Vec<(String, String)>>,
+    transport: Arc<Transport>,
+    runtime: Runtime,
 }
 
 impl Desk {
     pub(crate) fn of(demo: DemoShell) -> Self {
+        let tokens = Arc::new(MemoryTokenStore::default());
+        let transport = Transport::remote_only(Arc::new(HostRegistry::in_memory()), tokens);
+        let runtime = tokio::runtime::Builder::new_current_thread().build();
         Self {
             shown: RefCell::new(demo.shown_host()),
             paired: Cell::new(usize::MAX),
@@ -38,6 +49,10 @@ impl Desk {
             browsed: RefCell::default(),
             mode: Cell::default(),
             chord: Cell::default(),
+            state: Cell::default(),
+            adopted: RefCell::default(),
+            transport: Arc::new(transport),
+            runtime: runtime.expect("a runtime"),
             demo,
         }
     }
@@ -45,7 +60,10 @@ impl Desk {
 
 impl HostChoice for Desk {
     fn hosts(&self) -> Vec<Host> {
-        let hosts = self.demo.hosts().into_iter();
+        let hosts = self.demo.hosts().into_iter().map(|host| Host {
+            state: self.state.get().unwrap_or(host.state),
+            ..host
+        });
         hosts.take(self.paired.get()).collect()
     }
 
@@ -135,7 +153,7 @@ impl Extensions for Desk {
     fn row_opening(
         &self,
         _: (&RowId, &str, &str),
-    ) -> Result<RowOpening, Error> {
+    ) -> std::result::Result<RowOpening, Error> {
         Ok(RowOpening::Call)
     }
 
@@ -190,7 +208,7 @@ impl Sink for Desk {
     fn dispatch(
         &self,
         command: Command,
-    ) -> Result<(), Error> {
+    ) -> std::result::Result<(), Error> {
         self.asked.borrow_mut().push(command.clone());
         if let Command::SelectHost(host) = &command {
             self.shown.replace(Some(host.clone()));
@@ -224,6 +242,21 @@ impl Hosts for Desk {
     fn keymap(&self) -> Keymap {
         let own = self.chord.get().map(|chord| ("agent.newChat", chord));
         Keymap::with_overrides(own)
+    }
+
+    fn line(&self) -> (Arc<Transport>, Handle) {
+        (Arc::clone(&self.transport), self.runtime.handle().clone())
+    }
+
+    fn adopt(
+        &self,
+        host: &protocol::HostId,
+        client: &str,
+    ) -> Result<()> {
+        let adopted = (host.as_str().to_owned(), client.to_owned());
+        self.adopted.borrow_mut().push(adopted);
+        self.paired.set(usize::MAX);
+        Ok(())
     }
 
     fn come_back(&self) {

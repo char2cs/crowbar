@@ -1,5 +1,6 @@
 use async_channel::Receiver;
 use gpui::{AsyncWindowContext, ClipboardItem, Context, WeakEntity, Window};
+use sheet::Answer;
 use store::Outcome;
 use ui::{ToastContent, ToastKind, ToastLifetime};
 
@@ -17,12 +18,17 @@ impl PhoneView {
         cx: &Context<'_, Self>,
     ) {
         let (changes, outcomes) = (inbox.changes(), inbox.outcomes());
+        let links = inbox.links();
         cx.spawn_in(window, async move |view, cx| {
             follow_changes(&changes, &view, cx).await;
         })
         .detach();
         cx.spawn_in(window, async move |view, cx| {
             hear_outcomes(&outcomes, &view, cx).await;
+        })
+        .detach();
+        cx.spawn_in(window, async move |view, cx| {
+            hear_links(&links, &view, cx).await;
         })
         .detach();
     }
@@ -84,7 +90,7 @@ async fn follow_changes(
     cx: &mut AsyncWindowContext,
 ) {
     while changes.recv().await.is_ok() {
-        pass_on(view, PhoneView::follow, cx);
+        pass_on(view, |view, window, cx| view.follow(window, cx), cx);
     }
 }
 
@@ -98,13 +104,26 @@ async fn hear_outcomes(
     }
 }
 
-fn hearing(outcome: Outcome) -> impl FnOnce(&mut PhoneView, &Window, &mut Context<'_, PhoneView>) {
+async fn hear_links(
+    links: &Receiver<String>,
+    view: &WeakEntity<PhoneView>,
+    cx: &mut AsyncWindowContext,
+) {
+    while let Ok(link) = links.recv().await {
+        let link = Answer::OpenLink { link };
+        pass_on(view, |view, window, cx| view.hear(&link, window, cx), cx);
+    }
+}
+
+fn hearing(
+    outcome: Outcome
+) -> impl FnOnce(&mut PhoneView, &mut Window, &mut Context<'_, PhoneView>) {
     move |view, window, cx| view.hear_outcome(outcome, window, cx)
 }
 
 fn pass_on(
     view: &WeakEntity<PhoneView>,
-    news: impl FnOnce(&mut PhoneView, &Window, &mut Context<'_, PhoneView>),
+    news: impl FnOnce(&mut PhoneView, &mut Window, &mut Context<'_, PhoneView>),
     cx: &mut AsyncWindowContext,
 ) {
     let heard = view.update_in(cx, |view, window, cx| news(view, window, cx));

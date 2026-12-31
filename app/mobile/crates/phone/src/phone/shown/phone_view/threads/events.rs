@@ -26,6 +26,7 @@ impl PhoneView {
                     .update(cx, |threads, cx| threads.dialog_closed(None, cx));
             },
             Event::Follow(outcome) => self.hear_outcome((**outcome).clone(), window, cx),
+            Event::PairAgain { host } => Self::pair_again(host, window, cx),
             Event::OpenHosts => self
                 .stage
                 .update(cx, |stage, cx| stage.open_strip(window, cx)),

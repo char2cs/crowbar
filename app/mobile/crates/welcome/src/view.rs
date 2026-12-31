@@ -59,6 +59,7 @@ impl std::fmt::Debug for View {
     ) -> std::fmt::Result {
         formatter
             .debug_struct("View")
+            .field("start", &self.parts.start)
             .field("journey", &self.journey)
             .field("ending", &self.ending)
             .finish_non_exhaustive()

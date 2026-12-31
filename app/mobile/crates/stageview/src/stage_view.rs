@@ -1,22 +1,22 @@
-mod draw;
+pub(crate) mod draw;
 mod dress;
 mod filled;
 mod furnish;
 pub(crate) mod moves;
-pub(crate) mod seen;
 pub(crate) mod stage_event;
 
 use std::collections::BTreeMap;
 use std::rc::Rc;
 
 use backdrop::Backdrop;
-use gpui::{AnyView, AppContext as _, Context, Entity, EventEmitter, Pixels, SharedString, Window};
+use gpui::{AppContext as _, Context, Entity, EventEmitter, Pixels, SharedString, Window};
 use gradient::SpaceTheme;
 use stage::{Page, Stage};
 
 use crate::rail::rail_button::RailButton;
 use crate::rail::rail_faces::RailFaces;
 use crate::rail::rail_hosts::RailHosts;
+use crate::stage_view::draw::cover::Cover;
 use crate::stage_view::filled::Filled;
 use crate::stage_view::stage_event::StageEvent;
 
@@ -26,7 +26,7 @@ pub struct StageView {
     faces: Rc<dyn RailFaces>,
     hosts: RailHosts,
     buttons: Vec<RailButton>,
-    cover: Option<AnyView>,
+    cover: Option<Rc<dyn Cover>>,
     notice: Option<SharedString>,
     theme: SpaceTheme,
     ground: Entity<Backdrop>,
@@ -87,6 +87,10 @@ impl StageView {
 
     pub(crate) fn faces(&self) -> &dyn RailFaces {
         &*self.faces
+    }
+
+    pub(crate) fn is_covered(&self) -> bool {
+        self.cover.is_some()
     }
 
     pub(crate) fn keyboard(&self) -> Pixels {

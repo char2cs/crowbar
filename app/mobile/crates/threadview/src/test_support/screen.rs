@@ -137,6 +137,12 @@ impl<'a> Screen<'a> {
         self.cx.update(Readout::of)
     }
 
+    pub(crate) fn notes(&mut self) -> Vec<String> {
+        let shown = self.elements().into_iter();
+        let notes = shown.filter(|element| element.id.starts_with("note "));
+        notes.map(|element| element.label.into()).collect()
+    }
+
     pub(crate) fn ids(
         &mut self,
         kind: &str,

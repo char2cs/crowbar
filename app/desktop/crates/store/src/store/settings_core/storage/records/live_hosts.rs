@@ -92,7 +92,7 @@ fn link_tone(link: LinkState) -> Tone {
     match link {
         LinkState::Live => Tone::Success,
         LinkState::Connecting => Tone::Pending,
-        LinkState::Down | LinkState::UpdateRequired => Tone::Error,
+        LinkState::Down | LinkState::UpdateRequired | LinkState::Unpaired => Tone::Error,
     }
 }
 

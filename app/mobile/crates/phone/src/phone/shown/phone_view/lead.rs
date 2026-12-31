@@ -1,5 +1,5 @@
 use gpui::{Context, Window};
-use stageview::StageEvent;
+use stageview::{RailButton, StageEvent};
 
 use crate::phone::route::Route;
 use crate::phone::shown::phone_view::PhoneView;
@@ -14,6 +14,7 @@ impl PhoneView {
         match event {
             StageEvent::Moved => self.keep_the_place(cx),
             StageEvent::Host(host) => self.pick_host(host, window, cx),
+            StageEvent::Rail(RailButton::AddHost) => Self::add_host(window, cx),
             StageEvent::Title(_) | StageEvent::Button(..) | StageEvent::Rail(_) => {
                 tracing::debug!(?event, "the page that answers this is not open");
             },

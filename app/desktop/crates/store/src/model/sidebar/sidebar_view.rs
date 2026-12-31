@@ -11,12 +11,14 @@ use crate::model::live::Follower;
 use crate::model::live::Hub;
 use crate::model::live::SettingsSlot;
 use crate::model::sidebar::reads::{self, space_icons};
+use crate::model::sidebar::sidebar_view::space_switcher::unpaired_hosts::UnpairedHosts;
 
 #[derive(Debug, Clone)]
 pub struct SidebarView {
     pub(crate) hub: Arc<Hub>,
     pub(crate) settings: SettingsSlot,
     pub(crate) follower: Follower,
+    pub(crate) unpaired: UnpairedHosts,
 }
 
 impl SidebarView {
@@ -28,6 +30,15 @@ impl SidebarView {
             hub,
             settings,
             follower,
+            unpaired: UnpairedHosts::default(),
+        }
+    }
+
+    #[must_use]
+    pub fn naming_unpaired_hosts(self) -> Self {
+        Self {
+            unpaired: UnpairedHosts::Named,
+            ..self
         }
     }
 }
