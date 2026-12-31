@@ -4,8 +4,23 @@ use serde_json::{Value, json};
 
 use crate::{
     Answer, Control, DeviceTrait, ElementRole, ElementState, FileState, Icon, KeyboardHolder,
-    Modifier, Opens, Phase, Request, Role, Scheme, Sheet, ThemeStep, Tick, Tone,
+    Modifier, Opens, Phase, Request, Role, Scheme, Sheet, Symbol, ThemeStep, Tick, Tone,
 };
+
+#[derive(Clone, Copy)]
+pub(crate) struct Drawing(pub(crate) &'static str);
+
+impl From<Drawing> for String {
+    fn from(drawing: Drawing) -> Self {
+        drawing.0.to_owned()
+    }
+}
+
+impl From<Drawing> for &'static [u8] {
+    fn from(drawing: Drawing) -> Self {
+        drawing.0.as_bytes()
+    }
+}
 
 type Case = (&'static str, fn(&str));
 
@@ -25,13 +40,14 @@ pub(crate) const ASKED: [Case; 13] = [
     ("modifiers", agrees_with::<Modifier>),
 ];
 
-pub(crate) const ANSWERED: [Case; 6] = [
+pub(crate) const ANSWERED: [Case; 7] = [
     ("answers", agrees_with::<Answer>),
     ("values", agrees_with::<crate::Value>),
     ("phases", agrees_with::<Phase>),
     ("themeSteps", agrees_with::<ThemeStep>),
     ("deviceTraits", agrees_with::<DeviceTrait>),
     ("keyboardHolders", agrees_with::<KeyboardHolder>),
+    ("ownSymbols", are_symbols),
 ];
 
 const FILE: &str = include_str!("../../../Tests/Contract/sheet.json");
@@ -79,6 +95,12 @@ fn is_full(value: &Value) -> bool {
         Value::Array(values) => !values.is_empty() && values.iter().all(is_full),
         Value::Object(fields) => fields.values().all(is_full),
         Value::Bool(_) | Value::Number(_) => true,
+    }
+}
+
+fn are_symbols(name: &str) {
+    for own in listed(name) {
+        assert_eq!(read_and_written_again::<Symbol>(&own), own);
     }
 }
 

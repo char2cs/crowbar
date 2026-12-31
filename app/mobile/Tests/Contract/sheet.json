@@ -1000,5 +1000,8 @@
   "elementStates": ["selected", "disabled"],
   "modifiers": ["command", "shift", "option", "control"],
   "deviceTraits": ["increasedContrast", "boldText", "reducedMotion", "hardwareKeyboard"],
-  "keyboardHolders": ["gpui", "web", "sheet", "nobody"]
+  "keyboardHolders": ["gpui", "web", "sheet", "nobody"],
+  "ownSymbols": [
+    "CaretDown", "CaretLeft", "CaretRight", "Check", "CircleHalfFill", "Minus", "MoonFill", "Plus", "ShareNetwork", "Sun", "X"
+  ]
 }

@@ -4,6 +4,7 @@ use sheet::{Answer, Face};
 use slotview::{Segment, Tone};
 use stage::Page;
 use stageview::{Filling, Foot, Header, Title, Words};
+use ui::IconName;
 
 use crate::phone::shown::phone_view::PhoneView;
 use crate::phone::shown::phone_view::work::page::beside::Top;
@@ -11,9 +12,7 @@ use crate::phone::shown::phone_view::work::page::beside::Top;
 pub(crate) const TO_THE_FILES: &str = "open-files";
 pub(crate) const TO_SAVE: &str = "save";
 const SAVE: &str = "Save";
-const DISK: &str = "FloppyDisk";
 const FILES_SIDEBAR: &str = "Files sidebar";
-const SIDEBAR: &str = "SidebarToggleRight";
 
 impl PhoneView {
     pub(crate) fn bring_the_pages(
@@ -119,8 +118,8 @@ impl PhoneView {
         cx: &App,
     ) -> Vec<Face> {
         let is_unsaved = self.work.desk.read(cx).is_shown_unsaved();
-        let save = is_unsaved.then(|| Face::new((TO_SAVE, SAVE), DISK));
-        let files = Face::new((TO_THE_FILES, FILES_SIDEBAR), SIDEBAR);
+        let save = is_unsaved.then(|| Face::new((TO_SAVE, SAVE), IconName::FloppyDisk));
+        let files = Face::new((TO_THE_FILES, FILES_SIDEBAR), IconName::SidebarToggleRight);
         save.into_iter().chain([files]).collect()
     }
 

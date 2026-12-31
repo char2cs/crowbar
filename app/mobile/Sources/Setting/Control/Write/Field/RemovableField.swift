@@ -7,7 +7,7 @@ struct RemovableField: View {
   var body: some View {
     HStack(spacing: Spacing.small) {
       field
-      SymbolButton(symbol: .named("X"), side: SymbolSize.small, press: remove)
+      SymbolButton(symbol: .own(.cross), side: SymbolSize.small, press: remove)
         .accessibilityLabel("Remove \(field.place.text)")
     }
   }

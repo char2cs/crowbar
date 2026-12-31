@@ -17,6 +17,8 @@ enum Symbol: Decodable, Equatable {
     "picture": Variants.each(Picture.self) { .picture($0.data) },
   ])
 
+  static func own(_ symbol: OwnSymbol) -> Self { .named(symbol.rawValue) }
+
   init(from decoder: any Decoder) throws {
     self = try Self.variants.read(decoder)
   }
