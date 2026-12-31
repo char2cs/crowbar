@@ -6,7 +6,7 @@ use gpui::{
     AppContext as _, Entity, Modifiers, Pixels, Point, TestAppContext, VisualTestContext, point,
     px, size,
 };
-use sheet::{Alert, Answer, Phase, Request};
+use sheet::{Alert, Answer, Frame, Insets, Phase, Request};
 use stage::{Gesture, LevelPlace};
 use ui::{ReadPart, Readout, Surface, Theme, ToastPlacement, ToastQueue};
 
@@ -99,6 +99,29 @@ impl<'a> Screen<'a> {
             levels: vec![place],
             ..Stand::default()
         };
+        self.view.update(self.cx, |view, cx| view.stand(stand, cx));
+        self.draw();
+    }
+
+    pub(crate) fn stand_on(
+        &mut self,
+        level: u16,
+        (width, insets): (f32, Insets),
+    ) {
+        let place = LevelPlace {
+            level,
+            x: 0.0,
+            width,
+            shade: 0.0,
+        };
+        let stand = Stand {
+            level,
+            levels: vec![place],
+            leading: Frame::square((insets.left + 12.0, insets.top + 6.0), 44.0),
+            insets,
+            ..Stand::default()
+        };
+        self.cx.simulate_resize(size(px(width), px(HEIGHT)));
         self.view.update(self.cx, |view, cx| view.stand(stand, cx));
         self.draw();
     }
