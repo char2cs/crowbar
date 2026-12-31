@@ -23,7 +23,7 @@ impl PhoneView {
         let shortcuts = KeyCommand::rebindable();
         self.panels.settings.open(Opening {
             host: host.map(|host| host.as_str().to_owned()),
-            space: space.map(|space| space.as_str().to_owned()),
+            space: space.map(|space| self.space_name(&space)),
             client: Client::Touch { shortcuts },
             page,
         });
@@ -42,14 +42,21 @@ impl PhoneView {
                 .update(cx, |threads, cx| threads.open_path(path, cx));
             self.follow(window, cx);
         }
-        let spaces = self.ports.places.projects().into_iter();
-        let mut named = spaces.filter(|listed| &listed.id == space);
         let backing = backdrop::conditions_of(&Theme::app(cx)).backing();
         self.panels.theme.open(ThemeOpening {
             space: space.as_str().to_owned(),
-            title: named.next().map_or_default(|space| space.name),
+            title: self.space_name(space),
             backing,
         });
+    }
+
+    fn space_name(
+        &self,
+        space: &ProjectId,
+    ) -> String {
+        let mut spaces = self.ports.places.projects().into_iter();
+        let listed = spaces.find(|listed| &listed.id == space);
+        listed.map_or_default(|listed| listed.name)
     }
 
     pub(crate) fn open_the_shown_theme(
@@ -92,7 +99,7 @@ mod tests {
 
     use crate::phone::shown::phone_view::PhoneView;
     use crate::phone::shown::phone_view::panels::test_support::{
-        SETTINGS_KEY, at_home, pages, theme_title,
+        SETTINGS_KEY, at_home, pages, theme_row, theme_title,
     };
 
     #[gpui::test]
@@ -113,6 +120,16 @@ mod tests {
         opened.open_the_hosts();
         opened.press_part("rail-theme");
         assert_eq!(theme_title(&opened).as_deref(), Some("inv"));
+    }
+
+    #[gpui::test]
+    fn a_space_goes_by_its_name_and_never_by_its_id(cx: &mut TestAppContext) {
+        let mut opened = at_home(cx);
+        opened.desk.name.set(Some("Studio"));
+        opened.tell(SETTINGS_KEY);
+        assert_eq!(theme_row(&opened).as_deref(), Some("Studio"));
+        opened.tell(r#"{"kind":"press","id":"root:theme/open"}"#);
+        assert_eq!(theme_title(&opened).as_deref(), Some("Studio"));
     }
 
     #[gpui::test]
