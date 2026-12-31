@@ -7,8 +7,9 @@ use panehost::{
     Config, ExtensionView, IdeTab, Offer, PaneHost, PaneTables, ViewScope, register_core_panes,
 };
 use protocol::{ExtensionId, ExtensionStatus, HostId, PairedHost, ShellFrame};
-use store::DraftThread;
+use serde_json::Value;
 use store::extensions::{PageCall, SlotAction, ThreadSlots, ViewTarget};
+use store::{DraftThread, Outcome};
 use webview::{Call, Id, MockPlatform, PageEvent, Visibility};
 
 use crate::phone::shown::ports::composing::Composing;
@@ -75,13 +76,24 @@ impl Web {
         &self,
         view: Id,
     ) -> bool {
+        self.place_of(view).is_some_and(|place| place.width > 0.0)
+    }
+
+    pub(crate) fn place(&self) -> webview::Bounds {
+        let shown = self.shown().and_then(|view| self.place_of(view));
+        shown.expect("a page is shown")
+    }
+
+    fn place_of(
+        &self,
+        view: Id,
+    ) -> Option<webview::Bounds> {
         let calls = self.mock.calls();
-        let last = calls.iter().rev().find_map(|call| match call {
-            Call::Place { id, placement } if *id == view => Some(placement.clip.width),
-            Call::Create { id, bounds, .. } if *id == view => Some(bounds.width),
+        calls.iter().rev().find_map(|call| match call {
+            Call::Place { id, placement } if *id == view => Some(placement.clip),
+            Call::Create { id, bounds, .. } if *id == view => Some(*bounds),
             _ => None,
-        });
-        last.is_some_and(|width| width > 0.0)
+        })
     }
 
     fn post(
@@ -257,6 +269,19 @@ impl Pages for Web {
     ) {
         let called = (space.to_owned(), asked.action);
         self.called.borrow_mut().push(called);
+    }
+
+    fn follow_dialog(
+        &self,
+        _: (&str, Option<&str>),
+        _: Option<&str>,
+        then: &Value,
+    ) -> Option<Outcome> {
+        let chat = then.get("thread")?.as_str()?.to_owned();
+        Some(Outcome::OpenChat {
+            chat,
+            project: "inv".to_owned(),
+        })
     }
 
     fn act(

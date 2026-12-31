@@ -1,6 +1,7 @@
 use protocol::{ExtensionStatus, HostId, PairedHost};
-use store::Follower;
+use serde_json::Value;
 use store::extensions::{PageCall, SlotAction, ThreadSlots, ViewTarget};
+use store::{Follower, Outcome};
 
 use crate::phone::link::connection::Connection;
 use crate::phone::shown::ports::pages::Pages;
@@ -52,6 +53,15 @@ impl Pages for Connection {
         asked: PageCall,
     ) {
         self.store.run_page_action(space, asked);
+    }
+
+    fn follow_dialog(
+        &self,
+        asked: (&str, Option<&str>),
+        pane: Option<&str>,
+        then: &Value,
+    ) -> Option<Outcome> {
+        self.store.follow_dialog(asked, pane, then)
     }
 
     fn act(

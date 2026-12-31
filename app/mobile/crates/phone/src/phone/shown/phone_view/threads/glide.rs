@@ -55,7 +55,7 @@ impl PhoneView {
         if moved == Point::default() {
             return true;
         }
-        if self.arrival.is_some() {
+        if self.is_covered() {
             return false;
         }
         let across = event.position.x.into();

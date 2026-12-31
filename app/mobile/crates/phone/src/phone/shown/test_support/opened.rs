@@ -334,9 +334,16 @@ impl Opened {
         &mut self,
         id: &str,
     ) -> ReadPart {
+        let found = self.find_part(id);
+        found.unwrap_or_else(|| panic!("{id} is not on the screen"))
+    }
+
+    pub(crate) fn find_part(
+        &mut self,
+        id: &str,
+    ) -> Option<ReadPart> {
         let parts = self.window.update(Readout::of);
-        let found = parts.iter().find(|part| part.id == id).cloned();
-        found.unwrap_or_else(|| panic!("{id} is not among {parts:#?}"))
+        parts.iter().find(|part| part.id == id).cloned()
     }
 
     pub(crate) fn part(

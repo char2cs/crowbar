@@ -1,0 +1,151 @@
+use std::rc::Rc;
+
+use gpui::{App, AppContext as _, Context, Window};
+use pagefeed::{modal_attribution, modal_page};
+use protocol::ModalResult;
+use stageview::{Cover, WebPage};
+use store::extensions::ModalOpening;
+
+use crate::phone::shown::phone_view::PhoneView;
+use crate::phone::shown::phone_view::dialog::Dialog;
+use crate::phone::shown::phone_view::dialog::dialog_cover::DialogCover;
+use crate::phone::shown::phone_view::dialog::dialog_frame::DialogFrame;
+use crate::phone::shown::phone_view::dialog::dialog_view::DialogView;
+
+impl PhoneView {
+    pub(crate) fn open_dialog(
+        &mut self,
+        opening: &ModalOpening,
+        window: &Window,
+        cx: &mut Context<'_, Self>,
+    ) {
+        if self.arrival.is_some() {
+            return self.dialog_closed(None, cx);
+        }
+        let (page, from) = (modal_page(opening), modal_attribution(opening).label());
+        let desk = &self.work.desk;
+        let frame = Rc::new(DialogFrame(desk.clone()));
+        let hole = cx.new(|_| WebPage::new(frame));
+        let view = cx.new(|_| DialogView::new((&opening.modal.title, &from), hole));
+        let heard = cx.subscribe_in(&view, window, |view, _, _, window, cx| {
+            view.cancel_the_dialog(window, cx);
+        });
+        desk.update(cx, |desk, cx| desk.show_dialog(page, cx));
+        self.dialog = Some(Dialog {
+            view,
+            is_asked: false,
+            asks_the_page: false,
+            _heard: heard,
+        });
+        self.lay_the_cover(cx);
+    }
+
+    pub(crate) fn is_covered(&self) -> bool {
+        self.arrival.is_some() || self.dialog.is_some()
+    }
+
+    pub(crate) fn is_dialog_busy(
+        &self,
+        cx: &App,
+    ) -> bool {
+        let dialog = self.dialog.as_ref();
+        dialog.is_some_and(|dialog| {
+            dialog.view.read(cx).is_busy() || self.work.desk.read(cx).is_dialog_loading()
+        })
+    }
+
+    pub(crate) fn lay_the_cover(
+        &self,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let dialog = self.dialog.as_ref();
+        let cover = dialog.map(|dialog| Rc::new(DialogCover(dialog.view.clone())) as Rc<dyn Cover>);
+        self.stage.update(cx, |stage, cx| stage.cover(cover, cx));
+        cx.notify();
+    }
+
+    fn cancel_the_dialog(
+        &mut self,
+        window: &Window,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let waits = self.dialog.as_mut().is_some_and(|dialog| {
+            let is_first = !std::mem::replace(&mut dialog.is_asked, true);
+            is_first && dialog.asks_the_page
+        });
+        if waits {
+            return self
+                .work
+                .desk
+                .update(cx, |desk, _| desk.ask_the_dialog_to_close());
+        }
+        self.finish_the_dialog(None, window, cx);
+    }
+
+    pub(crate) fn finish_the_dialog(
+        &mut self,
+        result: Option<ModalResult>,
+        window: &Window,
+        cx: &mut Context<'_, Self>,
+    ) {
+        if self.dialog.is_none() {
+            return;
+        }
+        self.take_down_the_dialog(cx);
+        self.dialog_closed(result, cx);
+        self.follow(window, cx);
+    }
+
+    fn dialog_closed(
+        &self,
+        result: Option<ModalResult>,
+        cx: &mut Context<'_, Self>,
+    ) {
+        self.threads
+            .update(cx, |threads, cx| threads.dialog_closed(result, cx));
+    }
+
+    pub(crate) fn take_down_the_dialog(
+        &mut self,
+        cx: &mut Context<'_, Self>,
+    ) {
+        self.dialog = None;
+        self.work.desk.update(cx, codeview::Workspace::close_dialog);
+        self.lay_the_cover(cx);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use gpui::TestAppContext;
+    use sidebar::Command;
+
+    use crate::phone::shown::phone_view::dialog::test_support::{ROW, asked, asking, has, is_open};
+
+    #[gpui::test]
+    fn a_dialog_that_is_called_off_brings_the_row_back(cx: &mut TestAppContext) {
+        let mut opened = asked(cx);
+        assert!(!has(&mut opened, ROW));
+        opened.press_part("dialog-cancel");
+        assert!(!is_open(&mut opened));
+        assert!(has(&mut opened, ROW));
+        assert!(!opened.asked_any(|sent| matches!(sent, Command::CloseModal(_))));
+    }
+
+    #[gpui::test]
+    fn a_page_that_never_answers_is_closed_by_a_second_press(cx: &mut TestAppContext) {
+        let mut opened = asking(cx);
+        opened.press_part("dialog-cancel");
+        opened.press_part("dialog-cancel");
+        assert!(!is_open(&mut opened));
+    }
+
+    #[gpui::test]
+    fn a_dialog_goes_with_its_extension(cx: &mut TestAppContext) {
+        let mut opened = asked(cx);
+        opened.desk.gone.replace(Some("Git is off".to_owned()));
+        opened.change();
+        assert!(!is_open(&mut opened));
+        assert!(has(&mut opened, ROW));
+    }
+}

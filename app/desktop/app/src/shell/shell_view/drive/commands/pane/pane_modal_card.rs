@@ -184,13 +184,13 @@ mod tests {
     use webview::{Call, Visibility};
 
     use super::*;
-    use crate::shell::dialogs::modal::modal_attribution::ModalAttribution;
     use crate::shell::dialogs::modal::modal_size::ModalSize;
     use crate::shell::shell_view::drive::commands::pane::split_behind_modal::SplitBehindModal;
     use crate::shell::shell_view::test_support::{
         Opened, PLACED, listed, pictured, register, tell_shell, view_of, visibility_of,
     };
     use crate::system::test_support::open_chat_beside;
+    use pagefeed::ModalAttribution;
 
     fn panes(opened: &Opened) -> Vec<PaneId> {
         opened.shell.read_with(&opened.window, |shell, _| {

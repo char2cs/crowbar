@@ -1,4 +1,6 @@
 use protocol::{ExtensionStatus, HostId, PairedHost};
+use serde_json::Value;
+use store::Outcome;
 use store::extensions::{PageCall, SlotAction, ThreadSlots, ViewTarget};
 
 pub trait Pages {
@@ -33,6 +35,13 @@ pub trait Pages {
         space: &str,
         asked: PageCall,
     );
+
+    fn follow_dialog(
+        &self,
+        asked: (&str, Option<&str>),
+        pane: Option<&str>,
+        then: &Value,
+    ) -> Option<Outcome>;
 
     fn act(
         &self,

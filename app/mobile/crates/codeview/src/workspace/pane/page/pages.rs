@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 
 use browserbar::BrowserBar;
 use gpui::{Bounds, Entity, Pixels, Subscription};
-use panehost::{PaneHost, WindowLook, chat_type};
+use panehost::{ModalPage, PaneHost, WindowLook, chat_type};
 use protocol::{PaneId, WishAnchor};
 use sheet::Frame;
 use stage::Page;
@@ -18,6 +18,7 @@ pub(crate) struct Pages {
     pub(crate) code: Option<Place>,
     pub(crate) panel: Option<Place>,
     pub(crate) chat: Option<Place>,
+    pub(crate) dialog: Option<(ModalPage, Option<Place>)>,
     pub(crate) look: WindowLook,
     pub(crate) bars: BTreeMap<PaneId, (Entity<BrowserBar>, Subscription)>,
 }
@@ -35,6 +36,7 @@ impl Pages {
             code: None,
             panel: None,
             chat: None,
+            dialog: None,
             look: WindowLook::default(),
             bars: BTreeMap::new(),
         }
@@ -54,14 +56,15 @@ impl Pages {
 
     pub(crate) fn frame_in(
         &self,
-        page: Page,
+        page: Option<Page>,
         within: WishAnchor,
     ) -> Frame {
         let place = match page {
-            Page::Thread => self.chat,
-            Page::Code => self.code,
-            Page::Files => self.panel,
-            Page::Threads => None,
+            Some(Page::Thread) => self.chat,
+            Some(Page::Code) => self.code,
+            Some(Page::Files) => self.panel,
+            Some(Page::Threads) => None,
+            None => self.dialog.as_ref().and_then(|(_, place)| *place),
         };
         let origin = place.map_or_default(|(page, _)| page.origin);
         Frame {

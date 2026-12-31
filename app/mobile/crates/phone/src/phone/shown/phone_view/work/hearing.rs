@@ -1,5 +1,5 @@
 use codeview::Event;
-use gpui::{Context, Window};
+use gpui::{Context, Subscription, Window};
 use pagefeed::setting_of;
 use panehost::HostEvent;
 use protocol::SettingKey;
@@ -9,11 +9,22 @@ use stage::Page;
 use store::Outcome;
 
 use crate::phone::shown::phone_view::PhoneView;
+use crate::phone::shown::phone_view::work::Work;
 
 const DISMISS: &str = "newThread.dismiss";
 const SHOW_THE_CODE: &str = "panes.toggleEditor";
 
 impl PhoneView {
+    pub(crate) fn listen_to(
+        work: &Work,
+        window: &Window,
+        cx: &mut Context<'_, Self>,
+    ) -> Subscription {
+        cx.subscribe_in(&work.desk, window, |view, _, event, window, cx| {
+            view.hear_the_work(event, window, cx);
+        })
+    }
+
     pub(crate) fn hear_the_work(
         &mut self,
         event: &Event,
@@ -28,6 +39,9 @@ impl PhoneView {
                 let space = self.route.thread().map(|thread| thread.space.as_str());
                 let asked = (**asked).clone();
                 self.ports.pages.call(space.unwrap_or_default(), asked);
+            },
+            Event::Page(told) if self.is_of_the_dialog(told, cx) => {
+                self.hear_the_dialog(told, window, cx);
             },
             Event::Page(told) => self.hear_a_page(told, cx),
             Event::Command { command, .. } if command == SHOW_THE_CODE => {

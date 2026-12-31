@@ -55,7 +55,7 @@ impl PhoneView {
         answer: &Answer,
     ) -> bool {
         let is_for_a_page = matches!(answer, Answer::NewThread | Answer::Shortcut { .. });
-        is_for_a_page && self.arrival.is_some()
+        is_for_a_page && self.is_covered()
     }
 
     fn tell_threads(

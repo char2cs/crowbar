@@ -4,10 +4,10 @@ use std::rc::Rc;
 use gpui::{App, Entity, TestAppContext, VisualTestContext};
 use protocol::PaneId;
 
-use crate::shell::dialogs::modal::modal_attribution::ModalAttribution;
 use crate::shell::dialogs::modal::modal_size::ModalSize;
 use crate::shell::dialogs::modal::pane_modal::PaneModal;
 use crate::shell::dialogs::modal::pane_modal_event::PaneModalEvent;
+use pagefeed::ModalAttribution;
 
 type Heard = Rc<RefCell<Vec<PaneModalEvent>>>;
 

@@ -63,10 +63,12 @@ impl Workspace {
         within: WishAnchor,
     ) -> Frame {
         let is_panel = self.pages.host.is_panel(pane);
+        let is_dialog = self.dialog().as_ref() == Some(pane);
         let page = match self.chat() {
-            Some(chat) if chat == *pane => Page::Thread,
-            _ if is_panel => Page::Files,
-            _ => Page::Code,
+            _ if is_dialog => None,
+            Some(chat) if chat == *pane => Some(Page::Thread),
+            _ if is_panel => Some(Page::Files),
+            _ => Some(Page::Code),
         };
         self.pages.frame_in(page, within)
     }

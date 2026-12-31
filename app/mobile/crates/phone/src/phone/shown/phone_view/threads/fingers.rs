@@ -16,6 +16,10 @@ impl PhoneView {
             self.chosen = None;
             return arrival.takes_slide(touch.movement, cx);
         }
+        if self.is_covered() {
+            self.chosen = None;
+            return false;
+        }
         let (stage, threads) = (self.stage.read(cx), self.threads.read(cx));
         let (across, along) = match stage.scene(window, cx).page_at(at.x.into()) {
             Some(Page::Threads) => (Reach::default(), threads.reach(at)),
@@ -38,7 +42,7 @@ impl PhoneView {
         window: &Window,
         cx: &mut Context<'_, Self>,
     ) -> Option<HeldRow> {
-        if self.arrival.is_some() {
+        if self.is_covered() {
             return None;
         }
         let scene = self.stage.read(cx).scene(window, cx);

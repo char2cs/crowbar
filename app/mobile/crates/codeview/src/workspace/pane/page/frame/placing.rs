@@ -45,8 +45,9 @@ impl Workspace {
         cx: &mut Context<'_, Self>,
     ) {
         self.claim_shown_terminal(cx);
-        let visible = [self.chat_place(), self.tab_place(), self.panel_place()];
-        let visible = visible.into_iter().flatten().collect();
+        let pages = [self.chat_place(), self.tab_place(), self.panel_place()];
+        let visible = pages.into_iter().chain([self.dialog_place()]);
+        let visible = visible.flatten().collect();
         let window = PaneWindow::new(self.pages.parent, visible);
         let kinds = Kinds(&self.editors);
         let snapshot = LayoutSnapshot::from_layout(

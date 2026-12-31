@@ -2,11 +2,11 @@ mod closing;
 mod following;
 
 use gpui::{Context, Window};
+use pagefeed::{modal_attribution, modal_page};
 use sidebar::{Command, RowId, Sink as _};
 use store::extensions::{ModalOpening, ModalRun, RowOpening, Waiting};
 
 use crate::shell::dialogs::modal::modal_size::ModalSize;
-use crate::shell::dialogs::modal::page_of::{attribution_of, page_of};
 use crate::shell::dialogs::modal::pane_modal::PaneModal;
 use crate::shell::inbox::request::shell_request::ShellRequest;
 use crate::shell::inbox::signal::request_queue::{Requests, send};
@@ -144,13 +144,13 @@ impl ShellView {
     ) {
         self.sidebar
             .update(cx, |sidebar, cx| sidebar.hold_for_modal(row, cx));
-        let page = page_of(opening);
+        let page = modal_page(opening);
         let Ok(pane) = page.pane_id() else {
             self.restore_held_row(row, cx);
             return;
         };
         let size = ModalSize::from_decl(&opening.modal.size);
-        let modal = PaneModal::new(pane, attribution_of(opening), &opening.modal.title, size)
+        let modal = PaneModal::new(pane, modal_attribution(opening), &opening.modal.title, size)
             .hosting(page)
             .running(ModalRun::of(row, opening));
         if !self.show_pane_modal(modal, window, cx) {

@@ -136,7 +136,7 @@ mod tests {
         f.host.take_extensions_from(studio);
         assert!(f.host.extension_view(&dw, "board").is_some());
         f.host.host_views().unwrap();
-        for (kind, computer) in CASES {
+        for &(kind, computer) in CASES {
             let kind = PaneTypeId::new(kind).unwrap();
             let kind = f.host.registry().get(&kind).expect("a kind of page");
             assert_eq!(f.host.host_of(kind).as_str(), computer);

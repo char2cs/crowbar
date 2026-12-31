@@ -1,10 +1,12 @@
 use gpui::{Bounds, point, px, size};
+use panehost::ModalPage;
 use protocol::{PaneId, WishAnchor};
 use sheet::Frame;
 use stage::Page;
 use webview::{Call, KeyboardMotion};
 
 use crate::test_support::screen::Screen;
+use crate::workspace::Workspace;
 use crate::workspace::pane::page::pages::Place;
 
 const HEADER: f32 = 56.0;
@@ -66,5 +68,36 @@ impl Screen<'_> {
     ) -> bool {
         let workspace = self.workspace.clone();
         self.cx.read(|cx| workspace.read(cx).is_loading(page))
+    }
+
+    pub(crate) fn show_dialog(
+        &mut self,
+        top: f32,
+    ) -> PaneId {
+        let page = ModalPage {
+            extension: "git".to_owned(),
+            modal: "discard".to_owned(),
+            entry: "ui/discard.html".to_owned(),
+            params: Vec::new(),
+        };
+        let bounds = Bounds::new(point(px(0.0), px(top)), size(px(402.0), px(600.0)));
+        self.workspace.update(self.cx, |desk, cx| {
+            desk.show_dialog(page, cx);
+            desk.place_dialog(Some((bounds, bounds)), cx);
+        });
+        self.dialog().expect("a dialog")
+    }
+
+    pub(crate) fn dialog(&mut self) -> Option<PaneId> {
+        self.workspace.read_with(self.cx, |desk, _| desk.dialog())
+    }
+
+    pub(crate) fn is_dialog_loading(&mut self) -> bool {
+        self.workspace
+            .read_with(self.cx, |desk, _| desk.is_dialog_loading())
+    }
+
+    pub(crate) fn close_dialog(&mut self) {
+        self.workspace.update(self.cx, Workspace::close_dialog);
     }
 }

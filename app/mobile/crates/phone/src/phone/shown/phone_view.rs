@@ -1,4 +1,5 @@
 mod arrival;
+mod dialog;
 mod news;
 mod swift;
 pub(crate) mod threads;
@@ -20,6 +21,7 @@ use crate::phone::panel::chosen_look::ChosenLook;
 use crate::phone::route::Route;
 use crate::phone::shown::faces::Faces;
 use crate::phone::shown::phone_view::arrival::Arrival;
+use crate::phone::shown::phone_view::dialog::Dialog;
 use crate::phone::shown::phone_view::threads::{put_on, threads};
 use crate::phone::shown::phone_view::work::Work;
 use crate::phone::shown::ports::Ports;
@@ -31,6 +33,7 @@ const NEW_THREAD_ROOM: f32 = 60.0;
 pub struct PhoneView {
     stage: Entity<StageView>,
     arrival: Option<Arrival>,
+    dialog: Option<Dialog>,
     threads: Entity<threadview::View>,
     pub(crate) work: Work,
     toasts: Entity<ToastQueue>,
@@ -65,14 +68,11 @@ impl PhoneView {
         });
         let work = Work::new((parts, &*ports.keeper), window, cx);
         let mut heard = Self::ears((&stage, &threads), window, cx);
-        heard.push(
-            cx.subscribe_in(&work.desk, window, |view, _, event, window, cx| {
-                view.hear_the_work(event, window, cx);
-            }),
-        );
+        heard.push(Self::listen_to(&work, window, cx));
         let mut view = Self {
             stage,
             arrival: None,
+            dialog: None,
             threads,
             work,
             toasts,
@@ -127,11 +127,12 @@ impl PhoneView {
         window: &Window,
         cx: &Context<'_, Self>,
     ) {
-        let is_moving =
-            self.stage.read(cx).is_moving(window, cx) || self.threads.read(cx).is_moving(cx);
+        let are_threads_moving = self.dialog.is_none() && self.threads.read(cx).is_moving(cx);
+        let is_moving = self.stage.read(cx).is_moving(window, cx) || are_threads_moving;
         let arrival = self.arrival.as_ref();
         let is_waiting = match arrival {
             Some(arrival) => arrival.is_busy(cx),
+            None if self.dialog.is_some() => self.is_dialog_busy(cx),
             None => self.is_loading() || self.is_patient() || self.work.is_loading(cx),
         };
         let is_busy = is_moving || is_waiting;

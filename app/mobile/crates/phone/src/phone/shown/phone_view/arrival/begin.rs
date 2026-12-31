@@ -69,6 +69,7 @@ impl PhoneView {
         if self.arrival.is_some() {
             return;
         }
+        self.finish_the_dialog(None, window, cx);
         let (transport, runtime) = self.ports.hosts.line();
         let spaces = ArrivedSpaces {
             places: Rc::clone(&self.ports.places),

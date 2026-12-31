@@ -1,11 +1,12 @@
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct ModalAttribution {
-    pub(crate) extension: String,
-    pub(crate) host: Option<String>,
+pub struct ModalAttribution {
+    pub extension: String,
+    pub host: Option<String>,
 }
 
 impl ModalAttribution {
-    pub(super) fn label(&self) -> String {
+    #[must_use]
+    pub fn label(&self) -> String {
         match &self.host {
             Some(host) => format!("{} · {host}", self.extension),
             None => self.extension.clone(),

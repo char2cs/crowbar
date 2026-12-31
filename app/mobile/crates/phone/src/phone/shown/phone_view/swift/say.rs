@@ -27,9 +27,9 @@ impl PhoneView {
     ) {
         let keymap = self.ports.hosts.keymap();
         let new_thread = self.ports.places.active_project();
-        let new_thread = new_thread.filter(|_| self.arrival.is_none());
+        let new_thread = new_thread.filter(|_| !self.is_covered());
         let new_thread = new_thread.map(|_| KeyCommand::NewThread);
-        let close_tab = self.tab_to_close(cx).filter(|_| self.arrival.is_none());
+        let close_tab = self.tab_to_close(cx).filter(|_| !self.is_covered());
         let close_tab = close_tab.map(|_| KeyCommand::CloseTab);
         let commands = new_thread.into_iter().chain(close_tab);
         let items = commands
@@ -55,7 +55,7 @@ impl PhoneView {
         window: &Window,
         cx: &App,
     ) -> Request {
-        let is_open = self.arrival.is_none();
+        let is_open = !self.is_covered();
         let is_known =
             is_open && self.chosen_host().is_some() && self.ports.places.active_project().is_some();
         if !is_known {

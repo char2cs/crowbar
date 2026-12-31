@@ -76,6 +76,9 @@ impl Workspace {
         cx: &mut Context<'_, Self>,
     ) {
         match event {
+            HostEvent::TitleChanged { ref pane, .. } if self.dialog().as_ref() == Some(pane) => {
+                cx.emit(Event::Page(Box::new(event)));
+            },
             HostEvent::TitleChanged { pane, title } => {
                 self.titles.set(pane, title);
                 cx.notify();
