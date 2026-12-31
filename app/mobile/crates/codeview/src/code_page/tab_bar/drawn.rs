@@ -1,24 +1,24 @@
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, Context, Div, FontWeight, Hsla, InteractiveElement as _, IntoElement as _,
-    ParentElement as _, Pixels, SharedString, StatefulInteractiveElement as _, Styled as _, Window,
-    canvas, div, px,
+    AnyElement, App, Context, Div, FontWeight, Hsla, InteractiveElement as _, IntoElement as _,
+    ParentElement as _, Pixels, ScrollHandle, SharedString, StatefulInteractiveElement as _,
+    Styled as _, Window, canvas, div, px,
 };
 use ideshell::TabLook;
 use ui::{
-    ClickTarget as _, Icon, IconName, PartRole, PartState, Pose, ReadPart, Readable as _, Surface,
-    Theme, text_size, touch_wash,
+    ClickTarget as _, Icon, IconName, Palette, PartRole, PartState, Pose, ReadPart, Readable as _,
+    Surface, Theme, text_size, touch_wash,
 };
 
 use crate::code_page::CodePage;
 use crate::code_page::bar::Frames;
+use crate::code_page::tab_bar::rounding::{CORNERS, seen_in};
 use crate::look::glyph::of_tab;
 use crate::look::line::tall_enough;
 use crate::workspace::tab::bar_tab::BarTab;
 use crate::workspace::tab::shown::Shown;
 
 const HEIGHT: f32 = 44.0;
-const CORNERS: f32 = 22.0;
 const PADDING: f32 = 14.0;
 const GAP: f32 = 8.0;
 const TEXT: f32 = 15.0;
@@ -32,6 +32,7 @@ pub(super) struct Drawn {
     pub(super) of: BarTab,
     pub(super) pose: Pose,
     pub(super) frames: Frames,
+    pub(super) scroll: ScrollHandle,
 }
 
 impl Drawn {
@@ -41,11 +42,13 @@ impl Drawn {
         cx: &Context<'_, CodePage>,
     ) -> AnyElement {
         let palette = Theme::of(window, cx).palette(Surface::Window);
-        let Self { of, pose, frames } = self;
-        let ink = match pose {
-            Pose::On => palette.foreground(),
-            Pose::Off => palette.muted_foreground(),
-        };
+        let Self {
+            of,
+            pose,
+            frames,
+            scroll,
+        } = self;
+        let ink = ink_of(pose, &palette);
         let is_shown = pose == Pose::On;
         let part = ReadPart::new(id_of("tab", &of.what), words_of(&of.look), PartRole::Tab);
         let chosen = is_shown.then_some(PartState::Selected);
@@ -61,13 +64,11 @@ impl Drawn {
             .gap(px(GAP))
             .h(height(window))
             .px(px(PADDING))
-            .rounded(px(CORNERS))
             .text_size(text_size::of(TEXT))
             .font_weight(FontWeight::MEDIUM)
             .text_color(ink)
-            .when(is_shown, |it| it.bg(palette.card()).shadow_sm())
             .click_target()
-            .child(touch_wash(palette.accent(), px(CORNERS)))
+            .child(pill((pose, &palette), scroll))
             .child(of_tab(&look, px(PICTURE), ink))
             .child(div().whitespace_nowrap().child(look.label))
             .children(look.dirty.then(|| mark(ink)))
@@ -85,6 +86,41 @@ pub(super) fn height(window: &Window) -> Pixels {
 
 pub(super) fn grown(window: &Window) -> Pixels {
     height(window) - px(HEIGHT)
+}
+
+fn ink_of(
+    pose: Pose,
+    palette: &Palette,
+) -> Hsla {
+    match pose {
+        Pose::On => palette.foreground(),
+        Pose::Off => palette.muted_foreground(),
+    }
+}
+
+fn pill(
+    (pose, palette): (Pose, &Palette),
+    scroll: ScrollHandle,
+) -> AnyElement {
+    let (card, wash) = (palette.card(), palette.accent());
+    let draw = move |frame, window: &mut Window, cx: &mut App| {
+        let seen = seen_in(scroll.bounds(), frame);
+        let corners = px(CORNERS).min(seen.size.width / 2.0);
+        let mut pill = div()
+            .relative()
+            .w(seen.size.width)
+            .h(seen.size.height)
+            .rounded(corners)
+            .when(pose == Pose::On, |it| it.bg(card).shadow_sm())
+            .child(touch_wash(wash, corners))
+            .into_any_element();
+        pill.prepaint_as_root(seen.origin, seen.size.into(), window, cx);
+        pill
+    };
+    canvas(draw, |_, mut pill, window, cx| pill.paint(window, cx))
+        .absolute()
+        .inset_0()
+        .into_any_element()
 }
 
 fn mark(ink: Hsla) -> Div {
