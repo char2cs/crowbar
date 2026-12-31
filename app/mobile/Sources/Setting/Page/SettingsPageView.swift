@@ -23,7 +23,7 @@ struct SettingsPageView: View {
   }
 
   private var buttons: some View {
-    HStack(spacing: Spacing.medium) { presses }
+    GrowingStack(spacing: Spacing.medium) { presses }
       .controlSize(.large)
       .buttonSizing(.flexible)
       .listRowBackground(Color.clear)

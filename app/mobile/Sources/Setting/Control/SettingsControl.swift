@@ -42,6 +42,23 @@ enum SettingsControl: Decodable, Equatable {
     return open.id
   }
 
+  var beside: Self? {
+    switch self {
+    case .mark: self
+    case .open(let open): .open(OpenSetting(id: open.id, text: nil))
+    default: nil
+    }
+  }
+
+  var below: Self? {
+    switch self {
+    case .mark: nil
+    case .open(let open): open.text.map { .readout(ReadoutSetting(text: $0)) }
+    case .readout(let readout): readout.text.isEmpty ? nil : self
+    default: self
+    }
+  }
+
   init(from decoder: any Decoder) throws {
     self = try Self.variants.read(decoder)
   }

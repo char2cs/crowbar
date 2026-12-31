@@ -10,7 +10,7 @@ struct PartLabel: View {
   @Environment(Look.self) private var look
 
   var body: some View {
-    HStack(spacing: RowMetrics.gap) {
+    GrowingStack(alignment: .leading, spacing: RowMetrics.gap) {
       icon.map { SymbolView($0, side: SymbolSize.large).frame(minWidth: RowMetrics.icon) }
       words
     }
