@@ -4,6 +4,7 @@ use sheet::{DropOperation, Frame, HeldRow, Phase, Request};
 
 use crate::code_page::CodePage;
 use crate::code_page::held::Held;
+use crate::code_page::tab_bar::rounding::seen_in;
 use crate::look::frame::frame_of;
 
 const CORNER: f32 = 22.0;
@@ -22,7 +23,7 @@ impl CodePage {
         let (pane, frame) = self.bar.tab_at(at)?;
         Some(HeldRow {
             id: pane.as_str().to_owned(),
-            frame: frame_of(frame.intersect(&self.bar.scroll.bounds())),
+            frame: frame_of(seen_in(self.bar.scroll.bounds(), frame)),
             corner: CORNER,
             groups: Vec::new(),
             movable: true,
@@ -51,6 +52,7 @@ impl CodePage {
             Phase::Ended => {
                 let landing = self.held_frame().map(frame_of);
                 self.held.take()?;
+                self.bar.is_landing = true;
                 Some(dropping(DropOperation::Move, landing))
             },
             Phase::Cancelled => {
