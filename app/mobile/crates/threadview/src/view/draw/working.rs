@@ -149,8 +149,8 @@ impl View {
             .items_center()
             .h(look.points(ROW))
             .mx(look.points(EDGE))
-            .px(look.points(GAP))
-            .gap(look.points(GAP))
+            .px(px(GAP))
+            .gap(px(GAP))
             .rounded(look.points(CORNER))
             .active(move |style| style.bg(pressed));
         if let Some(leaving) = self.leaving(row, look, cx) {

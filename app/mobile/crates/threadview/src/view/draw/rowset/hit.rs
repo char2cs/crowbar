@@ -3,7 +3,7 @@ use std::time::Instant;
 
 use gpui::{
     AnyElement, App, ClickEvent, InteractiveElement, IntoElement, ParentElement,
-    StatefulInteractiveElement, Styled, WeakEntity, Window, div,
+    StatefulInteractiveElement, Styled, WeakEntity, Window, div, px,
 };
 use sidebar::{HostId, Project, ProjectId, RemovalTray, Row, RowId};
 
@@ -87,7 +87,7 @@ impl Hit {
         let shell = self
             .shell(&thing.id(), 0)
             .on_click(self.opens(target))
-            .child(tile(&project.mark, look.points(GLYPH), look))
+            .child(tile(&project.mark, look.picture(GLYPH), look))
             .child(name)
             .children(from);
         let sight = Sight::button(project.name.clone(), thing).valued(host.map(str::to_owned));
@@ -163,8 +163,8 @@ impl Hit {
             .h(look.points(ROW))
             .mr(look.points(EDGE))
             .ml(look.points(STEP.mul_add(f32::from(indent), EDGE)))
-            .px(look.points(SIDE))
-            .gap(look.points(SIDE))
+            .px(px(SIDE))
+            .gap(px(SIDE))
             .rounded(look.points(CORNER))
             .active(move |style| style.bg(pressed))
     }
@@ -209,7 +209,7 @@ mod tests {
         screen.pull_search();
         screen
             .cx
-            .update(|window, _| window.set_rem_size(gpui::px(16.0 * 3.0)));
+            .update(|window, _| window.set_rem_size(px(16.0 * 3.0)));
         screen.refresh();
         let line = screen.element("found work").frame;
         let from = screen.cx.debug_bounds("found-from").expect("the computer");

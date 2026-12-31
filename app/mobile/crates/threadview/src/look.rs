@@ -17,6 +17,7 @@ use crate::look::along::along;
 use crate::look::turns::Turns;
 
 const PLAIN_REM: f32 = 16.0;
+const MOST_OF_A_PICTURE: f32 = 1.5;
 const PRESSED: f32 = 0.09;
 const MARKED: f32 = 0.11;
 
@@ -56,6 +57,13 @@ impl Look {
         count: f32,
     ) -> Pixels {
         px(count * self.scale)
+    }
+
+    pub(crate) fn picture(
+        &self,
+        count: f32,
+    ) -> Pixels {
+        px(count * self.scale.min(MOST_OF_A_PICTURE))
     }
 
     pub(crate) fn lines(

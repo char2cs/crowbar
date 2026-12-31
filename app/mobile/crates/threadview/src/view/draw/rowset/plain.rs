@@ -1,6 +1,6 @@
 use gpui::{
     AnyElement, InteractiveElement, IntoElement, ParentElement, StatefulInteractiveElement, Styled,
-    div,
+    div, px,
 };
 use sidebar::Intent;
 use ui::{Icon, IconName, Skeleton};
@@ -88,14 +88,14 @@ impl Rowset {
             .relative()
             .mx(look.points(NOTE_TOP))
             .h(look.points(ROW))
-            .px(look.points(TOP + NOTE_TOP))
-            .gap(look.points(TOP + NOTE_TOP))
+            .px(px(TOP + NOTE_TOP))
+            .gap(px(TOP + NOTE_TOP))
             .flex()
             .items_center()
             .rounded(look.points(CORNER))
             .active(move |style| style.bg(pressed))
             .on_click(move |_, _, cx| tell(&view, cx, |view, cx| view.perform(intent.clone(), cx)))
-            .child(Icon::new(icon).size(look.points(GLYPH)).color(look.ink()))
+            .child(Icon::new(icon).size(look.picture(GLYPH)).color(look.ink()))
             .child(
                 div()
                     .text_size(Look::size(NAME))
