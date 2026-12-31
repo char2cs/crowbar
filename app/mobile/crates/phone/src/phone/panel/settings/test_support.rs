@@ -54,8 +54,9 @@ fn other_host() -> Record {
         .held(settings::RecordAction::text("reconnect", "Connect again"))
 }
 
-pub(crate) fn extensions() -> [ExtensionSpec; 2] {
-    [extension(), ExtensionSpec::new("git", "Git")]
+pub(crate) fn extensions() -> [ExtensionSpec; 3] {
+    let git = ExtensionSpec::new("git", "Git");
+    [extension(), git, ExtensionSpec::new("flows", "Flows")]
 }
 
 fn extension() -> ExtensionSpec {

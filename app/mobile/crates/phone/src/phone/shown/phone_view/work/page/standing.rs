@@ -1,9 +1,10 @@
-use gpui::Entity;
-use stageview::{WebPage, Words};
+use stageview::{Body, Words};
+use store::extensions::ViewTarget;
 
 #[derive(Debug)]
 pub(crate) struct Standing {
     pub(super) thread: String,
     pub(super) words: Words,
-    pub(super) page: Entity<WebPage>,
+    pub(crate) off: Option<ViewTarget>,
+    pub(super) body: Body,
 }

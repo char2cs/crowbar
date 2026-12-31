@@ -53,7 +53,8 @@ impl Work {
         &self,
         cx: &App,
     ) -> bool {
-        self.shown.is_some() && self.desk.read(cx).is_loading(Page::Thread)
+        let is_web = self.shown.as_ref().is_some_and(|shown| shown.off.is_none());
+        is_web && self.desk.read(cx).is_loading(Page::Thread)
     }
 }
 

@@ -39,7 +39,7 @@ pub struct PhoneView {
     panels: Panels,
     threads: Entity<threadview::View>,
     pub(crate) work: Work,
-    toasts: Entity<ToastQueue>,
+    pub(super) toasts: Entity<ToastQueue>,
     route: Route,
     awaited: Option<String>,
     ports: Ports,

@@ -54,18 +54,25 @@ impl Workspace {
     pub fn show_status(
         &mut self,
         status: &ExtensionStatus,
-        cx: &mut Context<'_, Self>,
     ) {
         let everywhere = |_: &PaneId| true;
         self.pages
             .host
             .extension_status(status, &everywhere, self.layout.layout())
             .or_tell("telling the pages about an extension");
+    }
+
+    pub fn close_withdrawn(
+        &mut self,
+        cx: &mut Context<'_, Self>,
+    ) {
         let mut withdrawn = self.pages.host.withdrawn_tab_closes(self.layout());
         let tabs = self.group().map_or_default(PaneGroup::tabs).to_vec();
         withdrawn
             .retain(|close| matches!(close, Command::ClosePane { pane } if tabs.contains(pane)));
-        self.apply(withdrawn, cx);
+        if !withdrawn.is_empty() {
+            self.apply(withdrawn, cx);
+        }
     }
 
     fn follow_tab(
