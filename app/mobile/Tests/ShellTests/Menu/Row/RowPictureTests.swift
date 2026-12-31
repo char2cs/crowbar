@@ -5,27 +5,41 @@ import XCTest
 
 final class RowPictureTests: XCTestCase {
   @MainActor
-  func testARowOutsideAWindowHasNoPicture() throws {
-    XCTAssertNil(RowPicture(of: try row(), in: UIView()))
+  func testAViewOutsideAWindowIsNeitherDrawnNorPreviewed() throws {
+    let row = try row()
+    XCTAssertNil(RowPicture.render(row, in: UIView()))
+    XCTAssertNil(RowPicture(row: row, image: nil).preview(in: UIView()))
+    XCTAssertNil(RowPicture(row: row, image: UIImage()).preview(in: UIView()))
   }
 
   @MainActor
-  func testThePictureIsDrawnOnceAndShrinksOnlyIntoSomethingSmaller() throws {
+  func testAPictureShrinksOnlyIntoSomethingSmaller() throws {
     let stage = Stage.lit()
-    stage.window.isHidden = false
     let row = try row()
-    let picture = try XCTUnwrap(RowPicture(of: row, in: stage.view))
+    let image = UIImage()
+    let picture = RowPicture(row: row, image: image)
     let whole = row.frame.rect
     let indented = whole.insetBy(dx: 9, dy: 0)
     let half = whole.insetBy(dx: whole.width / 4, dy: whole.height / 4)
-    let cases: [(CGRect?, CGFloat)] = [(nil, 1), (indented, 1), (half, 0.5)]
+    let cases: [(CGRect, CGFloat)] = [(whole, 1), (indented, 1), (half, 0.5)]
     for (frame, share) in cases {
-      let preview = picture.preview(in: stage.view, onto: frame)
-      XCTAssertIdentical((preview.view as? UIImageView)?.image, picture.image)
+      let preview = try XCTUnwrap(picture.preview(in: stage.view, onto: frame))
+      XCTAssertIdentical((preview.view as? UIImageView)?.image, image)
       XCTAssertEqual(preview.target.transform.a, share, accuracy: 0.01)
-      XCTAssertEqual(preview.target.center.x, (frame ?? whole).midX, accuracy: 0.01)
-      XCTAssertEqual(preview.target.center.y, (frame ?? whole).midY, accuracy: 0.01)
+      XCTAssertEqual(preview.target.center.x, frame.midX, accuracy: 0.01)
+      XCTAssertEqual(preview.target.center.y, frame.midY, accuracy: 0.01)
     }
+  }
+
+  @MainActor
+  func testWithoutAPictureTheRowIsCutOutOfTheViewAndFadesAway() throws {
+    let stage = Stage.lit()
+    let row = try row()
+    let picture = RowPicture(row: row, image: nil)
+    let lifted = try XCTUnwrap(picture.preview(in: stage.view))
+    XCTAssertIdentical(lifted.view, stage.view)
+    XCTAssertEqual(lifted.parameters.visiblePath?.bounds, row.frame.rect)
+    XCTAssertNil(picture.preview(in: stage.view, onto: row.frame.rect))
   }
 
   @MainActor

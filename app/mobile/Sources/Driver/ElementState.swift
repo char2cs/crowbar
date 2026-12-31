@@ -11,7 +11,7 @@ enum ElementState: String, Decodable, CaseIterable {
     }
   }
 
-  var expansion: UIAccessibilityExpandedStatus? {
+  var expansion: UIAccessibility.ExpandedStatus? {
     switch self {
     case .expanded: .expanded
     case .collapsed: .collapsed
