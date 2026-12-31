@@ -16,7 +16,7 @@ use store::DraftThread;
 use crate::phone::route::keeping::keeper::Keeper;
 use crate::phone::route::keeping::tabs::kept_tabs;
 use crate::phone::shown::phone_view::work::page::beside::Beside;
-use crate::phone::shown::phone_view::work::page::standing::Standing;
+use crate::phone::shown::phone_view::work::page::thread_page::standing::Standing;
 use crate::phone::shown::phone_view::work::wish::wished::Wished;
 
 #[derive(Debug)]

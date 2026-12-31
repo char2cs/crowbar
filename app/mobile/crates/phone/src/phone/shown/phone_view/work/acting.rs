@@ -7,7 +7,7 @@ use store::extensions::SlotAction;
 
 use crate::phone::shown::phone_view::PhoneView;
 use crate::phone::shown::phone_view::work::page::code_page::{TO_SAVE, TO_THE_FILES};
-use crate::phone::shown::phone_view::work::page::thread_page::TO_THE_CODE;
+use crate::phone::shown::phone_view::work::page::thread_page::filling::TO_THE_CODE;
 
 impl PhoneView {
     pub(crate) fn press_the_title(

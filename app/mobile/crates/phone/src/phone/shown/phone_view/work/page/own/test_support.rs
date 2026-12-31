@@ -19,13 +19,20 @@ pub(super) fn with_a_page(
     standing: Standing,
 ) {
     opened.desk.viewed.set(Some(FOLDER));
+    own_the_page((opened, FOLDER), standing);
+}
+
+pub(super) fn own_the_page(
+    (opened, row): (&mut Opened, &str),
+    standing: Standing,
+) {
     let view = ViewTarget {
         extension: "flows".to_owned(),
         name: "Flows".to_owned(),
         view: BOARD.to_owned(),
         on: standing == Standing::On,
     };
-    let owned = (FOLDER.to_owned(), view);
+    let owned = (row.to_owned(), view);
     opened.web.view.replace(Some(owned));
     opened.change();
 }

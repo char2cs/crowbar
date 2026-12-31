@@ -260,9 +260,9 @@ impl Pages for Web {
 
     fn thread_view(
         &self,
-        _: &str,
+        thread: &str,
     ) -> Option<ViewTarget> {
-        None
+        self.folder_view(thread)
     }
 
     fn folder_view(
