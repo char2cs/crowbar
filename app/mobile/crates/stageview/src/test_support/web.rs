@@ -3,7 +3,7 @@ use std::sync::Arc;
 
 use gpui::{App, AppContext as _};
 use webview::{
-    Bounds, Call, Config, Host, Kind, MockPlatform, ParentWindow, Placement, Visibility,
+    Bounds, Call, Config, Host, Kind, MockPlatform, ParentWindow, Placement, Touches, Visibility,
 };
 
 use crate::page::body::Body;
@@ -69,6 +69,15 @@ impl Web {
         let calls = self.mock.calls().into_iter();
         let said = calls.filter_map(|call| match call {
             Call::SetVisibility { visibility, .. } => Some(visibility),
+            _ => None,
+        });
+        said.collect()
+    }
+
+    pub(crate) fn touches(&self) -> Vec<Touches> {
+        let calls = self.mock.calls().into_iter();
+        let said = calls.filter_map(|call| match call {
+            Call::SetTouches { touches, .. } => Some(touches),
             _ => None,
         });
         said.collect()

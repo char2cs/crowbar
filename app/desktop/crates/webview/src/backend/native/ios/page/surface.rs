@@ -1,4 +1,4 @@
-use platform::KeyboardMotion;
+use platform::{KeyboardMotion, Touches};
 
 use crate::backend::native::ios::page::{clockwise, place_of};
 use crate::backend::native::ios::uikit_platform::UikitPlatform;
@@ -47,6 +47,15 @@ impl ViewSlide for UikitPlatform {
         amount: f32,
     ) -> Result<()> {
         self.page(id)?.frame.darken(amount);
+        Ok(())
+    }
+
+    fn set_touches(
+        &self,
+        id: Id,
+        touches: Touches,
+    ) -> Result<()> {
+        self.page(id)?.frame.set_touches(touches);
         Ok(())
     }
 
@@ -109,6 +118,7 @@ mod tests {
             platform.place(id, placement),
             platform.place_with_keyboard(id, placement, motion),
             platform.darken(id, 0.2),
+            platform.set_touches(id, Touches::LetThrough),
             platform.set_visibility(id, Visibility::Shown),
             platform.set_corners(id, Corners::default()),
             platform.set_cutout(id, Some(bounds)),

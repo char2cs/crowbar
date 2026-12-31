@@ -1,4 +1,4 @@
-use platform::KeyboardMotion;
+use platform::{KeyboardMotion, Touches};
 
 use crate::error::Result;
 use crate::hosted_page::host::handle::Handle;
@@ -11,6 +11,13 @@ impl Handle {
         amount: f32,
     ) -> Result<()> {
         self.platform.darken(self.id, amount)
+    }
+
+    pub fn set_touches(
+        &self,
+        touches: Touches,
+    ) -> Result<()> {
+        self.platform.set_touches(self.id, touches)
     }
 
     pub fn place_with_keyboard(
@@ -74,11 +81,18 @@ mod tests {
     #[test]
     fn a_view_hands_each_wish_to_its_platform() {
         type Case = (fn(&Handle) -> Result<()>, fn(Id) -> Call);
-        const CASES: [Case; 3] = [
+        const CASES: [Case; 4] = [
             (Handle::move_window, |id| Call::MoveWindow { id }),
             (
                 |view| view.darken(0.2),
                 |id| Call::Darken { id, amount: 0.2 },
+            ),
+            (
+                |view| view.set_touches(Touches::LetThrough),
+                |id| Call::SetTouches {
+                    id,
+                    touches: Touches::LetThrough,
+                },
             ),
             (
                 |view| view.place_with_keyboard(PLACED, KEYBOARD),
