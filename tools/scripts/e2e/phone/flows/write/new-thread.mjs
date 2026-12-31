@@ -45,7 +45,7 @@ async function talk(scene, { message, answer }, folderId) {
   const { thread, added } = await sendFirst(scene, household.spaces[SPACES[0]], message)
   await phone.see(words(message))
   await agent.finish(thread, answer)
-  await phone.see(words(answer))
+  await phone.reads(answer)
   assertEqual(await agent.messages(thread), [message], 'the message arrived once')
   assertEqual((await added()).length, 1, 'one thread was made')
   assertEqual(await agent.placeOf(thread), folderId, 'the thread is where it was begun')

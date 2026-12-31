@@ -18,7 +18,7 @@ export default {
     await agent.hear(household.threads.finished, NEXT_QUESTION)
     await phone.see(words(NEXT_QUESTION))
     await agent.finish(household.threads.finished, NEXT_ANSWER)
-    await phone.see(words(NEXT_ANSWER))
+    await phone.reads(NEXT_ANSWER)
     await phone.see(words(ANSWER))
   },
 }

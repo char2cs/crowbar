@@ -8,14 +8,16 @@ export async function tool(
 ) {
   const child = spawn(command, args, { cwd, signal, env: { ...process.env, ...env } })
   child.stdin.on('error', () => {})
+  const told = `${command} ${args.join(' ')}`
   give.pipe(child.stdin)
   const [said, complained, code] = await Promise.all([
     collect(child.stdout),
     collect(child.stderr),
-    ended(child),
+    ended(child).catch((error) => {
+      throw signal?.aborted ? new Error(`${told} did not end in time`) : error
+    }),
   ])
-  if (code !== 0)
-    throw new Error(`${command} ${args.join(' ')} ended with ${code}:\n${tail(said, complained)}`)
+  if (code !== 0) throw new Error(`${told} ended with ${code}:\n${tail(said, complained)}`)
   return take === 'bytes' ? said : said.toString('utf8')
 }
 

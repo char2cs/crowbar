@@ -27,4 +27,20 @@ final class ScreenTests: XCTestCase {
       XCTAssertEqual(screen.fulfils(.gone, of: target), want == nil)
     }
   }
+
+  func testAnAnswerIsReadOverAllItsTexts() {
+    let parts = [
+      SeenPart(id: "", label: "The yard ", role: "text", area: Self.there),
+      SeenPart(id: "", label: "is", role: "text", area: Self.there),
+      SeenPart(id: "", label: "Stop", role: "button", area: Self.there),
+      SeenPart(id: "", label: "long,", role: "text", area: Self.there),
+      SeenPart(id: "", label: "and clean", role: "text", area: Self.below),
+    ]
+    let answer = Screen(area: screen.area, parts: parts)
+    let cases = [
+      ("The yard is long,", true), (" is long", true), ("The long yard", false),
+      ("Stop", false), ("long, and clean", false),
+    ]
+    for (text, isRead) in cases { XCTAssertEqual(answer.reads(text), isRead, text) }
+  }
 }

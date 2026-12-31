@@ -19,6 +19,7 @@ struct LookHand {
       return Answer(screen: Screen(area: Area(app.frame), parts: [part]))
     case .expect(let target, let wish):
       return try expect(wish, of: target, patience: patience)
+    case .expectText(let text): return try expect(text, patience: patience)
     }
   }
 
@@ -49,6 +50,18 @@ struct LookHand {
     let shown = system.alerts.firstMatch
     guard shown.exists else { return Screen(area: area, parts: []) }
     return try Screen(area: area, parts: Screen(shown.snapshot()).parts)
+  }
+
+  private func expect(
+    _ text: String,
+    patience: Double
+  ) throws -> Answer {
+    let isRead = Patience(seconds: patience)
+      .lasts(until: { (try? screen())?.reads(text) ?? false })
+    guard isRead else {
+      throw Problem(what: "“\(text)” can't be read within \(patience) seconds")
+    }
+    return Answer()
   }
 
   private func expect(

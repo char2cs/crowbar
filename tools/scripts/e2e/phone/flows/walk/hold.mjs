@@ -2,13 +2,12 @@ import { FOLDERS, REPOSITORY, THREADS } from '../../computer/household.mjs'
 import { middleOf } from '../../driver/phone.mjs'
 import { KEYBOARD, button, row, says } from '../../driver/target.mjs'
 import { assert, assertEqual } from '../../../lib/wait.mjs'
-import { carry, topOf } from '../../moves/carry.mjs'
+import { carry } from '../../moves/carry.mjs'
 import { start } from '../../moves/connect.mjs'
 import { LIST_BACK, bring, openFolder } from '../../moves/walk.mjs'
 
 const [PLANS] = FOLDERS
 const ADDED = ' green'
-const TO_OPEN = 1.2
 const REFUSED = says('A row stays in the project home or the repo it belongs to')
 
 export default {
@@ -49,13 +48,10 @@ async function carryInto({ phone, agent, household }, title) {
 
 async function carryOut({ phone, agent, household }, title) {
   phone.step('carry it out over the back button')
-  await phone.tap(LIST_BACK)
-  await phone.see(row(THREADS.finished))
-  const place = topOf(await phone.read(row(THREADS.finished)))
-  await openFolder(phone, PLANS)
-  const back = middleOf(await phone.read(LIST_BACK))
-  await carry(phone, row(title), { ...back, rests: TO_OPEN }, place)
+  await carry(phone, row(title), middleOf(await phone.read(LIST_BACK)))
   await agent.staysIn(household.threads.resting, '')
+  await phone.seeGone(row(title))
+  await phone.tap(LIST_BACK)
   await phone.see(row(title))
   await phone.see(row(PLANS))
 }

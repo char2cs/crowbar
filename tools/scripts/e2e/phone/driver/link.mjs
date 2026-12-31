@@ -16,6 +16,9 @@ export class DriverLink {
       this.refuse = reject
     })
     this.connected.catch(() => {})
+    this.lost = new Promise((resolve) => {
+      this.end = resolve
+    })
     this.server = createServer((socket) => this.take(socket))
   }
 
@@ -50,6 +53,7 @@ export class DriverLink {
     if (this.gone) return
     this.gone = new Error(reason)
     this.refuse(this.gone)
+    this.end(this.gone)
     for (const order of this.waiting.values()) order.reject(this.gone)
   }
 
