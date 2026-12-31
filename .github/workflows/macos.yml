@@ -51,14 +51,11 @@ jobs:
             xcodebuild -downloadComponent MetalToolchain
             xcrun --sdk macosx metal --version
           }
-      - name: Install the Rust toolchains (app and app/mobile)
-        run: |
-          (cd app && rustup toolchain install && rustup show active-toolchain)
-          (cd app/mobile && rustup toolchain install && rustup show active-toolchain)
+      - name: Install the Rust toolchain (app/rust-toolchain.toml)
+        run: cd app && rustup toolchain install && rustup show active-toolchain
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: |
-            app
+          workspaces: app
           cache-on-failure: true
       - uses: actions/setup-go@v7
         with:
@@ -93,6 +90,38 @@ jobs:
       - name: User-flow fast set
         if: ${{ !cancelled() && steps.ready.outcome == 'success' && inputs.go }}
         run: make -C api flows-pr
+      - name: iOS toolchain
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' && inputs.ios }}
+        uses: ./.github/actions/ios-toolchain
+      - name: Boot an iPhone simulator
+        id: simulator
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' && inputs.ios }}
+        run: |
+          UDID=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | contains("iOS")) | .value[] | select(.name | startswith("iPhone"))][0].udid')
+          [ -n "$UDID" ] && [ "$UDID" != "null" ] || (echo "no iPhone simulator available" && exit 1)
+          xcrun simctl bootstatus "$UDID" -b
+          echo "udid=$UDID" >> "$GITHUB_OUTPUT"
+      - name: clippy (iOS, every package the phone uses)
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' && inputs.ios }}
+        run: make -C app/mobile lint-ios
+      - name: Rust tests in the simulator
+        if: ${{ !cancelled() && steps.simulator.outcome == 'success' && inputs.ios }}
+        run: make -C app/mobile sim-test SIM="${{ steps.simulator.outputs.udid }}"
+      - name: ShellTests
+        if: ${{ !cancelled() && steps.simulator.outcome == 'success' && inputs.ios }}
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
+        run: make -C app/mobile shell-test SIM="${{ steps.simulator.outputs.udid }}"
+      - name: Build FlowTests
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' && inputs.ios }}
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
+        run: make -C app/mobile flow-build
+      - name: Build app for the simulator (unsigned)
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' && inputs.ios }}
+        run: |
+          make -C app/mobile sim-app VERSION=0.1.0 BUILD=1
+          bash app/mobile/scripts/check-app.sh app/mobile/xcode/build/Build/Products/Release-iphonesimulator/Crowbar.app 0.1.0 1
       - name: clippy
         if: ${{ !cancelled() && steps.ready.outcome == 'success' && inputs.rust }}
         run: cd app && cargo clippy --locked --workspace --all-targets --all-features -- -D warnings

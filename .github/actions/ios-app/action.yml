@@ -1,0 +1,107 @@
+name: Build Crowbar for iPhone and iPad
+description: Build the app; with every Apple secret sign it and send it to TestFlight, without them upload an unsigned simulator app. Needs the Rust toolchain of app/ and the built app/panes/dist
+inputs:
+  version:
+    description: Marketing version (CFBundleShortVersionString), e.g. 0.1.0
+    required: true
+  apple-team-id:
+    description: APPLE_TEAM_ID, empty for the simulator app
+    default: ''
+  ios-certificate:
+    description: IOS_CERTIFICATE, empty for the simulator app
+    default: ''
+  ios-certificate-password:
+    description: IOS_CERTIFICATE_PASSWORD, empty for the simulator app
+    default: ''
+  ios-mobile-provision:
+    description: IOS_MOBILE_PROVISION, empty for the simulator app
+    default: ''
+  asc-key-id:
+    description: APP_STORE_CONNECT_API_KEY_ID, empty for the simulator app
+    default: ''
+  asc-issuer-id:
+    description: APP_STORE_CONNECT_API_ISSUER_ID, empty for the simulator app
+    default: ''
+  asc-key:
+    description: APP_STORE_CONNECT_API_KEY, empty for the simulator app
+    default: ''
+runs:
+  using: composite
+  steps:
+    - name: Decide signed vs simulator build
+      id: mode
+      env:
+        APPLE_TEAM_ID: ${{ inputs.apple-team-id }}
+        IOS_CERTIFICATE: ${{ inputs.ios-certificate }}
+        IOS_CERTIFICATE_PASSWORD: ${{ inputs.ios-certificate-password }}
+        IOS_MOBILE_PROVISION: ${{ inputs.ios-mobile-provision }}
+        ASC_KEY_ID: ${{ inputs.asc-key-id }}
+        ASC_ISSUER_ID: ${{ inputs.asc-issuer-id }}
+        ASC_KEY: ${{ inputs.asc-key }}
+      shell: bash
+      run: |
+        if [ -n "$APPLE_TEAM_ID" ] && [ -n "$IOS_CERTIFICATE" ] && [ -n "$IOS_CERTIFICATE_PASSWORD" ] \
+          && [ -n "$IOS_MOBILE_PROVISION" ] && [ -n "$ASC_KEY_ID" ] && [ -n "$ASC_ISSUER_ID" ] && [ -n "$ASC_KEY" ]; then
+          echo "signed=true" >> "$GITHUB_OUTPUT"
+        else
+          echo "signed=false" >> "$GITHUB_OUTPUT"
+          echo "::notice::Apple signing secrets absent: building the unsigned simulator app"
+        fi
+        echo "build=$(date -u +%y%m%d%H%M)" >> "$GITHUB_OUTPUT"
+    - uses: ./.github/actions/ios-toolchain
+
+    - name: Build simulator app (unsigned)
+      if: steps.mode.outputs.signed != 'true'
+      env:
+        VERSION: ${{ inputs.version }}
+        BUILD: ${{ steps.mode.outputs.build }}
+      shell: bash
+      run: make -C app/mobile sim-app VERSION="$VERSION" BUILD="$BUILD"
+    - name: Verify and package simulator app
+      if: steps.mode.outputs.signed != 'true'
+      env:
+        VERSION: ${{ inputs.version }}
+        BUILD: ${{ steps.mode.outputs.build }}
+      shell: bash
+      run: |
+        APP=app/mobile/xcode/build/Build/Products/Release-iphonesimulator/Crowbar.app
+        bash app/mobile/scripts/check-app.sh "$APP" "$VERSION" "$BUILD"
+        ditto -c -k --keepParent "$APP" "Crowbar_${VERSION}_ios-simulator.app.zip"
+    - uses: actions/upload-artifact@v7
+      if: steps.mode.outputs.signed != 'true'
+      with:
+        name: ios-simulator
+        path: Crowbar_*_ios-simulator.app.zip
+
+    - name: Build signed IPA
+      if: steps.mode.outputs.signed == 'true'
+      env:
+        VERSION: ${{ inputs.version }}
+        BUILD: ${{ steps.mode.outputs.build }}
+        APPLE_TEAM_ID: ${{ inputs.apple-team-id }}
+        IOS_CERTIFICATE: ${{ inputs.ios-certificate }}
+        IOS_CERTIFICATE_PASSWORD: ${{ inputs.ios-certificate-password }}
+        IOS_MOBILE_PROVISION: ${{ inputs.ios-mobile-provision }}
+      shell: bash
+      run: bash app/mobile/scripts/build-ipa.sh "$RUNNER_TEMP/Crowbar.ipa"
+    - name: Verify IPA version
+      if: steps.mode.outputs.signed == 'true'
+      env:
+        VERSION: ${{ inputs.version }}
+        BUILD: ${{ steps.mode.outputs.build }}
+      shell: bash
+      run: |
+        unzip -q "$RUNNER_TEMP/Crowbar.ipa" -d "$RUNNER_TEMP/ipa"
+        bash app/mobile/scripts/check-app.sh "$RUNNER_TEMP/ipa/Payload/Crowbar.app" "$VERSION" "$BUILD"
+    - name: Upload to TestFlight
+      if: steps.mode.outputs.signed == 'true'
+      env:
+        ASC_KEY_ID: ${{ inputs.asc-key-id }}
+        ASC_ISSUER_ID: ${{ inputs.asc-issuer-id }}
+        ASC_KEY: ${{ inputs.asc-key }}
+      shell: bash
+      run: |
+        mkdir -p "$HOME/.private_keys"
+        echo "$ASC_KEY" | base64 --decode > "$HOME/.private_keys/AuthKey_${ASC_KEY_ID}.p8"
+        xcrun altool --upload-app --type ios --file "$RUNNER_TEMP/Crowbar.ipa" --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID"
+        rm -f "$HOME/.private_keys/AuthKey_${ASC_KEY_ID}.p8"

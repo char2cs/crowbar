@@ -5,7 +5,8 @@ MODE="${1:-doctor}"
 DRY_RUN="${DRY_RUN:-}"
 [ "${2:-}" = --dry-run ] && DRY_RUN=1
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
-TAURI_DIR="$ROOT/app/mobile/src-tauri"
+MOBILE_DIR="$ROOT/app/mobile"
+BUILT_DIR="$MOBILE_DIR/xcode/build"
 BASE_ID="software.rabbyte.crowbar"
 BUNDLE_ID="${IOS_BUNDLE_ID:-${BUNDLE_ID_SUFFIX:+$BASE_ID.$BUNDLE_ID_SUFFIX}}"
 BUNDLE_ID="${BUNDLE_ID:-$BASE_ID}"
@@ -27,13 +28,6 @@ run() {
   "$@"
 }
 
-confirm() {
-  [ "${YES:-}" = 1 ] && return 0
-  [ -t 0 ] || return 1
-  read -r -p "  $1 [y/N] " a
-  [ "$a" = y ] || [ "$a" = Y ]
-}
-
 json() { python3 -I -c "$1" "$2"; }
 
 check_toolchain() {
@@ -45,22 +39,10 @@ check_toolchain() {
     steps "install Xcode" "1. Install Xcode from the App Store, open it once, accept the license" \
       "2. sudo xcode-select -s /Applications/Xcode.app/Contents/Developer"
   fi
-  local want="aarch64-apple-ios"
-  [ "$MODE" = sim ] && want="aarch64-apple-ios-sim"
-  [ "$MODE" = doctor ] && want="aarch64-apple-ios aarch64-apple-ios-sim"
-  local t installed
-  installed="$(rustup target list --installed 2>/dev/null || true)"
-  for t in $want; do
-    if grep -qx "$t" <<<"$installed"; then
-      ok "rust target $t"
-    elif confirm "rust target $t missing; run 'rustup target add $t'?" && run rustup target add "$t" >/dev/null; then
-      ok "rust target $t (installed now)"
-    else
-      bad "rust target $t missing (rustup target add $t)"
-    fi
-  done
-  if cargo tauri --version >/dev/null 2>&1; then ok "cargo tauri CLI"
-  else bad "cargo tauri CLI missing (cargo install tauri-cli --version '^2')"; fi
+  if command -v cargo >/dev/null 2>&1; then ok "$(cargo --version)"
+  else bad "cargo missing (https://rustup.rs)"; fi
+  if command -v xcodegen >/dev/null 2>&1; then ok "xcodegen $(xcodegen --version | awk '{print $NF}')"
+  else bad "xcodegen missing (brew install xcodegen)"; fi
   if command -v bun >/dev/null 2>&1; then ok "bun $(bun --version)"
   else bad "bun missing (https://bun.sh)"; fi
 }
@@ -137,31 +119,20 @@ check_web() {
   else die "web build failed; run 'cd app/panes && bun run build' to see why"; fi
 }
 
-tauri_build() {
-  local target="$1"; shift
-  local cfg='{}'
-  [ "$BUNDLE_ID" = "$BASE_ID" ] || cfg="{\"identifier\":\"$BUNDLE_ID\"}"
-  echo "Building (release, target $target)"
-  (cd "$TAURI_DIR" && run cargo tauri ios build --ci --target "$target" --config "$cfg" "$@") \
-    || die "cargo tauri ios build failed (see output above)$(
+build_app() {
+  echo "Building (release, $1)"
+  run make -C "$MOBILE_DIR" "$1" BUNDLE="$BUNDLE_ID" TEAM="${TEAM:-}" \
+    || die "the build failed (see output above)$(
       [ -n "${TEAM:-}" ] && printf '\n  If it says the bundle id is unavailable, retry with BUNDLE_ID_SUFFIX=<yourname>')"
-}
-
-find_app() {
-  find "$TAURI_DIR/gen/apple/build" -name '*.app' -path "$1" -type d -print0 2>/dev/null \
-    | xargs -0 ls -dt 2>/dev/null | head -1
 }
 
 do_sim() {
   local sim="${SIM_ID:-booted}"
-  xcrun simctl list devices | grep -q '(Booted)' || [ "$sim" != booted ] \
+  grep -q '(Booted)' <<<"$(xcrun simctl list devices)" || [ "$sim" != booted ] \
     || die "no booted simulator; boot one (xcrun simctl boot <udid>) or set SIM_ID=<udid>"
-  tauri_build aarch64-sim
-  local app
-  app="$(find_app '*xcarchive*')"
-  [ -n "$app" ] || app="$(find_app '*')"
-  [ -n "$DRY_RUN" ] && app="${app:-<built Crowbar.app>}"
-  [ -n "$app" ] || die "build produced no .app under app/mobile/src-tauri/gen/apple/build"
+  build_app sim-app
+  local app="$BUILT_DIR/Build/Products/Release-iphonesimulator/Crowbar.app"
+  [ -n "$DRY_RUN" ] || [ -d "$app" ] || die "build produced no $app"
   local id
   id="$BUNDLE_ID"
   [ -n "$DRY_RUN" ] || id="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")"
@@ -173,13 +144,10 @@ do_sim() {
 
 do_device() {
   [ -n "$DRY_RUN" ] || [ -n "${DEV:-}" ] || die "preflight failed; fix the items above (make ios-doctor)"
-  export APPLE_DEVELOPMENT_TEAM="${TEAM:-<team>}"
   DEVICE_UDID="${DEVICE_UDID:-<device>}"
-  tauri_build aarch64 --export-method debugging
-  local app
-  app="$(find_app '*xcarchive*')"
-  [ -n "$DRY_RUN" ] && app="${app:-<signed Crowbar.app>}"
-  [ -n "$app" ] || die "no signed .app in the archive; check signing errors above"
+  build_app archive
+  local app="$BUILT_DIR/Crowbar.xcarchive/Products/Applications/Crowbar.app"
+  [ -n "$DRY_RUN" ] || [ -d "$app" ] || die "no signed .app in the archive; check signing errors above"
   run xcrun devicectl device install app --device "$DEVICE_UDID" "$app" \
     || die "install failed; is the phone unlocked and still connected?"
   local deadline=$((SECONDS + 30))
