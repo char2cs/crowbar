@@ -90,7 +90,7 @@ impl View {
         let (scale, bounds) = (page.scale(), list.bounds());
         let indent = match wanted {
             Slot::Line(line) => page.lines.get(line).map_or(0, Line::indent),
-            Slot::Gap => 0,
+            Slot::Gap | Slot::Coming(_) => 0,
         };
         let side = STEP.mul_add(f32::from(indent), SIDE) * scale;
         Some(Frame {

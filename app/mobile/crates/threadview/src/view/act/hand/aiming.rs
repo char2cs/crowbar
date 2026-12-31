@@ -34,7 +34,7 @@ impl View {
         let spread = spread_at_rest((&spot, &page), &carried.parting);
         let y = f32::from(at.y - list.bounds().top() - list.offset().y);
         let aim = match spread.under(BAR.mul_add(page.scale(), y)) {
-            Some((Slot::Gap, ..)) => None,
+            Some((Slot::Gap | Slot::Coming(_), ..)) => None,
             Some((Slot::Line(line), top, height)) => {
                 self.aim_at_line((&page, line), (y - top, height))
             },
@@ -128,7 +128,7 @@ impl View {
         let rows = &page.tree.rows;
         let mut shown = (0..spread.count()).filter_map(|at| match spread.slot(at)?.0 {
             Slot::Line(line) => page.row_of(page.lines.get(line)?),
-            Slot::Gap => None,
+            Slot::Gap | Slot::Coming(_) => None,
         });
         let top = shown.clone().map(|row| row.depth).min();
         let last = shown.rfind(|row| Some(row.depth) == top);

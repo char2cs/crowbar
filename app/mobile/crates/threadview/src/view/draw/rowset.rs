@@ -90,12 +90,25 @@ impl Rowset {
             Some(spread) => spread.slot(at)?,
             None => (Slot::Line(at), *self.page.heights.get(at)?),
         };
-        let drawn = match slot {
-            Slot::Line(line) => self.drawn(line, self.page.lines.get(line)?),
-            Slot::Gap => nothing(),
-        };
         let tall = div().w_full().h(px(height)).flex_none();
-        Some(tall.child(drawn).into_any_element())
+        let shown = match slot {
+            Slot::Line(line) => tall.child(self.line(line)?),
+            Slot::Gap => tall.child(nothing()),
+            Slot::Coming(line) => {
+                let share = height / self.page.heights.get(line)?;
+                tall.overflow_hidden()
+                    .opacity(share)
+                    .child(self.line(line)?)
+            },
+        };
+        Some(shown.into_any_element())
+    }
+
+    fn line(
+        &self,
+        at: usize,
+    ) -> Option<AnyElement> {
+        Some(self.drawn(at, self.page.lines.get(at)?))
     }
 
     fn drawn(

@@ -112,7 +112,7 @@ pub(crate) fn standing(
 mod tests {
     use std::time::Duration;
 
-    use gpui::TestAppContext;
+    use gpui::{TestAppContext, px};
     use sheet::{Answer, Phase};
 
     use super::*;
@@ -181,6 +181,19 @@ mod tests {
         screen.wait(SETTLE);
         assert_eq!(told(&screen), 1);
         assert_eq!(screen.ids("row").len(), 3);
+    }
+
+    #[gpui::test]
+    fn the_returning_row_comes_back_in_its_place_while_it_opens(cx: &mut TestAppContext) {
+        let mut screen = dropped_above_ideas(cx);
+        assert!(refuse(&mut screen));
+        screen.answer(&Answer::Landed);
+        screen.wait(Duration::from_millis(60));
+        let coming = screen.element("row home locks").frame.size.height;
+        assert!(coming > px(0.0) && coming < px(50.0), "{coming:?}");
+        screen.wait(SETTLE);
+        let back = screen.element("row home locks").frame.size.height;
+        assert_eq!(back, px(50.0));
     }
 
     #[gpui::test]
