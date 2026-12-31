@@ -15,8 +15,18 @@ impl PhoneView {
         })
     }
 
+    pub(crate) fn wear_the_chosen_look(
+        &mut self,
+        window: &Window,
+        cx: &mut Context<'_, Self>,
+    ) {
+        if self.look.take(self.ports.hosts.look()) {
+            self.dress(Theme::app(cx), window, cx);
+        }
+    }
+
     pub(crate) fn stand_in(
-        &self,
+        &mut self,
         surroundings: Surroundings,
         window: &Window,
         cx: &mut Context<'_, Self>,
@@ -27,12 +37,12 @@ impl PhoneView {
     }
 
     fn dress(
-        &self,
+        &mut self,
         theme: Theme,
         window: &Window,
         cx: &mut Context<'_, Self>,
     ) {
-        theme.install(cx);
+        self.look.dress(theme).install(cx);
         self.stage
             .update(cx, |stage, cx| stage.follow_look(window, cx));
         self.say_look(cx);
@@ -70,6 +80,22 @@ mod tests {
             let theme = opened.window.update(|window, cx| Theme::of(window, cx));
             assert_eq!(theme.appearance(), system);
             assert!((theme.ui_scale() - scale).abs() < 0.01, "{scale}");
+        }
+    }
+
+    #[gpui::test]
+    fn the_chosen_look_outlasts_what_the_device_says(cx: &mut TestAppContext) {
+        let mut opened = open(cx, (Route::default(), px(402.0)));
+        for (mode, scheme, worn) in [
+            ("dark", Scheme::Dark, Appearance::Dark),
+            ("light", Scheme::Light, Appearance::Light),
+            ("system", Scheme::Auto, Appearance::Dark),
+        ] {
+            opened.choose(None, Some(mode));
+            opened.tell(&surroundings(r#""dark":true,"textScale":1"#, ""));
+            assert_eq!(opened.scheme(), Some(scheme), "{mode}");
+            let theme = opened.window.update(|window, cx| Theme::of(window, cx));
+            assert_eq!(theme.appearance(), worn, "{mode}");
         }
     }
 

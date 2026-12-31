@@ -1,6 +1,10 @@
 use std::sync::Arc;
 
 use gradient::SpaceTheme;
+use keymap::Keymap;
+use settings::{
+    KEYBINDING_OVERRIDES, KEYBINDING_PRESET, Key, LookChoice, Read as _, chosen_chords,
+};
 use store::{Follower, StoredTheme};
 use transport::Relay;
 
@@ -14,6 +18,16 @@ impl Hosts for Connection {
     ) -> SpaceTheme {
         let stored = store::stored_theme(&self.settings, space);
         stored.map_or_default(|stored| StoredTheme::read(&stored))
+    }
+
+    fn look(&self) -> LookChoice {
+        LookChoice::read(&self.settings)
+    }
+
+    fn keymap(&self) -> Keymap {
+        let stored = |key: &str| self.settings.get(&Key::from(key));
+        let (own, preset) = (stored(KEYBINDING_OVERRIDES), stored(KEYBINDING_PRESET));
+        Keymap::with_overrides(chosen_chords(own.as_ref(), preset.as_ref()))
     }
 
     fn read(
@@ -49,6 +63,7 @@ mod tests {
     use std::time::Duration;
 
     use daemonapi::CORE_ORIGIN;
+    use store::SystemFonts;
     use tokio::io::Empty;
     use transport::{Acceptor, ExactOrigins, RelayConfig, TokenStore};
 
@@ -105,7 +120,8 @@ mod tests {
         let (end, ended) = channel();
         let tokens: Arc<dyn TokenStore> = Arc::new(SilentUntil(Mutex::new(ended)));
         let ends = (&paired(&["off"]), &tokens);
-        let mut started = Connection::start(Path::new(HOME), ends, &Inbox::default()).unwrap();
+        let own = (&Inbox::default(), SystemFonts::default());
+        let mut started = Connection::start(Path::new(HOME), ends, own).unwrap();
         let origins = Arc::new(ExactOrigins::new(vec![], CORE_ORIGIN));
         let transport = Arc::clone(&started.transport);
         let entered = started.runtime.enter();

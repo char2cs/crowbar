@@ -6065,6 +6065,7 @@ dependencies = [
  "anyhow",
  "async-channel",
  "atomicfile",
+ "base64 0.22.1",
  "chord",
  "daemonapi",
  "diagnostics",

@@ -34,11 +34,12 @@ pub(in crate::phone::panel::settings::draw) fn switches(
 ) -> Row {
     let name = name_of(source, record);
     let controls = flags(drawing, (&name, &[]), record);
-    let row = worded(&name, record);
+    let row = worded(drawing, &name, record);
     drawing.told(Row { controls, ..row })
 }
 
 fn worded(
+    drawing: &Drawing<'_>,
     name: &RecordName,
     record: &Record,
 ) -> Row {
@@ -46,7 +47,7 @@ fn worded(
     Row {
         detail,
         tone,
-        icon: icon(record),
+        icon: icon(drawing, record),
         ..piece::row(&id_of(name), record.title())
     }
 }
@@ -57,7 +58,7 @@ pub(in crate::phone::panel::settings::draw) fn listed(
     record: &Record,
 ) -> Row {
     let name = name_of(source, record);
-    let row = worded(&name, record);
+    let row = worded(drawing, &name, record);
     if record.is_movable() {
         drawing.offer_to_carry(&row.id, Deed::Carry(name.clone()));
     }
@@ -140,10 +141,12 @@ fn switch(
 #[cfg(test)]
 mod tests {
     use settings::{RecordCommand, Records};
-    use sheet::{Answer, Value};
+    use sheet::{Answer, Icon, Value};
 
     use super::*;
     use crate::phone::panel::settings::test_support::{Room, backend, kind_of};
+
+    const PNG: &str = "iVBORw0KGgo";
 
     fn agent(id: &str) -> Record {
         Record::new(id, id)
@@ -212,6 +215,25 @@ mod tests {
         let kinds: Vec<_> = list.rows.iter().map(kinds).collect();
         let full = vec!["switch", "switch"];
         assert_eq!(kinds, [full.clone(), full, vec!["readout", "switch"]]);
+    }
+
+    #[test]
+    fn an_agent_wears_its_own_picture_or_a_symbol() {
+        let square = r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"><path d="M0 0h8v8h-8z"/></svg>"#;
+        let robot = Record::new("first", "first").icon("robot");
+        let cases = [
+            (robot.clone().artwork(square), true),
+            (robot.clone().artwork("no drawing"), false),
+            (robot, false),
+        ];
+        for (agent, is_picture) in cases {
+            let agents = Records::Ready(vec![agent]);
+            let mut room = Room::open(backend().with_records("agents", agents));
+            room.press("root:providers/open");
+            let icon = room.row("agents:first").icon.unwrap();
+            let is_drawn = matches!(&icon, Icon::Picture { data } if data.starts_with(PNG));
+            assert_eq!(is_drawn, is_picture, "{icon:?}");
+        }
     }
 
     #[test]

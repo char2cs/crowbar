@@ -342,6 +342,26 @@ impl Opened {
         keys.unwrap_or_default()
     }
 
+    pub(crate) fn keys(&self) -> Vec<String> {
+        let keys = self.spoken.last(|said| match said {
+            Request::Shortcuts { items } => {
+                Some(items.iter().map(|item| item.key.clone()).collect())
+            },
+            _ => None,
+        });
+        keys.unwrap_or_default()
+    }
+
+    pub(crate) fn choose(
+        &mut self,
+        chord: Option<&'static str>,
+        mode: Option<&'static str>,
+    ) {
+        self.desk.chord.set(chord);
+        self.desk.mode.set(mode);
+        self.change();
+    }
+
     pub(crate) fn scheme(&self) -> Option<Scheme> {
         self.spoken.last(|said| match said {
             Request::Look { scheme, .. } => Some(*scheme),

@@ -17,11 +17,12 @@ pub use design::tokens::shadow;
 pub use design::tokens::space::{layer, radius, spacing, stroke};
 pub use design::tokens::text::error::Error;
 pub use design::tokens::text::family_names::FamilyNames;
+pub use design::tokens::text::installed_fonts::InstalledFonts;
 pub use design::tokens::text::{font, text_size, tracking};
 pub use design::tokens::timing;
 pub use file_chooser::{ChoiceKind, ChooseFiles, FileChoice, FileChooser, FileFilter};
 pub use icon::{
-    Icon, IconName, Logo, MaterialIcon, MaterialTable, ProviderGlyph, Wordmark, assets,
+    Icon, IconName, Logo, MaterialIcon, MaterialTable, ProviderGlyph, Wordmark, assets, png_of,
 };
 pub(crate) use interaction::callbacks::close_handler::CloseHandler;
 pub(crate) use interaction::callbacks::index_handler::IndexHandler;

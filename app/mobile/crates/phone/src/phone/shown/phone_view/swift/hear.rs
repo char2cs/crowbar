@@ -42,7 +42,7 @@ impl PhoneView {
     }
 
     fn follow_the_device(
-        &self,
+        &mut self,
         told: &Answer,
         window: &Window,
         cx: &mut Context<'_, Self>,

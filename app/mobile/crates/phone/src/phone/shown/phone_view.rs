@@ -17,6 +17,7 @@ use stageview::StageView;
 use ui::{ToastPlacement, ToastQueue};
 
 use crate::phone::cover::Cover;
+use crate::phone::panel::chosen_look::ChosenLook;
 use crate::phone::route::Route;
 use crate::phone::shown::faces::Faces;
 use crate::phone::shown::phone_view::threads::{put_on, threads};
@@ -36,6 +37,7 @@ pub struct PhoneView {
     ports: Ports,
     chosen: Option<Gesture>,
     rest: Rest,
+    look: ChosenLook,
     button: Option<Request>,
     shortcuts: Option<Request>,
     lost: Option<Task<()>>,
@@ -59,15 +61,7 @@ impl PhoneView {
         let toasts = cx.new(|_| ToastQueue::new(ToastPlacement::default()));
         let threads = threads((&ports, &route), &toasts, cx);
         stage.update(cx, |stage, cx| put_on(stage, &threads, cx));
-        let heard = vec![
-            cx.subscribe_in(&stage, window, |view, _, event, window, cx| {
-                view.hear_stage(event, window, cx);
-            }),
-            cx.subscribe_in(&threads, window, |view, _, event, window, cx| {
-                view.hear_threads(event, window, cx);
-            }),
-            Self::follow_the_system(window, cx),
-        ];
+        let heard = Self::ears((&stage, &threads), window, cx);
         let mut view = Self {
             stage,
             cover: cx.new(|_| Cover::default()),
@@ -78,6 +72,7 @@ impl PhoneView {
             ports,
             chosen: None,
             rest: Rest::default(),
+            look: ChosenLook::default(),
             button: None,
             shortcuts: None,
             lost: None,
@@ -87,6 +82,22 @@ impl PhoneView {
         view.ports.hosts.read(view.route.thread_id());
         view.follow(window, cx);
         view
+    }
+
+    fn ears(
+        (stage, threads): (&Entity<StageView>, &Entity<threadview::View>),
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) -> Vec<Subscription> {
+        vec![
+            cx.subscribe_in(stage, window, |view, _, event, window, cx| {
+                view.hear_stage(event, window, cx);
+            }),
+            cx.subscribe_in(threads, window, |view, _, event, window, cx| {
+                view.hear_threads(event, window, cx);
+            }),
+            Self::follow_the_system(window, cx),
+        ]
     }
 
     #[must_use]

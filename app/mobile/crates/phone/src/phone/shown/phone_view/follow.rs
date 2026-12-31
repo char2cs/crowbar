@@ -19,6 +19,7 @@ impl PhoneView {
         self.leave_a_gone_thread(window, cx);
         self.tell_of_a_lost_host(window, cx);
         self.say_shortcuts();
+        self.wear_the_chosen_look(window, cx);
         let space = self.ports.places.active_project();
         let space = space.as_ref().map(ProjectId::as_str);
         let theme = self.ports.hosts.theme(space);

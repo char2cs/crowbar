@@ -12,6 +12,7 @@ pub use brand::wordmark::Wordmark;
 pub use icon_name::IconName;
 pub use material::material_icon::MaterialIcon;
 pub use material::material_table::MaterialTable;
+pub use raster::png::png_of;
 
 use gpui::{
     App, Bounds, Hsla, IntoElement, Pixels, RenderOnce, Styled as _, TransformationMatrix, Window,

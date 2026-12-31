@@ -1,5 +1,4 @@
 use gpui::{App, Context, Window};
-use keymap::Keymap;
 use sheet::Request;
 use ui::Theme;
 
@@ -23,7 +22,7 @@ impl PhoneView {
     }
 
     pub(crate) fn say_shortcuts(&mut self) {
-        let keymap = Keymap::defaults();
+        let keymap = self.ports.hosts.keymap();
         let new_thread = self.ports.places.active_project();
         let new_thread = new_thread.map(|_| KeyCommand::NewThread);
         let close_tab = self.route.tab().map(|_| KeyCommand::CloseTab);
@@ -102,6 +101,9 @@ mod tests {
         route.open_tab("main.rs");
         let mut opened = open(cx, (route, px(402.0)));
         assert_eq!(opened.shortcuts(), ["new-thread", "close-tab"]);
+        assert_eq!(opened.keys(), ["n", "w"]);
+        opened.choose(Some("mod+shift+y"), None);
+        assert_eq!(opened.keys(), ["y", "w"]);
         opened.tell(r#"{"kind":"shortcut","id":"close-tab"}"#);
         assert_eq!(opened.route().tab(), None);
         assert_eq!(opened.shortcuts(), ["new-thread"]);

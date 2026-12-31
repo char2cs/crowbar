@@ -47,6 +47,7 @@ mod tests {
     use std::sync::Arc;
 
     use sidebar::{Command, HostChoice as _, HostId};
+    use store::SystemFonts;
     use threadview::{Extensions as _, Folders as _};
     use transport::{MemoryTokenStore, TokenStore};
 
@@ -57,8 +58,9 @@ mod tests {
     fn what_a_phone_offers_its_pages_speaks_of_the_same_hosts() {
         let tokens: Arc<dyn TokenStore> = Arc::new(MemoryTokenStore::default());
         let inbox = Inbox::default();
+        let own = (&inbox, SystemFonts::default());
         let home = Path::new("/nonexistent-crowbar-home");
-        let started = Connection::start(home, (&paired(&["studio"]), &tokens), &inbox).unwrap();
+        let started = Connection::start(home, (&paired(&["studio"]), &tokens), own).unwrap();
         let studio = HostId::from("studio");
         let shown = started
             .commands()
