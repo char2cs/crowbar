@@ -174,16 +174,15 @@ function footerOf({ paneId, chatId, isVisible }: DraftChatPaneProps, editorRef: 
 }
 
 export function DraftChatPane(props: DraftChatPaneProps) {
-  const { editorRef, surfaceRef, hasText, setHasText, entrance, pick, draft, greeting } =
-    useDraftSurface(props)
+  const { editorRef, draft, hasText, ...page } = useDraftSurface(props)
 
   return (
     <section
-      ref={surfaceRef}
+      ref={page.surfaceRef}
       className="agent-chat agent-chat-pane chat new-thread"
       aria-label="Agent chat"
       data-surface={props.surface}
-      data-entrance={entrance || undefined}
+      data-entrance={page.entrance || undefined}
       style={props.belowOverlayHeader ? BELOW_OVERLAY_HEADER : undefined}
       onKeyDown={(event) => dismissOnEscape(event, draft.sending ? undefined : props.onDismiss)}
       onDragOver={(event) => takeDroppedFiles(event)}
@@ -194,9 +193,9 @@ export function DraftChatPane(props: DraftChatPaneProps) {
           focused={props.isActive}
           editorRef={editorRef}
           chatId={props.chatId}
-          greeting={greeting}
+          greeting={page.greeting}
           hasText={hasText}
-          onHasText={setHasText}
+          onHasText={page.setHasText}
           draft={draft}
           onHeight={props.surface === 'modal' ? props.onHeight : undefined}
         />
@@ -204,7 +203,7 @@ export function DraftChatPane(props: DraftChatPaneProps) {
           footer={footerOf(props, editorRef)}
           wsId={props.wsId}
           hostId={props.hostId}
-          pick={pick}
+          pick={page.pick}
           onPick={(change) => pickForDraft(props.chatId, change)}
           draft={draft}
           hasText={hasText}
@@ -213,6 +212,15 @@ export function DraftChatPane(props: DraftChatPaneProps) {
       </div>
     </section>
   )
+}
+
+function focusFromEmptySpace(event: MouseEvent<HTMLDivElement>, editorRef: EditorRef) {
+  const area = event.currentTarget
+  const lane = scrollbarLane(area.offsetWidth - area.clientWidth)
+  const onScrollbar = event.target === area && event.nativeEvent.offsetX > area.offsetWidth - lane
+  if (onScrollbar) return
+  const empty = [area, area.firstElementChild, ...area.querySelectorAll(EMPTY_PARTS)]
+  pressOnEmptySpace(event, empty, () => editorRef.current?.focus())
 }
 
 function DraftDocument({
@@ -243,16 +251,12 @@ function DraftDocument({
     event.preventDefault()
     draft.send(readMarkdown(), pip ? 'pip' : undefined)
   }
-  const focusFromEmptySpace = (event: MouseEvent<HTMLDivElement>) => {
-    const area = event.currentTarget
-    const lane = scrollbarLane(area.offsetWidth - area.clientWidth)
-    const onScrollbar = event.target === area && event.nativeEvent.offsetX > area.offsetWidth - lane
-    if (onScrollbar) return
-    const empty = [area, area.firstElementChild, ...area.querySelectorAll(EMPTY_PARTS)]
-    pressOnEmptySpace(event, empty, () => editorRef.current?.focus())
-  }
   return (
-    <div role="presentation" className="thread-doc" onMouseDown={focusFromEmptySpace}>
+    <div
+      role="presentation"
+      className="thread-doc"
+      onMouseDown={(event) => focusFromEmptySpace(event, editorRef)}
+    >
       <div ref={sheetRef} className="thread-sheet">
         <DndScope>
           <ChatMarkdownEditor
