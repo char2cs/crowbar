@@ -9,7 +9,7 @@ use sheet::{Alert, Answer, Request, Scheme};
 use sidebar::{Command, DemoShell, HostState, Sink as _};
 use stage::Page;
 use store::Outcome;
-use ui::{ReadPart, Readout};
+use ui::{Appearance, ReadPart, Readout};
 
 use crate::phone::link::inbox::Inbox;
 use crate::phone::route::Route;
@@ -445,6 +445,10 @@ impl Opened {
             Request::Look { scheme, .. } => Some(*scheme),
             _ => None,
         })
+    }
+
+    pub(crate) fn grounds(&self) -> Vec<Appearance> {
+        self.spoken.grounds()
     }
 
     pub(crate) fn problem(&self) -> Option<(String, String)> {

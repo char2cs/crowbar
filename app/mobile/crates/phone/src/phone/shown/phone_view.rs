@@ -15,7 +15,7 @@ use gpui::{
 use sheet::Request;
 use stage::{Gesture, Stage};
 use stageview::{RailButton, StageView};
-use ui::{ToastPlacement, ToastQueue};
+use ui::{Appearance, ToastPlacement, ToastQueue};
 
 use crate::phone::panel::chosen_look::ChosenLook;
 use crate::phone::route::Route;
@@ -41,6 +41,7 @@ pub struct PhoneView {
     look: ChosenLook,
     button: Option<Request>,
     shortcuts: Option<Request>,
+    ground: Option<Appearance>,
     lost: Option<Task<()>>,
     _heard: Vec<Subscription>,
 }
@@ -76,6 +77,7 @@ impl PhoneView {
             look: ChosenLook::among(&ui::font::FAMILIES),
             button: None,
             shortcuts: None,
+            ground: None,
             lost: None,
             _heard: heard,
         };
@@ -149,6 +151,7 @@ impl Render for PhoneView {
     ) -> impl IntoElement {
         self.rest.draw();
         self.say_new_thread(window, cx);
+        self.say_the_ground(cx);
         let (view, drawings) = (cx.weak_entity(), self.rest.drawings());
         window.on_next_frame(move |window, cx| {
             let rested = view.update(cx, |view, cx| view.come_to_rest(drawings, window, cx));

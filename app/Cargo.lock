@@ -6086,6 +6086,7 @@ dependencies = [
  "daemonapi",
  "diagnostics",
  "gpui-pre",
+ "gpui-pre-ios",
  "gpui-pre-platform",
  "gradient",
  "keymap",

@@ -8,9 +8,9 @@ use gpui::{App, AppContext as _, Entity, Window, WindowOptions};
 use platform::Shell;
 use store::SystemFonts;
 use transport::{CachedTokenStore, HostRegistry, OsKeychain, TokenStore};
-use ui::font;
+use ui::{Theme, font};
 
-use crate::phone::boot::{look, places, repairs};
+use crate::phone::boot::{look, places, repairs, status_bar};
 use crate::phone::cover::Cover;
 use crate::phone::link::connection::Connection;
 use crate::phone::link::error::Result;
@@ -21,7 +21,7 @@ use crate::phone::shown::ports::Ports;
 use crate::phone::swift::ear::Ear;
 use crate::phone::swift::said::problem::problem;
 use crate::phone::swift::shell_voice::ShellVoice;
-use crate::phone::swift::voice::Voice as _;
+use crate::phone::swift::voice::Voice;
 
 const NOT_STARTED: &str = "Crowbar could not start";
 const HOME: &str = "HOME";
@@ -104,10 +104,11 @@ fn open_the_window(
     Ok(())
 }
 
-fn voice(shell: &Shell) -> ShellVoice<impl Fn(&str) + 'static> {
+fn voice(shell: &Shell) -> impl Voice + 'static {
     let shell = shell.clone();
     ShellVoice {
         show: move |message: &str| shell.show(message),
+        bar: status_bar::stand_on,
     }
 }
 
@@ -121,7 +122,9 @@ fn stay_covered(
         repairs::repair(window);
         cx.new(|_| Cover::default())
     })?;
-    voice(shell).say(&problem((NOT_STARTED, reason)));
+    let voice = voice(shell);
+    voice.put_the_bar_on(Theme::app(cx).appearance());
+    voice.say(&problem((NOT_STARTED, reason)));
     Ok(())
 }
 

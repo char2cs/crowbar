@@ -4,3 +4,5 @@ pub mod places;
 mod repairs;
 #[cfg(target_os = "ios")]
 pub(super) mod start;
+#[cfg(target_os = "ios")]
+mod status_bar;

@@ -7,6 +7,7 @@ mod part_place;
 use gpui::{App, Entity, Subscription};
 use protocol::HostId;
 use sheet::Frame;
+use ui::Appearance;
 
 #[derive(Debug)]
 pub(crate) struct Arrival {
@@ -41,6 +42,13 @@ impl Arrival {
             y: along,
         };
         self.view.read(cx).takes_slide(movement)
+    }
+
+    pub(crate) fn ground(
+        &self,
+        cx: &App,
+    ) -> Appearance {
+        self.view.read(cx).ground(cx)
     }
 
     pub(crate) fn is_busy(

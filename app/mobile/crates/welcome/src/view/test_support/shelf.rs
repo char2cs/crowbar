@@ -16,10 +16,18 @@ impl Shelf {
         &self,
         names: &[&str],
     ) {
+        self.has_wearing(names, &SpaceTheme::default());
+    }
+
+    pub(crate) fn has_wearing(
+        &self,
+        names: &[&str],
+        theme: &SpaceTheme,
+    ) {
         let space = |name: &&str| Space {
             id: (*name).to_owned(),
             name: (*name).to_owned(),
-            theme: SpaceTheme::default(),
+            theme: theme.clone(),
             threads: Threads::default(),
         };
         *self.0.borrow_mut() = Some(names.iter().map(space).collect());
