@@ -62,6 +62,8 @@ func TestApiserveTransportForSurfaceKeepsTheErrorChainOutOfTheNotice(
 	chain := errors.New("lifecycle: api transport: write the mcp files: open /x: permission denied")
 	d, err := descriptor.New(t.TempDir()).Get(context.Background(), "claude", nil)
 	require.NoError(t, err)
+	unnamed := *d
+	unnamed.ID, unnamed.DisplayName = "my-agent", ""
 	var said []string
 	divide := func(
 		_ context.Context,
@@ -73,8 +75,13 @@ func TestApiserveTransportForSurfaceKeepsTheErrorChainOutOfTheNotice(
 	}
 	transport := apiserve.NewTransport(refusingStart{err: chain}, nil, nil, nil, divide)
 
-	_, err = transport.ForSurface(context.Background(), "r1", d, template.Values{ChatID: "t1"}, "", "")
+	for _, asked := range []*descriptor.Descriptor{d, &unnamed} {
+		_, err = transport.ForSurface(context.Background(), "r1", asked, template.Values{ChatID: "t1"}, "", "")
+		require.NoError(t, err)
+	}
 
-	require.NoError(t, err)
-	require.Equal(t, []string{"Crowbar could not connect to " + d.DisplayName + ". Stop the chat and send again to retry."}, said)
+	require.Equal(t, []string{
+		"Crowbar could not connect to " + d.DisplayName + ". Stop the chat and send again to retry.",
+		"Crowbar could not connect to My Agent. Stop the chat and send again to retry.",
+	}, said)
 }
