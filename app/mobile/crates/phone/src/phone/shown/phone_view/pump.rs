@@ -1,5 +1,6 @@
 use async_channel::Receiver;
 use gpui::{AsyncWindowContext, Context, WeakEntity, Window};
+use sidebar::{Host, HostId};
 use store::Outcome;
 
 use crate::phone::link::inbox::Inbox;
@@ -31,9 +32,9 @@ impl PhoneView {
         cx: &mut Context<'_, Self>,
     ) {
         match outcome {
-            Outcome::OpenChat { chat, .. } => self.open_thread(&chat, window, cx),
+            Outcome::OpenChat { chat, project } => self.open_made((&project, &chat), window, cx),
             Outcome::OpenDraft(draft) | Outcome::ComposeChat(draft) => {
-                self.open_thread(&draft.id, window, cx);
+                self.open_made((&draft.space, &draft.id), window, cx);
             },
             Outcome::AskedFrom { then, .. } => self.hear_outcome(*then, window, cx),
             Outcome::Failed(reason) => self.ports.fail(&reason),
@@ -46,6 +47,36 @@ impl PhoneView {
             },
             other => tracing::debug!(?other, "no page of this app answers this yet"),
         }
+    }
+
+    fn open_made(
+        &mut self,
+        (space, thread): (&str, &str),
+        window: &Window,
+        cx: &mut Context<'_, Self>,
+    ) {
+        if let Some(host) = self.host_of(space) {
+            self.go(|route| route.enter_host(host.as_str()));
+        }
+        self.go(|route| route.enter_space(space));
+        let level = self.route.level();
+        self.stage
+            .update(cx, |stage, cx| stage.open_level(level, window, cx));
+        self.open_thread(thread, window, cx);
+        self.follow(window, cx);
+    }
+
+    fn host_of(
+        &self,
+        space: &str,
+    ) -> Option<HostId> {
+        let places = &self.ports.places;
+        let has_it = |host: &Host| {
+            let listed = places.projects_on(&host.id);
+            listed.iter().any(|project| project.id.as_str() == space)
+        };
+        let mut hosts = self.chosen_host().into_iter().chain(places.hosts());
+        hosts.find(has_it).map(|host| host.id)
     }
 }
 
@@ -87,10 +118,14 @@ fn pass_on(
 #[cfg(test)]
 mod tests {
     use gpui::{TestAppContext, px};
+    use sidebar::{Command, DemoShell};
+    use stage::Page;
+    use store::DraftThread;
+    use store::footer::Mode;
 
     use super::*;
     use crate::phone::route::Route;
-    use crate::phone::shown::test_support::opened::open;
+    use crate::phone::shown::test_support::opened::{open, open_with};
 
     #[gpui::test]
     fn what_goes_wrong_is_said_in_an_alert(cx: &mut TestAppContext) {
@@ -114,6 +149,47 @@ mod tests {
             opened.send(outcome);
             let (title, message) = opened.problem().expect("an alert");
             assert_eq!((title.as_str(), message.as_str()), want);
+        }
+    }
+
+    fn made_in(
+        space: &str,
+        id: &str,
+    ) -> [Outcome; 2] {
+        let draft = DraftThread {
+            id: id.into(),
+            space: space.into(),
+            folder: String::new(),
+            parent: String::new(),
+            mode: Mode::New,
+        };
+        let chat = Outcome::OpenChat {
+            chat: id.into(),
+            project: space.into(),
+        };
+        [chat, Outcome::OpenDraft(draft)]
+    }
+
+    #[gpui::test]
+    fn a_new_thread_opens_in_the_space_and_on_the_host_it_was_made_for(cx: &mut TestAppContext) {
+        type Shell = fn() -> DemoShell;
+        const CASES: [(Shell, &str); 2] = [
+            (DemoShell::rich, "local"),
+            (DemoShell::on_down_host, "devbox"),
+        ];
+        let made = made_in("website", "new").into_iter().enumerate();
+        let cases = made.flat_map(|(at, outcome)| CASES.map(|case| (at, outcome.clone(), case)));
+        for (at, outcome, (shell, host)) in cases {
+            let mut route = Route::default();
+            route.enter_host("local");
+            route.enter_space("inv");
+            let mut opened = open_with(cx, (route, px(402.0)), shell());
+            opened.send(outcome);
+            let route = opened.route();
+            let found = (route.host(), route.space(), route.thread());
+            assert_eq!(found, (Some(host), Some("website"), Some("new")), "{at}");
+            assert!(opened.asked(&Command::SelectProject("website".into())));
+            assert_eq!(opened.standing().0, Page::Thread);
         }
     }
 }
