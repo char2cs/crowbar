@@ -3,7 +3,7 @@ use std::rc::{Rc, Weak};
 use std::sync::Arc;
 
 use objc2::MainThreadMarker;
-use platform::{PageFrame, UikitParent};
+use platform::{OnPress, OnWindow, PageAsks, PageFrame, UikitParent};
 use wry::{WebViewBuilder, WebViewBuilderExtDarwin as _, WebViewBuilderExtIos as _};
 
 use crate::backend::native::ios::page::page_life::PageLife;
@@ -118,6 +118,24 @@ fn following_loads(
     }
 }
 
+fn hearing_asks(
+    config: &Config,
+    frame: &PageFrame,
+) -> Option<PageAsks> {
+    if is_own_page(&config.kind) {
+        return None;
+    }
+    let pressed = config.on_page.clone()?;
+    let asked = Arc::clone(&pressed);
+    let on_press = OnPress::new(move || {
+        pressed(PageEvent::Pressed);
+    });
+    let on_window = OnWindow::new(move |url| {
+        asked(PageEvent::NewWindow(url));
+    });
+    PageAsks::of(frame, on_press, on_window)
+}
+
 impl ViewLifecycle for UikitPlatform {
     fn create(
         &self,
@@ -146,8 +164,10 @@ impl ViewLifecycle for UikitPlatform {
         if stands_still(&config.kind) {
             frame.hold_page_still();
         }
+        let asks = hearing_asks(&config, &frame);
         let page = Page {
             view,
+            _asks: asks,
             frame,
             kind: config.kind,
             life,
