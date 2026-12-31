@@ -1,6 +1,7 @@
 use gpui::{Context, Pixels, Point, Window};
 use sheet::{Answer, DropOperation, HeldRow, Phase, Request};
 use stage::{Gesture, Layer, Page, Reach, Touch};
+use ui::Fingertip;
 
 use crate::phone::shown::phone_view::PhoneView;
 use crate::phone::shown::phone_view::threads::stroke::Stroke;
@@ -50,12 +51,16 @@ impl PhoneView {
         }
         let scene = self.stage.read(cx).scene(window, cx);
         let page = scene.page_at(at.x.into());
-        match page? {
+        let row = match page? {
             Page::Threads => self.threads.update(cx, |threads, _| threads.row_at(at)),
             Page::Code => self.work.beside.code.read(cx).row_at(at),
             Page::Files => self.work.beside.files.read(cx).row_at(at, cx),
             Page::Thread => None,
+        };
+        if row.is_some() {
+            Fingertip::lift(cx);
         }
+        row
     }
 
     pub(crate) fn carry(
@@ -180,6 +185,31 @@ mod tests {
         for way in [(-300.0, 0.0), (0.0, 300.0), (300.0, 0.0)] {
             assert!(!opened.swipe(way), "{way:?}");
         }
+    }
+
+    #[gpui::test]
+    fn a_tab_that_ios_takes_from_the_finger_is_not_pressed_any_more(cx: &mut TestAppContext) {
+        let mut route = Route::default();
+        route.enter_host("local");
+        route.open_thread(("inv", "chat"));
+        let mut opened = open(cx, (route, PHONE));
+        opened.at_the_desk(|desk, cx| {
+            desk.open_file("a.rs", cx);
+            desk.open_file("b.rs", cx);
+        });
+        opened.settle();
+        let at = opened.part("tab p2").center();
+        let resting = opened.layers_at(at);
+        opened.rest_a_finger(at);
+        assert!(opened.layers_at(at) > resting, "it is pressed");
+        let (x, y) = (f32::from(at.x), f32::from(at.y));
+        let asked = format!(r#"{{"kind":"findRow","at":{{"x":{x},"y":{y}}}}}"#);
+        assert!(matches!(
+            opened.ear.asked(&asked),
+            Some(Request::Row { row: Some(_) })
+        ));
+        opened.settle();
+        assert_eq!(opened.layers_at(at), resting);
     }
 
     #[gpui::test]
