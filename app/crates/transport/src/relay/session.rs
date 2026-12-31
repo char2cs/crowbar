@@ -53,8 +53,10 @@ async fn open_unless_revoked(
     wanted: &UpstreamRequest,
     cancel: &CancellationToken,
 ) -> Option<Result<OpenedStream, Error>> {
-    let open = state.transport.open_stream(wanted);
-    let limited = tokio::time::timeout(state.config.open_timeout, open);
+    let open = Box::pin(state.transport.open_stream(wanted));
+    let limited = state
+        .transport
+        .within(&wanted.target, state.config.open_timeout, open);
     let opened = cancel.run_until_cancelled(limited).await?;
     Some(opened.unwrap_or(Err(Error::UpgradeTimeout)))
 }

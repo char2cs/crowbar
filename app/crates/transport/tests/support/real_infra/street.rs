@@ -1,4 +1,4 @@
-use tokio::net::TcpSocket;
+use tokio::net::{TcpListener, TcpSocket};
 use transport::PairingLink;
 
 use crate::http_daemon::Handler;
@@ -11,12 +11,14 @@ pub(crate) enum Address {
     Right,
     AnotherComputer,
     Nobody,
+    Slow,
 }
 
 pub(crate) struct Street {
     pub(crate) right: TlsHost,
     pub(crate) another: TlsHost,
     nobody: TcpSocket,
+    slow: TcpListener,
 }
 
 impl Street {
@@ -29,6 +31,7 @@ impl Street {
             another: another.await?,
             right: TlsHost::start(identity()?, &versions, handler).await?,
             nobody,
+            slow: TcpListener::bind(("127.0.0.1", 0)).await?,
         })
     }
 
@@ -39,6 +42,7 @@ impl Street {
         match address {
             Address::Right => Ok(self.right.endpoint()),
             Address::AnotherComputer => Ok(self.another.endpoint()),
+            Address::Slow => Ok(self.slow.local_addr()?.to_string()),
             Address::Nobody => Ok(self.nobody.local_addr()?.to_string()),
         }
     }

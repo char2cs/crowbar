@@ -1,9 +1,10 @@
 use std::collections::HashMap;
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use protocol::HostId;
 use tokio::sync::broadcast;
 
+use crate::host::hosts::HostRegistry;
 use crate::transport::remote::link::host_event::HostEvent;
 use crate::transport::remote::link::host_link::HostLink;
 use crate::transport::remote::link::standing::Standing;
@@ -12,21 +13,21 @@ const EVENT_BACKLOG: usize = 64;
 
 #[derive(Debug)]
 pub(crate) struct HostLinks {
+    registry: Arc<HostRegistry>,
     standings: Mutex<HashMap<HostId, Standing>>,
     events: broadcast::Sender<HostEvent>,
 }
 
-impl Default for HostLinks {
-    fn default() -> Self {
+impl HostLinks {
+    pub(crate) fn new(registry: Arc<HostRegistry>) -> Self {
         let (events, _) = broadcast::channel(EVENT_BACKLOG);
         Self {
+            registry,
             standings: Mutex::default(),
             events,
         }
     }
-}
 
-impl HostLinks {
     pub(crate) fn follow(&self) -> broadcast::Receiver<HostEvent> {
         self.events.subscribe()
     }
@@ -83,6 +84,9 @@ impl HostLinks {
         next: impl FnOnce(Standing) -> Standing,
     ) -> Standing {
         let mut standings = self.lock();
+        if self.registry.get(host).is_none() {
+            return Standing::default();
+        }
         let before = standings.get(host).copied().unwrap_or_default();
         let after = next(before);
         standings.insert(host.clone(), after);
@@ -116,6 +120,7 @@ impl HostLinks {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::host::hosts::Endpoint;
 
     type Story = fn(&HostLinks, &HostId);
 
@@ -125,7 +130,20 @@ mod tests {
         told: &'static [HostLink],
     }
 
-    const CASES: [Case; 4] = [
+    const CASES: [Case; 5] = [
+        Case {
+            what: "what a removed host still says is not told",
+            story: |links, host| {
+                let since = links.answered(host, HostLink::Connected);
+                links.registry.remove_blocking(host).unwrap();
+                links.forget(host);
+                links.failed(host, Standing::default(), HostLink::Unreachable);
+                links.lost(host, since);
+                links.called_again(host);
+                links.answered(host, HostLink::Connected);
+            },
+            told: &[HostLink::Connected],
+        },
         Case {
             what: "the same answer is told once",
             story: |links, host| {
@@ -163,9 +181,13 @@ mod tests {
     ];
 
     fn told(story: Story) -> Vec<HostLink> {
-        let links = HostLinks::default();
+        let host = HostId::new("host-1").unwrap();
+        let registry = Arc::new(HostRegistry::in_memory());
+        let endpoint = Endpoint::parse("a.local:1").unwrap();
+        registry.insert_blocking(host.clone(), endpoint).unwrap();
+        let links = HostLinks::new(registry);
         let mut events = links.follow();
-        story(&links, &HostId::new("host-1").unwrap());
+        story(&links, &host);
         std::iter::from_fn(|| events.try_recv().ok())
             .map(|event| event.link)
             .collect()

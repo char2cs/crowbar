@@ -52,13 +52,12 @@ fn refusal(
     status: http::StatusCode,
     reason: &str,
 ) -> Error {
-    match status {
-        http::StatusCode::UNAUTHORIZED => Error::CodeRefused,
-        http::StatusCode::CONFLICT => Error::DeviceConnectionsOff,
-        other => Error::Refused {
-            status: other.as_u16(),
-            reason: reason.to_owned(),
-        },
+    if status == http::StatusCode::UNAUTHORIZED {
+        return Error::CodeRefused;
+    }
+    Error::Refused {
+        status: status.as_u16(),
+        reason: reason.to_owned(),
     }
 }
 
@@ -111,7 +110,7 @@ mod tests {
         }
     }
 
-    const CASES: [(u16, &str, &str); 9] = [
+    const CASES: [(u16, &str, &str); 8] = [
         (
             200,
             r#"{"data":{"token":"t","clientId":"c1"}}"#,
@@ -126,11 +125,6 @@ mod tests {
             401,
             r#"{"error":"pairing code is not valid"}"#,
             "the pairing code is used or too old",
-        ),
-        (
-            409,
-            r#"{"error":"off"}"#,
-            "device connections are off on this computer",
         ),
         (
             403,

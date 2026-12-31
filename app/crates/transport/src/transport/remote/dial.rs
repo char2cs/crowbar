@@ -1,13 +1,17 @@
 mod dialled;
 mod first_right;
 mod host;
+mod keep_first;
 mod paired_host;
 mod reached;
+mod slower;
 
 pub(crate) use dialled::Dialled;
 pub(crate) use host::Host;
+pub(crate) use keep_first::keep_first;
 pub(crate) use paired_host::{PairedHost, bearer};
 pub(crate) use reached::Reached;
+pub(crate) use slower::Slower;
 
 use std::io;
 use std::time::Duration;
@@ -31,6 +35,11 @@ const KEEPALIVE_IDLE: Duration = Duration::from_secs(15);
 const KEEPALIVE_INTERVAL: Duration = Duration::from_secs(5);
 
 pub(crate) async fn dial_any(hosts: Vec<Host>) -> Result<Dialled, Error> {
+    let (dialled, _) = race(hosts).await?;
+    Ok(dialled)
+}
+
+pub(crate) async fn race(hosts: Vec<Host>) -> Result<(Dialled, Slower<Dialled>), Error> {
     first_right(hosts.into_iter().map(dial_one)).await
 }
 
