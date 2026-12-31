@@ -91,6 +91,7 @@ export class Bench {
   async renew(scene) {
     if (!this.phone.link.gone) return
     await this.driver.finish()
+    await this.simulator.endDriver().catch(() => {})
     await this.simulator.endApp().catch(() => {})
     await this.drive()
     scene.phone = this.phone

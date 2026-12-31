@@ -1,6 +1,5 @@
-import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { addBranchThread, addRepository, folderOf, git } from '../../lib/repository.mjs'
+import { addBranchThread, addRepository, folderOf } from '../../lib/repository.mjs'
 
 export const SPACES = ['Studio', 'Garden']
 export const FOLDERS = ['Plans', 'Summer', 'July']
@@ -55,7 +54,7 @@ export class Household {
 
   async space(name) {
     const path = join(this.computer.folder, name.toLowerCase())
-    mkdirSync(path, { recursive: true })
+    await this.computer.machine.makeFolder(path)
     const { id } = await this.daemon.post('/v1/spaces', { name, path })
     await this.computer.news.follow(`space:${id}`)
     return id
@@ -84,7 +83,7 @@ export class Household {
 
   async clone({ spaceId }, name) {
     const path = join(this.computer.folder, SPACES[0].toLowerCase(), name)
-    plant(path)
+    await plant(this.computer.machine, path)
     await addRepository(this.daemon, spaceId, { path, name })
     const folder = await this.computer.news.until(`own the repository ${name}`, () =>
       folderOf(this.daemon, spaceId, (one) => one.path === path),
@@ -115,14 +114,11 @@ export class Household {
   }
 }
 
-function plant(path) {
-  for (const [name, text] of Object.entries(FILES)) {
-    mkdirSync(join(path, name, '..'), { recursive: true })
-    writeFileSync(join(path, name), text)
-  }
-  git(path, 'init', '--quiet', '-b', 'main')
-  git(path, 'config', 'user.name', 'Keeper')
-  git(path, 'config', 'user.email', 'keeper@crowbar.local')
-  git(path, 'add', '.')
-  git(path, 'commit', '--quiet', '-m', 'Build the lighthouse')
+async function plant(machine, path) {
+  for (const [name, text] of Object.entries(FILES)) await machine.write(join(path, name), text)
+  await machine.git(path, 'init', '--quiet', '-b', 'main')
+  await machine.git(path, 'config', 'user.name', 'Keeper')
+  await machine.git(path, 'config', 'user.email', 'keeper@crowbar.local')
+  await machine.git(path, 'add', '.')
+  await machine.git(path, 'commit', '--quiet', '-m', 'Build the lighthouse')
 }

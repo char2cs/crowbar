@@ -34,8 +34,9 @@ export async function resumeThread(daemon, thread) {
   return { ...thread, runnerId }
 }
 
-function postHook(daemon, home, thread, event, payload) {
-  const token = readFileSync(join(home, 'e2e-tokens', thread.runnerId), 'utf8')
+export const tokenFile = (home, thread) => join(home, 'e2e-tokens', thread.runnerId)
+
+export function postHook(daemon, token, thread, event, payload) {
   return daemon.call(
     'POST',
     `/v1/spaces/${thread.spaceId}/runners/${thread.runnerId}/hooks/${STUB_PROVIDER_ID}/${event}`,
@@ -45,14 +46,19 @@ function postHook(daemon, home, thread, event, payload) {
 }
 
 export async function hook(daemon, home, thread, event, payload) {
-  const res = await postHook(daemon, home, thread, event, payload)
+  const token = readFileSync(tokenFile(home, thread), 'utf8')
+  return accepted(event, await postHook(daemon, token, thread, event, payload))
+}
+
+export function accepted(event, res) {
   if (res.status !== 200)
     throw new Error(`hook ${event} -> ${res.status}: ${res.text.slice(0, 200)}`)
   return res.text
 }
 
 export function askHook(daemon, home, thread, event, payload) {
-  return postHook(daemon, home, thread, event, payload).catch((err) => ({
+  const token = readFileSync(tokenFile(home, thread), 'utf8')
+  return postHook(daemon, token, thread, event, payload).catch((err) => ({
     status: 0,
     text: String(err),
   }))
