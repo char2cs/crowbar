@@ -113,7 +113,7 @@ impl View {
         self.sights.note(head, sight).into_any_element()
     }
 
-    fn parting(
+    fn parting_row(
         &self,
         row: &Row,
         look: &Look,
@@ -152,7 +152,7 @@ impl View {
             .gap(look.points(GAP))
             .rounded(look.points(CORNER))
             .active(move |style| style.bg(pressed));
-        if let Some(parting) = self.parting(row, look, cx) {
+        if let Some(parting) = self.parting_row(row, look, cx) {
             return shell.overflow_hidden().children(parting).into_any_element();
         }
         let shell = shell
