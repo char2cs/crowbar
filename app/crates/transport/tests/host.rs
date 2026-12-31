@@ -91,12 +91,9 @@ async fn pair(
     code: &str,
 ) -> Result<String, Error> {
     let endpoint = host.endpoint();
-    pair_remote_host(
-        &rig.registry,
-        &rig.tokens,
-        &request(&endpoint, fingerprint, code),
-    )
-    .await
+    let request = request(&endpoint, fingerprint, code);
+    let joined = pair_remote_host(&rig.registry, &rig.tokens, &request);
+    Ok(joined.await?.accept())
 }
 
 fn get(path: &str) -> Request<Vec<u8>> {

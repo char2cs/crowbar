@@ -1,7 +1,7 @@
 use crate::transport::Credential;
 
-pub(crate) struct Claim<'a> {
-    pub(crate) code: &'a str,
-    pub(crate) name: &'a str,
+pub(crate) struct Claim {
+    pub(crate) code: String,
+    pub(crate) name: String,
     pub(crate) held: Option<Credential>,
 }

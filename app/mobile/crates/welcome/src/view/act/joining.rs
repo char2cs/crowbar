@@ -84,9 +84,9 @@ impl View {
         cx: &mut Context<'_, Self>,
     ) {
         match told {
-            Ok((host, client)) => {
+            Ok((host, joined)) => {
                 let name = self.name_of(&host);
-                self.connect(Connected { host, name }, client, cx);
+                self.connect(Connected { host, name }, joined.accept(), cx);
             },
             Err(error) => self.stumble(&error, cx),
         }

@@ -30,6 +30,7 @@ const PLUS: Frame = Frame {
     height: 26.0,
 };
 const CONNECTED: &str = "Studio Mac is connected";
+const REVOKED: &str = "/v1/clients/c1";
 const PAIR: &str = "/v1/pair";
 const NEW_CODE: &str = "It may be mistyped or too old. Get a new one on the computer.";
 const LOOKING: &str = "Scan the code";
@@ -279,6 +280,20 @@ async fn cancelling_while_it_connects_leaves_nothing_behind(cx: &mut TestAppCont
     walk.press("back");
     assert!(walk.has_closed());
     assert!(town.known().is_empty() && walk.paired().is_none());
+}
+
+#[gpui::test]
+#[ignore = "real-infra: fake computers on loopback TLS sockets"]
+async fn a_code_that_was_taken_while_one_leaves_leaves_no_device_behind(cx: &mut TestAppContext) {
+    let (tell, mut arrived) = unbounded_channel();
+    let town = Town::open(telling(tell, computer())).unwrap();
+    let mut walk = Walk::begin(Start::Add { from: PLUS }, &town, cx).unwrap();
+    walk.read(scanned(&town, &[Address::Right], RIGHT));
+    arrival(&mut arrived, PAIR).await;
+    walk.press("back");
+    assert!(walk.has_closed() && walk.paired().is_none());
+    arrival(&mut arrived, REVOKED).await;
+    assert_eq!(town.known(), []);
 }
 
 #[gpui::test]
