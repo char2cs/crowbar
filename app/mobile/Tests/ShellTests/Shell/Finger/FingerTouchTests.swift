@@ -14,7 +14,7 @@ final class FingerTouchTests: XCTestCase {
     scroller.contentOffset = CGPoint(x: 150, y: 0)
     host.addSubview(scroller)
     let reach = { (height: CGFloat) in
-      FingerTouch(at: CGPoint(x: 200, y: height), speed: .zero, in: host).across
+      FingerTouch(at: CGPoint(x: 200, y: height), movement: .zero, in: host).across
     }
     XCTAssertEqual(reach(50), Reach(before: 150, after: 450))
     XCTAssertEqual(reach(500), Reach(before: 0, after: 0))

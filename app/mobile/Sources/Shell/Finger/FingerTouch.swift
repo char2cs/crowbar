@@ -14,12 +14,12 @@ struct FingerTouch: Encodable, Equatable {
   @MainActor
   init(
     at point: CGPoint,
-    speed: CGPoint,
+    movement: CGPoint,
     in host: UIView
   ) {
     let scrollers = Self.scrollers(under: point, in: host)
     place = Spot(point)
-    movement = Spot(speed)
+    self.movement = Spot(movement)
     across = Reach(
       before: Self.most(scrollers) { $0.contentOffset.x + $0.adjustedContentInset.left },
       after: Self.most(scrollers) {
