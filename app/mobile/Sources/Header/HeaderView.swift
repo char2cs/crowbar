@@ -28,6 +28,11 @@ final class HeaderView: UIView {
     set {}
   }
 
+  override func accessibilityPerformEscape() -> Bool {
+    say(.escape)
+    return true
+  }
+
   override func point(
     inside point: CGPoint,
     with event: UIEvent?

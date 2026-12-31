@@ -155,9 +155,17 @@ mod tests {
         opened.settle();
         assert_eq!(opened.standing().0, Page::Files);
         assert_eq!(opened.part_label("files heading"), "Files");
-        opened.press("back-files");
-        opened.settle();
-        assert_eq!(opened.standing().0, Page::Code);
+        for back in [
+            r#"{"kind":"pressHeaderButton","id":"open-files-code"}"#,
+            r#"{"kind":"escape"}"#,
+        ] {
+            assert_eq!(opened.part_label("open-files-code"), "Files sidebar");
+            opened.tell(back);
+            opened.settle();
+            assert_eq!(opened.standing().0, Page::Code);
+            opened.press("open-files-code");
+            opened.settle();
+        }
     }
 
     #[gpui::test]

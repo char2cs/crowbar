@@ -1,7 +1,7 @@
 use gpui::{Context, Window};
 use stage::Page;
 
-use crate::glass::{BACK, CLOSE_FILES};
+use crate::glass::BACK;
 use crate::page::body::Body;
 use crate::page::part::part;
 use crate::stage_view::StageView;
@@ -33,9 +33,6 @@ impl StageView {
         window: &Window,
         cx: &mut Context<'_, Self>,
     ) {
-        if id == CLOSE_FILES.0 {
-            return self.open(Page::Code, window, cx);
-        }
         if Page::ALL.iter().any(|page| part(BACK.0, *page) == id) {
             return self.go_back(window, cx);
         }
@@ -69,9 +66,8 @@ mod tests {
 
     #[gpui::test]
     fn the_way_back_leads_one_page_back(cx: &mut TestAppContext) {
-        let mut opened = open(cx, (Page::Files, px(PHONE)));
+        let mut opened = open(cx, (Page::Code, px(PHONE)));
         for (button, now) in [
-            ("close-files", Page::Code),
             ("back-code", Page::Thread),
             ("back-code", Page::Thread),
             ("back-thread", Page::Threads),
@@ -79,7 +75,7 @@ mod tests {
             opened.press_glass(button);
             assert_eq!(opened.stage().opened(), now, "{button}");
         }
-        assert_eq!(opened.heard().len(), 3);
+        assert_eq!(opened.heard().len(), 2);
     }
 
     #[gpui::test]

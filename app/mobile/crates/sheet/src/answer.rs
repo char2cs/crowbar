@@ -131,6 +131,7 @@ pub enum Answer {
         file: PickedFile,
     },
     NewThread,
+    Escape,
     PressHeaderButton {
         id: String,
     },

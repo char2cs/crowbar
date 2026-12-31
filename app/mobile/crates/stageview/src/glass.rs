@@ -1,3 +1,4 @@
+mod escape;
 pub(crate) mod header_place;
 mod merged;
 mod press;
@@ -17,8 +18,6 @@ use crate::stage_view::moves::moment;
 
 const BACK: (&str, &str) = ("back", "Back");
 const CARET: &str = "CaretLeft";
-const CLOSE_FILES: (&str, &str) = ("close-files", "Close the files sidebar");
-const FILES: &str = "SidebarToggleRight";
 
 impl StageView {
     #[must_use]
@@ -41,7 +40,8 @@ impl StageView {
         page: Page,
     ) -> Option<Face> {
         let (name, label) = BACK;
-        let shown = self.stage().shows_back(page);
+        let is_a_drawer = page == Page::Files && self.stage().shows_one_page();
+        let shown = self.stage().shows_back(page) && !is_a_drawer;
         shown.then(|| Face::new((&part(name, page), label), CARET))
     }
 
@@ -51,10 +51,6 @@ impl StageView {
     ) -> Option<Face> {
         let are_files_open = self.stage().opened() == Page::Files;
         let chosen = are_files_open.then_some(ElementState::Selected);
-        let closes_the_files = page == Page::Files && self.stage().shows_one_page();
-        if closes_the_files {
-            return Some(Face::new(CLOSE_FILES, FILES).in_state(chosen));
-        }
         let header = self.filling_of(page)?.header.as_ref()?;
         let button = header.button.clone()?;
         let id = part(&button.id, page).to_string();
@@ -87,7 +83,9 @@ impl StageView {
         let leading = leading.map(|face| place.leading(face.seen_by(share)));
         let trailing = self.trailing(page.page);
         let trailing = trailing.map(|face| place.trailing(face.seen_by(share)));
-        let is_free = |button: &GlassButton| place.column.is_none() || is_seen(button, page, scene);
+        let is_free = |button: &GlassButton| {
+            is_on_screen(button) && (place.column.is_none() || is_seen(button, page, scene))
+        };
         leading.chain(trailing).filter(is_free).collect()
     }
 
@@ -100,7 +98,10 @@ impl StageView {
         let middle = f32::from(self.top(window)) + middle_of_the_bar(page.page, window, cx);
         let is_alone = self.stage().shows_one_page();
         let screen = push + f32::from(window.viewport_size().width);
-        let alone = is_alone.then_some(screen - page.width);
+        let is_the_code = page.page == Page::Code;
+        let aside = is_the_code.then_some(page.x - push);
+        let aside = aside.map_or(0.0, |by| by.min(0.0));
+        let alone = is_alone.then_some(screen - page.width + aside);
         let left = alone.unwrap_or(page.x);
         HeaderPlace {
             column: (!is_alone).then_some(page.page),
@@ -109,6 +110,10 @@ impl StageView {
             middle,
         }
     }
+}
+
+fn is_on_screen(button: &GlassButton) -> bool {
+    button.frame.x + button.frame.width > 0.0
 }
 
 fn is_seen(
@@ -155,6 +160,7 @@ mod tests {
     use crate::test_support::web::web;
     use crate::web::web_page::WebPage;
 
+    const FILES: &str = "SidebarToggleRight";
     const PHONE: f32 = 402.0;
     const PAD: f32 = 1210.0;
     const DEEPER: Gesture = Gesture::Deeper(Layer::Pages);
@@ -208,10 +214,7 @@ mod tests {
             (Page::Code, PHONE),
             &[("back-code", 12.0), ("files-code", 346.0)],
         ),
-        (
-            (Page::Files, PHONE),
-            &[("back-files", 62.0), ("close-files", 346.0)],
-        ),
+        ((Page::Files, PHONE), &[("files-code", 3.0)]),
         (
             (Page::Thread, PAD),
             &[("way-0", 12.0), ("code-thread", 1154.0)],
@@ -283,6 +286,27 @@ mod tests {
     }
 
     #[gpui::test]
+    fn the_files_push_the_code_aside_with_its_buttons(cx: &mut TestAppContext) {
+        type Case<'a> = (f32, &'a [(&'a str, f32)]);
+        const CASES: [Case<'_>; 4] = [
+            (0.0, &[("back-code", 12.0), ("files-code", 346.0)]),
+            (0.125, &[("back-code", -32.0), ("files-code", 302.0)]),
+            (0.5, &[("files-code", 170.0)]),
+            (1.0, &[("files-code", 3.0)]),
+        ];
+        let mut opened = furnished(cx, (Page::Code, PHONE));
+        opened.change(|view, window, cx| view.begin(DEEPER, window, cx));
+        for (share, want) in CASES {
+            opened.change(|view, window, cx| view.follow(-share * 352.0, window, cx));
+            let want: Vec<Row> = want.iter().map(|(id, x)| ((*id).to_owned(), *x)).collect();
+            assert_eq!(shown(&mut opened), want, "{share}");
+            let glass = opened.glass();
+            let marks = glass.iter().map(|button| button.face.share());
+            assert!(marks.min_by(f32::total_cmp) > Some(0.99), "{share}");
+        }
+    }
+
+    #[gpui::test]
     fn a_folder_that_opens_turns_the_button_of_the_page_before(cx: &mut TestAppContext) {
         for width in [PHONE, PAD] {
             let mut opened = furnished(cx, (Page::Threads, width));
@@ -328,7 +352,7 @@ mod tests {
             ((Page::Code, PHONE), "files-code", &[]),
             (
                 (Page::Files, PHONE),
-                "close-files",
+                "files-code",
                 &[ElementState::Selected],
             ),
             ((Page::Code, PAD), "files-code", &[]),

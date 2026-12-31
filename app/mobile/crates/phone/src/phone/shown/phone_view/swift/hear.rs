@@ -31,6 +31,7 @@ impl PhoneView {
             },
             Answer::Surroundings { .. } => self.follow_the_device(answer, window, cx),
             Answer::NewThread => self.tell_threads(answer, cx),
+            Answer::Escape => self.stage.update(cx, |stage, cx| stage.escape(window, cx)),
             Answer::PressHeaderButton { id } => self.press_in_a_header(id, window, cx),
             Answer::PickEntry { .. }
             | Answer::PressButton { .. }

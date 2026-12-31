@@ -39,9 +39,11 @@ impl Stage {
         page: Page,
         moment: Moment,
     ) -> f32 {
-        let position = self.fitted(moment).pages.position(moment.now);
+        let last = Page::Code.stop();
+        let position = self.fitted(moment).pages.position(moment.now).min(last);
+        let apart = (position - page.stop().min(last)).abs();
         match Arrangement::of(moment.width) {
-            Arrangement::OnePage => (1.0 - (position - page.stop()).abs()).clamp(0.0, 1.0),
+            Arrangement::OnePage => (1.0 - apart).clamp(0.0, 1.0),
             Arrangement::SideBySide => 1.0,
         }
     }
@@ -160,6 +162,18 @@ mod tests {
             let shares = Page::ALL.map(|page| stage.share_of(page, moment));
             let is_near = |(one, other): (&f32, &f32)| (one - other).abs() < 0.01;
             assert!(shares.iter().zip(&want).all(is_near), "{width}: {shares:?}");
+        }
+    }
+
+    #[test]
+    fn the_code_stays_whole_while_the_files_push_it_aside() {
+        let moment = start(PHONE);
+        for travelled in [0.0, -100.0, -300.0] {
+            let mut stage = Stage::resting(Code, 0, PHONE);
+            stage.begin(Gesture::Deeper(Layer::Pages), moment);
+            stage.follow(travelled, moment);
+            assert_eq!(stage.share_of(Code, moment), 1.0, "{travelled}");
+            assert_eq!(stage.share_of(Thread, moment), 0.0, "{travelled}");
         }
     }
 
