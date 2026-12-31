@@ -10,6 +10,7 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use gpui::{AppContext as _, Context, Entity, EventEmitter, ScrollHandle, Task};
+use sheet::Alert;
 use sidebar::{ProjectId, RowId, Sink, Tree};
 use stage::{Gesture, Slide, Spring};
 use store::extensions::{ModalRun, ModalRunner};
@@ -50,7 +51,7 @@ pub struct View {
     lots: HashMap<ProjectId, ScrollHandle>,
     pages: HashMap<Spot, Rc<Page>>,
     sights: Sights,
-    asked: Option<Asked>,
+    asked: Option<(Asked, Alert)>,
     browse: Option<Browse>,
     pictured: Option<ProjectId>,
     dialogs: ModalRunner,
@@ -224,7 +225,7 @@ mod tests {
         screen.refresh();
         assert_eq!(screen.element("note 0").label, "here can't be reached.");
         assert_eq!(screen.ids("row").len(), 3);
-        screen.press("press Try again");
+        screen.press("press retry-host");
         let retried = sidebar::Command::RetryHost(sidebar::HostId::from("here"));
         assert_eq!(*screen.shell.sent.borrow(), [retried]);
     }
@@ -238,7 +239,7 @@ mod tests {
         );
         screen.shell.spaces.borrow_mut().clear();
         screen.refresh();
-        assert_eq!(screen.element("press New space").label, "New space");
+        assert_eq!(screen.element("press new-space").label, "New space");
         screen.shell.is(HostState::Down);
         screen.refresh();
         assert_eq!(screen.element("title").value.as_deref(), Some("Offline"));
