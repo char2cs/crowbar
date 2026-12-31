@@ -1,15 +1,14 @@
+mod path;
+mod settling;
+
 use std::rc::Rc;
 
 use gpui::Context;
-use sidebar::{ProjectTree, RowId, ScopeSync};
+use sidebar::ProjectTree;
 use stage::Motion as Movement;
 use ui::Motion;
 
-use crate::look::along::along;
-use crate::page::place::Place;
 use crate::view::View;
-use crate::view::event::Event;
-use crate::view::spot::Spot;
 use crate::view::stand::Stand;
 
 impl View {
@@ -20,9 +19,16 @@ impl View {
         let was = self.shelf.active().map(|space| space.id.clone());
         self.shelf.refresh();
         let is = self.shelf.active().map(|space| space.id.clone());
-        if was != is {
+        if was.is_some() && was != is {
             self.leave_for_home(cx);
         }
+        self.follow_shelf(cx);
+    }
+
+    fn follow_shelf(
+        &mut self,
+        cx: &mut Context<'_, Self>,
+    ) {
         self.settle_space(cx);
         self.follow_threads(cx);
         self.follow_path(cx);
@@ -55,80 +61,6 @@ impl View {
         let space = self.shelf.active()?.id.clone();
         Some(self.shelf.tree(&space))
     }
-
-    pub(crate) fn standing_in(&self) -> Option<&RowId> {
-        let level = usize::from(self.stand.level);
-        self.path.get(level.checked_sub(1)?)
-    }
-
-    pub(crate) fn spot(
-        &self,
-        level: u16,
-    ) -> Option<Spot> {
-        let space = self.shelf.active()?.id.clone();
-        let Some(above) = usize::from(level).checked_sub(1) else {
-            let place = Place::Home;
-            return Some(Spot { space, place });
-        };
-        let place = Place::Inside(self.path.get(above)?.clone());
-        Some(Spot { space, place })
-    }
-
-    fn leave_for_home(
-        &mut self,
-        cx: &mut Context<'_, Self>,
-    ) {
-        self.drop_carried(cx);
-        self.path.clear();
-        if self.stand.level > 0 {
-            cx.emit(Event::OpenLevel { level: 0 });
-        }
-    }
-
-    fn settle_space(
-        &mut self,
-        cx: &mut Context<'_, Self>,
-    ) {
-        let at = along(self.shelf.at());
-        let is_there = (self.spaces.target() - at).abs() < f32::EPSILON;
-        if is_there || self.follows.is_some() {
-            return;
-        }
-        self.spaces.go(at, self.clock.now(), movement(cx));
-    }
-
-    fn follow_threads(
-        &mut self,
-        cx: &mut Context<'_, Self>,
-    ) {
-        let (now, motion) = (self.clock.now(), Motion::of(cx));
-        let shelf = &mut self.shelf;
-        self.rosters
-            .retain(|space, _| shelf.spaces().iter().any(|one| &one.id == space));
-        for (space, roster) in &mut self.rosters {
-            roster.follow(&shelf.tree(space).rows, now, motion);
-        }
-    }
-
-    fn follow_path(
-        &mut self,
-        cx: &mut Context<'_, Self>,
-    ) {
-        let Some(tree) = self.active_tree() else {
-            return;
-        };
-        self.tree.reconcile(tree.rows.iter().map(|row| &row.id));
-        let is_there = |id: &RowId| tree.rows.iter().any(|row| &row.id == id);
-        let held = self.path.iter().take_while(|id| is_there(id)).count();
-        if tree.sync == ScopeSync::Pending || held == self.path.len() {
-            return;
-        }
-        self.path.truncate(held);
-        let level = u16::try_from(held).unwrap_or(u16::MAX);
-        if level < self.stand.level {
-            cx.emit(Event::OpenLevel { level });
-        }
-    }
 }
 
 pub(crate) fn movement(cx: &gpui::App) -> Movement {
@@ -140,31 +72,27 @@ pub(crate) fn movement(cx: &gpui::App) -> Movement {
 mod tests {
     use gpui::TestAppContext;
 
-    use super::*;
-    use crate::test_support::rows::home;
+    use sidebar::RowId;
+
     use crate::test_support::screen::Screen;
 
     #[gpui::test]
-    fn a_page_whose_folder_is_gone_is_left(cx: &mut TestAppContext) {
+    fn a_space_that_appears_is_no_other_space(cx: &mut TestAppContext) {
         let mut screen = Screen::at_home(cx);
-        screen.press("row home crowbar");
-        screen.press("row home later");
-        let rows = home().into_iter().filter(|row| row.id.as_str() != "later");
-        let rows: Vec<_> = rows.collect();
-        screen.shell.put("home", &rows);
+        let spaces = screen.shell.spaces.take();
         screen.refresh();
-        assert_eq!(screen.last(), Some(Event::OpenLevel { level: 1 }));
-        screen.follow_level();
-        assert_eq!(screen.element("title").label, "crowbar");
-    }
-
-    #[gpui::test]
-    fn a_page_stays_while_its_space_is_read_again(cx: &mut TestAppContext) {
-        let mut screen = Screen::at_home(cx);
-        screen.press("row home crowbar");
-        screen.shell.reads(ScopeSync::Pending, &[]);
+        screen.stand_at(1);
+        let path = vec![RowId::from("crowbar")];
+        screen
+            .view
+            .update(screen.cx, |view, cx| view.restore(path.clone(), cx));
+        screen.shell.spaces.replace(spaces);
         screen.told.borrow_mut().clear();
         screen.refresh();
         assert_eq!(screen.last(), None);
+        let found = screen
+            .view
+            .read_with(screen.cx, |view, _| view.path().to_vec());
+        assert_eq!(found, path);
     }
 }
