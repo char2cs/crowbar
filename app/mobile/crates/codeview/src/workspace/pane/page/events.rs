@@ -83,10 +83,7 @@ impl Workspace {
                 self.titles.set(pane, title);
                 cx.notify();
             },
-            HostEvent::DirtyChanged { pane, dirty: true } => {
-                self.dirty.mark(pane);
-                cx.notify();
-            },
+            HostEvent::DirtyChanged { pane, dirty: true } => self.turned_dirty(pane, cx),
             HostEvent::DirtyChanged { pane, dirty: false } => self.turned_clean(&pane, cx),
             HostEvent::Mounted { ref pane } => {
                 self.send_page_text(pane, cx);

@@ -169,7 +169,7 @@ fn header(words: Words) -> Header {
     let title = named.map_or(Title::Blank, Title::Words);
     Header {
         title,
-        button: Some(Face::new((TO_THE_CODE, FILES_AND_TERMINAL), CODE)),
+        buttons: vec![Face::new((TO_THE_CODE, FILES_AND_TERMINAL), CODE)],
     }
 }
 

@@ -2,6 +2,7 @@ use layout::{EDITOR, Layout, PaneInstance};
 use protocol::{DocumentPath, PaneState, PaneTypeId, Params};
 use serde_json::Value;
 
+use crate::document::document_opening::UNTITLED_SCHEME;
 use crate::panes::documents::document_source::NOT_FOUND;
 use crate::panes::editor_panes::load::follow::arrival::Arrival;
 use crate::panes::editor_panes::view::show::pane_view::PaneView;
@@ -14,7 +15,6 @@ const FRESH: &str = "fresh";
 const LINE: &str = "line";
 const NAME: &str = "name";
 const PREVIEW: &str = "preview";
-const UNTITLED_SCHEME: &str = "untitled:";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct EditorTarget {

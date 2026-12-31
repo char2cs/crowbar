@@ -5,6 +5,8 @@ use crate::page::part::part;
 
 pub(crate) const SIDE: f32 = 44.0;
 pub(crate) const EDGE: f32 = 12.0;
+pub(crate) const GAP: f32 = 10.0;
+const INNER: &str = "inner-";
 const LEADING: &str = "leading";
 const TRAILING: &str = "trailing";
 
@@ -26,12 +28,14 @@ impl HeaderPlace {
 
     pub(crate) fn trailing(
         self,
-        face: Face,
+        (nth, face): (usize, Face),
     ) -> GlassButton {
+        let name = INNER.repeat(nth) + TRAILING;
+        let inner: f32 = (0..nth).map(|_| SIDE + GAP).sum();
         let at_the_margin = self.right - EDGE - SIDE;
         let amid_what_is_left = (self.right - SIDE) / 2.0;
-        let x = at_the_margin.max(amid_what_is_left);
-        self.button(TRAILING, self.frame(x), face)
+        let x = at_the_margin.max(amid_what_is_left) - inner;
+        self.button(&name, self.frame(x), face)
     }
 
     pub(crate) fn leading_frame(self) -> Frame {
@@ -76,15 +80,20 @@ mod tests {
             column: Some(Page::Code),
             ..alone
         };
-        for (place, leading, trailing) in [
-            (alone, "leading", "trailing"),
-            (beside, "leading-code", "trailing-code"),
-        ] {
+        for (place, column) in [(alone, ""), (beside, "-code")] {
             let face = || Face::new(("a", "A"), "X");
-            let sides = [place.leading(face()), place.trailing(face())];
+            let outer = place.trailing((0, face()));
+            let sides = [place.leading(face()), place.trailing((1, face())), outer];
             let found = sides.map(|one| (one.spot, one.frame.x, one.frame.y));
-            let want = [(leading, 100.0), (trailing, 434.0)];
-            assert_eq!(found, want.map(|(spot, x)| (spot.to_owned(), x, 68.0)));
+            let want = [
+                ("leading", 100.0),
+                ("inner-trailing", 380.0),
+                ("trailing", 434.0),
+            ];
+            assert_eq!(
+                found,
+                want.map(|(spot, x)| (format!("{spot}{column}"), x, 68.0))
+            );
         }
     }
 }

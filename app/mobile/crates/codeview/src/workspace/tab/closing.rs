@@ -3,6 +3,7 @@ use layout::Command;
 use protocol::PaneId;
 
 use crate::workspace::Workspace;
+use crate::workspace::part::event::Event;
 use crate::workspace::question::inquiry::Inquiry;
 
 impl Workspace {
@@ -45,6 +46,16 @@ impl Workspace {
         }
     }
 
+    pub(crate) fn turned_dirty(
+        &mut self,
+        pane: PaneId,
+        cx: &mut Context<'_, Self>,
+    ) {
+        self.dirty.mark(pane);
+        self.refresh(cx);
+        cx.emit(Event::Changed);
+    }
+
     pub(crate) fn turned_clean(
         &mut self,
         pane: &PaneId,
@@ -56,6 +67,7 @@ impl Workspace {
             return self.close_at_once(pane.clone(), cx);
         }
         self.refresh(cx);
+        cx.emit(Event::Changed);
     }
 }
 
@@ -64,6 +76,7 @@ mod tests {
     use gpui::TestAppContext;
 
     use crate::test_support::screen::Screen;
+    use crate::workspace::part::event::Event;
 
     #[gpui::test]
     fn a_tab_with_changes_closes_after_the_answer(cx: &mut TestAppContext) {
@@ -92,5 +105,44 @@ mod tests {
         screen.press("close New tab");
         assert_eq!(screen.tabs(), ["a.rs"]);
         assert_eq!(screen.selected().as_deref(), Some("a.rs"));
+    }
+
+    #[gpui::test]
+    fn what_is_shown_is_unsaved_as_long_as_its_tab_says_so(cx: &mut TestAppContext) {
+        let mut screen = Screen::open(cx);
+        screen.open_file("a.rs");
+        assert!(!screen.is_shown_unsaved());
+        let before = screen.count(is_change);
+        screen.type_into_file("x");
+        assert!(screen.is_shown_unsaved() && screen.is_marked("a.rs"));
+        assert!(screen.count(is_change) > before, "it is told");
+        screen.go_offline();
+        screen.save();
+        assert!(screen.is_shown_unsaved(), "it waits");
+        let before = screen.count(is_change);
+        screen.come_back();
+        assert!(!screen.is_shown_unsaved() && !screen.is_marked("a.rs"));
+        assert!(screen.count(is_change) > before, "it is told");
+    }
+
+    #[gpui::test]
+    fn a_page_is_unsaved_when_it_says_so(cx: &mut TestAppContext) {
+        let mut screen = Screen::open(cx);
+        screen.press("open terminal");
+        assert!(!screen.is_shown_unsaved());
+        screen.open_file("notes.md");
+        let page = screen.shown_page();
+        screen.say_ready(&page);
+        for dirty in [true, false] {
+            let said = format!(r#"{{"sdk":1,"kind":"pane.setDirty","dirty":{dirty}}}"#);
+            let before = screen.count(is_change);
+            screen.page_says(&page, &said);
+            assert_eq!(screen.is_shown_unsaved(), dirty);
+            assert!(screen.count(is_change) > before, "it is told");
+        }
+    }
+
+    fn is_change(event: &Event) -> bool {
+        matches!(event, Event::Changed)
     }
 }

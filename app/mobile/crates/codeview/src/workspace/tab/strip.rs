@@ -32,6 +32,12 @@ impl Workspace {
     }
 
     #[must_use]
+    pub fn is_shown_unsaved(&self) -> bool {
+        let shown = self.shown_pane();
+        shown.is_some_and(|pane| self.dirty.contains(&pane))
+    }
+
+    #[must_use]
     pub fn shown_path(&self) -> Option<String> {
         let shown = self.shown_pane()?;
         let target = EditorTarget::of(self.layout().pane(&shown)?)?;

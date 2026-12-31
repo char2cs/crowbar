@@ -11,6 +11,7 @@ use ui::{
 use crate::look::chrome::caret::Caret;
 
 use crate::document::Document;
+use crate::document::document_opening::UNTITLED_SCHEME;
 
 const SEPARATOR: char = '/';
 const PATH: &str = "breadcrumb-path";
@@ -169,6 +170,9 @@ fn file_icon(
 }
 
 fn segments(path: &str) -> Vec<&str> {
+    if path.starts_with(UNTITLED_SCHEME) {
+        return vec![layout::UNTITLED];
+    }
     path.split(SEPARATOR)
         .filter(|segment| !segment.is_empty())
         .collect()
@@ -274,6 +278,7 @@ mod tests {
             ("src/lib/main.rs", vec!["src", "lib", "main.rs"]),
             ("/etc/hosts", vec!["etc", "hosts"]),
             ("README.md", vec!["README.md"]),
+            ("untitled:Untitled-1", vec!["Untitled"]),
         ];
         for (path, expected) in cases {
             assert_eq!(segments(path), expected, "{path}");

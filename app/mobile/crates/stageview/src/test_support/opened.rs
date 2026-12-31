@@ -45,7 +45,7 @@ pub(crate) fn named(name: &'static str) -> Filling {
     });
     let header = Header {
         title,
-        button: None,
+        buttons: Vec::new(),
     };
     Filling {
         header: Some(header),

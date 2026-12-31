@@ -6,7 +6,7 @@ use sheet::Face;
 use stage::Page;
 use ui::{ReadPart, Readable as _, Theme};
 
-use crate::glass::header_place::{EDGE, SIDE};
+use crate::glass::header_place::{EDGE, GAP, SIDE};
 use crate::page::drawing::words::words;
 use crate::page::header::Header;
 use crate::page::header::title::Title;
@@ -15,7 +15,6 @@ use crate::stage_view::moves::moment;
 
 const HEIGHT: f32 = 56.0;
 const EDGE_WITHOUT_BUTTON: f32 = 20.0;
-const GAP: f32 = 10.0;
 const HALF: f32 = 0.5;
 
 impl StageView {
@@ -45,7 +44,7 @@ impl StageView {
             .pr(px(EDGE))
             .children(leading.map(room))
             .child(words.children(title))
-            .children(self.trailing(page).map(room));
+            .children(self.trailing(page).into_iter().map(room));
         Some(bar)
     }
 
@@ -119,13 +118,16 @@ mod tests {
 
     fn with_a_button() -> Filling {
         let title = Title::Words(Words {
-            name: "main".into(),
+            name: "a long name of a thread that needs two lines".into(),
             opens: Some("review changes".into()),
             ..Words::default()
         });
         let header = Header {
             title,
-            button: Some(Face::new(("files", "Files"), "Folder")),
+            buttons: vec![
+                Face::new(("save", "Save"), "FloppyDisk"),
+                Face::new(("files", "Files"), "Folder"),
+            ],
         };
         Filling {
             header: Some(header),
@@ -134,7 +136,12 @@ mod tests {
     }
 
     fn stand_in_their_rooms(opened: &mut Opened) {
-        for (button, room) in opened.glass().into_iter().zip(["back-code", "files-code"]) {
+        for (button, room) in
+            opened
+                .glass()
+                .into_iter()
+                .zip(["save-code", "back-code", "files-code"])
+        {
             let room = opened.bounds(room);
             let (frame, corner) = (button.frame, room.origin);
             let apart = [frame.x - f32::from(corner.x), frame.y - f32::from(corner.y)];
@@ -150,7 +157,8 @@ mod tests {
         opened.change(|view, _, cx| view.fill(Page::Code, with_a_button(), cx));
         opened.press("title-code");
         assert_eq!(opened.heard(), [StageEvent::Title(Page::Code)]);
-        let bounds = ["back-code", "title-code", "files-code"].map(|part| opened.bounds(part));
+        let bounds =
+            ["back-code", "title-code", "save-code", "files-code"].map(|part| opened.bounds(part));
         let is_apart = bounds.windows(2).all(|two| two[0].right() <= two[1].left());
         assert!(is_apart, "{bounds:?}");
         for size in [15.0, 20.0] {
@@ -225,7 +233,7 @@ mod tests {
         let red = opened.window.update(|_, cx| cx.new(|_| Red));
         let header = Header {
             title: Title::View(red.into()),
-            button: None,
+            buttons: Vec::new(),
         };
         let filling = Filling {
             header: Some(header),
