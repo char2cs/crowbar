@@ -18,6 +18,7 @@ pub(crate) struct ThreadRecord {
     pub(crate) asking: bool,
     pub(crate) last_turn: LastTurn,
     pub(crate) pending_move: String,
+    pub(crate) moving_to: Option<String>,
     pub(crate) move_failed: String,
     pub(crate) live_runner_id: String,
     pub(crate) created_at: String,
@@ -26,6 +27,15 @@ pub(crate) struct ThreadRecord {
 impl ThreadRecord {
     pub(crate) fn is_running(&self) -> bool {
         self.state == Some(ThreadState::Running)
+    }
+
+    pub(crate) fn is_moving(&self) -> bool {
+        self.moving_to.is_some() || !self.pending_move.is_empty()
+    }
+
+    pub(crate) fn stay(&mut self) {
+        self.moving_to = None;
+        self.pending_move.clear();
     }
 }
 
@@ -44,6 +54,22 @@ mod tests {
         ];
         for (state, running) in cases {
             assert_eq!(in_state(state).is_running(), running, "{state:?}");
+        }
+    }
+
+    #[test]
+    fn a_thread_moves_until_it_is_to_stay() {
+        const CASES: [(&str, bool); 4] = [
+            ("{}", false),
+            (r#"{"movingTo":""}"#, true),
+            (r#"{"movingTo":"f"}"#, true),
+            (r#"{"pendingMove":"wt"}"#, true),
+        ];
+        for (json, moves) in CASES {
+            let mut thread = serde_json::from_str::<ThreadRecord>(json).unwrap();
+            assert_eq!(thread.is_moving(), moves, "{json}");
+            thread.stay();
+            assert!(!thread.is_moving(), "{json}");
         }
     }
 

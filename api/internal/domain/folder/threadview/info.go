@@ -20,6 +20,7 @@ type Info struct {
 	State        State
 	LastTurn     *Turn
 	PendingMove  folder.Key
+	MovingTo     *string
 	MoveFailed   string
 	Asking       bool
 }

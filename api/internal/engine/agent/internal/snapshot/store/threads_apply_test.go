@@ -129,7 +129,7 @@ func TestThreadsApplyLedgerAnnouncesBusyFlipsAndMovedTurns(t *testing.T) {
 	}
 }
 
-func TestThreadsApplyLedgerFlipsWhenAThreadStartsOrStopsWorkingOrAsking(t *testing.T) {
+func TestThreadsApplyLedgerFlipsWhenAThreadStartsOrStopsWorkingAskingOrMoving(t *testing.T) {
 	o := newOwner(record.Record{ID: "t1", SpaceID: "s1"})
 	_, err := o.threads.Get(t.Context(), "t1")
 	require.NoError(t, err)
@@ -143,6 +143,10 @@ func TestThreadsApplyLedgerFlipsWhenAThreadStartsOrStopsWorkingOrAsking(t *testi
 		{"it asks", snapshot.LedgerFacts{Busy: true, Asking: true}, true},
 		{"it still asks", snapshot.LedgerFacts{Busy: true, Asking: true}, false},
 		{"it is answered", snapshot.LedgerFacts{Busy: true}, true},
+		{"it is to move", snapshot.LedgerFacts{Busy: true, PendingMove: &runner.Move{RequestID: "m1"}}, true},
+		{"it is still to move", snapshot.LedgerFacts{Busy: true, PendingMove: &runner.Move{RequestID: "m1"}}, false},
+		{"it is to move elsewhere", snapshot.LedgerFacts{Busy: true, PendingMove: &runner.Move{RequestID: "m2"}}, true},
+		{"its move is called off", snapshot.LedgerFacts{Busy: true}, true},
 		{"it rests", snapshot.LedgerFacts{}, true},
 	}
 	for _, tc := range tests {

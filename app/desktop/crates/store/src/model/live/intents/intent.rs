@@ -1,5 +1,5 @@
 use crate::model::live::held::{
-    Entities, EntityKind, FolderRecord, FolderStateKind, OperationState,
+    Entities, EntityKind, FolderRecord, FolderStateKind, OperationState, ThreadRecord,
 };
 use crate::model::live::intents::held_action::HeldAction;
 use crate::model::live::intents::placing::Placing;
@@ -124,7 +124,7 @@ impl Intent {
                 .operations
                 .alter(id, |operation| operation.dismissed = true),
             Self::MoveCancelled { .. } => {
-                view.threads.alter(id, |thread| thread.pending_move.clear());
+                view.threads.alter(id, ThreadRecord::stay);
             },
             Self::ThreadPlaced { .. } | Self::FolderPlaced { .. } | Self::ActionRun(_) => {},
         }

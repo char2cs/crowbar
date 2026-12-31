@@ -1,5 +1,5 @@
 use codeview::Workspace;
-use gpui::{App, Context, Edges, Hsla, Window, px, size};
+use gpui::{App, Context, Edges, Hsla, Pixels, Point, Window, px, size};
 use sheet::{Note, Request};
 use ui::{Readout, ToastQueue};
 
@@ -132,6 +132,18 @@ impl Opened {
             whole.next()
         };
         self.window.update(last)?.background.as_solid()
+    }
+
+    pub(crate) fn layers_at(
+        &mut self,
+        at: Point<Pixels>,
+    ) -> usize {
+        let layers = |window: &mut Window, _: &mut App| {
+            let at = at.scale(window.scale_factor());
+            let quads = window.painted_quads().into_iter();
+            quads.filter(|quad| quad.bounds.contains(&at)).count()
+        };
+        self.window.update(layers)
     }
 
     pub(crate) fn ground(&mut self) -> Option<Hsla> {

@@ -400,6 +400,14 @@ impl Opened {
         self.settle();
     }
 
+    pub(crate) fn rest_a_finger(
+        &mut self,
+        at: Point<Pixels>,
+    ) {
+        self.touch((3, TouchPhase::Started), at);
+        self.settle();
+    }
+
     fn touch(
         &mut self,
         (id, phase): (u64, TouchPhase),
