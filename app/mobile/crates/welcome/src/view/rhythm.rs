@@ -59,7 +59,7 @@ impl View {
         &self,
         window: &Window,
         now: Instant,
-        cx: &Context<'_, Self>,
+        cx: &App,
     ) -> Layout {
         let keyboard = self.keyboard.value(now, ui::Motion::of(cx));
         Layout::of(window.viewport_size(), keyboard)

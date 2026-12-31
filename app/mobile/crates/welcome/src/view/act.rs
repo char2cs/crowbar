@@ -25,7 +25,7 @@ impl View {
         is_open && (self.can_cancel() || !self.journey.is_at_start())
     }
 
-    pub(in crate::view) fn go_back(
+    pub fn go_back(
         &mut self,
         cx: &mut Context<'_, Self>,
     ) {

@@ -1,93 +1,90 @@
-use gpui::{
-    AnyElement, Context, InteractiveElement as _, IntoElement as _, ParentElement as _,
-    StatefulInteractiveElement as _, Styled as _, div, px,
-};
-use ui::{Icon, IconName, ReadPart, Readable as _};
+use gpui::{App, Div, Styled as _, Window, div, px};
+use sheet::{ElementState, Face, Frame, GlassButton};
+use ui::{ReadPart, Readable as _};
 
 use crate::journey::pose::faded;
 use crate::journey::step::Step;
+use crate::layout::Layout;
 use crate::view::View;
-use crate::view::paint::easel::Easel;
-use crate::view::paint::look::Look;
+use crate::view::ending::Ending;
 
+const ID: &str = "back";
+const BACK: (&str, &str) = ("Back", "CaretLeft");
+const CANCEL: (&str, &str) = ("Cancel", "X");
+const SPOT: &str = "welcome";
 const SIDE: f32 = 44.0;
-const CARET: f32 = 20.0;
-const CROSS: f32 = 18.0;
 const ON_PHONE: (f32, f32) = (14.0, 60.0);
 const ON_PAD: (f32, f32) = (32.0, 40.0);
 const LAST_TO_COME: (f32, f32) = (2.0, -1.0);
 
 impl View {
-    pub(in crate::view) fn back_button(
+    #[must_use]
+    pub fn buttons(
         &self,
-        easel: &Easel,
-        look: &Look,
-        cx: &mut Context<'_, Self>,
-    ) -> AnyElement {
-        let pose = easel.pose;
+        window: &Window,
+        cx: &App,
+    ) -> Vec<GlassButton> {
+        if self.ending == Ending::Over {
+            return Vec::new();
+        }
+        let now = cx.background_executor().now();
+        let pose = self.journey.pose(now);
         let walked = pose.page.min(1.0);
         let crossed = (1.0 - walked) * f32::from(u8::from(self.can_cancel()));
-        let shown = walked.max(crossed.ceil());
-        let shown = shown * (1.0 - pose.share_of(&[Step::Spaces]));
-        let (left, top) = place(easel);
-        let button = div()
-            .id("back")
-            .absolute()
-            .left(px(left))
-            .top(px(top))
-            .size(px(SIDE))
-            .rounded(px(SIDE / 2.0))
-            .bg(look.soft())
-            .opacity(shown * faded(pose.open, LAST_TO_COME))
-            .child(glyph(IconName::CaretLeft, (CARET, 1.0 - crossed), look))
-            .child(glyph(IconName::X, (CROSS, crossed), look));
+        let shown = (1.0 - pose.share_of(&[Step::Spaces])) * faded(pose.open, LAST_TO_COME);
+        let frame = place(self.layout(window, now, cx));
+        let state = (!self.can_go_back()).then_some(ElementState::Disabled);
+        let button = |((label, symbol), share): ((&str, &str), f32)| GlassButton {
+            spot: SPOT.to_owned(),
+            frame,
+            face: Face::new((ID, label), symbol)
+                .in_state(state)
+                .seen_by(share * shown),
+        };
+        [(CANCEL, crossed), (BACK, walked)].map(button).to_vec()
+    }
+
+    pub(in crate::view) fn room_of_the_button(
+        &self,
+        layout: Layout,
+    ) -> Option<Div> {
         if !self.can_go_back() {
-            return button.into_any_element();
+            return None;
         }
-        let told = ReadPart::button("back", self.back_label());
-        let button = button.readable(told);
-        button
-            .on_click(cx.listener(|view, _, _, cx| view.go_back(cx)))
-            .into_any_element()
-    }
-
-    fn back_label(&self) -> &'static str {
-        if self.journey.is_at_start() {
-            return "Cancel";
-        }
-        "Back"
+        let at_start = self.journey.is_at_start().then_some(CANCEL);
+        let (label, _) = at_start.unwrap_or(BACK);
+        let frame = place(layout);
+        let room = div()
+            .absolute()
+            .left(px(frame.x))
+            .top(px(frame.y))
+            .w(px(frame.width))
+            .h(px(frame.height))
+            .readable(ReadPart::button(ID, label));
+        Some(room)
     }
 }
 
-fn place(easel: &Easel) -> (f32, f32) {
-    if easel.layout.is_phone() {
-        return ON_PHONE;
-    }
-    ON_PAD
-}
-
-fn glyph(
-    name: IconName,
-    (size, share): (f32, f32),
-    look: &Look,
-) -> AnyElement {
-    div()
-        .absolute()
-        .inset_0()
-        .flex()
-        .items_center()
-        .justify_center()
-        .opacity(share)
-        .child(Icon::new(name).size(px(size)).color(look.ink))
-        .into_any_element()
+fn place(layout: Layout) -> Frame {
+    let on_phone = layout.is_phone().then_some(ON_PHONE);
+    Frame::square(on_phone.unwrap_or(ON_PAD), SIDE)
 }
 
 #[cfg(test)]
 mod tests {
     use gpui::TestAppContext;
+    use sheet::Phase;
 
-    use crate::journey::step::Step;
+    use super::*;
+    use crate::parts::start::Start;
     use crate::view::test_support::opened::{Device, Opened, PHONE, UPRIGHT, WIDE};
+
+    const FROM: Frame = Frame {
+        x: 31.0,
+        y: 700.0,
+        width: 26.0,
+        height: 26.0,
+    };
 
     #[gpui::test]
     fn it_is_where_the_thumb_finds_it_on_each_device(cx: &mut TestAppContext) {
@@ -101,8 +98,66 @@ mod tests {
         opened.stand_at(Step::Address);
         for (device, wanted) in CASES {
             opened.resize(device);
-            let frame = opened.frame_of("back");
-            assert_eq!((frame.x, frame.y), wanted, "{device:?}");
+            let room = opened.frame_of("back");
+            assert_eq!((room.x, room.y), wanted, "{device:?}");
+            assert!(opened.glass().iter().all(|button| button.frame == room));
         }
+    }
+
+    fn shares(opened: &mut Opened<'_>) -> Vec<(String, f32)> {
+        let glass = opened.glass().into_iter();
+        glass
+            .map(|button| (button.face.label.clone(), button.face.share()))
+            .collect()
+    }
+
+    #[gpui::test]
+    fn the_cross_of_adding_turns_into_the_way_back(cx: &mut TestAppContext) {
+        type Case = (Start, Step, [f32; 2]);
+        let add = || Start::Add { from: FROM };
+        let cases: [Case; 4] = [
+            (add(), Step::Scan, [1.0, 0.0]),
+            (add(), Step::Address, [0.0, 1.0]),
+            (Start::First, Step::Welcome, [0.0, 0.0]),
+            (Start::First, Step::Scan, [0.0, 1.0]),
+        ];
+        for (start, step, [cross, caret]) in cases {
+            let mut opened = Opened::with(start, cx);
+            opened.settle();
+            opened.go_on_to(step);
+            let want = [("Cancel".to_owned(), cross), ("Back".to_owned(), caret)];
+            assert_eq!(shares(&mut opened), want, "{step:?}");
+        }
+    }
+
+    #[gpui::test]
+    fn it_follows_the_finger_between_two_pages(cx: &mut TestAppContext) {
+        let mut opened = Opened::with(Start::Add { from: FROM }, cx);
+        opened.settle();
+        opened.go_on_to(Step::Address);
+        opened.hold(Phase::Moved, 120.0);
+        let shares = shares(&mut opened);
+        let whole: f32 = shares.iter().map(|(_, share)| share).sum();
+        assert!((whole - 1.0).abs() < 0.01, "{shares:?}");
+        assert!(shares.iter().all(|(_, share)| *share > 0.1), "{shares:?}");
+    }
+
+    #[gpui::test]
+    fn there_is_no_way_back_from_the_spaces(cx: &mut TestAppContext) {
+        let mut opened = Opened::connected(&["Home"], cx);
+        opened.settle();
+        assert!(shares(&mut opened).iter().all(|(_, share)| *share <= 0.0));
+        assert!(!opened.shows("back"));
+    }
+
+    #[gpui::test]
+    fn it_takes_no_press_while_everything_leaves(cx: &mut TestAppContext) {
+        let mut opened = Opened::with(Start::Add { from: FROM }, cx);
+        opened.settle();
+        opened.press("back");
+        let is_off = |button: &GlassButton| button.face.states == [ElementState::Disabled];
+        assert!(opened.glass().iter().all(is_off));
+        opened.settle();
+        assert_eq!(opened.glass(), []);
     }
 }

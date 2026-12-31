@@ -3,6 +3,7 @@ use gpui::{
     ParentElement as _, Pixels, Render, SharedString, Stateful, StatefulInteractiveElement as _,
     Styled as _, Window, div, px,
 };
+use sheet::{Face, Frame, GlassButton};
 use stageview::WebPage;
 use ui::{
     ClickTarget as _, PartRole, ReadPart, Readable as _, Spinner, Surface, Theme, touch_wash,
@@ -12,7 +13,9 @@ use webview::KeyboardMotion;
 
 use crate::phone::shown::phone_view::dialog::dialog_event::DialogEvent;
 
-const CANCEL: (&str, &str, DialogEvent) = ("dialog-cancel", "Cancel", DialogEvent::Cancelled);
+const CANCEL: (&str, &str) = ("dialog-cancel", "Cancel");
+const CROSS: &str = "X";
+const SPOT: &str = "dialog";
 const APPROVAL: (&str, &str, DialogEvent) = (
     "dialog-approval",
     "Open Settings",
@@ -20,7 +23,7 @@ const APPROVAL: (&str, &str, DialogEvent) = (
 );
 const TITLE: &str = "dialog-title";
 const HEIGHT: f32 = 56.0;
-const EDGE: f32 = 8.0;
+const EDGE: f32 = 12.0;
 const GAP: f32 = 10.0;
 const REACH: (f32, f32) = (44.0, 12.0);
 const NAME: f32 = 17.0;
@@ -104,6 +107,18 @@ impl DialogView {
         cx.notify();
     }
 
+    pub(super) fn cancel(
+        window: &Window,
+        cx: &App,
+    ) -> GlassButton {
+        let top = window.insets().safe_area.top + (height(window, cx) - px(REACH.0)) / 2.0;
+        GlassButton {
+            spot: SPOT.to_owned(),
+            frame: Frame::square((EDGE, top.into()), REACH.0),
+            face: Face::new(CANCEL, CROSS),
+        }
+    }
+
     fn button(
         button: (&'static str, &'static str, DialogEvent),
         window: &Window,
@@ -175,6 +190,12 @@ impl Render for DialogView {
         let approval = self
             .lacks_approval
             .then(|| Self::button(APPROVAL, window, cx));
+        let (id, name) = CANCEL;
+        let room = div()
+            .relative()
+            .flex_none()
+            .size(px(REACH.0))
+            .readable(ReadPart::button(id, name));
         let bar = div()
             .flex()
             .flex_none()
@@ -182,7 +203,7 @@ impl Render for DialogView {
             .gap(px(GAP))
             .h(height(window, cx))
             .px(px(EDGE))
-            .child(Self::button(CANCEL, window, cx))
+            .child(room)
             .child(self.heading(window, cx))
             .children(approval)
             .children(busy);

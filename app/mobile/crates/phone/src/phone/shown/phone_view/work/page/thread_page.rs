@@ -3,12 +3,12 @@ use std::rc::Rc;
 use codeview::Thread;
 use gpui::{App, AppContext as _, Context};
 use pagefeed::Route;
+use sheet::Face;
 use sidebar::ProjectId;
 use stage::Page;
-use stageview::{Body, Filling, Header, HeaderButton, Title, WebPage, Words};
+use stageview::{Body, Filling, Header, Title, WebPage, Words};
 use store::DraftThread;
 use store::extensions::ThreadSlots;
-use ui::IconName;
 
 use crate::phone::route;
 use crate::phone::shown::phone_view::PhoneView;
@@ -18,6 +18,7 @@ use crate::phone::shown::phone_view::work::page::words;
 
 pub(crate) const TO_THE_CODE: &str = "open-code";
 const FILES_AND_TERMINAL: &str = "Files and terminal";
+const CODE: &str = "Code";
 const UNNAMED: &str = "Thread";
 const UNSENT: &str = "New thread";
 
@@ -164,16 +165,11 @@ impl PhoneView {
 }
 
 fn header(words: Words) -> Header {
-    let to_the_code = HeaderButton {
-        id: TO_THE_CODE,
-        icon: IconName::Code,
-        label: FILES_AND_TERMINAL.into(),
-    };
     let named = Some(words).filter(|words| !words.name.is_empty());
     let title = named.map_or(Title::Blank, Title::Words);
     Header {
         title,
-        buttons: vec![to_the_code],
+        button: Some(Face::new((TO_THE_CODE, FILES_AND_TERMINAL), CODE)),
     }
 }
 

@@ -1,4 +1,4 @@
-use gpui::{App, Context, Window};
+use gpui::{AnyElement, App, Context, IntoElement as _, Styled as _, Window, canvas};
 use sheet::Request;
 use ui::Theme;
 
@@ -19,6 +19,29 @@ impl PhoneView {
         }
         self.ports.voice.say(&button);
         self.button = Some(button);
+    }
+
+    pub(crate) fn when_all_stands(cx: &Context<'_, Self>) -> AnyElement {
+        let view = cx.entity();
+        let say = move |_, window: &mut Window, cx: &mut App| {
+            view.update(cx, |view, cx| view.say_header_buttons(window, cx));
+        };
+        let last = canvas(say, |_, (), _, _| {});
+        last.absolute().size_0().into_any_element()
+    }
+
+    fn say_header_buttons(
+        &mut self,
+        window: &Window,
+        cx: &App,
+    ) {
+        let buttons = self.stage.read(cx).header_buttons(window, cx);
+        let glass = Request::HeaderButtons { buttons };
+        if self.glass.as_ref() == Some(&glass) {
+            return;
+        }
+        self.ports.voice.say(&glass);
+        self.glass = Some(glass);
     }
 
     pub(crate) fn say_shortcuts(
@@ -88,10 +111,11 @@ mod tests {
     use std::time::Duration;
 
     use gpui::{TestAppContext, px};
+    use sheet::{ElementState, Frame};
     use sidebar::DemoShell;
 
     use crate::phone::route::Route;
-    use crate::phone::shown::test_support::opened::{open, open_with};
+    use crate::phone::shown::test_support::opened::{Opened, open, open_with};
 
     #[gpui::test]
     fn the_new_thread_button_follows_the_list(cx: &mut TestAppContext) {
@@ -103,6 +127,79 @@ mod tests {
         opened.hear_outcome("chat");
         opened.wait(Duration::from_secs(5));
         assert_eq!(opened.button_at(), None);
+    }
+
+    fn glass(opened: &Opened) -> Vec<(String, f32)> {
+        let glass = opened.glass().into_iter();
+        glass
+            .map(|button| (button.face.id, button.frame.x))
+            .collect()
+    }
+
+    #[gpui::test]
+    fn the_header_buttons_are_told_with_the_frame_they_belong_to(cx: &mut TestAppContext) {
+        let mut opened = open(cx, (Route::default(), px(402.0)));
+        assert_eq!(glass(&opened), [("hosts".to_owned(), 12.0)]);
+        let said = opened.spoken.count();
+        opened.settle();
+        assert_eq!(opened.spoken.count(), said, "nothing has changed");
+        opened.press("hosts");
+        assert_eq!(glass(&opened), [("hosts".to_owned(), 100.0)]);
+        opened.press("hosts");
+        assert_eq!(glass(&opened), [("hosts".to_owned(), 12.0)]);
+        opened.press_part("row inv demo");
+        assert_eq!(glass(&opened), [("back".to_owned(), 12.0)]);
+        opened.press_part("back");
+        assert_eq!(glass(&opened), [("hosts".to_owned(), 12.0)]);
+    }
+
+    fn rooms(
+        opened: &mut Opened,
+        stand: &[(String, Frame)],
+    ) -> Vec<(String, Frame)> {
+        let ids = stand.iter().map(|(id, _)| id.clone());
+        let rooms = ids.map(|id| {
+            let room = opened.part(&id);
+            let place = (room.left().into(), room.top().into());
+            (id, Frame::square(place, room.size.width.into()))
+        });
+        rooms.collect()
+    }
+
+    #[gpui::test]
+    fn the_words_of_a_header_leave_room_where_its_buttons_stand(cx: &mut TestAppContext) {
+        let mut thread = Route::default();
+        thread.enter_host("local");
+        thread.open_thread(("inv", "chat"));
+        for (route, width, count) in [
+            (Route::default(), 402.0, 1),
+            (thread.clone(), 402.0, 2),
+            (thread, 1210.0, 2),
+        ] {
+            let mut opened = open(cx, (route, px(width)));
+            let glass = opened.glass().into_iter();
+            let stand: Vec<_> = glass.map(|button| (button.face.id, button.frame)).collect();
+            assert_eq!(stand.len(), count);
+            assert_eq!(rooms(&mut opened, &stand), stand);
+        }
+    }
+
+    #[gpui::test]
+    fn the_way_back_lights_up_in_the_frame_that_takes_the_row(cx: &mut TestAppContext) {
+        let mut opened = open(cx, (Route::default(), px(402.0)));
+        opened.press_part("row inv demo");
+        let row = opened.ids_of("row inv").remove(0);
+        let (from, back) = (opened.part(&row).center(), opened.part("back").center());
+        for (at, phase, states) in [
+            (from, "began", &[][..]),
+            (back, "moved", &[ElementState::Selected]),
+        ] {
+            let (x, y) = (f32::from(at.x), f32::from(at.y));
+            opened.tell(&format!(
+                r#"{{"kind":"carry","row":"{row}","at":{{"x":{x},"y":{y}}},"phase":"{phase}"}}"#
+            ));
+            assert_eq!(opened.glass()[0].face.states, states, "{phase}");
+        }
     }
 
     #[gpui::test]

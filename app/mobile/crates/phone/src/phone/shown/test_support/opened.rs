@@ -6,7 +6,7 @@ use gpui::{
     TouchId, TouchPhase, VisualTestContext, Window, WindowBounds, WindowOptions, point, px, size,
 };
 use settings::{FakeBackend, Read as _, Write as _};
-use sheet::{Alert, Answer, Request, Scheme};
+use sheet::{Alert, Answer, GlassButton, Request, Scheme};
 use sidebar::{Command, DemoShell, HostState, Sink as _};
 use stage::Page;
 use store::Outcome;
@@ -256,12 +256,43 @@ impl Opened {
         self.change();
     }
 
+    pub(crate) fn glass(&self) -> Vec<GlassButton> {
+        let glass = self.spoken.last(|said| match said {
+            Request::HeaderButtons { buttons } => Some(buttons.clone()),
+            _ => None,
+        });
+        glass.unwrap_or_default()
+    }
+
+    fn press_glass(
+        &mut self,
+        id: &str,
+    ) -> bool {
+        self.window.run_until_parked();
+        let is_there = self.glass().iter().any(|button| button.face.id == id);
+        if is_there {
+            self.tell(&format!(r#"{{"kind":"pressHeaderButton","id":"{id}"}}"#));
+        }
+        is_there
+    }
+
+    pub(crate) fn ids_of(
+        &mut self,
+        kind: &str,
+    ) -> Vec<String> {
+        let parts = self.window.update(Readout::of).into_iter();
+        let ids = parts.map(|part| part.id.to_string());
+        ids.filter(|id| id.starts_with(kind)).collect()
+    }
+
     pub(crate) fn press(
         &mut self,
         selector: &'static str,
     ) {
-        let at = self.window.debug_bounds(selector).expect(selector).center();
-        self.window.simulate_click(at, Modifiers::none());
+        if !self.press_glass(selector) {
+            let at = self.window.debug_bounds(selector).expect(selector).center();
+            self.window.simulate_click(at, Modifiers::none());
+        }
         self.wait(SETTLED);
     }
 }
@@ -364,6 +395,9 @@ impl Opened {
         &mut self,
         id: &str,
     ) {
+        if self.press_glass(id) {
+            return;
+        }
         let at = self.part(id).center();
         self.window.simulate_click(at, Modifiers::none());
     }

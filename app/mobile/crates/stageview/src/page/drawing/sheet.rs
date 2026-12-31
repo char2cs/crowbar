@@ -4,17 +4,19 @@ use gpui::{
     ParentElement as _, Pixels, StatefulInteractiveElement as _, Styled as _, Window, div, px,
 };
 use stage::{Page, Scene};
-use ui::{ReadPart, Readable as _, Surface, Theme};
+use ui::{Surface, Theme};
 use webview::Touches;
 
+use crate::glass::header_place::HeaderPlace;
 use crate::page::body::Body;
+use crate::page::drawing::bar::middle_of_the_bar;
 use crate::page::part::part;
 use crate::page::standing::Standing;
 use crate::stage_view::StageView;
 use crate::stage_view::draw::seen::Seen;
 use crate::stage_view::moves::moment;
 
-const CLOSE_FILES: &str = "close-files";
+const WAY_TO_CODE: &str = "way-to-code";
 const HAIRLINE: f32 = 1.0;
 
 impl StageView {
@@ -100,7 +102,14 @@ impl StageView {
         window: &Window,
         cx: &App,
     ) -> Standing {
+        let place = HeaderPlace {
+            column: None,
+            left: 0.0,
+            right: seen.width,
+            middle: f32::from(self.top(window)) + middle_of_the_bar(seen.page, window, cx),
+        };
         Standing {
+            leading: place.leading_frame(),
             level: self.stage().level(),
             levels: scene.levels.clone(),
             x: seen.x,
@@ -135,13 +144,10 @@ impl StageView {
         cx: &Context<'_, Self>,
     ) -> Option<AnyElement> {
         let open = cx.listener(|this, _, window, cx| this.open(Page::Code, window, cx));
-        let part = ReadPart::button(CLOSE_FILES, "Close the files sidebar");
         self.is_open_beneath(page).then(|| {
             over()
-                .id(CLOSE_FILES)
-                .debug_selector(|| CLOSE_FILES.into())
+                .id(WAY_TO_CODE)
                 .occlude()
-                .readable(part)
                 .on_click(open)
                 .into_any_element()
         })

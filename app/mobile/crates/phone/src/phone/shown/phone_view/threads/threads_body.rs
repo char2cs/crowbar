@@ -1,5 +1,5 @@
 use gpui::{AnyView, App, Entity};
-use sheet::Insets;
+use sheet::{Face, Insets};
 use stageview::{Levels, Standing};
 use threadview::{Stand, View};
 
@@ -16,6 +16,22 @@ impl Levels for ThreadsBody {
             .update(cx, |threads, cx| threads.stand(stand(standing), cx));
         self.0.clone().into()
     }
+
+    fn leading(
+        &self,
+        level: u16,
+        cx: &App,
+    ) -> Face {
+        self.0.read(cx).leading(level)
+    }
+
+    fn press(
+        &self,
+        id: &str,
+        cx: &mut App,
+    ) {
+        self.0.update(cx, |threads, cx| threads.press(id, cx));
+    }
 }
 
 fn stand(standing: Standing) -> Stand {
@@ -31,6 +47,7 @@ fn stand(standing: Standing) -> Stand {
         x: standing.x,
         read: standing.share_of_the_thread,
         insets,
+        leading: standing.leading,
     }
 }
 

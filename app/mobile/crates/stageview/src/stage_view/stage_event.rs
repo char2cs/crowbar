@@ -7,7 +7,7 @@ use crate::rail::rail_button::RailButton;
 pub enum StageEvent {
     Moved,
     Title(Page),
-    Button(Page, &'static str),
+    Button(Page, String),
     Host(HostId),
     Rail(RailButton),
 }

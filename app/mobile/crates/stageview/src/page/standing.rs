@@ -1,4 +1,5 @@
 use gpui::Pixels;
+use sheet::Frame;
 use stage::LevelPlace;
 
 #[derive(Debug, Clone, PartialEq)]
@@ -7,6 +8,7 @@ pub struct Standing {
     pub levels: Vec<LevelPlace>,
     pub x: f32,
     pub share_of_the_thread: f32,
+    pub leading: Frame,
     pub top: Pixels,
     pub bottom: Pixels,
 }

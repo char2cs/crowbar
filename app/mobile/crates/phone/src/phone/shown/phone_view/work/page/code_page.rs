@@ -1,15 +1,15 @@
 use codeview::Thread;
 use gpui::{App, Context, Window};
-use sheet::Answer;
+use sheet::{Answer, Face};
 use slotview::{Segment, Tone};
 use stage::Page;
-use stageview::{Filling, Header, HeaderButton, Title, Words};
-use ui::IconName;
+use stageview::{Filling, Header, Title, Words};
 
 use crate::phone::shown::phone_view::PhoneView;
 
 pub(crate) const TO_THE_FILES: &str = "open-files";
 const FILES_SIDEBAR: &str = "Files sidebar";
+const SIDEBAR: &str = "SidebarToggleRight";
 
 impl PhoneView {
     pub(crate) fn show_the_code(
@@ -118,14 +118,9 @@ impl PhoneView {
 }
 
 fn header(words: Words) -> Header {
-    let to_the_files = HeaderButton {
-        id: TO_THE_FILES,
-        icon: IconName::SidebarToggleRight,
-        label: FILES_SIDEBAR.into(),
-    };
     Header {
         title: Title::Words(words),
-        buttons: vec![to_the_files],
+        button: Some(Face::new((TO_THE_FILES, FILES_SIDEBAR), SIDEBAR)),
     }
 }
 

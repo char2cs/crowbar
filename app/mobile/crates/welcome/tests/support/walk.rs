@@ -176,7 +176,16 @@ impl<'a> Walk<'a> {
     ) {
         let ids = self.ids();
         assert!(ids.iter().any(|shown| shown == id), "{id} not in {ids:?}");
-        if let Some(ReadPart { frame, .. }) = self.find(id) {
+        let view = self.view.clone();
+        let glass = self
+            .cx
+            .update(|window, cx| view.read(cx).buttons(window, cx));
+        let is_of_ios = glass.iter().any(|button| button.face.id == id);
+        if is_of_ios {
+            self.view.update(self.cx, View::go_back);
+        }
+        let drawn = self.find(id).filter(|_| !is_of_ios);
+        if let Some(ReadPart { frame, .. }) = drawn {
             let press = Modifiers::default();
             self.cx.simulate_click(frame.center(), press);
         }

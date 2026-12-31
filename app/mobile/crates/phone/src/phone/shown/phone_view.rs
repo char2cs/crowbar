@@ -47,6 +47,7 @@ pub struct PhoneView {
     rest: Rest,
     look: ChosenLook,
     button: Option<Request>,
+    glass: Option<Request>,
     shortcuts: Option<Request>,
     ground: Option<Appearance>,
     lost: Option<Task<()>>,
@@ -85,6 +86,7 @@ impl PhoneView {
             rest: Rest::default(),
             look: ChosenLook::among(&ui::font::FAMILIES),
             button: None,
+            glass: None,
             shortcuts: None,
             ground: None,
             lost: None,
@@ -178,6 +180,7 @@ impl Render for PhoneView {
             .child(Self::feel_glides(cx))
             .child(self.stage.clone())
             .child(toasts.child(self.toasts.clone()))
+            .child(Self::when_all_stands(cx))
     }
 }
 

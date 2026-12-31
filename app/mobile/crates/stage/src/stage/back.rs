@@ -5,6 +5,11 @@ use crate::stage::moment::Moment;
 
 impl Stage {
     #[must_use]
+    pub fn shows_one_page(&self) -> bool {
+        Arrangement::of(self.width) == Arrangement::OnePage
+    }
+
+    #[must_use]
     pub fn shows_back(
         &self,
         page: Page,

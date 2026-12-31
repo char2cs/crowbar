@@ -1,4 +1,5 @@
-use gpui::{AnyView, App, Entity};
+use gpui::{AnyView, App, Entity, Window};
+use sheet::GlassButton;
 use stageview::Cover;
 
 pub(super) struct ArrivalCover(pub(super) Entity<welcome::View>);
@@ -13,6 +14,21 @@ impl Cover for ArrivalCover {
         cx: &App,
     ) -> bool {
         self.0.read(cx).lets_through(cx)
+    }
+
+    fn buttons(
+        &self,
+        window: &Window,
+        cx: &App,
+    ) -> Vec<GlassButton> {
+        self.0.read(cx).buttons(window, cx)
+    }
+
+    fn leave(
+        &self,
+        cx: &mut App,
+    ) {
+        self.0.update(cx, welcome::View::go_back);
     }
 }
 
