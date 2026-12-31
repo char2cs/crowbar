@@ -54,8 +54,11 @@ final class Shell: NSObject {
     let interface = Interface(
       in: window,
       host: host,
-      ask: { [weak self] in self?.ask($0) ?? Data() },
-      say: { [weak self] in self?.tell($0) }
+      camera: PhoneCamera().source,
+      wire: Wire(
+        ask: { [weak self] in self?.ask($0) ?? Data() },
+        say: { [weak self] in self?.tell($0) }
+      )
     )
     table = Table(interface)
     let asked = waiting
