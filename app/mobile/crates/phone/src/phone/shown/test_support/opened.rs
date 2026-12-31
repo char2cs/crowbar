@@ -118,6 +118,7 @@ pub(crate) fn ports(
         folders: Rc::clone(desk) as _,
         hosts: Rc::clone(desk) as _,
         pages: Rc::clone(web) as _,
+        composing: Rc::clone(web) as _,
         settings: source(settings.clone()),
         keeper: Rc::clone(shelf) as _,
         voice,

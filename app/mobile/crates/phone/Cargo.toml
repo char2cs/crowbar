@@ -65,7 +65,7 @@ sidebar = { workspace = true, features = ["fixtures"] }
 terminalview = { workspace = true, features = ["fake"] }
 tokio = { version = "1", features = ["io-util", "time"] }
 tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt"] }
-ui = { workspace = true, features = ["test-support"] }
+ui = { workspace = true, features = ["automation", "test-support"] }
 webview = { workspace = true, features = ["mock"] }
 
 [lints]

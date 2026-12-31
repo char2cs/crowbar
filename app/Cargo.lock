@@ -5756,6 +5756,7 @@ dependencies = [
 name = "pagefeed"
 version = "0.1.0"
 dependencies = [
+ "layout",
  "panehost",
  "protocol",
  "serde_json",

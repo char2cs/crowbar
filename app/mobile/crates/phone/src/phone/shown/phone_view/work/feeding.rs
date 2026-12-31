@@ -123,7 +123,7 @@ impl PhoneView {
     }
 }
 
-fn send_all(
+pub(super) fn send_all(
     pages: &PaneHost,
     chat: &PaneId,
     frames: &[ShellFrame],

@@ -100,6 +100,7 @@ fn title(
     cx: &Context<'_, StageView>,
 ) -> AnyElement {
     match title {
+        Title::Blank => div().into_any_element(),
         Title::View(view) => view.clone().into_any_element(),
         Title::Words(said) => {
             let height = height(window, cx);

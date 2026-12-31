@@ -1,3 +1,7 @@
+pub mod composing;
+pub mod hosts;
+pub mod pages;
+
 use std::rc::Rc;
 
 use sidebar::{Command, Sink};
@@ -5,8 +9,9 @@ use threadview::{Extensions, Folders, Source};
 
 use crate::phone::panel::settings::settings_source::SettingsSource;
 use crate::phone::route::keeper::Keeper;
-use crate::phone::shown::hosts::Hosts;
-use crate::phone::shown::pages::Pages;
+use crate::phone::shown::ports::composing::Composing;
+use crate::phone::shown::ports::hosts::Hosts;
+use crate::phone::shown::ports::pages::Pages;
 use crate::phone::swift::said::problem::problem;
 use crate::phone::swift::voice::Voice;
 
@@ -20,6 +25,7 @@ pub struct Ports {
     pub folders: Rc<dyn Folders>,
     pub hosts: Rc<dyn Hosts>,
     pub pages: Rc<dyn Pages>,
+    pub composing: Rc<dyn Composing>,
     pub settings: SettingsSource,
     pub keeper: Rc<dyn Keeper>,
     pub voice: Rc<dyn Voice>,

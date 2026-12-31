@@ -5,10 +5,12 @@ use std::sync::Arc;
 use daemonapi::FakeDaemon;
 use panehost::{Config, IdeTab, Offer, PaneHost, PaneTables, register_core_panes};
 use protocol::{ExtensionId, ExtensionStatus, HostId, PairedHost, ShellFrame};
+use store::DraftThread;
 use store::extensions::{PageCall, SlotAction, ThreadSlots};
 use webview::{Call, Id, MockPlatform, PageEvent, Visibility};
 
-use crate::phone::shown::pages::Pages;
+use crate::phone::shown::ports::composing::Composing;
+use crate::phone::shown::ports::pages::Pages;
 
 const READY: &str = r#"{"sdk":1,"kind":"pane.register","typeId":"core.chat","sdkVersion":"1.0"}"#;
 
@@ -19,6 +21,9 @@ pub(crate) struct Web {
     pub(crate) agents: Cell<u64>,
     pub(crate) gone: RefCell<Vec<String>>,
     pub(crate) acted: RefCell<Vec<(String, String)>>,
+    pub(crate) asked_for: RefCell<Option<(String, DraftThread)>>,
+    pub(crate) asked_again: Cell<u32>,
+    pub(crate) gone_folders: RefCell<Vec<String>>,
     pub(crate) called: RefCell<Vec<(String, String)>>,
 }
 
@@ -123,7 +128,7 @@ impl Web {
     ) -> Vec<String> {
         let calls = self.mock.calls().into_iter();
         let told = calls.filter_map(|call| match call {
-            Call::Eval { id, script } if id == view => Some(script),
+            Call::Eval { id, script } if id == view => Some(script.replace('\\', "")),
             _ => None,
         });
         told.collect()
@@ -222,5 +227,54 @@ impl Pages for Web {
         let acted = (thread.to_owned(), action.action.clone());
         self.acted.borrow_mut().push(acted);
         true
+    }
+}
+
+impl Composing for Web {
+    fn settled(
+        &self,
+        draft: DraftThread,
+    ) -> DraftThread {
+        draft
+    }
+
+    fn outside_a_gone_folder(
+        &self,
+        draft: &DraftThread,
+    ) -> Option<DraftThread> {
+        let is_gone = self.gone_folders.borrow().contains(&draft.folder);
+        is_gone.then(|| DraftThread {
+            folder: String::new(),
+            ..draft.clone()
+        })
+    }
+
+    fn follow_places(
+        &self,
+        wanted: Option<(&str, &DraftThread)>,
+    ) {
+        let wanted = wanted.map(|(pane, draft)| (pane.to_owned(), draft.clone()));
+        self.asked_for.replace(wanted);
+    }
+
+    fn send_places_again(
+        &self,
+        _: &str,
+    ) {
+    }
+
+    fn ask_places_again(
+        &self,
+        _: &str,
+    ) {
+        self.asked_again.update(|times| times + 1);
+    }
+
+    fn extension_name(
+        &self,
+        _: &str,
+        extension: &str,
+    ) -> Option<String> {
+        Some(extension.to_owned())
     }
 }

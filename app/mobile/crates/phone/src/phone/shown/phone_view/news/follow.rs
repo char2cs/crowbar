@@ -1,7 +1,6 @@
 use gpui::{Context, Window};
 use sidebar::{Host, HostTone, ProjectId, ScopeSync};
 use stageview::RailHosts;
-use store::DraftThread;
 
 use crate::phone::shown::phone_view::PhoneView;
 
@@ -18,6 +17,7 @@ impl PhoneView {
         self.keep_the_place(cx);
         self.leave_a_gone_thread(window, cx);
         self.tell_of_a_lost_host(window, cx);
+        self.keep_the_draft_in_place(cx);
         self.feed_the_pages(cx);
         self.show_the_thread(cx);
         self.say_shortcuts();
@@ -63,7 +63,7 @@ impl PhoneView {
         let tree = self.ports.places.tree(&space);
         let is_listed = tree.rows.iter().any(|row| row.id.as_str() == thread.id);
         self.awaited.take_if(|_| is_listed);
-        let is_to_come = DraftThread::is_draft(&thread.id) || self.awaited.is_some();
+        let is_to_come = self.is_composed(&thread.id, cx) || self.awaited.is_some();
         let is_read = tree.sync == ScopeSync::Ready;
         let is_gone = is_read && !is_listed && !is_to_come;
         if is_gone {
@@ -111,7 +111,7 @@ mod tests {
             ("chat", DemoShell::rich, true),
             ("gone", DemoShell::rich, false),
             ("gone", DemoShell::loading, true),
-            ("draft-1", DemoShell::rich, true),
+            ("draft-1", DemoShell::rich, false),
         ];
         for (thread, shell, stays) in CASES {
             let mut route = Route::default();

@@ -1,8 +1,8 @@
 use gpui::App;
+use pagefeed::draft_of;
 use protocol::{PaneId, ShellFrame};
 use store::footer::{Contributor, relay};
 
-use crate::panes::surface::kinds::core::core_panes::draft_of;
 use crate::shell::shell_view::ShellView;
 
 impl ShellView {

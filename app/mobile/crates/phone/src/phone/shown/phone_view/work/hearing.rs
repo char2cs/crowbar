@@ -10,6 +10,7 @@ use store::Outcome;
 
 use crate::phone::shown::phone_view::PhoneView;
 
+const DISMISS: &str = "newThread.dismiss";
 const SHOW_THE_CODE: &str = "panes.toggleEditor";
 
 impl PhoneView {
@@ -32,8 +33,13 @@ impl PhoneView {
             Event::Command { command, .. } if command == SHOW_THE_CODE => {
                 self.turn_to(Page::Code, window, cx);
             },
+            Event::Command { command, .. } if command == DISMISS => {
+                self.leave_the_thread(window, cx);
+            },
+            Event::Became(thread) => self.follow_the_first_message(thread, cx),
             Event::Act { pane, action } => self.act_for(pane, action),
-            Event::Command { .. } | Event::Changed => tell_unanswered(event),
+            Event::Changed => self.follow_places(cx),
+            Event::Command { .. } => tell_unanswered(event),
         }
     }
 
@@ -64,7 +70,11 @@ impl PhoneView {
             HostEvent::Mounted { pane } => {
                 self.forget_wishes(|asked| asked != pane);
                 self.feed_a_new_page(cx);
+                self.ports.composing.send_places_again(pane.as_str());
                 cx.notify();
+            },
+            HostEvent::NewThreadFooterRetried { pane } => {
+                self.ports.composing.ask_places_again(pane.as_str());
             },
             HostEvent::SettingRequested { key, value, .. } => self.keep_setting(key, value),
             other => self.hear_a_wish(other, cx),

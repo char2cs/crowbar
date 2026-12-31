@@ -1,3 +1,4 @@
+mod composing;
 mod hosting;
 mod offered;
 mod page_host;
@@ -105,7 +106,7 @@ mod tests {
     use transport::MemoryTokenStore;
 
     use super::*;
-    use crate::phone::shown::hosts::Hosts as _;
+    use crate::phone::shown::ports::hosts::Hosts as _;
     use crate::phone::shown::test_support::linked::paired;
 
     const HOME: &str = "/nonexistent-crowbar-home";

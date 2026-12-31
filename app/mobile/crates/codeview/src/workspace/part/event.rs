@@ -6,6 +6,7 @@ use store::extensions::{PageCall, SlotAction};
 
 #[derive(Debug, Clone)]
 pub enum Event {
+    Became(String),
     Turn(Page),
     Ask(Box<Request>),
     OpenLink(String),

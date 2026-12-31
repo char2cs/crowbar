@@ -44,7 +44,7 @@ impl PhoneView {
                 self.open_thread((&project, &chat), window, cx);
             },
             Outcome::OpenDraft(draft) | Outcome::ComposeChat(draft) => {
-                self.open_thread((&draft.space, &draft.id), window, cx);
+                self.compose(draft, window, cx);
             },
             Outcome::AskedFrom { then, .. } => self.hear_outcome(*then, window, cx),
             Outcome::Failed(reason) => self.ports.fail(&reason),
@@ -65,6 +65,21 @@ impl PhoneView {
                 .threads
                 .update(cx, |threads, cx| threads.also_removed(&titles, cx)),
             Outcome::Noted(text) => self.show_note(text, cx),
+            other => self.hear_for_the_pages(other, cx),
+        }
+    }
+
+    fn hear_for_the_pages(
+        &self,
+        outcome: Outcome,
+        cx: &mut Context<'_, Self>,
+    ) {
+        match outcome {
+            Outcome::Footer {
+                pane,
+                space,
+                contributors,
+            } => self.offer_places((&pane, &space), &contributors, cx),
             Outcome::ExtensionsChanged(host) => self.follow_extensions(&host, cx),
             Outcome::Attach {
                 pane,
@@ -75,7 +90,7 @@ impl PhoneView {
         }
     }
 
-    fn show_note(
+    pub(crate) fn show_note(
         &self,
         text: String,
         cx: &mut Context<'_, Self>,

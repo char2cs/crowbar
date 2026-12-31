@@ -9,6 +9,7 @@ use store::DraftThread;
 use store::extensions::ThreadSlots;
 use ui::IconName;
 
+use crate::phone::route;
 use crate::phone::shown::phone_view::PhoneView;
 use crate::phone::shown::phone_view::work::page::standing::Standing;
 use crate::phone::shown::phone_view::work::page::thread_frame::ThreadFrame;
@@ -26,6 +27,7 @@ impl PhoneView {
     ) {
         let slots = self.slots();
         let Some(thread) = self.thread_to_show(slots.as_ref()) else {
+            self.follow_places(cx);
             return self.empty_the_page(cx);
         };
         let words = self.words_of(&thread, slots.as_ref());
@@ -34,6 +36,7 @@ impl PhoneView {
         if desk.read(cx).thread() != Some(&thread) {
             desk.update(cx, |desk, cx| desk.show_thread(thread, cx));
         }
+        self.follow_places(cx);
     }
 
     pub(crate) fn slots(&self) -> Option<ThreadSlots> {
@@ -45,17 +48,24 @@ impl PhoneView {
         &self,
         slots: Option<&ThreadSlots>,
     ) -> Option<Thread> {
-        let thread = self.route.thread()?;
+        Some(self.on_the_desk(self.route.thread()?, slots))
+    }
+
+    pub(crate) fn on_the_desk(
+        &self,
+        thread: &route::thread::Thread,
+        slots: Option<&ThreadSlots>,
+    ) -> Thread {
         let space = ProjectId::from(thread.space.as_str());
         let host = self.chosen_host().map_or_default(|host| host.name);
         let place = words::place(slots, &self.name_of(&space));
-        Some(Thread {
+        Thread {
             id: thread.id.clone(),
             title: self.title_of((&space, &thread.id)),
             route: words::route(&place),
             space: thread.space.clone(),
             host,
-        })
+        }
     }
 
     fn title_of(
@@ -84,6 +94,9 @@ impl PhoneView {
         thread: &Thread,
         slots: Option<&ThreadSlots>,
     ) -> Words {
+        if DraftThread::is_draft(&thread.id) {
+            return Words::default();
+        }
         let space = ProjectId::from(thread.space.as_str());
         let mut chips = slots.into_iter().flat_map(|slots| &slots.chips.0);
         let pressed = chips.find(|chip| chip.item.action.is_some());
@@ -142,8 +155,10 @@ fn header(words: Words) -> Header {
         icon: IconName::Code,
         label: FILES_AND_TERMINAL.into(),
     };
+    let named = Some(words).filter(|words| !words.name.is_empty());
+    let title = named.map_or(Title::Blank, Title::Words);
     Header {
-        title: Title::Words(words),
+        title,
         buttons: vec![to_the_code],
     }
 }

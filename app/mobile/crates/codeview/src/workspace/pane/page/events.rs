@@ -54,12 +54,14 @@ impl Workspace {
         events: Vec<HostEvent>,
         cx: &mut Context<'_, Self>,
     ) {
+        let chat = self.chat();
         let changes: Vec<_> = events.iter().filter_map(HostEvent::layout_change).collect();
         let has_changed = !changes.is_empty();
         for change in changes {
             self.layout.apply(change).or_tell("keeping a page's state");
         }
         for event in events {
+            self.follow_the_chat(chat.as_ref(), &event, cx);
             self.page_did(event, cx);
         }
         if has_changed {

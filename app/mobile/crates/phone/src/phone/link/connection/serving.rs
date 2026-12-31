@@ -3,7 +3,7 @@ use store::Follower;
 use store::extensions::{PageCall, SlotAction, ThreadSlots};
 
 use crate::phone::link::connection::Connection;
-use crate::phone::shown::pages::Pages;
+use crate::phone::shown::ports::pages::Pages;
 
 impl Pages for Connection {
     fn hosts(&self) -> Vec<PairedHost> {

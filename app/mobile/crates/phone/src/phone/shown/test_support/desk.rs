@@ -17,7 +17,7 @@ use tokio::runtime::{Handle, Runtime};
 use transport::{HostRegistry, MemoryTokenStore, Transport};
 
 use crate::phone::link::error::Result;
-use crate::phone::shown::hosts::Hosts;
+use crate::phone::shown::ports::hosts::Hosts;
 
 pub(crate) struct Desk {
     demo: DemoShell,

@@ -105,6 +105,7 @@ impl Home {
             folders: Rc::new(connection.folders(&self.inbox)),
             hosts: Rc::clone(connection) as _,
             pages: Rc::clone(connection) as _,
+            composing: Rc::clone(connection) as _,
             settings: SettingsSource::new(connection.settings(), cx.svg_renderer()),
             keeper: Rc::new(DiskKeeper { path }),
             voice: Rc::new(voice(&self.shell)),
