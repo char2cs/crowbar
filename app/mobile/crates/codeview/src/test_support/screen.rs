@@ -73,19 +73,25 @@ impl<'a> Screen<'a> {
         saved: Layout,
     ) -> Self {
         let folder = TestFolder::new(some_files(), Vec::new());
-        Self::standing(cx, (folder, saved))
+        Self::standing(cx, (folder, saved), Page::Code)
+    }
+
+    pub(crate) fn on_the_chat(cx: &'a mut TestAppContext) -> Self {
+        let folder = TestFolder::new(some_files(), Vec::new());
+        Self::standing(cx, (folder, Layout::default()), Page::Thread)
     }
 
     fn of(
         cx: &'a mut TestAppContext,
         folder: TestFolder,
     ) -> Self {
-        Self::standing(cx, (folder, Layout::default()))
+        Self::standing(cx, (folder, Layout::default()), Page::Code)
     }
 
     fn standing(
         cx: &'a mut TestAppContext,
         (folder, saved): (TestFolder, Layout),
+        page: Page,
     ) -> Self {
         cx.update(|cx| ui::init(cx).expect("ui installs"));
         cx.update(editorview::init);
@@ -93,7 +99,8 @@ impl<'a> Screen<'a> {
         let doubles = Doubles::starting();
         let work = Rc::new(TestWork::within(Rc::new(folder)));
         let parts = doubles.parts(Rc::clone(&work), saved, toasts.clone());
-        let (stand, cx) = cx.add_window_view(move |window, cx| Stand::over(parts, window, cx));
+        let (stand, cx) =
+            cx.add_window_view(move |window, cx| Stand::over((parts, page), window, cx));
         let workspace = stand.read_with(cx, |stand, _| stand.workspace.clone());
         let told = listening(&workspace, cx);
         cx.update(|window, _| window.activate_window());
