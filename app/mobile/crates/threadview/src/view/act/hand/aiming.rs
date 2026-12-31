@@ -35,10 +35,7 @@ impl View {
         let spread = spread_at_rest((&spot, &page), &carried.parting);
         let y = f32::from(at.y - list.bounds().top() - list.offset().y);
         match spread.under(BAR.mul_add(page.scale(), y)) {
-            Some((Slot::Gap, ..)) => {
-                let room = carried.parting.wanted()?;
-                Aim::in_room(&page.tree.rows, subject, room)
-            },
+            Some((Slot::Gap, ..)) => self.aim_in_gap(&page, carried),
             Some((Slot::Line(line), top, height)) => {
                 self.aim_at_line((&page, line), (y - top, height))
             },
@@ -100,6 +97,25 @@ impl View {
         let spot = self.spot(self.stand.level)?;
         let list = self.scrolls.get(&spot)?.clone();
         Some((spot, list))
+    }
+
+    fn aim_in_gap(
+        &self,
+        page: &Page,
+        carried: &Carried,
+    ) -> Option<Aim> {
+        let room = carried.parting.wanted()?;
+        if room != &Room::Above {
+            return Aim::in_room(&page.tree.rows, &carried.row.id, room);
+        }
+        let rows = held(page, &carried.row.id);
+        let is_shown = |at: &usize| !rows.contains(at);
+        let first = (0..page.lines.len()).filter(is_shown);
+        let mut first =
+            first.filter(|at| page.lines.get(*at).is_some_and(|line| line.row().is_some()));
+        let line = first.next()?;
+        let height = page.heights.get(line).copied()?;
+        self.aim_at_line((page, line), (0.0, height))
     }
 
     fn aim_at_line(

@@ -78,21 +78,39 @@ final class RowCarryTests: XCTestCase {
     let carry = lifted(in: host, rust: rust)
     let finger = CGPoint(x: 100, y: 200)
     carry.dropInteraction(UIDropInteraction(delegate: carry), performDrop: HandDrop(at: finger))
-    let drag = UIDragInteraction(delegate: carry)
-    carry.dragInteraction(drag, session: HandDrag(), didEndWith: .move)
-    XCTAssertEqual(rust.told.dropFirst(), [question(.ended, at: finger), .landed])
+    XCTAssertEqual(rust.told.dropFirst(), [question(.ended, at: finger)])
   }
 
   @MainActor
-  func testADragThatEndsWithoutADropIsCalledOff() {
+  func testARowHasLandedOnlyWhenTheDropAnimationIsOver() {
+    let rust = lifting("move")
     let host = UIView()
-    for operation in [UIDropOperation.cancel, .forbidden] {
-      let rust = lifting("cancel")
-      let carry = lifted(in: host, rust: rust)
-      let drag = UIDragInteraction(delegate: carry)
-      carry.dragInteraction(drag, session: HandDrag(), didEndWith: operation)
-      XCTAssertEqual(rust.told.dropFirst(), [question(.cancelled, at: .zero), .landed])
-    }
+    let carry = lifted(in: host, rust: rust)
+    let drop = UIDropInteraction(delegate: carry)
+    let animator = HandAnimator()
+    let item = UIDragItem(itemProvider: NSItemProvider())
+    carry.dropInteraction(drop, item: item, willAnimateDropWith: animator)
+    let drag = UIDragInteraction(delegate: carry)
+    carry.dragInteraction(drag, session: HandDrag(), didEndWith: .move)
+    XCTAssertEqual(rust.told.dropFirst(), [])
+    animator.finish()
+    XCTAssertEqual(rust.told.dropFirst(), [.landed])
+  }
+
+  @MainActor
+  func testADragThatIsCancelledHasLandedWhenItIsBack() {
+    let rust = lifting("cancel")
+    let host = UIView()
+    let carry = lifted(in: host, rust: rust)
+    let drag = UIDragInteraction(delegate: carry)
+    let animator = HandAnimator()
+    let item = UIDragItem(itemProvider: NSItemProvider())
+    carry.dragInteraction(drag, item: item, willAnimateCancelWith: animator)
+    carry.dragInteraction(drag, session: HandDrag(), didEndWith: .cancel)
+    let calledOff = question(.cancelled, at: Self.middle)
+    XCTAssertEqual(rust.told.dropFirst(), [calledOff])
+    animator.finish()
+    XCTAssertEqual(rust.told.dropFirst(), [calledOff, .landed])
   }
 
   @MainActor
