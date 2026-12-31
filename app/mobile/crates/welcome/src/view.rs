@@ -27,7 +27,7 @@ use crate::parts::Parts;
 use crate::parts::start::Start;
 use crate::view::camera::filming::Filming;
 use crate::view::ending::Ending;
-use crate::view::paint::papers::Papers;
+use crate::view::paint::ground::Ground;
 
 const PLACEHOLDER: &str = "studio-mac.local";
 const KEYBOARD_CURVE: CubicBezier = CubicBezier::new(0.2, 0.8, 0.2, 1.0);
@@ -47,7 +47,7 @@ pub struct View {
     questions: BTreeMap<String, PairingLink>,
     asked: u32,
     keyboard: Glide,
-    papers: Papers,
+    ground: Ground,
     slot: Option<Frame>,
     born: Option<Instant>,
     ending: Ending,
@@ -98,7 +98,7 @@ impl View {
             questions: BTreeMap::new(),
             asked: 0,
             keyboard: Glide::resting(0.0, KEYBOARD_MOVE, KEYBOARD_CURVE),
-            papers: Papers::blank(cx),
+            ground: Ground::blank(cx),
             slot: None,
             born: None,
             ending: Ending::Open,

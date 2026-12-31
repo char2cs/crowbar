@@ -1,9 +1,9 @@
 mod drawing;
 mod easel;
+pub(crate) mod ground;
 mod lens;
 mod look;
 mod page;
-pub(crate) mod papers;
 pub(crate) mod part;
 
 use std::time::Instant;
@@ -28,7 +28,7 @@ use crate::view::paint::look::Look;
 use crate::view::paint::part::scene::Scene;
 
 const SCENES_GO: f32 = 2.4;
-const PAPER_COMES: f32 = 1.6;
+const GROUND_COMES: f32 = 1.6;
 const MOSTLY: f32 = 0.5;
 
 impl View {
@@ -52,8 +52,10 @@ impl View {
             theme,
             now,
         };
-        self.papers.show(&theme, self.theme_of(&spaces), cx);
-        let sheets = self.papers.sheets(Self::paper_shares(&easel.pose, &spaces));
+        let space = self.theme_of(&spaces);
+        let shares = Self::ground_shares(&easel.pose, &space);
+        self.ground.show(&theme, &space, cx);
+        let sheets = self.ground.sheets(&theme, shares);
         let away = easel.pose.gone().mul_add(-SCENES_GO, 1.0).max(0.0);
         let scenes = div().absolute().inset_0().opacity(away);
         whole
@@ -73,11 +75,12 @@ impl View {
         let theme = Theme::app(cx);
         let spaces = self.arrived(cx).unwrap_or_default();
         let pose = self.journey.pose(cx.background_executor().now());
-        let (paper, colors) = Self::paper_shares(&pose, &spaces);
-        if colors - paper < MOSTLY {
+        let space = self.theme_of(&spaces);
+        let (plain, colors) = Self::ground_shares(&pose, &space);
+        if colors - plain < MOSTLY {
             return theme.appearance();
         }
-        let tint = Tint::of(&self.theme_of(&spaces), conditions_of(&theme));
+        let tint = Tint::of(&space, conditions_of(&theme));
         match tint.chrome() {
             Scheme::Light => Appearance::Light,
             Scheme::Dark => Appearance::Dark,
@@ -92,13 +95,13 @@ impl View {
         picked.map_or_else(SpaceTheme::default, |space| space.theme.clone())
     }
 
-    fn paper_shares(
+    fn ground_shares(
         pose: &Pose,
-        spaces: &[Space],
+        space: &SpaceTheme,
     ) -> (f32, f32) {
-        let has_colors = f32::from(u8::from(!spaces.is_empty()));
+        let has_colors = f32::from(u8::from(space.color_count() > 0));
         let colored = pose.share_of(&[Step::Spaces]) * has_colors;
-        let open = (pose.open * PAPER_COMES).min(1.0);
+        let open = (pose.open * GROUND_COMES).min(1.0);
         let there = open * (1.0 - pose.land);
         (
             (1.0 - colored) * there,
@@ -130,30 +133,32 @@ impl View {
 
 #[cfg(test)]
 mod tests {
-    use gpui::{Context, TestAppContext};
+    use gpui::TestAppContext;
     use gradient::{Backing, Conditions};
     use ui::ThemeMode;
 
     use super::*;
     use crate::view::test_support::opened::Opened;
 
-    fn shares(
-        view: &View,
-        cx: &mut Context<'_, View>,
-    ) -> (f32, f32) {
-        let pose = view.journey.pose(cx.background_executor().now());
-        View::paper_shares(&pose, &view.arrived(cx).unwrap_or_default())
-    }
+    const STEPS: [Step; 6] = [
+        Step::Welcome,
+        Step::Scan,
+        Step::Address,
+        Step::Print,
+        Step::Code,
+        Step::Spaces,
+    ];
 
     #[gpui::test]
-    fn the_colors_come_with_the_first_space(cx: &mut TestAppContext) {
-        type Shares = (f32, f32);
-        const CASES: [(&[&str], Shares); 2] = [(&[], (1.0, 0.0)), (&["Home"], (0.0, 1.0))];
-        let opened = Opened::connected(&[], cx);
-        for (names, wanted) in CASES {
-            opened.shelf.has(names);
-            let shares = opened.view.update(opened.cx, |view, cx| shares(view, cx));
-            assert_eq!(shares, wanted, "{names:?}");
+    fn every_step_stands_on_the_page_of_a_space_without_a_theme(cx: &mut TestAppContext) {
+        let mut opened = Opened::connected(&["Home"], cx);
+        let steps = [ThemeMode::Light, ThemeMode::Dark].map(|mode| STEPS.map(|step| (mode, step)));
+        for (mode, step) in steps.into_iter().flatten() {
+            let install = |cx: &mut App| Theme::app(cx).with_mode(mode).install(cx);
+            opened.cx.update(|_, cx| install(cx));
+            opened.go_on_to(step);
+            let page = opened.page();
+            assert_eq!(opened.grounds(), [page], "{step:?} in {mode:?}");
         }
     }
 
@@ -172,7 +177,7 @@ mod tests {
     }
 
     #[gpui::test]
-    fn it_stands_on_paper_until_a_space_shows_its_colors(cx: &mut TestAppContext) {
+    fn it_stands_on_the_page_until_a_space_shows_its_colors(cx: &mut TestAppContext) {
         let mut opened = Opened::connected(&["Home"], cx);
         opened.settle();
         let light = |cx: &mut App| Theme::app(cx).with_mode(ThemeMode::Light).install(cx);
@@ -185,6 +190,9 @@ mod tests {
             opened.settle();
             let found = opened.view.read_with(opened.cx, View::ground);
             assert_eq!(found, ground, "a space of its own colors");
+            let page = opened.page();
+            let grounds = opened.grounds();
+            assert!(!grounds.contains(&page), "{scheme:?}: {grounds:?}");
         }
         opened.shelf.has_wearing(&["Home"], &colored(Scheme::Dark));
         opened.stand_at(Step::Scan);
@@ -195,7 +203,7 @@ mod tests {
             let worn = |cx: &mut App| Theme::app(cx).with_mode(mode).install(cx);
             opened.cx.update(|_, cx| worn(cx));
             let found = opened.view.read_with(opened.cx, View::ground);
-            assert_eq!(found, ground, "paper in {mode:?}");
+            assert_eq!(found, ground, "the page in {mode:?}");
         }
     }
 }

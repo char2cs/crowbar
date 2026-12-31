@@ -131,6 +131,21 @@ mod tests {
     }
 
     #[gpui::test]
+    fn the_first_launch_stands_on_the_ground_of_the_threads(cx: &mut TestAppContext) {
+        for mode in ["light", "dark"] {
+            let mut opened = open(cx, (Route::default(), px(402.0)));
+            opened.choose(None, Some(mode));
+            opened.settle();
+            let threads = opened.page_ground();
+            assert!(threads.is_some(), "{mode}");
+            opened.unpair();
+            opened.settle();
+            assert!(is_welcomed(&mut opened), "{mode}");
+            assert_eq!(opened.page_ground(), threads, "{mode}");
+        }
+    }
+
+    #[gpui::test]
     fn a_link_from_outside_asks_first(cx: &mut TestAppContext) {
         let cases = [("https://example.com", None), (LINK, Some(ASKED))];
         for (link, asked) in cases {
