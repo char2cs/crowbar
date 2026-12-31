@@ -163,8 +163,10 @@ fn words_of(row: &FileRow) -> SharedString {
 #[cfg(test)]
 mod tests {
     use gpui::TestAppContext;
+    use sidebar::FileKind;
     use ui::PartState;
 
+    use crate::test_support::folder::file;
     use crate::test_support::screen::Screen;
 
     #[gpui::test]
@@ -198,5 +200,14 @@ mod tests {
         }
         screen.press("file src");
         assert_eq!(screen.part("file src").states, [PartState::Collapsed]);
+    }
+
+    #[gpui::test]
+    fn what_cannot_be_read_is_told_as_unavailable(cx: &mut TestAppContext) {
+        let mut screen = Screen::with_files(cx, vec![file("locked", FileKind::Unreadable)]);
+        screen.turn_to_files();
+        let part = screen.part("file locked");
+        assert_eq!(part.value.as_deref(), Some("Can't be read"));
+        assert_eq!(part.states, [PartState::Disabled]);
     }
 }
