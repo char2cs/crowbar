@@ -1,5 +1,5 @@
 use gpui::{Bounds, Context, Pixels, WindowId};
-use panehost::{LayoutSnapshot, PaneWindow, SidebarPanel, VisiblePane};
+use panehost::{LayoutSnapshot, PaneWindow, SidebarPanel, VisiblePane, chat_type};
 use protocol::PaneId;
 use sidebar::PanelEntry;
 use stage::Page;
@@ -51,6 +51,16 @@ impl Workspace {
         let look = look_of(window, cx);
         if self.pages.look != look {
             self.pages.look = look;
+            self.sync(cx);
+        }
+    }
+
+    pub fn keep_a_chat_ready(
+        &mut self,
+        cx: &mut Context<'_, Self>,
+    ) {
+        if let Some(chat) = chat_type().or_tell("keeping a chat ready") {
+            self.pages.host.keep_ready(chat);
             self.sync(cx);
         }
     }

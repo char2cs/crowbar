@@ -140,6 +140,10 @@ impl PhoneView {
         self.rest
     }
 
+    pub(crate) fn has_rested(&self) -> bool {
+        self.rest.times() > 0
+    }
+
     pub fn rest_as_before(
         &mut self,
         rest: Rest,
@@ -151,7 +155,7 @@ impl PhoneView {
         &mut self,
         drawings: u64,
         window: &Window,
-        cx: &Context<'_, Self>,
+        cx: &mut Context<'_, Self>,
     ) {
         let are_threads_moving = self.dialog.is_none() && self.threads.read(cx).is_moving(cx);
         let is_moving = self.stage.read(cx).is_moving(window, cx) || are_threads_moving;
@@ -162,8 +166,13 @@ impl PhoneView {
             None => self.is_loading() || self.is_patient() || self.work.is_loading(cx),
         };
         let is_busy = is_moving || is_waiting;
-        if !is_busy {
-            self.rest.arrive(drawings);
+        if is_busy {
+            return;
+        }
+        let had_rested = self.has_rested();
+        self.rest.arrive(drawings);
+        if !had_rested && self.has_rested() {
+            self.bring_the_pages(cx);
         }
     }
 }
@@ -217,7 +226,7 @@ mod tests {
     use stage::Page;
 
     use super::*;
-    use crate::phone::shown::test_support::opened::{Opened, open, open_with};
+    use crate::phone::shown::test_support::opened::{Opened, begin, open};
     use sidebar::DemoShell;
 
     #[gpui::test]
@@ -234,12 +243,13 @@ mod tests {
 
     #[gpui::test]
     fn the_screen_rests_once_after_each_change(cx: &mut TestAppContext) {
-        let mut opened = open(cx, (Route::default(), px(402.0)));
+        let mut opened = begin(cx, (Route::default(), px(402.0)), DemoShell::rich());
         opened.frame();
         let first = 1;
         assert_eq!(opened.rested(), first);
         opened.frame();
         assert_eq!(opened.rested(), first, "nothing was drawn");
+        opened.load();
         opened.hear_outcome("chat");
         opened.wait(Duration::from_millis(60));
         opened.frame();
@@ -252,7 +262,7 @@ mod tests {
     #[gpui::test]
     fn a_host_that_is_still_read_is_no_rest(cx: &mut TestAppContext) {
         for (shell, times) in [(DemoShell::loading(), 0), (DemoShell::rich(), 1)] {
-            let mut opened = open_with(cx, (Route::default(), px(402.0)), shell);
+            let mut opened = begin(cx, (Route::default(), px(402.0)), shell);
             opened.frame();
             assert_eq!(opened.rested(), times);
         }

@@ -128,11 +128,12 @@ mod tests {
 
     use gpui::{Edges, TestAppContext, px};
     use sheet::ElementRole;
+    use sidebar::DemoShell;
     use tracing::Dispatch;
 
     use super::*;
     use crate::phone::route::Route;
-    use crate::phone::shown::test_support::opened::{Opened, open};
+    use crate::phone::shown::test_support::opened::{Opened, begin, open};
 
     const PHONE: gpui::Pixels = px(402.0);
     const PAD: gpui::Pixels = px(834.0);
@@ -177,7 +178,8 @@ mod tests {
         let mut route = Route::default();
         route.enter_host("local");
         route.open_thread(("inv", "chat"));
-        let mut opened = open(cx, (route, PHONE));
+        let mut opened = begin(cx, (route, PHONE), DemoShell::rich());
+        opened.load();
         opened.frame();
         let first = opened.ear.asked(r#"{"kind":"findElements"}"#);
         opened.frame();

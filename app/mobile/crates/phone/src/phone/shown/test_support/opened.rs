@@ -59,12 +59,38 @@ pub(crate) fn open_with(
     (route, width): (Route, Pixels),
     demo: DemoShell,
 ) -> Opened {
-    let shelf = Rc::new(Shelf::default());
-    route.save(&*shelf);
+    let shelf = shelf_with(&route);
     on_the_shelf(cx, (shelf, width), demo)
 }
 
+pub(crate) fn begin(
+    cx: &mut TestAppContext,
+    (route, width): (Route, Pixels),
+    demo: DemoShell,
+) -> Opened {
+    let shelf = shelf_with(&route);
+    begun_on_the_shelf(cx, (shelf, width), demo)
+}
+
+fn shelf_with(route: &Route) -> Rc<Shelf> {
+    let shelf = Rc::new(Shelf::default());
+    route.save(&*shelf);
+    shelf
+}
+
 fn on_the_shelf(
+    cx: &mut TestAppContext,
+    place: (Rc<Shelf>, Pixels),
+    demo: DemoShell,
+) -> Opened {
+    let mut opened = begun_on_the_shelf(cx, place, demo);
+    opened.load();
+    opened.frame();
+    opened.load();
+    opened
+}
+
+fn begun_on_the_shelf(
     cx: &mut TestAppContext,
     (shelf, width): (Rc<Shelf>, Pixels),
     demo: DemoShell,
@@ -104,7 +130,6 @@ fn on_the_shelf(
         _link: link,
     };
     opened.wait(Duration::ZERO);
-    opened.load();
     opened
 }
 
