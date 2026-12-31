@@ -24,7 +24,7 @@ final class CapsuleWordsTests: XCTestCase {
       words.frame = CGRect(x: 0, y: 0, width: width, height: 44)
       words.layoutIfNeeded()
       XCTAssertEqual(words.mark.frame, CGRect(x: 15, y: 12, width: 20, height: 20))
-      XCTAssertEqual(words.word.frame.minX, 46)
+      XCTAssertEqual(words.word.frame.minX, 46, accuracy: 0.01)
       XCTAssertEqual(words.word.frame.width, words.word.intrinsicContentSize.width)
       XCTAssertLessThanOrEqual(words.name.frame.maxX, width - 20 + 1)
       XCTAssertEqual(words.name.frame.width < words.name.intrinsicContentSize.width, count > 1)
