@@ -19,6 +19,11 @@ final class Picks {
     self.say = say
     let kept = FileManager.default.temporaryDirectory
     box = PickBox(folder: kept.appendingPathComponent(Self.folder, isDirectory: true))
+    box.clear()
+  }
+
+  func drop(_ paths: [String]) {
+    box.drop(paths)
   }
 
   func open(_ source: AddSource) {

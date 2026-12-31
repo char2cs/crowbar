@@ -50,6 +50,7 @@ struct Table {
       "change": each(SheetRequest.self) { sheets.change($0) },
       "close": each(SheetClosing.self) { interface.close($0.id) },
       "pickPicture": each(PictureRequest.self) { picks.open($0) },
+      "dropFiles": each(FileDrop.self) { picks.drop($0.paths) },
     ]
   }
 

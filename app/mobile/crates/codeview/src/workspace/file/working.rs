@@ -1,13 +1,11 @@
 use async_channel::bounded;
 use gpui::Context;
-use sheet::{PickedFile, Request};
 use sidebar::{Command, Error, OpenAll, PendingFile};
 use store::{FileDone, FileError, Overwrite, TemplateOutcome};
 use ui::{ToastContent, ToastKind};
 
 use crate::workspace::file::file_inquiry::FileInquiry;
 use crate::workspace::file::folder_work::FolderWork;
-use crate::workspace::part::event::Event;
 use crate::workspace::part::trouble::Trouble as _;
 use crate::workspace::question::inquiry::Inquiry;
 use crate::workspace::{Workspace, tell};
@@ -70,40 +68,6 @@ impl Workspace {
         );
     }
 
-    pub(crate) fn change_upload(
-        &mut self,
-        added: Vec<PickedFile>,
-        left_out: &str,
-        cx: &mut Context<'_, Self>,
-    ) {
-        let Some((id, upload)) = self.questions.upload() else {
-            return;
-        };
-        upload.files.extend(added);
-        upload.leave_out(left_out);
-        let (id, sheet) = (id.clone(), upload.sheet());
-        cx.emit(Event::Ask(Box::new(Request::Change { id, sheet })));
-    }
-
-    pub(crate) fn upload(
-        &mut self,
-        cx: &mut Context<'_, Self>,
-    ) {
-        let chosen = self.questions.upload();
-        let Some(id) = chosen.map(|(id, _)| id.clone()) else {
-            return;
-        };
-        let Some(Inquiry::Upload(upload)) = self.questions.take(&id) else {
-            return;
-        };
-        cx.emit(Event::Ask(Box::new(Request::Close { id })));
-        self.when_done(
-            |work, done| work.upload_files(&upload.folder, upload.paths(), done),
-            |_, _, _| {},
-            cx,
-        );
-    }
-
     fn ask_first(
         &mut self,
         pending: PendingFile,
@@ -129,7 +93,7 @@ impl Workspace {
         .detach();
     }
 
-    fn show_done<T>(
+    pub(crate) fn show_done<T>(
         &mut self,
         done: Option<Result<T, FileError>>,
         then: impl FnOnce(&mut Self, T, &mut Context<'_, Self>),
@@ -208,21 +172,6 @@ mod tests {
         screen.answer_alert("Overwrite", None);
         let made = [".env > .env.local", ".env > .env.local, replaced"];
         assert_eq!(screen.work.templates(), made);
-    }
-
-    #[gpui::test]
-    fn picked_files_are_uploaded_into_the_held_folder(cx: &mut TestAppContext) {
-        let mut screen = Screen::open(cx);
-        screen.turn_to_files();
-        screen.pick_on("file src", "Upload File");
-        assert_eq!(screen.files_to_upload(), [] as [String; 0]);
-        screen.add_files(&["a.txt", "b.txt"]);
-        screen.leave_out_file("a.txt");
-        assert_eq!(screen.files_to_upload(), ["b.txt"]);
-        screen.press_attach();
-        assert_eq!(screen.work.uploads(), ["src < /tmp/b.txt"]);
-        screen.press_attach();
-        assert_eq!(screen.work.uploads().len(), 1, "it is sent once");
     }
 
     #[gpui::test]

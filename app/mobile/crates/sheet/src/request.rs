@@ -73,6 +73,9 @@ pub enum Request {
         types: Vec<String>,
         max_bytes: u64,
     },
+    DropFiles {
+        paths: Vec<String>,
+    },
     NewThread {
         title: String,
         frame: Frame,

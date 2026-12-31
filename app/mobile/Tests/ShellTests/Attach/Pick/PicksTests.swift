@@ -77,6 +77,18 @@ final class PicksTests: XCTestCase {
   }
 
   @MainActor
+  func testWhatAnEarlierRunPickedIsGone() throws {
+    let folder = FileManager.default.temporaryDirectory
+      .appendingPathComponent("picked", isDirectory: true)
+    let left = try PickBox(folder: folder).keep(Data("one".utf8), as: "note.txt")
+    let picks = Picks(over: Covers(over: UIViewController()), say: { _ in })
+    XCTAssertFalse(FileManager.default.fileExists(atPath: left.path))
+    let next = try PickBox(folder: folder).keep(Data("two".utf8), as: "note.txt")
+    picks.drop([next.path])
+    XCTAssertFalse(FileManager.default.fileExists(atPath: next.path))
+  }
+
+  @MainActor
   private func open(
     _ opens: AddSource.Opens,
     over root: HandController,

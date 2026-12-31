@@ -252,6 +252,7 @@
       "types": ["image/png", "image/jpeg", "image/webp"],
       "maxBytes": 2097152
     },
+    {"kind": "dropFiles", "paths": ["/tmp/picked/1/photo.jpg"]},
     {
       "kind": "newThread",
       "title": "New thread",
