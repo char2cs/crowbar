@@ -15,6 +15,7 @@ type row struct {
 	PairedAt  time.Time
 	LastSeen  time.Time
 	RevokedAt *time.Time
+	Replaces  string
 }
 
 func (row) TableName() string {
@@ -29,6 +30,7 @@ func fromClient(c domainclient.Client) row {
 		PairedAt:  c.PairedAt,
 		LastSeen:  c.LastSeen,
 		RevokedAt: c.RevokedAt,
+		Replaces:  c.Replaces,
 	}
 }
 
@@ -40,5 +42,6 @@ func (r row) toClient() domainclient.Client {
 		PairedAt:  r.PairedAt,
 		LastSeen:  r.LastSeen,
 		RevokedAt: r.RevokedAt,
+		Replaces:  r.Replaces,
 	}
 }

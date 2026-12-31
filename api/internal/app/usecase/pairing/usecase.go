@@ -70,8 +70,7 @@ func (u *usecase) Describe(
 
 func (u *usecase) Redeem(
 	ctx context.Context,
-	code string,
-	name string,
+	request Request,
 	now time.Time,
 ) (
 	token string,
@@ -79,29 +78,71 @@ func (u *usecase) Redeem(
 	computer string,
 	err error,
 ) {
-	claimedCode, claimedExpiry, err := u.slot.Claim(code, now)
+	claimedCode, claimedExpiry, err := u.slot.Claim(request.Code, now)
 	if err != nil {
 		return "", domainclient.Client{}, "", err
 	}
 
-	token, err = newToken()
+	token, c, err = u.admit(ctx, request, now)
 	if err != nil {
 		u.slot.Restore(claimedCode, claimedExpiry)
 		return "", domainclient.Client{}, "", err
 	}
+	return token, c, u.computer(ctx), nil
+}
 
+func (u *usecase) admit(
+	ctx context.Context,
+	request Request,
+	now time.Time,
+) (
+	token string,
+	c domainclient.Client,
+	err error,
+) {
+	replaces, err := u.holderOf(ctx, request.Held)
+	if err != nil {
+		return "", domainclient.Client{}, err
+	}
+	token, err = newToken()
+	if err != nil {
+		return "", domainclient.Client{}, err
+	}
 	c = domainclient.Client{
 		ID:        uuid.NewString(),
 		TokenHash: domainclient.HashToken(token),
-		Name:      name,
+		Name:      request.Name,
 		PairedAt:  now,
 		LastSeen:  now,
+		Replaces:  replaces,
 	}
 	if err = u.writer.Save(ctx, c); err != nil {
-		u.slot.Restore(claimedCode, claimedExpiry)
-		return "", domainclient.Client{}, "", fmt.Errorf("pairing: persist client: %w", err)
+		return "", domainclient.Client{}, fmt.Errorf("pairing: persist client: %w", err)
 	}
-	return token, c, u.computer(ctx), nil
+	return token, c, nil
+}
+
+func (u *usecase) holderOf(
+	ctx context.Context,
+	token string,
+) (
+	id string,
+	err error,
+) {
+	if token == "" {
+		return "", nil
+	}
+	clients, err := u.List(ctx)
+	if err != nil {
+		return "", err
+	}
+	hash := domainclient.HashToken(token)
+	for _, client := range clients {
+		if client.Admits(hash) {
+			return client.ID, nil
+		}
+	}
+	return "", nil
 }
 
 func (u *usecase) List(

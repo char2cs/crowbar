@@ -449,6 +449,30 @@ async fn a_host_that_lost_its_key_is_paired_again_under_its_name() -> TestResult
     Ok(())
 }
 
+const ANOTHER_PIN: &str = "0000000000000000000000000000000000000000000000000000000000000000";
+
+type Before = (Option<&'static str>, Option<&'static str>);
+
+const PAIRED_BEFORE: [Before; 2] = [(None, Some("Bearer tok-1")), (Some(ANOTHER_PIN), None)];
+
+#[tokio::test]
+#[ignore = "real-infra: fake computers on loopback TLS sockets"]
+async fn the_key_it_holds_is_shown_only_to_the_computer_it_belongs_to() -> TestResult {
+    for (pin, shown) in PAIRED_BEFORE {
+        let street = Street::open(computer()).await?;
+        let phone = Phone::start()?;
+        let link = street.link(&[Address::Right], "482913")?;
+        phone.pair(&link).await?;
+        let entry = pin.map(|pin| serde_json::json!({ "token": "tok-1", "pin": pin }).to_string());
+        entry.map_or(Ok(()), |entry| phone.tokens.set("host-1", &entry))?;
+        phone.pair(&link).await?;
+        let sent = street.right.requests().pop().ok_or("nothing was asked")?;
+        assert_eq!(sent.target, "/v1/pair");
+        assert_eq!(sent.header("authorization"), shown);
+    }
+    Ok(())
+}
+
 type Typed = (&'static str, fn(&Result<String, Error>) -> bool);
 
 const TYPED: [Typed; 3] = [
@@ -726,6 +750,34 @@ async fn lists_its_threads(
     Ok(())
 }
 
+async fn paired_devices(daemon: &Daemon) -> Result<usize, Failure> {
+    let listed = daemon.ask("GET", "/v1/clients", serde_json::json!({}));
+    let listed = listed.await?;
+    let listed = listed.as_array().ok_or("the devices are no list")?;
+    let is_paired = |device: &&serde_json::Value| device.get("revokedAt").is_none();
+    Ok(listed.iter().filter(is_paired).count())
+}
+
+async fn opens_the_spaces(phone: &Phone) -> Result<bool, Failure> {
+    Ok(phone.ask("GET", "/v1/spaces").await?.status() == 200)
+}
+
+async fn stays_one_device_however_often_it_pairs(
+    daemon: &Daemon,
+    phone: &Phone,
+) -> TestResult {
+    let tablet = Phone::start()?;
+    tablet.pair(&offered_link(daemon).await?).await?;
+    let before = paired_devices(daemon).await?;
+    phone.pair(&offered_link(daemon).await?).await?;
+    let opened = [phone, &tablet].map(opens_the_spaces);
+    let opened = futures_util::future::try_join_all(opened).await?;
+    assert_eq!(opened, [true, true], "the new key and the tablet's work");
+    let after = paired_devices(daemon).await?;
+    assert_eq!(after, before, "one entry for the phone");
+    Ok(())
+}
+
 async fn is_gone_with_device_connections_off(
     daemon: &Daemon,
     phone: &Phone,
@@ -748,6 +800,8 @@ async fn a_real_daemon_pairs_by_its_own_link_and_lists_its_threads() -> TestResu
         return Ok(());
     };
     let daemon = Daemon::start(binary)?;
-    lists_its_threads(&daemon, &Phone::start()?).await?;
+    let phone = Phone::start()?;
+    lists_its_threads(&daemon, &phone).await?;
+    stays_one_device_however_often_it_pairs(&daemon, &phone).await?;
     is_gone_with_device_connections_off(&daemon, &Phone::start()?).await
 }

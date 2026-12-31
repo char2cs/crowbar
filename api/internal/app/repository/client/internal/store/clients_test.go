@@ -61,3 +61,21 @@ func TestByTokenHashIgnoresEmptyHash(t *testing.T) {
 	require.NoError(t, err)
 	assert.Nil(t, got)
 }
+
+func TestClientsOfAnEarlierVersionAreRead(t *testing.T) {
+	t.Parallel()
+
+	ctx := context.Background()
+	db, err := sqlite.OpenDB(":memory:")
+	require.NoError(t, err)
+	require.NoError(t, db.Exec("CREATE TABLE clients (id text PRIMARY KEY, token_hash text, name text, "+
+		"paired_at datetime, last_seen datetime, revoked_at datetime)").Error)
+	require.NoError(t, db.Exec("INSERT INTO clients (id, token_hash, name) VALUES ('c1', 'hash', 'laptop')").Error)
+
+	clients, err := store.New(db)
+	require.NoError(t, err)
+	got, err := clients.All(ctx)
+	require.NoError(t, err)
+	require.Len(t, got, 1)
+	assert.Empty(t, got[0].Replaces)
+}

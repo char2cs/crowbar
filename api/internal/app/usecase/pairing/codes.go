@@ -29,8 +29,7 @@ type Codes interface {
 	)
 	Redeem(
 		ctx context.Context,
-		code string,
-		name string,
+		request Request,
 		now time.Time,
 	) (
 		token string,

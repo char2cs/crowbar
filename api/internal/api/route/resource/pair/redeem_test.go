@@ -114,16 +114,18 @@ func checkRedeem(
 	require.Len(t, codes.redeemed, tt.wantRedeemed)
 }
 
-func TestRedeemPassesCodeAndName(t *testing.T) {
+func TestRedeemPassesCodeNameAndTheKeyThatIsHeld(t *testing.T) {
 	codes := &fakeCodes{token: "token-1"}
 	engine := newEngine(func(rg *gin.RouterGroup) {
 		pair.RegisterOpen(rg, codes, epochNow)
 	})
 
-	rec := serve(engine, newRequest(t, http.MethodPost, "/pair", `{"code":"654321","name":"phone"}`))
+	request := newRequest(t, http.MethodPost, "/pair", `{"code":"654321","name":"phone"}`)
+	request.Header.Set("Authorization", "Bearer old-token")
+	rec := serve(engine, request)
 
 	require.Equal(t, http.StatusOK, rec.Code)
 	require.Contains(t, rec.Body.String(), `"token":"token-1"`)
 	require.Contains(t, rec.Body.String(), `"name":"Studio Mac"`)
-	require.Equal(t, []redeemCall{{code: "654321", name: "phone"}}, codes.redeemed)
+	require.Equal(t, []pairing.Request{{Code: "654321", Name: "phone", Held: "old-token"}}, codes.redeemed)
 }
