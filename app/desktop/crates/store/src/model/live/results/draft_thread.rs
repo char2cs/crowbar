@@ -43,7 +43,8 @@ mod tests {
             folder: "g".into(),
             ..place.clone()
         };
-        let drafted = place.placed();
+        let drafted = place.clone().placed();
+        assert_eq!(drafted.id, place.placed().id, "the same place again");
         assert!(DraftThread::is_draft(&drafted.id), "{}", drafted.id);
         assert_ne!(drafted.id, beside.placed().id, "another place");
         assert!(!DraftThread::is_draft("u1"));
