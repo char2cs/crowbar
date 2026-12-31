@@ -6,37 +6,29 @@ struct AddView: View {
   let pick: (AddSource) -> Void
   let close: () -> Void
   @Environment(Look.self) private var look
-  @Environment(SheetRoom.self) private var room
 
   var body: some View {
-    NavigationStack { list }
+    VStack(spacing: 0) {
+      SheetBar(title: add.title, close: close)
+      ScrollView { rows }.scrollBounceBehavior(.basedOnSize)
+      foot.fixedSize(horizontal: false, vertical: true)
+    }
+    .background(look.surface.ignoresSafeArea())
+    .crowbarUI()
   }
 
-  private var list: some View {
-    SheetList(title: add.title, close: close) {
-      sources
+  private var rows: some View {
+    VStack(alignment: .leading, spacing: Spacing.small) {
+      SheetCard { ForEach(add.sources) { AddSourceRow(source: $0, pick: pick) } }
+      add.note.map(quiet).padding(.horizontal, Spacing.large)
       if !add.files.isEmpty { files }
     }
-    .safeAreaInset(edge: .bottom, spacing: 0) { foot }
-    .onScrollGeometryChange(for: CGFloat.self) { list in
-      list.contentSize.height + list.contentInsets.top + list.contentInsets.bottom
-    } action: { _, height in
-      room.need(height)
-    }
-  }
-
-  private var sources: some View {
-    Section {
-      ForEach(add.sources) { AddSourceRow(source: $0, pick: pick) }
-    } footer: {
-      add.note.map(quiet)
-    }
+    .padding(.horizontal, Spacing.large)
+    .padding(.bottom, Spacing.small)
   }
 
   private var files: some View {
-    Section {
-      ForEach(add.files) { AddFileRow(file: $0, say: say) }
-    }
+    SheetCard { ForEach(add.files) { AddFileRow(file: $0, say: say) } }
   }
 
   private var foot: some View {
@@ -48,7 +40,6 @@ struct AddView: View {
     }
     .padding(.horizontal, Spacing.large)
     .padding(.vertical, Spacing.small)
-    .background(look.surface)
   }
 
   private var quiet: (String) -> AnyView {

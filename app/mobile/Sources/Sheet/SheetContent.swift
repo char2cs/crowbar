@@ -15,7 +15,8 @@ enum SheetContent: Decodable, Equatable {
 
   var style: SheetStyle {
     switch self {
-    case .models, .add, .places: .half
+    case .models, .places: .half
+    case .add: .fitting
     case .settings: .full
     case .theme: .clear
     }
