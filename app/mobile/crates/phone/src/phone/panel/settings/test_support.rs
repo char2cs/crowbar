@@ -85,8 +85,21 @@ impl Room {
         client: Client,
         backend: FakeBackend,
     ) -> Self {
+        let source = source(backend.clone());
+        Self::open_with((client, source), backend)
+    }
+
+    pub(crate) fn open_from(source: SettingsSource) -> Self {
+        let client = Client::Touch { shortcuts: vec![] };
+        Self::open_with((client, source), backend())
+    }
+
+    fn open_with(
+        (client, source): (Client, SettingsSource),
+        backend: FakeBackend,
+    ) -> Self {
         let spoken = Rc::new(Spoken::default());
-        let mut panel = SettingsPanel::new(source(backend.clone()), Rc::clone(&spoken) as _);
+        let mut panel = SettingsPanel::new(source, Rc::clone(&spoken) as _);
         panel.open(Opening {
             host: Some("studio".into()),
             space: Some("Inventory".into()),

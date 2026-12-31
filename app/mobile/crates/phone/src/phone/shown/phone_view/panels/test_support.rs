@@ -1,5 +1,5 @@
 use gpui::{TestAppContext, px};
-use sheet::{Request, Sheet};
+use sheet::{Control, Request, Sheet};
 
 use crate::phone::route::Route;
 use crate::phone::shown::test_support::opened::{Opened, open};
@@ -24,6 +24,19 @@ pub(crate) fn pages(opened: &Opened) -> Vec<String> {
         return Vec::new();
     };
     settings.pages.into_iter().map(|page| page.id).collect()
+}
+
+pub(crate) fn theme_row(opened: &Opened) -> Option<String> {
+    let Some(Sheet::Settings(settings)) = sheet(opened) else {
+        return None;
+    };
+    let sections = settings.pages.into_iter().flat_map(|page| page.sections);
+    let mut rows = sections.flat_map(|section| section.rows);
+    let row = rows.find(|row| row.id == "root:theme")?;
+    row.controls.into_iter().find_map(|control| match control {
+        Control::Open { text, .. } => text,
+        _ => None,
+    })
 }
 
 pub(crate) fn theme_title(opened: &Opened) -> Option<String> {

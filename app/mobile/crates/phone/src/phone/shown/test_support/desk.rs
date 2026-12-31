@@ -38,6 +38,7 @@ pub(crate) struct Desk {
     pub(crate) adopted: RefCell<Vec<(String, String)>>,
     pub(crate) dialog: RefCell<Option<ModalOpening>>,
     pub(crate) gone: RefCell<Option<String>>,
+    pub(crate) name: Cell<Option<&'static str>>,
     transport: Arc<Transport>,
     runtime: Runtime,
 }
@@ -61,6 +62,7 @@ impl Desk {
             adopted: RefCell::default(),
             dialog: RefCell::default(),
             gone: RefCell::default(),
+            name: Cell::default(),
             transport: Arc::new(transport),
             runtime: runtime.expect("a runtime"),
             demo,
@@ -123,14 +125,18 @@ impl HostSpaces for Desk {
         &self,
         host: &HostId,
     ) -> Vec<Project> {
-        self.demo.projects_on(host)
+        let mut spaces = self.demo.projects_on(host);
+        for (space, name) in spaces.iter_mut().zip(self.name.get()) {
+            name.clone_into(&mut space.name);
+        }
+        spaces
     }
 }
 
 impl SpaceList for Desk {
     fn projects(&self) -> Vec<Project> {
         let shown = self.shown_host();
-        shown.map_or_default(|shown| self.demo.projects_on(&shown))
+        shown.map_or_default(|shown| self.projects_on(&shown))
     }
 }
 
