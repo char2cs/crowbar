@@ -12,7 +12,8 @@ final class SheetContentTests: XCTestCase {
 
   func testEachSheetHasItsStyle() throws {
     let cases: [(String, SheetStyle)] = [
-      ("models", .half), ("add", .half), ("places", .half), ("settings", .full), ("theme", .clear),
+      ("models", .half), ("add", .fitting), ("places", .half), ("settings", .full),
+      ("theme", .clear),
     ]
     for (kind, style) in cases {
       let sheet: SheetContent = try Contract.read("sheets", kind)

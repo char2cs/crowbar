@@ -22,5 +22,6 @@ enum Metric {
   static let subheadlineSize: CGFloat = 15
   static let footnoteSize: CGFloat = 13
   static let captionSize: CGFloat = 12
+  static let cardCorner: CGFloat = 26
   static let hairline = 0.1
 }

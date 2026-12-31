@@ -6,7 +6,9 @@ struct AddSourceRow: View {
 
   var body: some View {
     Button(action: choose) {
-      PartLabel(title: source.title, detail: nil, icon: source.icon).contentShape(.rect)
+      PartLabel(title: source.title, detail: nil, icon: source.icon)
+        .frame(minHeight: Metric.tapTarget)
+        .contentShape(.rect)
     }
     .buttonStyle(.plain)
     .accessibilityIdentifier(source.id)

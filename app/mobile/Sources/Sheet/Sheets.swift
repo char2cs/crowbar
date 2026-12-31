@@ -6,6 +6,7 @@ final class Sheets {
   private struct Open {
     let model: SheetModel
     let cover: Int
+    let controller: UIViewController
   }
 
   private let covers: Covers
@@ -35,14 +36,19 @@ final class Sheets {
       pick: { [picks] in picks.open($0) },
       close: { [weak self] in self?.leave(id) }
     )
-    let controller = UIHostingController(rootView: SheetView(model: model, art: art))
-    request.sheet.style.dress(controller, in: model.room)
+    let view = SheetView(model: model, art: art)
+    let controller = UIHostingController(rootView: view)
+    request.sheet.style.dress(controller, showing: view)
     let cover = covers.put(controller) { [weak self] in self?.left(id) }
-    open[id] = Open(model: model, cover: cover)
+    open[id] = Open(model: model, cover: cover, controller: controller)
   }
 
   func change(_ request: SheetRequest) {
-    open[request.id]?.model.content = request.sheet
+    guard let sheet = open[request.id], sheet.model.content != request.sheet else { return }
+    sheet.model.content = request.sheet
+    guard request.sheet.style == .fitting else { return }
+    let shown = sheet.controller.sheetPresentationController
+    shown?.animateChanges { shown?.invalidateDetents() }
   }
 
   func close(_ id: String) {
