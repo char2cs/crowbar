@@ -144,11 +144,17 @@ impl Layout {
             Step::Address | Step::Print | Step::Code => corner,
             Step::Spaces => spaces,
         };
+        let (top, height) = (block.top.of(self.height), height.of(self.height));
+        let (top, height) = match step {
+            Step::Welcome => (top - self.start_grows, height + self.start_grows),
+            Step::Scan => (top, height - self.camera_gives(height)),
+            _ => (top, height),
+        };
         let frame = Frame {
             x: self.left + block.left.of(self.width),
-            y: block.top.of(self.height),
+            y: top,
             width: block.width.of(self.width),
-            height: height.of(self.height),
+            height,
         };
         LensPlace {
             frame,

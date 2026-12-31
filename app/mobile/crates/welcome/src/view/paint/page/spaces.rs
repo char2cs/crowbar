@@ -1,17 +1,17 @@
 use gpui::{
-    AnyElement, Context, Div, IntoElement as _, ParentElement as _,
-    StatefulInteractiveElement as _, Styled as _, px,
+    AnyElement, Context, Div, ParentElement as _, StatefulInteractiveElement as _, Styled as _,
+    div, px,
 };
 
 use crate::journey::stop_of;
 use crate::parts::space::Space;
 use crate::view::View;
 use crate::view::act::spaces::way;
-use crate::view::paint::drawing::Drawing;
+use crate::view::paint::drawing::{Drawing, Piece};
 use crate::view::paint::look::Look;
 use crate::view::paint::page::place::{HEIGHT, place};
 use crate::view::paint::part::weight::Weight;
-use crate::view::paint::part::wide_button::WideButton;
+use crate::view::paint::part::wide_button::{WideButton, below};
 
 const EMPTY: &str = "It has no spaces yet. Add one on the computer and it shows up here.";
 const MANY: &str = "Swipe to the space you want to open.";
@@ -39,23 +39,22 @@ impl View {
             ..*drawing
         };
         let words = self.said(words, &colored);
-        let mut parts = self.connected_words(words, &colored);
-        parts.push(self.places(&spaces, &colored, cx));
-        parts.extend(self.open_button(&spaces, &colored, cx));
-        parts
+        let words = self.connected_words(words, &colored);
+        let places = self.places(&spaces, &colored, cx);
+        let open = self.open_button(&spaces, &colored, cx);
+        colored.laid(vec![words, places], open)
     }
 
     fn connected_words(
         &self,
         words: Div,
         drawing: &Drawing<'_>,
-    ) -> Vec<AnyElement> {
+    ) -> Piece {
         let connected = self.connected.as_ref();
         let name = connected.map_or("", |connected| &connected.name);
         let layout = drawing.easel.layout;
         let place = layout.at(|blocks| blocks.arrival);
-        let heading = drawing.heading(&format!("{name} is connected"));
-        vec![drawing.titled(heading, words, place)]
+        drawing.titled(&format!("{name} is connected"), words, place)
     }
 
     fn without_spaces(
@@ -67,9 +66,8 @@ impl View {
         let another = WideButton::new("another", "Connect another computer", Weight::Quiet);
         let press = cx.listener(|view, _, _, cx| view.scan(cx));
         let another = drawing.button(another).on_click(press);
-        let mut parts = self.connected_words(words, drawing);
-        parts.push(drawing.foot(2.0, [another]));
-        parts
+        let words = self.connected_words(words, drawing);
+        drawing.laid(vec![words], Some((2.0, below([another]))))
     }
 
     fn open_button(
@@ -77,11 +75,12 @@ impl View {
         spaces: &[Space],
         drawing: &Drawing<'_>,
         cx: &mut Context<'_, Self>,
-    ) -> Option<AnyElement> {
+    ) -> Option<(f32, Div)> {
         let space = spaces.get(self.picked(spaces))?;
         let open = WideButton::new("open", format!("Open {}", space.name), Weight::Main);
         let press = cx.listener(|view, _, _, cx| view.land(cx));
-        Some(drawing.foot(LAST, [drawing.button(open).on_click(press)]))
+        let open = drawing.button(open).on_click(press);
+        Some((LAST, below([open])))
     }
 
     fn places(
@@ -89,21 +88,21 @@ impl View {
         spaces: &[Space],
         drawing: &Drawing<'_>,
         cx: &mut Context<'_, Self>,
-    ) -> AnyElement {
+    ) -> Piece {
         let layout = drawing.easel.layout;
         let picked = self.picked.position(drawing.easel.now);
         let target = self.picked.target();
         let places = spaces.iter().enumerate().map(|(at, space)| {
             let stop = stop_of(at);
             let away = stop - picked;
-            place(space, stop.total_cmp(&target), drawing)
+            let card = place(space, stop.total_cmp(&target), drawing)
                 .left(px(away * way(layout)))
                 .opacity(away.abs().min(1.0).mul_add(-FADES, 1.0))
-                .on_click(cx.listener(move |view, _, _, cx| view.pick(at, cx)))
+                .on_click(cx.listener(move |view, _, _, cx| view.pick(at, cx)));
+            div().flex_none().w_0().child(card)
         });
-        let places: Vec<_> = places.collect();
-        let whole = drawing.at(layout.at(|blocks| blocks.places), 2.0);
-        whole.h(px(HEIGHT)).children(places).into_any_element()
+        let whole = div().relative().flex().min_h(px(HEIGHT)).children(places);
+        (layout.at(|blocks| blocks.places), 2.0, whole)
     }
 }
 

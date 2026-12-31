@@ -72,8 +72,10 @@ impl TextInputStyle {
             Self::Standard | Self::Compact | Self::Outlined => {
                 (self.height() + point.growth(), point.text().into())
             },
-            Self::Stepper | Self::Bare | Self::Touch | Self::Typed => {
-                (self.height(), self.text(theme))
+            Self::Stepper | Self::Bare | Self::Touch => (self.height(), self.text(theme)),
+            Self::Typed => {
+                let height = self.height() * theme.ui_scale().max(1.0);
+                (height, self.text(theme))
             },
         }
     }
@@ -85,7 +87,7 @@ impl TextInputStyle {
         match self {
             Self::Bare => text_size::of(BARE_TEXT).into(),
             Self::Touch => text_size::of(TOUCH_TEXT).into(),
-            Self::Typed => px(TYPED_TEXT).into(),
+            Self::Typed => px(TYPED_TEXT * theme.ui_scale()).into(),
             Self::Stepper => ScaledText::Sm.size(&theme).into(),
             Self::Standard | Self::Compact | Self::Outlined => text_size::SM.into(),
         }
@@ -150,6 +152,17 @@ mod tests {
         ];
         for &(style, height) in CASES {
             assert_eq!(style.height(), px(height), "{style:?}");
+        }
+    }
+
+    #[test]
+    fn what_is_typed_letter_by_letter_grows_with_the_text() {
+        const CASES: [(f32, f32, f32); 3] =
+            [(1.0, 58.0, 18.0), (2.0, 116.0, 36.0), (0.75, 58.0, 13.5)];
+        for (scale, height, letters) in CASES {
+            let theme = Theme::default().with_text_scale(scale);
+            let sized = TextInputStyle::Typed.sized(theme, ControlScale::Base);
+            assert_eq!(sized, (px(height), px(letters).into()), "{scale}");
         }
     }
 

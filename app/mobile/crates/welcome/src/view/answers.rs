@@ -42,6 +42,7 @@ impl View {
             return false;
         }
         match self.journey.step() {
+            _ if movement.y.abs() > movement.x.abs() => false,
             Step::Spaces => true,
             _ => movement.x > 0.0 && self.can_go_back(),
         }
@@ -54,6 +55,7 @@ impl View {
     ) {
         let (now, _) = Self::clock(cx);
         self.keyboard.go_to(height, now, ui::Motion::of(cx));
+        self.show_the_field();
     }
 
     fn slide(
@@ -156,18 +158,20 @@ mod tests {
 
     #[gpui::test]
     fn only_a_way_back_takes_a_slide(cx: &mut TestAppContext) {
-        const CASES: [(Step, f32, bool); 4] = [
-            (Step::Welcome, 10.0, false),
-            (Step::Scan, 10.0, true),
-            (Step::Scan, -10.0, false),
-            (Step::Address, 10.0, true),
+        type Case = (Step, (f32, f32), bool);
+        const CASES: [Case; 5] = [
+            (Step::Welcome, (10.0, 0.0), false),
+            (Step::Scan, (10.0, 0.0), true),
+            (Step::Scan, (-10.0, 0.0), false),
+            (Step::Address, (10.0, 1.0), true),
+            (Step::Address, (1.0, 10.0), false),
         ];
         let mut opened = Opened::first(cx);
-        for (step, x, wanted) in CASES {
+        for (step, (x, y), wanted) in CASES {
             opened.stand_at(step);
-            let takes = |view: &View, _: &gpui::App| view.takes_slide(Point { x, y: 0.0 });
+            let takes = |view: &View, _: &gpui::App| view.takes_slide(Point { x, y });
             let takes = opened.view.read_with(opened.cx, takes);
-            assert_eq!(takes, wanted, "{step:?} {x}");
+            assert_eq!(takes, wanted, "{step:?} {x} {y}");
         }
     }
 }

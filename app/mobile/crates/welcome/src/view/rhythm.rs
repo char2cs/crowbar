@@ -1,7 +1,8 @@
 use std::time::{Duration, Instant};
 
-use gpui::{App, Context, Window};
+use gpui::{App, Context, FontWeight, Window, font};
 use sheet::Request;
+use ui::Theme;
 
 use crate::event::Event;
 use crate::journey::clock::Clock;
@@ -10,8 +11,12 @@ use crate::layout::Layout;
 use crate::parts::start::Start;
 use crate::view::View;
 use crate::view::ending::Ending;
+use crate::view::paint::lens::CONNECT;
+use crate::view::paint::part::fitting::Fitting;
+use crate::view::paint::part::wide_button::growth;
 
 const OPEN: f32 = 1.0;
+const FIELD: usize = 1;
 const ENTRANCE: Duration = Duration::from_millis(3300);
 
 impl View {
@@ -37,6 +42,9 @@ impl View {
         self.journey.settle(now);
         self.follow_camera(now, self.layout(window, now, cx), cx);
         self.follow_typing(window, cx);
+        if self.keyboard.is_running(now, ui::Motion::of(cx)) {
+            self.show_the_field();
+        }
         self.end_when_still(now, cx);
         if self.is_moving(now, cx) {
             window.request_animation_frame();
@@ -63,7 +71,19 @@ impl View {
     ) -> Layout {
         let keyboard = self.keyboard.value(now, ui::Motion::of(cx));
         let safe = (self.parts.safe_area)(window);
-        Layout::of((window.viewport_size(), safe), keyboard)
+        let layout = Layout::of((window.viewport_size(), safe), keyboard);
+        let theme = Theme::of(window, cx);
+        let fitting = Fitting::of(window, theme.ui_scale());
+        let room = layout.lens(Step::Welcome).frame.width;
+        let font = gpui::Font {
+            weight: FontWeight::SEMIBOLD,
+            ..font(theme.ui_family())
+        };
+        Layout {
+            scale: fitting.scale,
+            start_grows: growth(CONNECT, &font, room, &fitting),
+            ..layout
+        }
     }
 
     pub(in crate::view) fn entrance(
@@ -134,7 +154,12 @@ impl View {
             window.blur(cx);
             return cx.emit(Event::Show(Request::HideKeyboard));
         };
+        self.show_the_field();
         field.update(cx, |field, cx| field.focus(window, cx));
+    }
+
+    pub(in crate::view) fn show_the_field(&self) {
+        self.typed.scroll_to_top_of_item(FIELD);
     }
 
     fn end_when_still(

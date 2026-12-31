@@ -1,5 +1,5 @@
 use gpui::{
-    AnyElement, Div, FontWeight, IntoElement, ParentElement, Stateful, Styled as _, div, px,
+    AnyElement, Div, FontWeight, IntoElement, ParentElement, Stateful, Styled as _, div, font, px,
 };
 use ui::{FlickerSpinner, PartRole, PartState, ReadPart, Readable as _};
 
@@ -8,8 +8,10 @@ use crate::layout::foot::Foot;
 use crate::view::paint::easel::Easel;
 use crate::view::paint::look::Look;
 use crate::view::paint::part::scene::Scene;
-use crate::view::paint::part::wide_button::{GAP, WideButton};
+use crate::view::paint::part::wide_button::WideButton;
 use crate::view::paint::part::words::{note, titled};
+
+pub(crate) type Piece = (Place, f32, Div);
 
 const TITLE_GAP: f32 = 8.0;
 const SPINNER: f32 = 18.0;
@@ -39,11 +41,9 @@ impl Drawing<'_> {
         (left, width): (f32, f32),
         order: f32,
     ) -> Div {
-        div()
-            .absolute()
-            .left(px(left + self.scene.away(order)))
-            .w(px(width))
-            .opacity(self.scene.shown())
+        let (away, shown) = self.scene.turned(order);
+        let place = div().absolute().left(px(left + away));
+        place.w(px(width)).opacity(shown)
     }
 
     pub(crate) fn at(
@@ -57,7 +57,7 @@ impl Drawing<'_> {
     pub(crate) fn foot(
         &self,
         order: f32,
-        buttons: impl IntoIterator<Item = impl IntoElement>,
+        buttons: Div,
     ) -> AnyElement {
         let row = match self.easel.layout.foot(self.scene.step) {
             Foot::FromTop(place) => self.at(place, order),
@@ -65,54 +65,53 @@ impl Drawing<'_> {
                 self.placed((left, width), order).bottom(px(above))
             },
         };
-        row.flex()
-            .flex_col()
-            .gap(px(GAP))
-            .children(buttons)
-            .into_any_element()
+        row.child(buttons).into_any_element()
     }
 
     pub(crate) fn heading(
         &self,
         text: &str,
+        room: f32,
     ) -> Div {
         let told = ReadPart::new("title", text.to_owned(), PartRole::Heading);
-        self.noted(
-            titled(text, self.easel.letters(self.scene.step), self.look),
-            told,
-        )
+        let letters = Easel::letters(self.easel.layout, self.scene.step);
+        let letters = (&font(self.look.heading), letters);
+        let words = text.split_whitespace();
+        let letters = self.easel.fitting.fitted(words, letters, room);
+        self.noted(titled(text, letters, self.look), told)
     }
 
     pub(crate) fn title(
         &self,
         text: &str,
         place: Place,
-    ) -> AnyElement {
-        let whole = self.at(place, 0.0);
-        whole.child(self.heading(text)).into_any_element()
+    ) -> Piece {
+        let (_, _, width) = place;
+        (place, 0.0, self.heading(text, width))
     }
 
     pub(crate) fn titled(
         &self,
-        heading: Div,
+        title: &str,
         words: Div,
         place: Place,
-    ) -> AnyElement {
+    ) -> Piece {
+        let (_, _, width) = place;
         let later = self.scene.away(1.0) - self.scene.away(0.0);
         let words = div()
             .relative()
             .mt(px(TITLE_GAP))
             .left(px(later))
             .child(words);
-        let texts = self.at(place, 0.0).child(heading).child(words);
-        texts.into_any_element()
+        let heading = self.heading(title, width);
+        (place, 0.0, div().child(heading).child(words))
     }
 
     pub(crate) fn words(
         &self,
         text: &str,
     ) -> Div {
-        self.noted_words(note(text.to_owned(), self.look.quiet), text)
+        self.noted_words(note(text.to_owned(), self.look.quiet, self.look), text)
     }
 
     pub(crate) fn warning(
@@ -120,7 +119,7 @@ impl Drawing<'_> {
         text: &str,
     ) -> Div {
         let color = self.look.palette.destructive();
-        self.noted_words(note(text.to_owned(), color), text)
+        self.noted_words(note(text.to_owned(), color, self.look), text)
     }
 
     pub(crate) fn noted_words(
@@ -139,14 +138,17 @@ impl Drawing<'_> {
         text: &'static str,
     ) -> Div {
         let spinner = FlickerSpinner::new("waiting");
-        let spinner = spinner.size(px(SPINNER)).color(self.look.bright);
+        let spinner = spinner
+            .size(px(SPINNER * self.look.scale))
+            .color(self.look.bright);
         let row = div()
             .flex()
+            .flex_wrap()
             .items_center()
             .gap(px(SPINNER_GAP))
             .child(spinner)
             .child(text);
-        self.noted_words(note(row, self.look.quiet), text)
+        self.noted_words(note(row, self.look.quiet, self.look), text)
     }
 
     pub(crate) fn button(
