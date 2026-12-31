@@ -3,7 +3,7 @@ import UIKit
 @MainActor
 final class Interface {
   let camera: Camera
-  let covers: Covers
+  let rows: RowHold
   let sheets: Sheets
   let picks: Picks
   let menu: AnchorMenu
@@ -18,6 +18,7 @@ final class Interface {
   let sharing: Sharing
   let ticks = Ticks()
   let announcer = Announcer()
+  private let covers: Covers
   private let look = Look()
   private let pictures = RowPictures()
   private let watchers: [AnyObject]
@@ -55,9 +56,9 @@ final class Interface {
     shortcuts = Shortcuts(on: host, say: say)
     alerts = Alerts(over: covers, say: say)
     sharing = Sharing(over: covers, in: view)
+    rows = RowHold(in: view, symbols: symbols, pictures: pictures, wire: wire)
     watchers = [
       Fingers(on: view, answers: answers, tell: say),
-      RowHold(in: view, symbols: symbols, pictures: pictures, wire: wire),
       RowCarry(in: view, pictures: pictures, answers: answers, say: say),
       SurroundingsView(in: view, say: say),
       Presence(say: say),
@@ -74,6 +75,12 @@ final class Interface {
     sheets.close(id)
     alerts.close(id)
     menu.close(id)
+  }
+
+  func clear() {
+    covers.clear()
+    menu.clear()
+    rows.clear()
   }
 
   func openIosSettings() {

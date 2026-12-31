@@ -98,5 +98,112 @@ final class CoversTests: XCTestCase {
     root.turns = false
     root.arrive()
     XCTAssertIdentical(root.shown, controller)
+    root.arrive()
+  }
+
+  @MainActor
+  func testACoverThatIOSBringsLaterStaysWithItsOwner() {
+    let root = HandController()
+    let covers = Covers(over: root, moves: HandController.moves)
+    let (late, next) = (HandController(), HandController())
+    root.queues = true
+    covers.put(late) { XCTFail("iOS still brings it") }
+    covers.put(next) {}
+    XCTAssertNil(root.shown)
+    root.arrive()
+    XCTAssertIdentical(root.shown, late)
+    XCTAssertIdentical(late.shown, next)
+  }
+
+  @MainActor
+  func testACoverThatIOSDropsLaterIsLeftAndTheNextOneComes() {
+    let root = HandController()
+    let covers = Covers(over: root, moves: HandController.moves)
+    let next = HandController()
+    var told = 0
+    root.queues = true
+    covers.put(HandController()) { told += 1 }
+    covers.put(next) {}
+    XCTAssertEqual(told, 0)
+    root.queues = false
+    root.drop()
+    XCTAssertEqual(told, 1)
+    XCTAssertIdentical(root.shown, next)
+  }
+
+  @MainActor
+  func testACoverThatStandsIsKeptAlthoughNobodyTellsThatItArrived() {
+    let root = HandController()
+    let covers = Covers(over: root, moves: HandController.moves)
+    let (first, next) = (HandController(), HandController())
+    covers.put(first) { XCTFail("It stands") }
+    root.drop()
+    covers.put(next) {}
+    XCTAssertIdentical(root.shown, first)
+    XCTAssertIdentical(first.shown, next)
+  }
+
+  @MainActor
+  func testTheNextCoverWaitsUntilTheOneThatLeavesByItselfIsGone() {
+    let root = HandController()
+    let covers = Covers(over: root, moves: HandController.moves)
+    let (alert, next) = (HandController(), HandController())
+    let leaves: [@MainActor () -> Void] = [{ covers.leave(alert) }, {}]
+    for leave in leaves {
+      covers.put(alert) {}
+      root.arrive()
+      alert.turns = true
+      root.lose()
+      leave()
+      let cover = covers.put(next) { XCTFail("Nobody closed it") }
+      XCTAssertNil(root.shown)
+      alert.turns = false
+      alert.arrive()
+      XCTAssertIdentical(root.shown, next)
+      root.arrive()
+      covers.take(cover)
+      root.arrive()
+    }
+  }
+
+  @MainActor
+  func testClearingWhileIOSStillBringsACoverClosesItOnceItIsThere() {
+    let root = HandController()
+    let covers = Covers(over: root, moves: HandController.moves)
+    let next = HandController()
+    var told = 0
+    root.queues = true
+    covers.put(HandController()) { told += 1 }
+    covers.clear()
+    covers.put(next) {}
+    root.queues = false
+    root.arrive()
+    XCTAssertNil(root.shown)
+    root.arrive()
+    XCTAssertEqual(told, 1)
+    XCTAssertIdentical(root.shown, next)
+  }
+
+  @MainActor
+  func testADismissalThatIOSMakesLaterIsWaitedFor() {
+    var end: CoverMoves.Done = {}
+    let hand = HandController.moves
+    let moves = CoverMoves(
+      present: hand.present,
+      dismiss: { end = $1 },
+      wait: hand.wait,
+      next: hand.next
+    )
+    let root = HandController()
+    let covers = Covers(over: root, moves: moves)
+    let (first, next) = (HandController(), HandController())
+    let cover = covers.put(first) {}
+    root.arrive()
+    covers.take(cover)
+    covers.put(next) {}
+    XCTAssertNil(first.shown)
+    root.lose()
+    end()
+    XCTAssertIdentical(root.shown, next)
   }
 }

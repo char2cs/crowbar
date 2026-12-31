@@ -77,6 +77,34 @@ final class PicksTests: XCTestCase {
   }
 
   @MainActor
+  func testAPickerThatIOSBringsLaterStillAnswers() throws {
+    let picture = PictureRequest(id: "space", types: ["image/png"], maxBytes: 1)
+    let asks: [@MainActor (Picks) -> Void] = [
+      { $0.open(picture) }, { $0.open(self.source(.photos)) }, { $0.open(self.source(.files)) },
+    ]
+    for (ask, stays) in asks.flatMap({ [($0, true), ($0, false)] }) {
+      let (root, sheet, rust) = (HandController(), HandController(), Rust())
+      let covers = Covers(over: root, moves: HandController.moves)
+      covers.put(sheet) {}
+      root.arrive()
+      if !stays { root.lose() }
+      if !stays { covers.leave(sheet) }
+      let top = stays ? sheet : root
+      top.queues = true
+      let picks = Picks(over: covers, say: rust.say)
+      ask(picks)
+      XCTAssertNil(top.shown)
+      top.arrive()
+      let shown = try XCTUnwrap(top.shown)
+      let photos = (shown as? PHPickerViewController)?.delegate
+      let files = (shown as? UIDocumentPickerViewController)?.delegate
+      XCTAssertTrue(photos != nil || files != nil)
+      XCTAssertEqual(rust.told, [])
+      withExtendedLifetime(picks) {}
+    }
+  }
+
+  @MainActor
   func testWhatAnEarlierRunPickedIsGone() throws {
     let folder = FileManager.default.temporaryDirectory
       .appendingPathComponent("picked", isDirectory: true)
@@ -95,6 +123,10 @@ final class PicksTests: XCTestCase {
     _ rust: Rust
   ) {
     let picks = Picks(over: Covers(over: root, moves: HandController.moves), say: rust.say)
-    picks.open(AddSource(id: "one", title: "One", icon: nil, opens: opens))
+    picks.open(source(opens))
+  }
+
+  private func source(_ opens: AddSource.Opens) -> AddSource {
+    AddSource(id: "one", title: "One", icon: nil, opens: opens)
   }
 }

@@ -46,6 +46,22 @@ final class InterfaceTests: XCTestCase {
   }
 
   @MainActor
+  func testClosingWhatIsOpenClosesTheMenusToo() throws {
+    let stage = Stage.lit()
+    let interface = interface(on: stage, HandCamera(access: .denied), Rust())
+    let row = HandMenu(delegate: interface.rows)
+    stage.view.addInteraction(row)
+    let table = Table(interface)
+    try table.draw(Contract.example("requests", "menu"))()
+    let anchor = try XCTUnwrap(stage.view.subviews.lazy.compactMap { $0 as? MenuAnchor }.first)
+    XCTAssertTrue(anchor.isEnabled)
+    XCTAssertEqual(row.dismissals, 0)
+    try table.draw(Contract.example("requests", "closeSheets"))()
+    XCTAssertFalse(anchor.isEnabled)
+    XCTAssertEqual(row.dismissals, 1)
+  }
+
+  @MainActor
   func testOnlyADockedKeyboardMakesRoomAndWithoutOneThereIsNone() {
     let stage = Stage.lit()
     let interface = interface(on: stage, HandCamera(access: .denied), Rust())
