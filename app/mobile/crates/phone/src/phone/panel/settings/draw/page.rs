@@ -1,8 +1,11 @@
+mod control;
+mod row;
+
 use settings::{Block, ButtonSpec, EXTENSION_RECORDS, PageId, TitleControl};
 use sheet::{Button, Page, Role, Section};
 
 use crate::phone::panel::settings::draw::drawing::Drawing;
-use crate::phone::panel::settings::draw::{extra, piece, record, row};
+use crate::phone::panel::settings::draw::{extra, piece, record};
 use crate::phone::panel::settings::opened::deed::Deed;
 
 const LINE: &str = "\n";

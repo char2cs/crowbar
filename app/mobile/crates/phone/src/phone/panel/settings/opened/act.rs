@@ -3,7 +3,7 @@ use settings::{
 };
 use sheet::Value;
 
-use crate::phone::panel::settings::draw::root::mode_named;
+use crate::phone::panel::settings::draw::mode::mode_named;
 use crate::phone::panel::settings::opened::Opened;
 use crate::phone::panel::settings::opened::deed::Deed;
 use crate::phone::panel::settings::opened::place::Place;

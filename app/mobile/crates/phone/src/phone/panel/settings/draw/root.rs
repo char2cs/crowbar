@@ -1,13 +1,9 @@
-mod mode;
-
-pub(in crate::phone::panel::settings) use crate::phone::panel::settings::draw::root::mode::mode_named;
-
 use settings::{Block, HOST_RECORDS, Records};
 use sheet::{Control, Page, Row, Section, Tone};
 
 use crate::phone::panel::settings::draw::drawing::Drawing;
 use crate::phone::panel::settings::draw::piece::{self, glyph};
-use crate::phone::panel::settings::draw::record;
+use crate::phone::panel::settings::draw::{mode, record};
 use crate::phone::panel::settings::opened::deed::Deed;
 use crate::phone::panel::settings::opened::place::Place;
 use crate::phone::panel::settings::settings_event::SettingsEvent;

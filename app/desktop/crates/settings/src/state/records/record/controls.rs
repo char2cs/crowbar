@@ -1,6 +1,6 @@
 mod held;
+mod opening;
 
-use crate::schema::PageId;
 use crate::state::records::Record;
 use crate::state::records::RecordAction;
 use crate::state::records::RecordFlag;
@@ -22,20 +22,6 @@ impl Record {
     ) -> Self {
         self.actions.push(action);
         self
-    }
-
-    #[must_use]
-    pub fn opening(
-        mut self,
-        page: PageId,
-    ) -> Self {
-        self.opens = Some(page);
-        self
-    }
-
-    #[must_use]
-    pub fn opens(&self) -> Option<&PageId> {
-        self.opens.as_ref()
     }
 
     #[must_use]
@@ -85,8 +71,5 @@ mod tests {
             .collect();
         assert_eq!(columns, [("enabled", true), ("default", false)]);
         assert!(record.offered_action().is_some() && record.is_movable());
-        assert!(record.opens().is_none());
-        let page = PageId::of_extension("dw");
-        assert_eq!(record.opening(page.clone()).opens(), Some(&page));
     }
 }

@@ -1,10 +1,10 @@
 pub(super) mod drawing;
 mod extra;
+pub(super) mod mode;
 mod page;
 pub(super) mod piece;
 mod record;
-pub(super) mod root;
-mod row;
+mod root;
 
 use sheet::Page;
 

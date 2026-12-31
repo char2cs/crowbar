@@ -1,9 +1,6 @@
-mod family_names;
-
-pub use family_names::FamilyNames;
-
 use crate::foundation::design::scale::single_precision;
 use crate::foundation::design::theme::{Theme, ThemeMode};
+use crate::foundation::design::tokens::text::family_names::FamilyNames;
 use crate::foundation::design::tokens::text::font::registered_family;
 
 const FAMILIES: usize = 3;

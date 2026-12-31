@@ -8,7 +8,7 @@ mod variant;
 
 pub use palette::Palette;
 pub use palette::focus_ring::focus_ring;
-pub use preferred::{FamilyNames, Preferred};
+pub use preferred::Preferred;
 pub use scaled_text::ScaledText;
 pub use scheme::appearance::Appearance;
 pub use scheme::theme_mode::ThemeMode;
