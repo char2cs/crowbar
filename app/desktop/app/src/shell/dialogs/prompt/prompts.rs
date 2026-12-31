@@ -1,2 +1,2 @@
-pub(crate) mod file;
+pub(crate) mod file_prompt;
 pub(crate) mod name;

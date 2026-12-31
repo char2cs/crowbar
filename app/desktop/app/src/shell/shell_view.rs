@@ -22,7 +22,7 @@ use crate::daemon::daemon_link::DaemonLink;
 use crate::panes::surface::content::source::shell_pane_source::ShellPaneSource;
 use crate::shell::dialogs::creation::new_thread_modal::NewThreadModal;
 use crate::shell::dialogs::modal::pane_modal::PaneModal;
-use crate::shell::dialogs::prompt::prompts::file::file_prompt;
+use crate::shell::dialogs::prompt::prompts::file_prompt;
 use crate::shell::dialogs::prompt::prompts::name::name_prompt;
 use crate::shell::dialogs::prompt::unsaved::queue::close_queue::CloseQueue;
 use crate::shell::inbox::request::shell_request::ShellRequest;

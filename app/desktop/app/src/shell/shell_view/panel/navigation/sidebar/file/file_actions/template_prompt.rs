@@ -1,7 +1,7 @@
 use gpui::{AppContext as _, Context, ParentElement as _, Styled as _, Window};
 use store::TemplateOutcome;
 
-use crate::shell::dialogs::prompt::prompts::file::file_prompt::FilePrompt;
+use crate::shell::dialogs::prompt::prompts::file_prompt::FilePrompt;
 use crate::shell::dialogs::prompt::prompts::name::prompt_event::PromptEvent;
 use crate::shell::shell_state::seat::Seat;
 use crate::shell::shell_view::panel::navigation::sidebar::file::file_actions::ShellView;
