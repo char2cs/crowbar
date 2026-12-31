@@ -116,7 +116,7 @@ mod tests {
     use sheet::{Answer, Phase};
 
     use super::*;
-    use crate::test_support::rows::home;
+    use crate::test_support::rows::{home, working};
     use crate::test_support::screen::Screen;
 
     const SETTLE: Duration = Duration::from_millis(400);
@@ -191,6 +191,35 @@ mod tests {
         assert!(!refuse(&mut screen));
         screen.wait(SETTLE);
         assert_eq!(told(&screen), 0);
+    }
+
+    #[gpui::test]
+    fn a_folder_with_a_working_thread_goes_back_with_all_that_is_in_it(cx: &mut TestAppContext) {
+        let mut screen = Screen::at_home(cx);
+        let rows = working(home(), &["game"]);
+        screen.shell.put("home", &rows);
+        screen.refresh();
+        let own = screen.part_of("row home ideas", 0.5);
+        let first = screen.part_of("row home crowbar", 0.05);
+        screen.carry("row home ideas", own, Phase::Began);
+        screen.carry("row home ideas", first, Phase::Ended);
+        let mut moved = rows.clone();
+        let at = moved.iter().position(|row| row.id.as_str() == "ideas");
+        let at = at.expect("the folder");
+        let folder: Vec<Row> = moved.drain(at..at + 3).collect();
+        moved.splice(0..0, folder);
+        screen.shell.put("home", &moved);
+        screen.refresh();
+        screen.answer(&Answer::Landed);
+        screen.shell.put("home", &rows);
+        assert!(refuse(&mut screen));
+        screen.wait(SETTLE);
+        screen.wait(SETTLE);
+        assert_eq!(told(&screen), 1);
+        let ids = ["home crowbar", "home ideas", "home locks"];
+        assert_eq!(screen.ids("row"), ids);
+        let value = screen.element("row home ideas").value;
+        assert_eq!(value.as_deref(), Some("2 threads, Working"));
     }
 
     #[test]
