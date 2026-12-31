@@ -57,6 +57,10 @@ pub enum PaneFrame {
     SetHeight {
         height: u32,
     },
+    #[serde(rename = "pane.setDock")]
+    SetDock {
+        height: u32,
+    },
     Request {
         id: RequestId,
         method: MethodName,

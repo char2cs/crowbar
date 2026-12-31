@@ -19,7 +19,7 @@ pub fn look(theme: &Theme) -> Request {
     Request::Look { scheme, colors }
 }
 
-fn color(color: Hsla) -> Color {
+pub(crate) fn color(color: Hsla) -> Color {
     let Rgba { r, g, b, a } = color.into();
     Color {
         red: r,

@@ -55,13 +55,14 @@ struct Table {
 
   private static func held(_ interface: Interface) -> [String: Lines.Read] {
     let (menu, button, screen) = (interface.menu, interface.newThread, interface.driver)
-    let header = interface.header
+    let (header, notes) = (interface.header, interface.notes)
     return [
       "menu": each(MenuRequest.self) { menu.show($0) },
       "elements": each(ElementList.self) { screen.follow($0) },
       "newThread": each(NewThreadRequest.self) { button.show($0) },
       "hideNewThread": only { button.hide() },
       "headerButtons": each(HeaderRequest.self) { header.follow($0.buttons) },
+      "notes": each(NotesRequest.self) { notes.follow($0.notes) },
     ]
   }
 

@@ -39,6 +39,7 @@ impl PhoneView {
     ) {
         self.say_header_buttons(window, cx);
         self.say_capsule(window, cx);
+        self.say_notes(window, cx);
     }
 
     fn say_header_buttons(
@@ -48,11 +49,11 @@ impl PhoneView {
     ) {
         let buttons = self.stage.read(cx).header_buttons(window, cx);
         let glass = Request::HeaderButtons { buttons };
-        if self.glass.as_ref() == Some(&glass) {
+        if self.over.glass.as_ref() == Some(&glass) {
             return;
         }
         self.ports.voice.say(&glass);
-        self.glass = Some(glass);
+        self.over.glass = Some(glass);
     }
 
     fn say_capsule(
@@ -61,11 +62,12 @@ impl PhoneView {
         cx: &App,
     ) {
         let capsule = self.capsule_over_the_list(window, cx);
-        let capsule = capsule.unwrap_or(Request::HideCapsule);
-        if self.capsule != capsule {
-            self.ports.voice.say(&capsule);
-            self.capsule = capsule;
+        if self.over.capsule == capsule {
+            return;
         }
+        let said = capsule.as_ref().unwrap_or(&Request::HideCapsule);
+        self.ports.voice.say(said);
+        self.over.capsule = capsule;
     }
 
     fn capsule_over_the_list(

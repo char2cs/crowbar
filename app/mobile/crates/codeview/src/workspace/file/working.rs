@@ -12,7 +12,7 @@ use crate::workspace::part::trouble::Trouble as _;
 use crate::workspace::question::inquiry::Inquiry;
 use crate::workspace::{Workspace, tell};
 
-const FAILED: &str = "file-failed";
+pub(crate) const FAILED: &str = "file-failed";
 const WORKING: &str = "working in the folder";
 
 impl Workspace {

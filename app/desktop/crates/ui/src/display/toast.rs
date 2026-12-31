@@ -9,7 +9,8 @@ mod toast_queue;
 pub(crate) use phase::Phase;
 pub use toast_kind::ToastKind;
 pub use toast_queue::{
-    ToastContent, ToastId, ToastLifetime, ToastPlacement, ToastQueue, ToastQueueEvent, ToastSide,
+    StandingToast, ToastContent, ToastId, ToastLifetime, ToastPlacement, ToastQueue,
+    ToastQueueEvent, ToastSide,
 };
 
 use gpui::prelude::FluentBuilder as _;

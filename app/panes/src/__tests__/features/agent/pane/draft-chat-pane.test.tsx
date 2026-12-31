@@ -1,4 +1,6 @@
 import { act, createEvent, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { hearDockRooms } from '@/__tests__/__fixtures__/shell/dock-frames'
+import { leaveShell } from '@/__tests__/__fixtures__/shell/in-shell'
 import { setPointer } from '@/__tests__/__fixtures__/shell/set-pointer'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -86,6 +88,14 @@ beforeEach(() => {
 })
 
 describe('DraftChatPane', () => {
+  it('tells the phone the room of the bar while the draft is shown', () => {
+    const rooms = hearDockRooms()
+    render(pane()).unmount()
+    leaveShell()
+    vi.unstubAllGlobals()
+    expect(rooms()).toEqual([100, 0])
+  })
+
   it('draws the contributed footer between the pickers and the attach and start buttons', () => {
     const field = {
       id: 'name',

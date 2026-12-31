@@ -6,7 +6,7 @@ mod terminal_page;
 mod test_support;
 mod workspace;
 
-pub use code_page::CodePage;
+pub use code_page::{CodePage, TABS_ROOM};
 pub use files_page::FilesPage;
 pub use terminal_page::TerminalPage;
 pub use workspace::Workspace;

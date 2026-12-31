@@ -16,6 +16,7 @@ use crate::part::group::Group;
 use crate::part::keyboard::shortcut::Shortcut;
 use crate::request::alert::Alert;
 use crate::request::glass::capsule::Capsule;
+use crate::request::glass::note::Note;
 use crate::request::held_row::HeldRow;
 use crate::request::palette::Palette;
 use crate::request::scheme::Scheme;
@@ -84,6 +85,9 @@ pub enum Request {
     },
     Capsule(Capsule),
     HideCapsule,
+    Notes {
+        notes: Vec<Note>,
+    },
     Announce {
         text: String,
     },

@@ -18,6 +18,6 @@ pub use scroll_area::extents::Extents;
 pub use scroll_area::virtual_rows::VirtualRows;
 pub use stage_panel::{StageAction, StagePanel, StagePose};
 pub use toast::{
-    Toast, ToastContent, ToastId, ToastKind, ToastLifetime, ToastPlacement, ToastQueue,
-    ToastQueueEvent, ToastSide,
+    StandingToast, Toast, ToastContent, ToastId, ToastKind, ToastLifetime, ToastPlacement,
+    ToastQueue, ToastQueueEvent, ToastSide,
 };

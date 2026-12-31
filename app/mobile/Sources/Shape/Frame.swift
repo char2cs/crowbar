@@ -1,6 +1,6 @@
 import Foundation
 
-struct Frame: Decodable, Equatable {
+struct Frame: Decodable, Hashable {
   private enum CodingKeys: String, CodingKey {
     case width, height
     case left = "x"

@@ -8,6 +8,7 @@ final class Interface {
   let menu: AnchorMenu
   let newThread: NewThreadButton
   let capsule: CapsuleView
+  let notes: NotesView
   let header: HeaderView
   let driver: DriverView
   let keyboard: Keyboard
@@ -42,7 +43,9 @@ final class Interface {
     )
     menu = AnchorMenu(in: view, symbols: symbols, say: say)
     newThread = NewThreadButton(in: view, symbols: symbols, say: say)
-    capsule = CapsuleView(over: view, strip: DotStrip(in: .main))
+    let strip = DotStrip(in: .main)
+    capsule = CapsuleView(over: view, strip: strip)
+    notes = NotesView(over: view, strip: strip, say: say)
     header = HeaderView(over: view, symbols: symbols, say: say)
     driver = DriverView(over: view, answers: answers, header: header)
     view.keyboardLayoutGuide.usesBottomSafeArea = false
@@ -62,7 +65,7 @@ final class Interface {
   func follow(_ request: LookRequest) {
     guard let window else { return }
     look.follow(request, on: window)
-    for glass: UIView in [capsule, header] { glass.tintColor = request.colors.text.ink }
+    for glass: UIView in [capsule, notes, header] { glass.tintColor = request.colors.text.ink }
   }
 
   func openIosSettings() {

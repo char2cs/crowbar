@@ -115,7 +115,8 @@ impl StageView {
         self.cover.is_some()
     }
 
-    pub(crate) fn keyboard(&self) -> Pixels {
+    #[must_use]
+    pub fn keyboard(&self) -> Pixels {
         self.keyboard
     }
 }

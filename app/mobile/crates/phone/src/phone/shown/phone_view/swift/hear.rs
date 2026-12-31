@@ -32,6 +32,7 @@ impl PhoneView {
             Answer::Surroundings { .. } => self.follow_the_device(answer, window, cx),
             Answer::NewThread => self.tell_threads(answer, cx),
             Answer::Escape => self.stage.update(cx, |stage, cx| stage.escape(window, cx)),
+            Answer::DismissNote { id } => self.dismiss_note(id, cx),
             Answer::PressHeaderButton { id } => self.press_in_a_header(id, window, cx),
             Answer::PickEntry { .. }
             | Answer::PressButton { .. }
@@ -47,10 +48,20 @@ impl PhoneView {
             | Answer::RemoveFile { .. }
             | Answer::Attach => self.tell_the_code(answer, window, cx),
             Answer::Shortcut { id } => self.press_key(id, window, cx),
-            Answer::Leave => self.keep_the_tabs(cx),
-            Answer::Return => self.ports.hosts.come_back(),
+            Answer::Leave | Answer::Return => self.leave_or_come_back(answer, cx),
             other => tracing::debug!(?other, "no page of this app answers this yet"),
         }
+    }
+
+    fn leave_or_come_back(
+        &self,
+        answer: &Answer,
+        cx: &mut Context<'_, Self>,
+    ) {
+        if matches!(answer, Answer::Return) {
+            return self.ports.hosts.come_back();
+        }
+        self.keep_the_tabs(cx);
     }
 
     fn is_kept_from_the_pages(

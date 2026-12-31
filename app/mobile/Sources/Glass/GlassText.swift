@@ -20,6 +20,11 @@ final class GlassText: UILabel {
     return GlassText(UIFontMetrics(forTextStyle: .subheadline).scaledFont(for: font))
   }
 
+  static func plain() -> GlassText {
+    let font = CrowbarFont.uiFont(size: wordSize, weight: .regular)
+    return GlassText(UIFontMetrics(forTextStyle: .subheadline).scaledFont(for: font))
+  }
+
   static func name() -> GlassText {
     let font = CrowbarFont.headingFont(size: nameSize)
     return GlassText(UIFontMetrics(forTextStyle: .title3).scaledFont(for: font))

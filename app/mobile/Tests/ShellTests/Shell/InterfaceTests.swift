@@ -19,7 +19,7 @@ final class InterfaceTests: XCTestCase {
     let interface = interface(on: stage, HandCamera(access: .denied), rust)
     XCTAssertEqual(rust.told, [.surroundings(Surroundings(around: stage.view))])
     interface.follow(look)
-    for glass in [interface.capsule, interface.header] {
+    for glass: UIView in [interface.capsule, interface.notes, interface.header] {
       XCTAssertEqual(glass.tintColor, look.colors.text.ink)
     }
     XCTAssertEqual(stage.window.overrideUserInterfaceStyle, .dark)
@@ -59,7 +59,8 @@ final class InterfaceTests: XCTestCase {
     let stage = Stage.lit()
     let interface = interface(on: stage, HandCamera(access: .denied), Rust())
     let layers: [UIView] = [
-      interface.newThread.button, interface.camera.view, interface.capsule, interface.header,
+      interface.newThread.button, interface.camera.view, interface.capsule, interface.notes,
+      interface.header,
     ]
     let places = try layers.map { try XCTUnwrap(stage.view.subviews.firstIndex(of: $0)) }
     XCTAssertEqual(places, places.sorted())

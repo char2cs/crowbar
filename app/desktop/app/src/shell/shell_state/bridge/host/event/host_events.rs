@@ -102,7 +102,9 @@ impl ShellState {
                 log_failure(platform::reveal_in_file_manager(Path::new(path.as_str())));
             },
             HostEvent::ParamsChanged { .. } => outcome.titles_changed = true,
-            HostEvent::StateChanged { .. } | HostEvent::StateDiscarded { .. } => {},
+            HostEvent::StateChanged { .. }
+            | HostEvent::StateDiscarded { .. }
+            | HostEvent::DockChanged { .. } => {},
             HostEvent::BrowserPage { pane, update } => self.note_page(pane, update, outcome),
             HostEvent::PointerMoved { pane, x, y } => outcome.pointer = Some((pane, x, y)),
             HostEvent::FilesDropped { pane, paths } => outcome.dropped.push((pane, paths)),

@@ -13,7 +13,7 @@ use crate::workspace::file::menu::SHARE;
 use crate::workspace::file::offering::path_of;
 use crate::workspace::question::inquiry::Inquiry;
 
-const COPIED: &str = "file-copied";
+pub(crate) const COPIED: &str = "file-copied";
 
 impl Workspace {
     pub(crate) fn file_picked(

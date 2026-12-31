@@ -15,6 +15,7 @@ final class GlassTextTests: XCTestCase {
     host.tintColor = .systemGreen
     let cases = [
       Case(text: .word(), font: "CalSansUI-Medium"),
+      Case(text: .plain(), font: "CalSansUI-Regular"),
       Case(text: .name(), font: "InstrumentSerif-Regular"),
     ]
     for item in cases {

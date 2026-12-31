@@ -21,6 +21,7 @@ pub(crate) struct Pages {
     pub(crate) keys: Keyboard,
     pub(crate) is_raised: bool,
     pub(crate) chat_corners: Corners,
+    pub(crate) docks: BTreeMap<PaneId, u32>,
     pub(crate) bars: BTreeMap<PaneId, (Entity<BrowserBar>, Subscription)>,
 }
 
@@ -42,6 +43,7 @@ impl Pages {
             keys: Keyboard::Shell,
             is_raised: false,
             chat_corners: Corners::default(),
+            docks: BTreeMap::new(),
             bars: BTreeMap::new(),
         }
     }

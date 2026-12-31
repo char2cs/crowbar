@@ -261,6 +261,13 @@ impl<'a> Screen<'a> {
         self.settle();
     }
 
+    pub(crate) fn read<Found>(
+        &self,
+        find: impl FnOnce(&Workspace) -> Found,
+    ) -> Found {
+        self.workspace.read_with(self.cx, |desk, _| find(desk))
+    }
+
     pub(crate) fn toasts(&mut self) -> Vec<String> {
         let shown = self.toasts.read_with(self.cx, |toasts, _| toasts.shown());
         shown.into_iter().map(|(_, text)| text).collect()

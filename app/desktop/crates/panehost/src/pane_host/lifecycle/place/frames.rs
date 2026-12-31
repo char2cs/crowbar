@@ -30,6 +30,7 @@ impl PaneHost {
             PaneFrame::SetState { state } => HostEvent::StateChanged { pane, state },
             PaneFrame::SetDirty { dirty } => HostEvent::DirtyChanged { pane, dirty },
             PaneFrame::SetHeight { height } => HostEvent::HeightWanted { pane, height },
+            PaneFrame::SetDock { height } => HostEvent::DockChanged { pane, height },
             PaneFrame::Open(open) => HostEvent::OpenRequested { from: pane, open },
             frame @ (PaneFrame::Request { .. }
             | PaneFrame::Subscribe { .. }
@@ -48,15 +49,10 @@ impl PaneHost {
             frame @ (PaneFrame::WindowMove | PaneFrame::WindowClose) => {
                 return self.window_asked(pane, &frame);
             },
-            frame @ (PaneFrame::Toast(_)
-            | PaneFrame::ToastClose { .. }
-            | PaneFrame::OpenRefused { .. }
-            | PaneFrame::ModalClose { .. }
-            | PaneFrame::ModalSetTitle { .. }
-            | PaneFrame::ModalSetBusy { .. }
-            | PaneFrame::ModalHandlesDismiss
-            | PaneFrame::ModalDismissAnswer { .. }) => return Ok(modal_events(pane, frame)),
-            wish => return Ok(wish_events(pane, wish)),
+            frame @ (PaneFrame::SheetShow { .. }
+            | PaneFrame::SheetChange { .. }
+            | PaneFrame::SheetClose { .. }) => return Ok(wish_events(pane, frame)),
+            said => return Ok(modal_events(pane, said)),
         };
         Ok(vec![event])
     }
@@ -187,6 +183,14 @@ mod tests {
         let expected = HostEvent::HeightWanted { pane, height: 420 };
         let frame = PaneFrame::SetHeight { height: 420 };
         assert_events(vec![("a height frame", frame, expected)]);
+    }
+
+    #[test]
+    fn a_dock_frame_becomes_the_room_of_the_message_box() {
+        let pane = PaneId::new("p1").unwrap();
+        let expected = HostEvent::DockChanged { pane, height: 152 };
+        let frame = PaneFrame::SetDock { height: 152 };
+        assert_events(vec![("a dock frame", frame, expected)]);
     }
 
     #[test]

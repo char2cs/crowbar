@@ -33,6 +33,7 @@ targets:
       - path: ../Sources/ModelPicker
       - path: ../Sources/Header
       - path: ../Sources/NewThread
+      - path: ../Sources/Notes
       - path: ../Sources/Part
       - path: ../Sources/Place
       - path: ../Sources/Setting
