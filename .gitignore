@@ -11,10 +11,8 @@ app/panes/node_modules/
 app/panes/dist/
 app/panes/.vite/
 
-# Tauri / Rust
+# Rust
 app/target/
-app/mobile/src-tauri/target/
-app/mobile/src-tauri/binaries/
 
 # Dev-instance Crowbar home (dev mode roots all state in the workspace, not ~/.crowbar)
 /.crowbar/
@@ -43,7 +41,6 @@ api/docs/superpowers/
 app/mobile/icons/Assets.car
 app/mobile/icons/crowbar.icns
 app/mobile/icons-compiler/.build/
-app/mobile/.tauri/
 app/mobile/.build/
 app/mobile/xcode/Crowbar.xcodeproj/
 app/mobile/xcode/build/

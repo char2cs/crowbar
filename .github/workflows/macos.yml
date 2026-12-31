@@ -59,7 +59,6 @@ jobs:
         with:
           workspaces: |
             app
-            app/mobile/src-tauri
           cache-on-failure: true
       - uses: actions/setup-go@v7
         with:
@@ -94,30 +93,6 @@ jobs:
       - name: User-flow fast set
         if: ${{ !cancelled() && steps.ready.outcome == 'success' && inputs.go }}
         run: make -C api flows-pr
-      - name: Install tauri-cli
-        if: ${{ !cancelled() && steps.ready.outcome == 'success' && inputs.ios }}
-        run: cargo binstall tauri-cli@^2 --targets aarch64-apple-darwin --no-confirm --locked
-      - name: Cargo check (iOS simulator)
-        if: ${{ !cancelled() && steps.ready.outcome == 'success' && inputs.ios }}
-        run: cd app/mobile/src-tauri && cargo check --lib --target aarch64-apple-ios-sim
-      - name: Cargo clippy (iOS chrome plugin)
-        if: ${{ !cancelled() && steps.ready.outcome == 'success' && inputs.ios }}
-        run: cd app/mobile/src-tauri && cargo clippy -p tauri-plugin-crowbar-chrome --target aarch64-apple-ios-sim -- -D warnings
-      - name: Swift unit tests (plugin)
-        if: ${{ !cancelled() && steps.ready.outcome == 'success' && inputs.ios }}
-        run: |
-          UDID=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | contains("iOS")) | .value[] | select(.name | startswith("iPhone"))][0].udid')
-          [ -n "$UDID" ] && [ "$UDID" != "null" ] || (echo "no iPhone simulator available" && exit 1)
-          cd app/mobile/ios
-          xcodebuild test -scheme tauri-plugin-crowbar-chrome -destination "id=$UDID"
-      - name: Build frontend for iOS
-        if: ${{ !cancelled() && steps.ready.outcome == 'success' && inputs.ios }}
-        env:
-          NODE_OPTIONS: --max-old-space-size=6144
-        run: cd app/panes && bun install --frozen-lockfile && bun run build
-      - name: Build app for the simulator (unsigned)
-        if: ${{ !cancelled() && steps.ready.outcome == 'success' && inputs.ios }}
-        run: cd app/mobile/src-tauri && cargo tauri ios build --ci --debug --target aarch64-sim --no-sign --archive-only
       - name: clippy
         if: ${{ !cancelled() && steps.ready.outcome == 'success' && inputs.rust }}
         run: cd app && cargo clippy --locked --workspace --all-targets --all-features -- -D warnings
