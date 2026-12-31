@@ -9,6 +9,11 @@ final class FingersTests: XCTestCase {
     let speed: CGPoint
   }
 
+  private struct Travel {
+    let before: CGFloat
+    let during: CGFloat
+  }
+
   private final class Landing: UITouch {
     private let place: CGPoint
 
@@ -29,7 +34,6 @@ final class FingersTests: XCTestCase {
     ]
     for item in cases {
       let (host, rust) = (UIView(), Rust())
-      let fingers = Fingers(on: host, answers: Answers(ask: rust.ask), tell: rust.say)
       let landed = CGPoint(x: 2, y: 400)
       let pan = SlideTests.HeldPan(
         .possible,
@@ -37,12 +41,40 @@ final class FingersTests: XCTestCase {
         moved: item.moved,
         speed: item.speed
       )
+      let fingers = Fingers(on: host, pan: pan, answers: Answers(ask: rust.ask), tell: rust.say)
       XCTAssertTrue(fingers.gestureRecognizer(pan, shouldReceive: Landing(at: landed)))
       pan.touches = 1
       _ = fingers.gestureRecognizer(pan, shouldReceive: Landing(at: CGPoint(x: 300, y: 9)))
       _ = fingers.gestureRecognizerShouldBegin(pan)
       let touch = FingerTouch(at: landed, movement: CGPoint(x: 10, y: 1), in: host)
       XCTAssertEqual(rust.told, [.findSwipe(touch)])
+    }
+  }
+
+  @MainActor
+  func testASlideContainsWhatTheFingerCoveredBeforeItBegan() {
+    let (host, rust, pan) = (UIView(), Rust(), SlideTests.HeldPan(.possible))
+    let fingers = Fingers(on: host, pan: pan, answers: Answers(ask: rust.ask), tell: rust.say)
+    let slides = [
+      Travel(before: 309, during: 0), Travel(before: 0, during: 60), Travel(before: 3, during: 40),
+    ]
+    for slide in slides { move(pan, slide, over: fingers) }
+    let wanted = [309, 309, 0, 60, 3, 43].map { Spot(CGPoint(x: $0, y: 0)) }
+    XCTAssertEqual(rust.told.compactMap(\.travelled), wanted)
+    XCTAssertIdentical(pan.view, host)
+  }
+
+  @MainActor
+  private func move(
+    _ pan: SlideTests.HeldPan,
+    _ slide: Travel,
+    over fingers: Fingers
+  ) {
+    pan.moved = CGPoint(x: slide.before, y: 0)
+    _ = fingers.gestureRecognizerShouldBegin(pan)
+    for (state, moved) in [(UIGestureRecognizer.State.began, 0), (.ended, slide.during)] {
+      (pan.held, pan.moved) = (state, CGPoint(x: moved, y: 0))
+      fingers.slide()
     }
   }
 
@@ -79,5 +111,12 @@ final class FingersTests: XCTestCase {
     XCTAssertFalse(
       fingers.gestureRecognizer(fingers.pan, shouldBeRequiredToFailBy: elsewhere)
     )
+  }
+}
+
+extension Message {
+  fileprivate var travelled: Spot? {
+    guard case .slide(let slide) = self else { return nil }
+    return slide.travelled
   }
 }

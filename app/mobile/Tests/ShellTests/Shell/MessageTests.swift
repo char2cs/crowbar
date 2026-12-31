@@ -73,7 +73,7 @@ final class MessageTests: XCTestCase {
   func testWhatIsMeasuredHasTheFieldsOfTheContract() throws {
     let host = UIView()
     let touch = FingerTouch(at: .zero, movement: .zero, in: host)
-    let slide = try XCTUnwrap(Slide(SlideTests.HeldPan(.changed), in: host))
+    let slide = try XCTUnwrap(Slide(SlideTests.HeldPan(.changed), after: .zero, in: host))
     let note = Notification(
       name: UIResponder.keyboardWillHideNotification,
       userInfo: [UIResponder.keyboardFrameEndUserInfoKey: NSValue(cgRect: .zero)]
