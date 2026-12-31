@@ -1,9 +1,11 @@
 #![cfg(any(test, feature = "test-support"))]
 
+mod contrast;
 mod menu_answers;
 #[cfg(test)]
 pub(crate) mod test_support;
 
+pub use contrast::contrast_ratio;
 pub use menu_answers::{Popped, answer_menus, entry_labelled};
 
 use gpui::{App, Bounds, Pixels, VisualTestContext};

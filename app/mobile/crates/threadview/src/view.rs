@@ -14,7 +14,7 @@ use sheet::Alert;
 use sidebar::{ProjectId, RowId, Sink, Tree};
 use stage::{Gesture, Slide, Spring};
 use store::extensions::{ModalRun, ModalRunner};
-use ui::{Rotation, Surface, TextInput, TextInputStyle, ToastQueue};
+use ui::{Rotation, TextInput, TextInputStyle, ToastQueue};
 
 use crate::ask::asked::Asked;
 use crate::ask::browse::Browse;
@@ -85,11 +85,7 @@ impl View {
         parts: Parts,
         cx: &mut Context<'_, Self>,
     ) -> Self {
-        let field = cx.new(|cx| {
-            TextInput::new("Search threads", cx)
-                .on(Surface::Chrome)
-                .style(TextInputStyle::Touch)
-        });
+        let field = cx.new(|cx| TextInput::new("Search threads", cx).style(TextInputStyle::Touch));
         let typed = cx.subscribe(&field, Self::typed);
         let (shelf, now) = (Shelf::new(parts.data), parts.clock.now());
         let at = along(shelf.at());

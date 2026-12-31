@@ -15,7 +15,7 @@ use crate::view::draw::rowset::hit::Hit;
 use crate::view::draw::words;
 
 const TOP: f32 = 4.0;
-const FIELD: f32 = 52.0;
+pub(crate) const FIELD: f32 = 52.0;
 const SIDE: f32 = 12.0;
 const EDGE: f32 = 8.0;
 const STEP: f32 = 18.0;
@@ -78,7 +78,7 @@ impl View {
             .pl(px(SIDE + TOP))
             .gap(px(EDGE))
             .rounded_full()
-            .bg(look.palette.control_surface())
+            .bg(look.raised())
             .child(
                 Icon::new(IconName::MagnifyingGlass)
                     .size(px(GLASS))

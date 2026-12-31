@@ -123,7 +123,7 @@ fn pill(
         .top(px(PILL_TOP))
         .h(px(PILL))
         .rounded(px(PILL_CORNER))
-        .bg(look.palette.control_surface())
+        .bg(look.raised())
         .shadow(shadow::sm(PILL_SHADE))
 }
 
@@ -151,10 +151,27 @@ mod tests {
     use gpui::TestAppContext;
 
     use stage::Gesture;
+    use ui::{Theme, ThemeMode};
 
     use super::*;
     use crate::test_support::screen::Screen;
     use crate::test_support::shell::{Shell, project};
+    use crate::view::draw::finder::FIELD;
+
+    #[gpui::test]
+    fn in_the_dark_the_chosen_space_and_the_search_are_raised_off_the_page(
+        cx: &mut TestAppContext
+    ) {
+        let mut screen = Screen::at_home(cx);
+        screen.cx.update(|_, cx| {
+            let dark = Theme::app(cx).with_mode(ThemeMode::Dark);
+            dark.install(cx);
+        });
+        screen.draw();
+        assert_eq!(screen.raised(), [PILL], "the chosen space");
+        screen.pull_search();
+        assert_eq!(screen.raised(), [FIELD], "the search field");
+    }
 
     #[gpui::test]
     fn the_name_follows_the_finger_to_the_next_space(cx: &mut TestAppContext) {
