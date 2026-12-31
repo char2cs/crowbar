@@ -9,7 +9,7 @@ use std::sync::Arc;
 
 use daemonapi::{Connection, Dial, Frame};
 use serde_json::json;
-use tokio::sync::{Notify, mpsc};
+use tokio::sync::{Notify, mpsc, oneshot};
 
 use crate::extensions::Announcement;
 use crate::footer::Footers;
@@ -69,17 +69,26 @@ impl HostStream {
         let Connection {
             mut incoming,
             outgoing,
+            refusal,
         } = connection;
         let mut files = None;
         self.hub.edit(|state| state.begin_snapshot(&self.host));
         loop {
             match next_step(&mut incoming, controls).await {
-                Step::Frame(None) => return Ended::Dropped,
+                Step::Frame(None) => return self.ended_by(refusal).await,
                 Step::Frame(Some(text)) => self.on_text(&text, (&outgoing, &mut files), backoff),
                 Step::Control(Some(control)) => self.steer(control, (&outgoing, &mut files)),
                 Step::Control(None) => return Ended::Stopped,
             }
         }
+    }
+
+    async fn ended_by(
+        &self,
+        refusal: oneshot::Receiver<daemonapi::Error>,
+    ) -> Ended {
+        let refusal = refusal.await;
+        refusal.map_or(Ended::Dropped, |error| self.unopened(&error))
     }
 
     fn steer(
@@ -294,6 +303,27 @@ mod tests {
         rig.until(|state| folder_ids(state) == ["g"]).await;
     }
 
+    async fn next_request(peer: &mut Peer) -> String {
+        peer.requests.recv().await.unwrap()
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn the_tree_of_the_shown_space_is_asked_before_that_of_another() {
+        let (connection, mut peer) = pair();
+        let rig = start(vec![connection]);
+        rig.hub.edit(|state| state.spaces.choose("local", "p"));
+        peer.frames.send(READY.into()).await.unwrap();
+        next_request(&mut peer).await;
+        assert_eq!(next_request(&mut peer).await, OPERATIONS_SUB);
+        send_all(&peer, [&project("a"), &project("p")]).await;
+        peer.frames.send(SYNCED.into()).await.unwrap();
+        assert_eq!(next_request(&mut peer).await, TREE_SUB);
+        assert_eq!(
+            next_request(&mut peer).await,
+            r#"{"op":"sub","scope":"space:a"}"#
+        );
+    }
+
     const TREE_THREAD: &str = r#"{"t":"entity","scope":"space:p","kind":"thread","id":"t","v":1,"data":{"thread":"t","spaceId":"p"}}"#;
 
     fn tree_ids(state: &State) -> (Vec<String>, bool) {
@@ -336,7 +366,7 @@ mod tests {
     const SECOND_SYNC: &str =
         r#"{"t":"entity","scope":"spaces","kind":"space","id":"q","v":1,"data":{"id":"q"}}"#;
 
-    const LISTING_DEADLINE: Duration = Duration::from_secs(5);
+    const PATIENCE: Duration = Duration::from_secs(5);
     const THREAD: &str = r#"{"t":"entity","scope":"space:p","kind":"thread","id":"c","v":1,"data":{"thread":"c","spaceId":"p"}}"#;
 
     #[tokio::test(start_paused = true)]
@@ -352,7 +382,7 @@ mod tests {
         peer.frames.send(THREAD.into()).await.unwrap();
         peer.frames.send(SYNCED.into()).await.unwrap();
         let listed = rig.until(|state| main_panel(state).listings.contains_key(""));
-        tokio::time::timeout(LISTING_DEADLINE, listed)
+        tokio::time::timeout(PATIENCE, listed)
             .await
             .expect("the root is listed");
     }
@@ -488,9 +518,7 @@ mod tests {
 
     impl Dial for RefusedUpgrade {
         fn open(&self) -> Opening<'_> {
-            let (_, incoming) = mpsc::channel(1);
-            let (outgoing, _) = mpsc::unbounded_channel();
-            Box::pin(std::future::ready(Ok(Connection { incoming, outgoing })))
+            Box::pin(std::future::ready(Ok(pair().0)))
         }
     }
 
@@ -499,6 +527,36 @@ mod tests {
         let rig = start_dialling(Arc::new(RefusedUpgrade), FakeDaemon::shared());
         tokio::time::sleep(Duration::from_secs(5)).await;
         assert!(rig.hub.read(|state| state.hosts[0].snapshot_failures) >= 2);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_host_that_took_the_key_away_is_left_alone_until_it_is_called_again() {
+        let (first, mut one) = pair();
+        let (second, two) = pair();
+        let (third, mut three) = pair();
+        let rig = start(vec![first, second, third]);
+        one.frames.send(READY.into()).await.unwrap();
+        one.requests.recv().await.unwrap();
+        let refusal = daemonapi::Error::Refused {
+            path: "/v1/stream".into(),
+            status: 401,
+            code: None,
+            message: "the key was taken away".into(),
+            data: Box::default(),
+        };
+        two.refusing.send(refusal).unwrap();
+        drop((one, two.frames));
+        let unpaired = rig.until(|state| state.hosts[0].link == LinkState::Unpaired);
+        let told = tokio::time::timeout(PATIENCE, unpaired).await;
+        told.expect("the removal is told");
+        three.frames.send(READY.into()).await.unwrap();
+        tokio::time::sleep(Duration::from_secs(120)).await;
+        let link = rig.hub.read(|state| state.hosts[0].link);
+        assert_eq!(link, LinkState::Unpaired, "nobody dialled again");
+        rig.redial.notify_one();
+        three.requests.recv().await.unwrap();
+        rig.until(|state| state.hosts[0].link == LinkState::Live)
+            .await;
     }
 
     const CONTRIBUTIONS_PATH: &str = "/v1/extensions/contributions";

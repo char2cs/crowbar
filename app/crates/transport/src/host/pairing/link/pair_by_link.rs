@@ -7,8 +7,9 @@ use crate::host::hosts::{HostRegistry, check_registrable};
 use crate::host::pairing::greeting::{greeted, within_deadline};
 use crate::host::pairing::link::link_pair_request::LinkPairRequest;
 use crate::host::pairing::link::pairing_link::PairingLink;
-use crate::host::pairing::redemption::{Redeemed, keep, redeem};
+use crate::host::pairing::redemption::{Claim, Redeemed, keep, redeem};
 use crate::transport::TokenStore;
+use crate::transport::remote::secrets::credential_io;
 
 pub async fn pair_by_link(
     registry: &Arc<HostRegistry>,
@@ -17,7 +18,12 @@ pub async fn pair_by_link(
 ) -> Result<String, Error> {
     let host_id = HostId::new(request.host_id)?;
     check_registrable(&host_id)?;
-    let redeemed = redeemed(request.link, request.name).await?;
+    let claim = Claim {
+        code: request.link.code(),
+        name: request.name,
+        held: credential_io::held(tokens, &host_id).await?,
+    };
+    let redeemed = redeemed(request.link, claim).await?;
     let known = request
         .link
         .known_at(redeemed.endpoint.clone(), registry.known(&host_id));
@@ -26,12 +32,12 @@ pub async fn pair_by_link(
 
 async fn redeemed(
     link: &PairingLink,
-    name: &str,
+    claim: Claim<'_>,
 ) -> Result<Redeemed, Error> {
     let named: Vec<String> = link.addresses().iter().map(ToString::to_string).collect();
     let greeted = within_deadline(&named.join(", "), greeted(link.hosts())).await?;
     let endpoint = greeted.endpoint.clone();
-    within_deadline(&endpoint, redeem(greeted, link.code(), name)).await
+    within_deadline(&endpoint, redeem(greeted, claim)).await
 }
 
 #[cfg(test)]

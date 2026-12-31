@@ -84,23 +84,23 @@ export class Instance {
     }
   }
 
-  spawnLogged(name, command, args, cwd, extraEnv) {
+  spawnLogged(name, command, args, cwd, extraEnv, input = 'ignore') {
     const log = createWriteStream(join(this.runDir, `${name}.log`))
     const child = spawn(command, args, {
       cwd,
       env: this.env(extraEnv),
       detached: true,
-      stdio: ['ignore', 'pipe', 'pipe'],
+      stdio: [input, 'pipe', 'pipe'],
     })
     child.stdout.pipe(log)
     child.stderr.pipe(log)
     return child
   }
 
-  sh(command, args, cwd) {
+  sh(command, args, cwd, extraEnv) {
     const done = spawnSync(command, args, {
       cwd,
-      env: this.env(),
+      env: this.env(extraEnv),
       encoding: 'utf8',
     })
     if (done.status !== 0) throw new Error(`${command} ${args.join(' ')} failed:\n${done.stderr}`)
@@ -113,14 +113,19 @@ export class Instance {
 
   startDaemon() {
     installStubProvider(this.home, this.runDir)
+    this.buildDaemon()
+    this.daemon = daemonClient(`http://127.0.0.1:${this.apiPort}`)
+    this.startDaemonProcess()
+  }
+
+  buildDaemon(target = {}) {
     this.sh('make', ['witbind'], join(REPO_ROOT, 'api'))
     this.sh(
       'go',
       ['build', '-tags', this.daemonTags(), '-o', this.daemonBin(), './cmd/crowbar'],
       join(REPO_ROOT, 'api'),
+      target,
     )
-    this.daemon = daemonClient(`http://127.0.0.1:${this.apiPort}`)
-    this.startDaemonProcess()
   }
 
   async startPages() {

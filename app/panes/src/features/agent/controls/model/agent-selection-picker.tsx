@@ -143,11 +143,13 @@ function PickerTrigger({
   anchorRef,
   props,
   isOpen,
+  opensMenu,
   onToggle,
 }: {
   anchorRef: React.RefObject<HTMLButtonElement | null>
   props: AgentSelectionPickerProps
   isOpen: boolean
+  opensMenu: boolean
   onToggle: () => void
 }) {
   const { provider, model, effort, disabled, hot, reportedModel } = props
@@ -164,7 +166,7 @@ function PickerTrigger({
           disabled={disabled}
           data-testid="agent-selection-picker"
           aria-label={`Agent: ${provider?.displayName ?? 'none'}, model ${modelLabel}, effort ${effortLabelText}`}
-          aria-haspopup="menu"
+          aria-haspopup={opensMenu ? 'menu' : undefined}
           aria-expanded={isOpen}
           onClick={onToggle}
           className="chip model max-w-56"
@@ -331,6 +333,7 @@ export function AgentSelectionPicker(props: AgentSelectionPickerProps) {
         anchorRef={anchorRef}
         props={props}
         isOpen={isOpen}
+        opensMenu={!isShellDrawn}
         onToggle={() => setOpen(!isOpen)}
       />
       {isShellDrawn && isOpen && <ModelSheet {...props} catalogue={catalogue} close={close} />}

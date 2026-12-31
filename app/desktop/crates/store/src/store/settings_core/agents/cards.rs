@@ -1,7 +1,7 @@
 use daemonapi::Switch;
 use settings::{Card, CardSource, Fact, Line, Tone};
 
-use crate::model::live::Provider;
+use crate::model::live::{Provider, id_words};
 use crate::store::settings_core::agents::descriptor::descriptor_fact;
 use crate::store::settings_core::agents::descriptor::descriptor_report::DescriptorReport;
 use crate::store::settings_core::storage::loadable::Loadable;
@@ -57,8 +57,8 @@ fn judged(
     known: &[Provider],
 ) -> Fact {
     let agent = known.iter().find(|provider| provider.id == report.id);
-    let name = agent.map_or(report.id.as_str(), Provider::name);
-    descriptor_fact::fact(report, name)
+    let name = agent.map_or_else(|| id_words(&report.id), Provider::name);
+    descriptor_fact::fact(report, &name)
 }
 
 impl SettingsCore {
@@ -113,11 +113,11 @@ mod tests {
             [
                 (
                     "Command-line tools",
-                    vec![("Agent A", "Installed"), ("mine", "Not found")]
+                    vec![("Agent A", "Installed"), ("Mine", "Not found")]
                 ),
                 (
                     "Descriptors",
-                    vec![("Agent A", "OK"), ("mine", "1 warning")]
+                    vec![("Agent A", "OK"), ("Mine", "1 warning")]
                 ),
             ]
         );

@@ -9,18 +9,22 @@ final class Keyboard: NSObject, UIGestureRecognizerDelegate {
   let pull = UIPanGestureRecognizer()
   private weak var host: UIView?
   private let row: KeyRow
+  private let room: KeyboardRoom
   private let say: Message.Say
-  private var bare: KeyboardMove?
+  private var motion: KeyboardMotion?
   private var told: KeyboardMove?
 
   init(
     under host: UIView,
+    from guide: UILayoutGuide,
     say: @escaping Message.Say
   ) {
     self.host = host
     self.say = say
-    row = KeyRow(in: host, say: say)
+    row = KeyRow(in: host, above: guide, say: say)
+    room = KeyboardRoom(in: host, from: guide)
     super.init()
+    room.changed = { [weak self] in self?.tell() }
     pull.addTarget(self, action: #selector(pulled))
     pull.cancelsTouchesInView = false
     pull.delegate = self
@@ -45,14 +49,17 @@ final class Keyboard: NSObject, UIGestureRecognizerDelegate {
   }
 
   @objc private func moves(_ note: Notification) {
-    guard let host, let move = KeyboardMove(note, over: host) else { return }
-    bare = move
-    row.isHidden = move.height == 0
-    tell()
+    motion = KeyboardMotion(note) ?? motion
+    room.setNeedsLayout()
   }
 
   private func tell() {
-    guard let move = bare?.with(row: row.height), move != told else { return }
+    guard let host, let motion else { return }
+    let covered = room.bounds.height
+    row.isHidden = covered == 0
+    let height = covered > 0 ? covered + row.height : 0
+    let move = KeyboardMove(motion, to: height, over: host)
+    guard move != told else { return }
     told = move
     say(.keyboard(move))
   }

@@ -4,7 +4,8 @@ import XCTest
 extension Screen {
   private static let roles: [XCUIElement.ElementType: String] = [
     .alert: "alert", .button: "button", .cell: "cell", .image: "image", .key: "key",
-    .keyboard: "keyboard", .link: "link", .menuItem: "menuItem", .searchField: "field",
+    .keyboard: "keyboard", .link: "link", .menuItem: "menuItem",
+    .popUpButton: "button", .searchField: "field",
     .secureTextField: "field", .sheet: "sheet", .slider: "slider", .staticText: "text",
     .switch: "switch", .textField: "field", .textView: "field", .webView: "webPage",
   ]

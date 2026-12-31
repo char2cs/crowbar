@@ -1,8 +1,10 @@
 mod admission;
+mod claim;
 mod record;
 mod redeemed;
 mod unrecorded;
 
+pub(crate) use claim::Claim;
 pub(crate) use record::keep;
 pub(crate) use redeemed::Redeemed;
 
@@ -12,12 +14,11 @@ use crate::error::Error;
 use crate::host::pairing::greeted::Greeted;
 use crate::host::pairing::link::computer_name;
 use crate::host::pairing::redemption::admission::Admission;
-use crate::transport::{Credential, REMOTE_BODY_LIMIT, send};
+use crate::transport::{Credential, REMOTE_BODY_LIMIT, bearer, send};
 
 pub(crate) async fn redeem(
     greeted: Greeted,
-    code: &str,
-    name: &str,
+    claim: Claim<'_>,
 ) -> Result<Redeemed, Error> {
     let Greeted {
         endpoint,
@@ -28,14 +29,21 @@ pub(crate) async fn redeem(
         endpoint: endpoint.to_string(),
         source: Box::new(source),
     };
-    let body = serde_json::json!({ "code": code, "name": name }).to_string();
-    let http_request = Request::builder()
+    let body = serde_json::json!({ "code": claim.code, "name": claim.name }).to_string();
+    let held = claim.held.filter(|held| held.pin() == pin);
+    let held = held.map(|held| bearer(held.token()));
+    let request = Request::builder()
         .method(Method::POST)
         .uri("/v1/pair")
-        .header(header::CONTENT_TYPE, "application/json")
+        .header(header::CONTENT_TYPE, "application/json");
+    let request = match held.transpose()? {
+        Some(key) => request.header(header::AUTHORIZATION, key),
+        None => request,
+    };
+    let request = request
         .body(body.into_bytes())
         .map_err(|e| exchange_failed(Error::bad_request(e)))?;
-    let response = send(&mut channel, http_request, REMOTE_BODY_LIMIT)
+    let response = send(&mut channel, request, REMOTE_BODY_LIMIT)
         .await
         .map_err(exchange_failed)?;
     let admission = admission(&response)?;

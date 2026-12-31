@@ -90,6 +90,22 @@ impl PhoneView {
             Err(error) => self.ports.fail(&error.to_string()),
         }
     }
+
+    pub(crate) fn close_the_settings_of_what_is_off(
+        &mut self,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let gone = self.dialog.as_ref().and_then(|dialog| {
+            let shown = (dialog.settings_on.as_ref()?, dialog.extension.as_deref()?);
+            self.ports
+                .extensions
+                .dialog_gone((shown.0.as_str(), shown.1))
+        });
+        if let Some(reason) = gone {
+            self.take_down_the_dialog(cx);
+            self.show_note(reason, cx);
+        }
+    }
 }
 
 #[cfg(test)]
@@ -154,5 +170,12 @@ mod tests {
         assert!(opened.web.address().contains("settings"));
         opened.press_part("dialog-cancel");
         assert!(opened.find_part("dialog-title").is_none());
+        view.update_in(&mut opened.window, open);
+        opened.settle();
+        let was_off = "Notes was turned off";
+        opened.desk.gone.replace(Some(was_off.to_owned()));
+        opened.change();
+        assert!(opened.find_part("dialog-title").is_none());
+        assert_eq!(opened.notes(), [was_off]);
     }
 }

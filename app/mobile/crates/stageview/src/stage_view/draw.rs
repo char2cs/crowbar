@@ -1,4 +1,5 @@
 pub(crate) mod cover;
+mod reading;
 pub(crate) mod seen;
 
 use gpui::{
@@ -12,7 +13,7 @@ use crate::stage_view::StageView;
 use crate::stage_view::draw::cover::Cover;
 use crate::stage_view::draw::seen::Seen;
 
-const SHUT_STRIP: &str = "shut-strip";
+pub(crate) const SHUT_STRIP: &str = "shut-strip";
 const NOTICE: (f32, f32) = (13.0, 28.0);
 const NOTICE_ROOM: f32 = 32.0;
 const NOTICE_GAP: f32 = 7.0;

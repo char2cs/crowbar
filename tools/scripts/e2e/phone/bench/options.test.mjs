@@ -25,10 +25,13 @@ describe('what the runner is told', () => {
     })
   })
 
+  test('any other computer is one that ssh knows', () => {
+    expect(optionsFrom(['--daemon=me@studio.local']).daemon).toBe('me@studio.local')
+  })
+
   test.each([
     ['--devices=A', 'unknown: --devices'],
     ['--family=iPod', '“iPod” is none of iPhone, iPad'],
-    ['--daemon=cloud', '“cloud” is none of here, docker'],
   ])('%s is refused', (arg, words) => {
     expect(() => optionsFrom([arg])).toThrow(words)
   })

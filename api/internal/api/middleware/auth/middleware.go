@@ -3,6 +3,7 @@ package auth
 import (
 	"net/http"
 	"strings"
+	"time"
 
 	domainclient "github.com/char2cs/crowbar/api/internal/domain/client"
 
@@ -23,20 +24,23 @@ const (
 )
 
 func Middleware(
-	clients ClientLister,
+	clients ClientRoster,
 	conns *Conns,
+	now func() time.Time,
 ) gin.HandlerFunc {
+	successions := succession{clients: clients, conns: conns, now: now}
 	return func(c *gin.Context) {
 		if c.Request.TLS == nil {
 			c.Next()
 			return
 		}
-		tokenHash, ok := bearerHash(c)
+		token, ok := Bearer(c)
 		if !ok {
 			reject(c, http.StatusUnauthorized, messageNotPaired)
 			return
 		}
-		client, err := lookup(c.Request.Context(), clients, tokenHash)
+		tokenHash := domainclient.HashToken(token)
+		client, outdated, err := lookup(c.Request.Context(), clients, tokenHash)
 		if err != nil {
 			reject(c, http.StatusInternalServerError, messageLookupFailed)
 			return
@@ -49,15 +53,16 @@ func Middleware(
 			reject(c, http.StatusInternalServerError, messageConnUnusable)
 			return
 		}
+		successions.settle(c, *client, outdated)
 		admit(c, clients, conns, paired.Client{ID: client.ID, Name: client.Name}, tokenHash)
 		c.Next()
 	}
 }
 
-func bearerHash(
+func Bearer(
 	c *gin.Context,
 ) (
-	tokenHash string,
+	token string,
 	ok bool,
 ) {
 	token, found := strings.CutPrefix(c.GetHeader("Authorization"), bearerPrefix)
@@ -65,7 +70,7 @@ func bearerHash(
 	if !found || token == "" {
 		return "", false
 	}
-	return domainclient.HashToken(token), true
+	return token, true
 }
 
 func reject(
@@ -79,7 +84,7 @@ func reject(
 
 func admit(
 	c *gin.Context,
-	clients ClientLister,
+	clients ClientRoster,
 	conns *Conns,
 	client paired.Client,
 	tokenHash string,

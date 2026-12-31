@@ -22,7 +22,6 @@ use crate::files_page::listed::Listed;
 use crate::look::frame::Frames;
 use crate::workspace::Workspace;
 use crate::workspace::file::offering::ROOT;
-use crate::workspace::part::section::Section;
 
 const FILTER: &str = "Find a file";
 const FILES: &str = "Files";
@@ -129,12 +128,10 @@ impl Render for FilesPage {
         self.frames.borrow_mut().clear();
         let page = div().flex().flex_col().size_full();
         let page = page.children(self.switch(window, cx));
-        let shown = self.workspace.read(cx).shown_panel();
-        if self.workspace.read(cx).section != Section::Files {
-            let title = shown.map_or_default(|panel| panel.title);
+        if let Some(shown) = self.workspace.read(cx).shown_panel() {
             let place = self.hole.clone();
             return page
-                .child(self.heading(title, window, cx))
+                .child(self.heading(shown.title, window, cx))
                 .child(div().relative().flex_1().min_h_0().child(place));
         }
         let field = div()

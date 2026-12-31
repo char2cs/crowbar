@@ -119,7 +119,7 @@ impl PhoneView {
         for status in statuses {
             self.work
                 .desk
-                .update(cx, |desk, cx| desk.show_status(status, cx));
+                .update(cx, |desk, _| desk.show_status(status));
         }
     }
 

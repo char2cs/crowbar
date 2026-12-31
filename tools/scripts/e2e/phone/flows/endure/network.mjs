@@ -1,5 +1,5 @@
 import { SPACES, THREADS } from '../../computer/household.mjs'
-import { id, row, says, title, words } from '../../driver/target.mjs'
+import { id, row, says, title } from '../../driver/target.mjs'
 import { assertEqual } from '../../../lib/wait.mjs'
 import { WELCOME, followLink, nameIn, openSpace } from '../../moves/connect.mjs'
 import { PAPER, openThread } from '../../moves/walk.mjs'
@@ -36,16 +36,16 @@ async function loseItDuringAnAnswer({ phone, computer, agent, household }) {
   await openThread(phone, THREADS.working)
   await phone.see(PAPER)
   await agent.write(thread, PARTS[0])
-  await phone.see(words(PARTS[0]))
+  await phone.see(says(PARTS[0]))
   phone.step('the network goes while the agent writes')
   await computer.detour.cut()
   await agent.write(thread, PARTS[1], 1)
   await phone.see(says('Reconnecting to'))
   await computer.detour.comeBack()
-  await phone.see(words(PARTS[1].trim()))
+  await phone.see(says(PARTS[1].trim()))
   await phone.seeGone(says('Reconnecting to'))
   await agent.finish(thread, PARTS.join(''))
-  await phone.see(words(PARTS[2].trim()))
+  await phone.see(says(PARTS[2].trim()))
   assertEqual(await agent.messages(thread), [THREADS.working], 'my message is there once')
 }
 

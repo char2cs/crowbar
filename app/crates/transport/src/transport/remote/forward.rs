@@ -65,7 +65,7 @@ fn refusal(error: &Error) -> Response<Vec<u8>> {
             StatusCode::SERVICE_UNAVAILABLE
         },
         Error::UnknownHost(_) | Error::IdentityChanged(_) => StatusCode::BAD_GATEWAY,
-        Error::NoCredential => StatusCode::UNAUTHORIZED,
+        Error::NoCredential | Error::KeyRefused => StatusCode::UNAUTHORIZED,
         _ => StatusCode::INTERNAL_SERVER_ERROR,
     };
     match error.marker() {
@@ -78,14 +78,15 @@ fn refusal(error: &Error) -> Response<Vec<u8>> {
 mod tests {
     use super::*;
     use crate::proxy::response::{
-        HOST_IDENTITY_CHANGED, HOST_UNREACHABLE, NO_CREDENTIAL, UNKNOWN_HOST, marker_of,
+        HOST_IDENTITY_CHANGED, HOST_UNREACHABLE, KEY_REFUSED, NO_CREDENTIAL, UNKNOWN_HOST,
+        marker_of,
     };
 
     type Case = (Error, u16, Option<&'static str>);
 
     #[test]
     fn each_failure_is_answered_with_its_status_and_a_marker_the_page_can_act_on() {
-        let cases: [Case; 4] = [
+        let cases: [Case; 5] = [
             (
                 Error::HostUnreachable("down".into()),
                 503,
@@ -97,6 +98,7 @@ mod tests {
                 Some(HOST_IDENTITY_CHANGED),
             ),
             (Error::NoCredential, 401, Some(NO_CREDENTIAL)),
+            (Error::KeyRefused, 401, Some(KEY_REFUSED)),
             (
                 Error::UnknownHost(HostId::new("host-1").unwrap()),
                 502,

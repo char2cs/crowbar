@@ -370,6 +370,18 @@ describe('useTranscriptAnchor', () => {
     expect(scroller.scrollTop).toBe(750)
   })
 
+  it('stays at the bottom while a keyboard takes the height in steps', () => {
+    const { scroller, commit } = mount({ arriving: false })
+    scrollHeight = 986
+    scroller.scrollTop = 600
+    clientHeight = 275
+    fireEvent.scroll(scroller)
+    commit()
+
+    expect(anchor.holdsBottom()).toBe(true)
+    expect(scroller.scrollTop).toBe(711)
+  })
+
   it('reads a write the browser snapped to a device pixel as its own', () => {
     const { scroller, grow } = mount()
     grow(1300)

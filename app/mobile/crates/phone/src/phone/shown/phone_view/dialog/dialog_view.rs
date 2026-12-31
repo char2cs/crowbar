@@ -230,10 +230,10 @@ impl Render for DialogView {
 mod tests {
     use gpui::TestAppContext;
     use protocol::{DisplayText, ErrorCode, RequestId, RpcError};
-    use sheet::Request;
     use store::Outcome;
 
     use crate::phone::shown::phone_view::dialog::test_support::{REGISTER, RESTS, WORKS, asked};
+    use crate::phone::shown::phone_view::panels::test_support::pages;
 
     #[gpui::test]
     fn a_page_gives_its_dialog_another_name(cx: &mut TestAppContext) {
@@ -275,14 +275,7 @@ mod tests {
         });
         opened.press_part("dialog-approval");
         assert!(opened.find_part("dialog-approval").is_none());
-        assert!(
-            opened
-                .spoken
-                .last(|said| match said {
-                    Request::Show { id, .. } => Some(id == "settings"),
-                    _ => None,
-                })
-                .unwrap_or_default()
-        );
+        let shown = pages(&opened);
+        assert_eq!(shown.last().map(String::as_str), Some("extension-git"));
     }
 }

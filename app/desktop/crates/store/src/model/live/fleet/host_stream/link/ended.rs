@@ -8,6 +8,16 @@ pub(crate) enum Ended {
 }
 
 impl Ended {
+    pub(crate) fn by(error: &daemonapi::Error) -> Self {
+        if error.update_required() {
+            return Self::UpdateRequired;
+        }
+        if error.pairing_ended() {
+            return Self::Unpaired;
+        }
+        Self::Dropped
+    }
+
     pub(crate) fn link(&self) -> LinkState {
         match self {
             Self::UpdateRequired => LinkState::UpdateRequired,

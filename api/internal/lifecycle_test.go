@@ -156,6 +156,72 @@ func TestRegression_DeviceAccess_OpenPairRevokeCloseReopen(t *testing.T) {
 	assert.Equal(t, http.StatusUnauthorized, status, "revoking a device ends its access")
 }
 
+type pairedDevice struct{ Token, ClientID string }
+
+func (d *device) pair(
+	held string,
+) (paired pairedDevice) {
+	d.t.Helper()
+	var minted struct{ Code string }
+	d.local200(http.MethodPost, "/v1/pair/code", "", &minted)
+	status, raw := d.remote(http.MethodPost, "/v1/pair", held, `{"code":"`+minted.Code+`","name":"phone"}`)
+	require.Equal(d.t, http.StatusOK, status, string(raw))
+	d.decode(raw, &paired)
+	return paired
+}
+
+func (d *device) admits(
+	paired pairedDevice,
+) bool {
+	d.t.Helper()
+	status, _ := d.remote(http.MethodGet, "/v1/spaces", paired.Token, "")
+	return status == http.StatusOK
+}
+
+func (d *device) listed() (ids []string) {
+	d.t.Helper()
+	var clients []struct {
+		ID        string
+		RevokedAt *string
+	}
+	d.local200(http.MethodGet, "/v1/clients", "", &clients)
+	for _, client := range clients {
+		if client.RevokedAt == nil {
+			ids = append(ids, client.ID)
+		}
+	}
+	return ids
+}
+
+func TestRegression_DeviceAccess_ADeviceThatPairsAgainTakesItsOwnPlace(t *testing.T) {
+	h := testutil.FixtureHome(t)
+	sock := testutil.ShortSocket(t)
+	c, err := New(context.Background(), "unix://"+sock, nil, option.WithHomeDir(h.Root()))
+	require.NoError(t, err)
+	t.Cleanup(c.Close)
+	d := &device{t: t, local: testutil.UnixClient(t, sock), port: freePort(t)}
+	d.tls = &http.Client{Transport: &http.Transport{TLSClientConfig: &tls.Config{InsecureSkipVerify: true}}}
+	t.Cleanup(d.tls.CloseIdleConnections)
+	d.local200(http.MethodPut, "/v1/access", `{"enabled":true,"address":"0.0.0.0:`+d.port+`"}`, nil)
+
+	tablet, phone := d.pair(""), d.pair("")
+	lost := d.pair(phone.Token)
+	require.True(t, d.admits(phone), "the old key works while the new one never arrived")
+
+	unkept := d.pair(phone.Token)
+	status, _ := d.remote(http.MethodDelete, "/v1/clients/"+unkept.ClientID, unkept.Token, "")
+	require.Equal(t, http.StatusOK, status)
+	require.True(t, d.admits(phone), "the old key works after the new one was given back")
+
+	again := d.pair(phone.Token)
+	require.True(t, d.admits(again))
+
+	assert.ElementsMatch(t, []string{tablet.ClientID, again.ClientID}, d.listed(), "one entry for each device")
+	assert.False(t, d.admits(phone), "the replaced key opens nothing")
+	assert.False(t, d.admits(lost), "a key that never arrived opens nothing")
+	assert.True(t, d.admits(tablet), "another device keeps its key")
+}
+
 func TestRegression_DeviceAccess_SurvivesARestart(t *testing.T) {
 	h := testutil.FixtureHome(t)
 	port := freePort(t)

@@ -29,6 +29,7 @@ func TestRowRoundTripKeepsEveryField(t *testing.T) {
 				Name:      "laptop",
 				PairedAt:  revoked.Add(-time.Hour),
 				LastSeen:  revoked.Add(-time.Minute),
+				Replaces:  "c0",
 			},
 		},
 		{
@@ -60,6 +61,7 @@ func TestRowRoundTripKeepsEveryField(t *testing.T) {
 			assert.Equal(t, tc.client.ID, got.ID)
 			assert.Equal(t, tc.client.TokenHash, got.TokenHash)
 			assert.Equal(t, tc.client.Name, got.Name)
+			assert.Equal(t, tc.client.Replaces, got.Replaces)
 			assert.True(t, tc.client.PairedAt.Equal(got.PairedAt))
 			assert.True(t, tc.client.LastSeen.Equal(got.LastSeen))
 			assert.Equal(t, tc.client.RevokedAt == nil, got.RevokedAt == nil)

@@ -1,7 +1,6 @@
 .PHONY: check-tools wit-artifact extkit-artifact pane-sdk-artifact engine fetch bindings vet-handwritten no-reflect-json test-lists wasm-target wasm-test wasm-test-full test verify build ui ui-lock ui-lock-verify pack bundle-lock extkit clean
 
-SHELL := bash
-.SHELLFLAGS := -euo pipefail -c
+SHELL := bash -euo pipefail
 
 TINYGO_VERSION := 0.44.0
 TINYGO_GOTOOLCHAIN := go1.25.5
@@ -19,8 +18,9 @@ IMPORT_ALLOWED := ^import (crowbar:extension/[a-z-]+@$(WIT_VERSION)|wasi:(io/(er
 
 MANIFEST := crowbar.extension.yaml
 UI_DIR := ui
-ID = $(shell sed -n 's/^id:[[:space:]]*\([^[:space:]#]*\).*/\1/p' $(MANIFEST))
-VERSION = $(shell sed -n 's/^version:[[:space:]]*\([^[:space:]#]*\).*/\1/p' $(MANIFEST))
+HASH := \#
+ID = $(shell sed -n 's/^id:[[:space:]]*\([^[:space:]$(HASH)]*\).*/\1/p' $(MANIFEST))
+VERSION = $(shell sed -n 's/^version:[[:space:]]*\([^[:space:]$(HASH)]*\).*/\1/p' $(MANIFEST))
 BINDINGS := internal/bindings
 GUEST_EXPORTS := $(BINDINGS)/crowbar/extension/guest/guest.wasm.go
 

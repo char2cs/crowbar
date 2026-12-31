@@ -19,6 +19,17 @@ pub(crate) async fn load(
         .ok_or(Error::NoCredential)
 }
 
+pub(crate) async fn held(
+    tokens: &Arc<dyn TokenStore>,
+    host_id: &HostId,
+) -> Result<Option<Credential>, Error> {
+    match load(tokens, host_id).await {
+        Ok(credential) => Ok(Some(credential)),
+        Err(Error::NoCredential) => Ok(None),
+        Err(error) => Err(error),
+    }
+}
+
 pub(crate) async fn persist_credential(
     tokens: &Arc<dyn TokenStore>,
     host_id: &HostId,

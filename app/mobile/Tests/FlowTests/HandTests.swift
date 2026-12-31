@@ -28,6 +28,7 @@ final class HandTests: XCTestCase {
     continueAfterFailure = true
     let named = ProcessInfo.processInfo.environment[Self.port]
     let port = try XCTUnwrap(named.flatMap(Int.init), "Start this with make e2e-phone")
+    try Stillness.stopWaitingForIt()
     let runner = try RunnerWire(port: port)
     let hand = SimulatorHand(heard: heard)
     try Flow(next: runner.next, send: runner.send, hand: hand).run()

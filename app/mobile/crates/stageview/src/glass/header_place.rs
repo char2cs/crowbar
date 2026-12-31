@@ -33,10 +33,17 @@ impl HeaderPlace {
     ) -> GlassButton {
         let name = INNER.repeat(nth) + TRAILING;
         let inner: f32 = (0..nth).map(|_| SIDE + GAP).sum();
-        let at_the_margin = self.right - self.sides.right - EDGE - SIDE;
-        let amid_what_is_left = (self.sides.left + self.right - SIDE) / 2.0;
-        let x = at_the_margin.max(amid_what_is_left) - inner;
+        let x = self.right - self.margin() - SIDE - inner;
         self.button(&name, self.frame(x), face)
+    }
+
+    pub(crate) fn past_the_margin(self) -> f32 {
+        self.sides.right + EDGE - self.margin()
+    }
+
+    fn margin(self) -> f32 {
+        let amid_what_is_left = (self.right - self.sides.left - SIDE) / 2.0;
+        amid_what_is_left.min(self.sides.right + EDGE)
     }
 
     pub(crate) fn leading_frame(self) -> Frame {

@@ -1,12 +1,13 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
-import { daemonClient } from '../../lib/daemon.mjs'
-import { REPO_ROOT } from '../../lib/instance.mjs'
-import { installStubProvider } from '../../lib/stub-provider.mjs'
-import { tool } from '../simulator/tool.mjs'
-import { pairWith } from './access.mjs'
-import { Computer } from './computer.mjs'
-import { News } from './news.mjs'
+import { daemonClient } from '../../../lib/daemon.mjs'
+import { REPO_ROOT } from '../../../lib/instance.mjs'
+import { installStubProvider } from '../../../lib/stub-provider.mjs'
+import { tool } from '../../simulator/tool.mjs'
+import { pairWith } from '../access.mjs'
+import { Computer } from '../computer.mjs'
+import { News } from '../news.mjs'
+import { ThisMachine } from '../this-machine.mjs'
 
 const COMPOSE = join(REPO_ROOT, 'tools/docker/docker-compose.yml')
 const WITHOUT_PAGES = { CROWBAR_WEB: 'none' }
@@ -22,6 +23,7 @@ export class DockerComputer extends Computer {
     this.origin = `https://127.0.0.1:${this.devicePort}`
     this.override = join(this.runDir, 'compose.json')
     this.own = null
+    this.machine = new ThisMachine((words) => ['docker', ...this.inService(words)])
   }
 
   get compose() {
@@ -67,9 +69,14 @@ export class DockerComputer extends Computer {
     return new News(this.origin, this.own.access)
   }
 
+  inService(words) {
+    return [...this.compose, 'exec', '-T', SERVICE, ...words]
+  }
+
   async printedCode() {
-    const args = [...this.compose, 'exec', '-T', SERVICE, 'crowbar', 'pair']
-    const printed = await tool('docker', args, { env: this.settings })
+    const printed = await tool('docker', this.inService(['crowbar', 'pair']), {
+      env: this.settings,
+    })
     return printed.match(CODE)[1]
   }
 

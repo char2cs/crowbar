@@ -1,8 +1,7 @@
-import { join } from 'node:path'
-import { SPACES, THREADS } from '../../computer/household.mjs'
+import { THREADS } from '../../computer/household.mjs'
 import { id } from '../../driver/target.mjs'
 import { start } from '../../moves/connect.mjs'
-import { TERMINAL, fileSays, openCode, openTerminal, run } from '../../moves/code.mjs'
+import { EAR, TERMINAL, makeEar, openCode, openTerminal, run, writes } from '../../moves/code.mjs'
 import { inThread, openThread } from '../../moves/walk.mjs'
 
 const LINES = 5000
@@ -11,16 +10,16 @@ export default {
   name: 'terminal',
   family: 'iPhone',
   async run(scene) {
-    const { phone, computer } = scene
-    const file = (name) => join(computer.folder, SPACES[0].toLowerCase(), name)
+    const { phone } = scene
+    await makeEar(scene)
     await start(scene)
     await openThread(phone, THREADS.resting)
     await openCode(phone)
     await openTerminal(phone)
-    await useTheKeys(phone, file)
+    await useTheKeys(scene)
     phone.step('a long output')
-    await run(phone, `KEPT=heron; seq 1 ${LINES}; echo end > long.txt`)
-    await fileSays(file('long.txt'), 'end')
+    const long = `KEPT=heron; seq 1 ${LINES}; echo end > ${EAR}`
+    await writes(scene, 'end', () => run(phone, long))
     await phone.pull('down')
     await phone.see(TERMINAL)
     phone.step('turn to the chat and back')
@@ -29,26 +28,26 @@ export default {
     await openCode(phone)
     await phone.see(TERMINAL)
     await phone.tap(TERMINAL)
-    await run(phone, 'echo $KEPT > kept.txt')
-    await fileSays(file('kept.txt'), 'heron')
+    await writes(scene, 'heron', () => run(phone, `echo $KEPT > ${EAR}`))
   },
 }
 
-async function useTheKeys(phone, file) {
+async function useTheKeys(scene) {
+  const { phone } = scene
+  await writes(scene, 'twice', () => run(phone, `echo twice > ${EAR}`))
   phone.step('the arrow brings the last command back')
-  await run(phone, 'echo twice >> twice.txt')
-  await fileSays(file('twice.txt'), 'twice')
-  await phone.tap(id('up'))
-  await phone.press('return')
-  await fileSays(file('twice.txt'), 'twice\ntwice')
+  await writes(scene, 'twice', async () => {
+    await phone.tap(id('up'))
+    await phone.press('return')
+  })
   phone.step('a sign, and control with a letter')
-  await phone.type('echo piped ')
-  await phone.tap(id('|'))
-  await run(phone, ' cat > piped.txt')
-  await fileSays(file('piped.txt'), 'piped')
+  await writes(scene, 'piped', async () => {
+    await phone.type('echo piped ')
+    await phone.tap(id('|'))
+    await run(phone, ` cat > ${EAR}`)
+  })
   await run(phone, 'cat')
   await phone.tap(id('control'))
   await phone.type('c')
-  await run(phone, 'echo free > free.txt')
-  await fileSays(file('free.txt'), 'free')
+  await writes(scene, 'free', () => run(phone, `echo free > ${EAR}`))
 }

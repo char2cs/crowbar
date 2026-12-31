@@ -8,11 +8,12 @@ use sidebar::ProjectId;
 use stage::Page;
 use stageview::{Body, Filling, Header, Title, WebPage, Words};
 use store::DraftThread;
-use store::extensions::ThreadSlots;
+use store::extensions::{ThreadSlots, ViewTarget};
 
 use crate::phone::route;
 use crate::phone::shown::phone_view::PhoneView;
 use crate::phone::shown::phone_view::work::page::desk_frame::DeskFrame;
+use crate::phone::shown::phone_view::work::page::own::off_page::OffPage;
 use crate::phone::shown::phone_view::work::page::standing::Standing;
 use crate::phone::shown::phone_view::work::page::words;
 
@@ -31,16 +32,44 @@ impl PhoneView {
         let Some(thread) = self.thread_to_show(slots.as_ref(), cx) else {
             self.follow_places(cx);
             self.show_the_code(None, cx);
-            return self.empty_the_page(cx);
+            return self.say_why_there_is_no_page(slots.as_ref(), cx);
         };
         let words = self.words_of(&thread, slots.as_ref());
-        self.stand_on_the_page((&thread.id, words), cx);
+        self.stand_on_the_page((&thread.id, words), None, cx);
         self.show_the_code(Some(&thread), cx);
         let desk = &self.work.desk;
-        if desk.read(cx).thread() != Some(&thread) {
+        let is_behind = self.route.page() == Page::Threads && !self.has_rested();
+        if !is_behind && desk.read(cx).thread() != Some(&thread) {
             desk.update(cx, |desk, cx| desk.show_thread(thread, cx));
         }
+        desk.update(cx, codeview::Workspace::close_withdrawn);
         self.follow_places(cx);
+    }
+
+    fn say_why_there_is_no_page(
+        &mut self,
+        slots: Option<&ThreadSlots>,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let row = self.route.thread();
+        let off = row.and_then(|row| Some((self.on_the_desk(row, slots), self.what_is_off(row)?)));
+        let Some((row, off)) = off else {
+            return self.empty_the_page(cx);
+        };
+        let words = Words {
+            opens: None,
+            ..self.words_of(&row, slots)
+        };
+        self.stand_on_the_page((&row.id, words), Some(&off), cx);
+    }
+
+    pub(crate) fn bring_the_pages(
+        &mut self,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let desk = &self.work.desk;
+        desk.update(cx, codeview::Workspace::keep_a_chat_ready);
+        self.show_the_thread(cx);
     }
 
     pub(crate) fn slots(&self) -> Option<ThreadSlots> {
@@ -125,31 +154,45 @@ impl PhoneView {
     fn stand_on_the_page(
         &mut self,
         (thread, words): (&str, Words),
+        off: Option<&ViewTarget>,
         cx: &mut Context<'_, Self>,
     ) {
         let was = self.work.shown.take();
-        let was = was.filter(|was| was.thread == thread);
+        let was = was.filter(|was| was.thread == thread && was.off.as_ref() == off);
         let is_same = was.as_ref().is_some_and(|was| was.words == words);
-        let fresh = || {
-            let frame = Rc::new(DeskFrame(self.work.desk.clone(), Page::Thread));
-            cx.new(|_| WebPage::new(frame))
-        };
-        let page = was.map_or_else(fresh, |was| was.page);
+        let body = was.map(|was| was.body);
+        let body = body.unwrap_or_else(|| self.fresh_body(off, cx));
         self.work.shown = Some(Standing {
             thread: thread.to_owned(),
             words: words.clone(),
-            page: page.clone(),
+            off: off.cloned(),
+            body: body.clone(),
         });
         if is_same {
             return;
         }
+        let to_the_code = Face::new((TO_THE_CODE, FILES_AND_TERMINAL), CODE);
+        let to_the_code = off.is_none().then_some(to_the_code);
         let filling = Filling {
-            header: Some(header(words)),
-            body: Body::Web(page),
+            header: Some(header(words, to_the_code)),
+            body,
             ..Filling::default()
         };
         self.stage
             .update(cx, |stage, cx| stage.fill(Page::Thread, filling, cx));
+    }
+
+    fn fresh_body(
+        &self,
+        off: Option<&ViewTarget>,
+        cx: &mut Context<'_, Self>,
+    ) -> Body {
+        if let Some(off) = off {
+            let phone = cx.weak_entity();
+            return Body::View(cx.new(|_| OffPage::new(off, phone)).into());
+        }
+        let frame = Rc::new(DeskFrame(self.work.desk.clone(), Page::Thread));
+        Body::Web(cx.new(|_| WebPage::new(frame)))
     }
 
     fn empty_the_page(
@@ -165,12 +208,15 @@ impl PhoneView {
     }
 }
 
-fn header(words: Words) -> Header {
+fn header(
+    words: Words,
+    button: Option<Face>,
+) -> Header {
     let named = Some(words).filter(|words| !words.name.is_empty());
     let title = named.map_or(Title::Blank, Title::Words);
     Header {
         title,
-        buttons: vec![Face::new((TO_THE_CODE, FILES_AND_TERMINAL), CODE)],
+        buttons: button.into_iter().collect(),
     }
 }
 
@@ -180,7 +226,8 @@ mod tests {
 
     use super::*;
     use crate::phone::route::Route;
-    use crate::phone::shown::test_support::opened::{Opened, open};
+    use crate::phone::shown::test_support::opened::{Opened, begin, open};
+    use sidebar::DemoShell;
 
     const CHIPS: &str = r#"{"kind":"slot.thread-header.chips","items":[{"extensionId":"git","segments":[{"text":"crowbar/round","tone":"neutral"}]},{"extensionId":"git","segments":[{"text":"+34","tone":"positive"},{"text":"-2","tone":"negative"}],"tooltip":"review changes","action":"git.openReview"}]}"#;
 
@@ -192,6 +239,55 @@ mod tests {
         route.enter_host("local");
         route.open_thread(("inv", "chat"));
         open(cx, (route, px(width)))
+    }
+
+    fn behind_the_list() -> Route {
+        let mut route = Route::default();
+        route.enter_host("local");
+        route.open_thread(("inv", "chat"));
+        route.stand_at(Page::Threads, 0);
+        assert_eq!(
+            (route.page(), route.thread_id()),
+            (Page::Threads, Some("chat"))
+        );
+        route
+    }
+
+    #[gpui::test]
+    fn the_first_picture_of_the_list_waits_for_no_web_page(cx: &mut TestAppContext) {
+        for (route, pages) in [(Route::default(), 1), (behind_the_list(), 2)] {
+            let mut opened = begin(cx, (route, px(402.0)), DemoShell::rich());
+            assert!(
+                opened.find_part("row inv demo").is_some(),
+                "the list stands"
+            );
+            assert_eq!(opened.web.live(), 0, "nothing else was made for it");
+            opened.frame();
+            assert_eq!(opened.web.live(), pages, "what comes next is made after it");
+        }
+    }
+
+    #[gpui::test]
+    fn no_web_page_is_made_while_the_list_is_still_read(cx: &mut TestAppContext) {
+        let mut opened = begin(cx, (behind_the_list(), px(402.0)), DemoShell::loading());
+        opened.frame();
+        assert_eq!(opened.web.live(), 0);
+        opened.hear_outcome("chat");
+        assert!(
+            opened.web.live() > 0,
+            "a thread that is opened waits for nothing"
+        );
+    }
+
+    #[gpui::test]
+    fn a_thread_that_the_app_opens_with_gets_its_page_at_once(cx: &mut TestAppContext) {
+        let mut route = behind_the_list();
+        route.open_thread(("inv", "chat"));
+        let mut opened = begin(cx, (route, px(402.0)), DemoShell::rich());
+        assert_eq!(opened.web.live(), 1);
+        opened.load();
+        opened.frame();
+        assert_eq!(opened.web.live(), 2, "the next one is ready behind it");
     }
 
     #[gpui::test]

@@ -1,5 +1,5 @@
 use gpui::{Bounds, Context, Pixels, WindowId};
-use panehost::{LayoutSnapshot, PaneWindow, SidebarPanel, VisiblePane};
+use panehost::{LayoutSnapshot, PaneWindow, SidebarPanel, VisiblePane, chat_type};
 use protocol::PaneId;
 use sidebar::PanelEntry;
 use stage::Page;
@@ -55,6 +55,16 @@ impl Workspace {
         }
     }
 
+    pub fn keep_a_chat_ready(
+        &mut self,
+        cx: &mut Context<'_, Self>,
+    ) {
+        if let Some(chat) = chat_type().or_tell("keeping a chat ready") {
+            self.pages.host.keep_ready(chat);
+            self.sync(cx);
+        }
+    }
+
     pub(crate) fn sync(
         &mut self,
         cx: &mut Context<'_, Self>,
@@ -76,6 +86,11 @@ impl Workspace {
             tracing::warn!(%error, "a page did not follow the tabs");
         }
         self.pages_did(report.events, cx);
+    }
+
+    pub(crate) fn shown_section(&self) -> Section {
+        let panel = self.shown_panel();
+        panel.map_or_default(|entry| Section::Panel(entry.panel))
     }
 
     pub(crate) fn shown_panel(&self) -> Option<PanelEntry> {

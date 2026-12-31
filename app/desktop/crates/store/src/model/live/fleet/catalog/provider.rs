@@ -2,6 +2,8 @@ use serde::Deserialize;
 
 use daemonapi::Switch;
 
+use crate::model::live::fleet::catalog::id_words;
+
 #[derive(Debug, Clone, PartialEq, Eq, Default, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub(crate) struct Provider {
@@ -18,10 +20,9 @@ pub(crate) struct Provider {
 }
 
 impl Provider {
-    pub(crate) fn name(&self) -> &str {
-        Some(self.display_name.as_str())
-            .filter(|name| !name.is_empty())
-            .unwrap_or(&self.id)
+    pub(crate) fn name(&self) -> String {
+        let named = Some(&self.display_name).filter(|name| !name.is_empty());
+        named.map_or_else(|| id_words(&self.id), String::clone)
     }
 
     pub(crate) fn takes_tools(&self) -> bool {
@@ -46,15 +47,19 @@ mod tests {
     }
 
     #[test]
-    fn a_provider_is_named_by_its_display_name_or_its_id_and_is_custom_only_when_told() {
-        const NAMED: [(&str, &str, bool); 3] = [
+    fn a_provider_is_named_by_its_display_name_or_in_words_and_is_custom_only_when_told() {
+        const NAMED: [(&str, &str, bool); 4] = [
             (r#"{"id":"a","displayName":"Agent A"}"#, "Agent A", false),
-            (r#"{"id":"a","custom":true}"#, "a", true),
-            (r#"{"id":"a","custom":false}"#, "a", false),
+            (r#"{"id":"my-agent","custom":true}"#, "My Agent", true),
+            (r#"{"id":"build_bot2"}"#, "Build Bot2", false),
+            (r#"{"id":"a","custom":false}"#, "A", false),
         ];
         for (json, name, custom) in NAMED {
             let provider = provider(json);
-            assert_eq!((provider.name(), provider.custom.is_on()), (name, custom));
+            assert_eq!(
+                (provider.name().as_str(), provider.custom.is_on()),
+                (name, custom)
+            );
         }
     }
 

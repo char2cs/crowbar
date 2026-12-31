@@ -12,7 +12,7 @@ use std::rc::Rc;
 use editorview::FakeDocuments;
 use gpui::{AppContext as _, Entity, TestAppContext, VisualTestContext, px, size};
 use layout::Layout;
-use protocol::Params;
+use protocol::{PaneTypeId, Params};
 use sidebar::{ExtensionPanel, FileRow, PanelEntry};
 use stage::Page;
 use ui::{ToastPlacement, ToastQueue};
@@ -115,6 +115,9 @@ impl<'a> Screen<'a> {
             told,
             doubles,
         };
+        screen
+            .workspace
+            .update(screen.cx, Workspace::keep_a_chat_ready);
         screen.show_thread("t1");
         screen
     }
@@ -127,6 +130,21 @@ impl<'a> Screen<'a> {
         let thread = thread(id);
         self.workspace
             .update(self.cx, |workspace, cx| workspace.show_thread(thread, cx));
+        self.settle();
+    }
+
+    pub(crate) fn show_folder(
+        &mut self,
+        id: &str,
+    ) {
+        let kind = PaneTypeId::new(PaneTypeId::FOLDER).unwrap();
+        let params = Params::default().with(layout::FOLDER_ID, id).unwrap();
+        let folder = Thread {
+            page: Some((kind, params)),
+            ..thread(id)
+        };
+        self.workspace
+            .update(self.cx, |workspace, cx| workspace.show_thread(folder, cx));
         self.settle();
     }
 
@@ -158,6 +176,12 @@ impl<'a> Screen<'a> {
             .iter()
             .filter(|event| is_it(event))
             .count()
+    }
+
+    pub(crate) fn rows(&self) -> Vec<String> {
+        let workspace = &self.workspace;
+        let rows = workspace.read_with(self.cx, |workspace, _| workspace.rows());
+        rows.into_iter().map(|(_, row)| row).collect()
     }
 
     pub(crate) fn close_thread(

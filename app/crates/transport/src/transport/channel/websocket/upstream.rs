@@ -50,6 +50,13 @@ fn refused_with(error: &WsError) -> Option<StatusCode> {
     }
 }
 
+fn unopened(error: WsError) -> Error {
+    if refused_with(&error) == Some(StatusCode::UNAUTHORIZED) {
+        return Error::KeyRefused;
+    }
+    Error::websocket(error)
+}
+
 impl Transport {
     pub(crate) async fn open_stream(
         &self,
@@ -60,7 +67,7 @@ impl Transport {
             Target::Local => {
                 let socket = connect_once(self.local.locator()?).await?;
                 let opened = upgrade(request, Box::new(socket), wanted.max_message).await;
-                Ok(OpenedStream::lasting(opened.map_err(Error::websocket)?))
+                Ok(OpenedStream::lasting(opened.map_err(unopened)?))
             },
             Target::Remote(host) => {
                 until_one_era(|| self.open_remote(host, request.clone(), wanted.max_message)).await
@@ -89,7 +96,7 @@ impl Transport {
         let status = upgraded
             .as_ref()
             .map_or_else(refused_with, |_| Some(StatusCode::SWITCHING_PROTOCOLS));
-        let upgraded = upgraded.map_err(Error::websocket);
+        let upgraded = upgraded.map_err(unopened);
         match (status, &upgraded) {
             (Some(status), _) => attempt.answered(status),
             (None, Err(error)) => attempt.failed(error),

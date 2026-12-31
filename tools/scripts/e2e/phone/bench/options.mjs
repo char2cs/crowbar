@@ -1,5 +1,6 @@
+import { HERE } from '../computer/elsewhere/choice.mjs'
+
 const FAMILIES = ['iPhone', 'iPad']
-const COMPUTERS = ['here', 'docker']
 const KNOWN = ['device', 'family', 'only', 'built', 'daemon', 'keep']
 
 export function optionsFrom(args) {
@@ -12,7 +13,7 @@ export function optionsFrom(args) {
     families: given.family ? [oneOf(given.family, FAMILIES)] : FAMILIES,
     only: given.only?.split(',') ?? null,
     built: given.built ?? null,
-    daemon: oneOf(given.daemon ?? COMPUTERS[0], COMPUTERS),
+    daemon: given.daemon ?? HERE,
     keeps: given.keep === 'true',
   }
 }
