@@ -1,7 +1,9 @@
 use crate::foundation::design::scale::single_precision;
 use crate::foundation::design::theme::{Theme, ThemeMode};
 use crate::foundation::design::tokens::text::family_names::FamilyNames;
-use crate::foundation::design::tokens::text::font::registered_family;
+use crate::foundation::design::tokens::text::font::{
+    HEADING_FAMILY, MONO_FAMILY, UI_FAMILY, registered_family,
+};
 
 const FAMILIES: usize = 3;
 
@@ -23,9 +25,13 @@ impl Theme {
         let sized = preferred.size.map_or(themed, |points| {
             themed.with_ui_font_size(single_precision(points))
         });
-        let named =
-            |name: Option<&str>| name.and_then(|name| names.intern(registered_family(name)));
-        let [ui, heading, mono] = preferred.families.map(named);
+        let mut named = |name: Option<&str>, own: &'static str| {
+            name.and_then(|name| names.intern(registered_family(name), own))
+        };
+        let [ui, heading, mono] = preferred.families;
+        let ui = named(ui, UI_FAMILY);
+        let heading = named(heading, HEADING_FAMILY);
+        let mono = named(mono, MONO_FAMILY);
         let faced = ui.map_or(sized, |family| sized.with_ui_family(family));
         let headed = heading.map_or(faced, |family| faced.with_heading_family(family));
         mono.map_or(headed, |family| headed.with_mono_family(family))
@@ -35,7 +41,6 @@ impl Theme {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::foundation::design::tokens::text::font::{MONO_FAMILY, UI_FAMILY};
 
     #[test]
     fn stored_values_pick_the_mode_and_scale_and_unset_ones_keep_the_defaults() {

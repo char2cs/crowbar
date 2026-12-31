@@ -64,7 +64,7 @@ impl PhoneView {
             ports,
             chosen: None,
             rest: Rest::default(),
-            look: ChosenLook::default(),
+            look: ChosenLook::among(&ui::font::FAMILIES),
             button: None,
             shortcuts: None,
             lost: None,

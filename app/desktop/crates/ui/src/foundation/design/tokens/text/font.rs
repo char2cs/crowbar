@@ -7,12 +7,15 @@ use crate::foundation::design::tokens::text::error::Error;
 pub const UI_FAMILY: &str = "Cal Sans UI";
 pub const HEADING_FAMILY: &str = "Instrument Serif";
 pub const MONO_FAMILY: &str = "Geist Mono";
+pub const FAMILIES: [&str; 3] = [UI_FAMILY, HEADING_FAMILY, MONO_FAMILY];
+pub const CHOICES: [&str; 3] = ["CalSansUI", HEADING_FAMILY, MONO_CHOICE];
+pub const MONO_CHOICE: &str = "Geist Mono Variable";
 
 #[must_use]
 pub fn registered_family(setting: &str) -> &str {
     match setting {
         "CalSansUI" => UI_FAMILY,
-        "Geist Mono Variable" => MONO_FAMILY,
+        MONO_CHOICE => MONO_FAMILY,
         other => other,
     }
 }
@@ -49,6 +52,11 @@ mod tests {
 
     const FAMILY_CASES: [(&str, usize); 3] =
         [(UI_FAMILY, 0), (HEADING_FAMILY, 1), (MONO_FAMILY, 2)];
+
+    #[test]
+    fn each_choice_names_a_family_that_is_embedded() {
+        assert_eq!(CHOICES.map(registered_family), FAMILIES);
+    }
 
     #[test]
     fn family_names_match_the_font_name_tables() {
