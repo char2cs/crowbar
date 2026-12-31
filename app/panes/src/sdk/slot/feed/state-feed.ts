@@ -8,6 +8,10 @@ export class StateFeed<T> {
     return this.held?.value
   }
 
+  isFollowed(): boolean {
+    return this.listeners.size > 0
+  }
+
   set(value: T): void {
     this.held = { value }
     Array.from(this.listeners).forEach((listener) => listener(value))

@@ -27,6 +27,7 @@ sidebar.workspace = true
 settings.workspace = true
 slotview.workspace = true
 stage.workspace = true
+stageview.workspace = true
 store.workspace = true
 terminal.workspace = true
 terminalview.workspace = true

@@ -65,7 +65,10 @@ impl StageView {
     ) -> Div {
         let filling = self.filled(seen.page, cx).filling.clone();
         let web = filling.body.web().filter(|_| !self.is_covered());
+        let edge = self.safe_area(window).bottom;
         if let Some(page) = web {
+            let covered = filling.foot.covered(self.keyboard(), edge);
+            page.update(cx, |page, _| page.cover(covered));
             let touches = self.touches_of(seen.page);
             page.update(cx, |page, cx| page.darken(seen.shade, cx));
             page.update(cx, |page, cx| page.set_touches(touches, cx));
@@ -85,7 +88,6 @@ impl StageView {
                 return div().size_full().child(levels.stand(standing, cx));
             },
         };
-        let edge = self.safe_area(window).bottom;
         let bar = self.bar((seen, filling.header.as_ref()), window, cx);
         div()
             .relative()
@@ -217,6 +219,7 @@ mod tests {
     use crate::test_support::list::List;
     use crate::test_support::opened::{Opened, between, open, open_between};
     use crate::test_support::web::{Web, web};
+    use crate::web::web_place::WebPlace;
 
     const PHONE: f32 = 402.0;
 
@@ -240,7 +243,7 @@ mod tests {
         for travelled in [-60.0, -200.0, -120.0] {
             opened.change(|view, window, cx| view.follow(travelled, window, cx));
             let left = opened.bounds("page-thread").left();
-            let (page, seen) = *web.places().last().unwrap();
+            let WebPlace { page, seen, .. } = *web.places().last().unwrap();
             assert_eq!(page.left(), left, "{travelled}");
             assert_eq!(page.size.width, px(PHONE));
             assert_eq!(seen.right(), px(PHONE));
@@ -287,7 +290,7 @@ mod tests {
                 _ => "page-files",
             };
             assert_eq!(ends(opened.bounds(sheet)), ground, "{page:?} on {width}");
-            let (placed, _) = *web.places().last().unwrap();
+            let placed = web.places().last().unwrap().page;
             assert_eq!(ends(placed), body, "{page:?} on {width}");
         }
     }
@@ -312,7 +315,7 @@ mod tests {
         });
         opened.change(|view, window, cx| view.follow(-150.0, window, cx));
         let code = opened.bounds("page-code").left();
-        let (_, seen) = *web.places().last().unwrap();
+        let seen = web.places().last().unwrap().seen;
         assert_eq!(seen.right(), code);
         assert!(web.shades().last().is_some_and(|shade| *shade > 0.0));
     }
@@ -324,7 +327,7 @@ mod tests {
             let web = with_a_web_page(Page::Thread, &mut opened);
             opened.settle(|_, _, cx| cx.notify());
             let column = opened.bounds("page-thread");
-            let (page, seen) = *web.places().last().unwrap();
+            let WebPlace { page, seen, .. } = *web.places().last().unwrap();
             assert_eq!((page.left(), page.right()), (column.left(), column.right()));
             assert_eq!(seen.left(), column.left() + px(line), "{width}");
             assert_eq!(seen.right(), column.right());

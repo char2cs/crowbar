@@ -72,11 +72,10 @@ impl StageView {
         cx: &mut Context<'_, Self>,
     ) {
         let edge = self.safe_area(window).bottom;
-        let heights = (self.keyboard, height);
         self.keyboard = height;
         for filled in self.slots.values() {
-            let by = filled.filling.foot.rise(heights, edge);
-            filled.rise(by, motion, cx);
+            let covered = filled.filling.foot.covered(height, edge);
+            filled.rise(covered, motion, cx);
         }
         cx.notify();
     }
@@ -111,7 +110,7 @@ mod tests {
         let mut opened = open(cx, (Page::Thread, px(402.0)));
         let web = web();
         opened.change(|view, _, cx| view.fill(Page::Thread, web.filling(cx), cx));
-        let before = web.places()[0].0.size.height;
+        let before = web.places()[0].page.size.height;
         for (height, left) in [(300.0, before - px(300.0)), (0.0, before)] {
             opened.change(|view, window, cx| view.make_room((px(height), MOTION), window, cx));
             assert_eq!(web.risen().unwrap().size.height, left);
@@ -131,7 +130,7 @@ mod tests {
             let filling = web.filling(cx);
             view.fill(Page::Code, Filling { foot, ..filling }, cx);
         });
-        let before = web.places()[0].0.size.height;
+        let before = web.places()[0].page.size.height;
         for (height, left) in [(300.0, before - px(266.0)), (0.0, before)] {
             opened.change(|view, window, cx| view.make_room((px(height), MOTION), window, cx));
             assert_eq!(web.risen().unwrap().size.height, left);

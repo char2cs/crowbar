@@ -21,4 +21,5 @@ pub(crate) struct Slot {
     pub(crate) parent: webview::ParentWindow,
     pub(crate) handle: webview::Handle,
     pub(crate) owner: Owner,
+    pub(crate) follows_height: bool,
 }

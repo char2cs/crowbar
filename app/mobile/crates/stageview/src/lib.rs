@@ -24,3 +24,4 @@ pub use stage_view::stage_event::StageEvent;
 pub use stage_view::stage_parts::StageParts;
 pub use web::web_frame::WebFrame;
 pub use web::web_page::WebPage;
+pub use web::web_place::WebPlace;

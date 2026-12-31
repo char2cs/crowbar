@@ -64,7 +64,6 @@ impl PhoneView {
             curve: *curve,
         };
         let room = room_for(*holder, px(*height));
-        self.work.desk.update(cx, |desk, _| desk.make_room(room));
         self.stage
             .update(cx, |stage, cx| stage.make_room((room, motion), window, cx));
         self.make_room_in_the_dialog((room, motion), window, cx);
@@ -90,6 +89,7 @@ mod tests {
     use crate::phone::shown::phone_view::dialog::test_support::asked;
     use crate::phone::shown::test_support::opened::{Opened, open};
 
+    const FOLLOWS: &str = r#"{"sdk":1,"kind":"visible.height.follow"}"#;
     const PRESSED: &str = r#"{"sdk":1,"kind":"shell.focus"}"#;
 
     fn raised(holder: &str) -> String {
@@ -170,6 +170,7 @@ mod tests {
     #[gpui::test]
     fn the_chat_is_told_how_much_of_it_is_seen(cx: &mut TestAppContext) {
         let mut opened = with_a_thread(cx, 402.0);
+        opened.web.say(FOLLOWS);
         opened.load();
         assert!(opened.web.heard(r#""keyboard":false"#));
         let before = opened.web.place().height;

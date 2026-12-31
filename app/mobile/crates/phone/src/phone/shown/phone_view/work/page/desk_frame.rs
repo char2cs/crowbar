@@ -1,7 +1,7 @@
 use codeview::Workspace;
-use gpui::{App, Bounds, Corners, Entity, Pixels};
+use gpui::{App, Corners, Entity, Pixels};
 use stage::Page;
-use stageview::WebFrame;
+use stageview::{WebFrame, WebPlace};
 use webview::{KeyboardMotion, Touches};
 
 #[derive(Debug)]
@@ -10,7 +10,7 @@ pub(super) struct DeskFrame(pub(super) Entity<Workspace>, pub(super) Page);
 impl WebFrame for DeskFrame {
     fn place(
         &self,
-        place: (Bounds<Pixels>, Bounds<Pixels>),
+        place: WebPlace,
         cx: &mut App,
     ) {
         self.0.update(cx, |desk, cx| {
@@ -20,7 +20,7 @@ impl WebFrame for DeskFrame {
 
     fn place_with_keyboard(
         &self,
-        place: (Bounds<Pixels>, Bounds<Pixels>),
+        place: WebPlace,
         motion: KeyboardMotion,
         cx: &mut App,
     ) {

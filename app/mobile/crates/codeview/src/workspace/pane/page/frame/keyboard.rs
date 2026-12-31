@@ -1,12 +1,10 @@
-use gpui::{Context, Pixels};
-use panehost::Keyboard;
-use protocol::VisibleHeight;
+use gpui::Context;
+use panehost::{Keyboard, VisiblePane};
 use stage::Page;
-use webview::{Handle, KeyboardMotion};
+use stageview::WebPlace;
+use webview::KeyboardMotion;
 
 use crate::workspace::Workspace;
-use crate::workspace::pane::page::frame::placing::placement;
-use crate::workspace::pane::page::pages::{Place, narrowed};
 
 impl Workspace {
     pub fn give_keyboard_to(
@@ -34,40 +32,26 @@ impl Workspace {
         }
     }
 
-    pub fn make_room(
-        &mut self,
-        keyboard: Pixels,
-    ) {
-        self.pages.is_raised = keyboard > Pixels::ZERO;
-    }
-
     pub fn place_with_keyboard(
         &mut self,
         page: Page,
-        place: Place,
+        place: WebPlace,
         motion: KeyboardMotion,
     ) {
         if let Some(held) = self.pages.place_on(page) {
             *held = Some(place);
         }
-        let move_it = |handle: &Handle| handle.place_with_keyboard(placement(place), motion);
-        self.on_page(page, move_it);
-        self.tell_the_chat_its_height(motion.seconds);
+        self.move_with_keyboard(self.visible_on(page), motion);
     }
 
-    pub(super) fn tell_the_chat_its_height(
+    pub(super) fn move_with_keyboard(
         &mut self,
-        seconds: f64,
+        visible: Option<VisiblePane>,
+        motion: KeyboardMotion,
     ) {
-        let Some((page, _)) = self.pages.chat else {
-            return;
-        };
-        let visible = VisibleHeight {
-            height: page.size.height.into(),
-            duration: narrowed(seconds),
-            keyboard: self.pages.is_raised,
-        };
-        self.tell_pages(|pages| pages.set_visible_height(visible));
+        if let Some(visible) = visible {
+            self.tell_pages(|pages| pages.move_with_keyboard(&visible, motion));
+        }
     }
 }
 
@@ -78,16 +62,33 @@ mod tests {
     use super::*;
     use crate::test_support::screen::Screen;
 
+    const FOLLOWS: &str = r#"{"sdk":1,"kind":"visible.height.follow"}"#;
     const PRESSED: &str = r#"{"sdk":1,"kind":"shell.focus"}"#;
 
     #[gpui::test]
     fn the_chat_moves_with_the_keyboard_and_stays_there(cx: &mut TestAppContext) {
         let mut screen = Screen::open(cx);
         screen.place_the_chat(600.0);
-        screen.raise_the_keyboard(300.0);
+        screen.raise_the_keyboard((300.0, 300.0));
         assert_eq!(screen.moves_of_the_chat(), [600.0, 300.0]);
         screen.show_thread("t1");
         assert_eq!(screen.moves_of_the_chat().last(), Some(&300.0));
+    }
+
+    #[gpui::test]
+    fn a_chat_that_follows_the_height_keeps_its_size_from_thread_to_thread(
+        cx: &mut TestAppContext
+    ) {
+        let mut screen = Screen::open(cx);
+        screen.place_the_chat(600.0);
+        let chat = screen.chat();
+        screen.page_says(&chat, FOLLOWS);
+        screen.say_ready(&chat);
+        screen.raise_the_keyboard((300.0, 300.0));
+        assert_eq!(screen.moves_of_the_chat().last(), Some(&600.0));
+        assert!(screen.told(&chat).contains("visible.height"));
+        screen.show_thread("t1");
+        assert_eq!(screen.moves_of_the_chat().last(), Some(&600.0));
     }
 
     #[gpui::test]

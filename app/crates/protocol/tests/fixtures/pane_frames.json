@@ -17,6 +17,7 @@
   "{\"kind\":\"modal.setTitle\",\"title\":\"Delete repository\"}",
   "{\"kind\":\"modal.onDismissRequest\"}",
   "{\"kind\":\"modal.dismissAnswer\",\"close\":false}",
+  "{\"kind\":\"visible.height.follow\"}",
   "{\"kind\":\"panel.context\"}",
   "{\"kind\":\"slot.action\",\"extensionId\":\"git\",\"action\":\"git.retry\",\"params\":{\"branch\":\"feat/x\"}}",
   "{\"kind\":\"slot.new-thread.footer.retry\"}",

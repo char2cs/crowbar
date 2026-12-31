@@ -1,3 +1,4 @@
+mod document_frames;
 mod modal_frames;
 mod slot_frames;
 mod toast_frames;
@@ -6,9 +7,9 @@ mod wish_frames;
 use layout::Layout;
 use protocol::{PaneFrame, PaneId};
 
+use self::document_frames::document_events;
 use self::modal_frames::modal_events;
 use self::slot_frames::slot_events;
-use self::wish_frames::wish_events;
 use crate::error::Result;
 use crate::pane_host::PaneHost;
 use crate::pane_host::context::setting_event;
@@ -42,9 +43,7 @@ impl PaneHost {
             PaneFrame::RunCommand { command } => HostEvent::CommandRequested { pane, command },
             PaneFrame::OpenExternal { url } => HostEvent::OpenExternal { url },
             PaneFrame::Reveal { path } => HostEvent::Reveal { path },
-            PaneFrame::DocumentEdit { text, revision } => edited(pane, (text, revision)),
-            PaneFrame::DocumentShowSource => HostEvent::SourceRequested { pane },
-            PaneFrame::DocumentSave => HostEvent::DocumentSaveRequested { pane },
+            PaneFrame::FollowVisibleHeight => return self.follows_height(&pane),
             frame @ (PaneFrame::WindowMove | PaneFrame::WindowClose) => {
                 return self.window_asked(pane, &frame);
             },
@@ -56,20 +55,9 @@ impl PaneHost {
             | PaneFrame::ModalSetBusy { .. }
             | PaneFrame::ModalHandlesDismiss
             | PaneFrame::ModalDismissAnswer { .. }) => return Ok(modal_events(pane, frame)),
-            wish => return Ok(wish_events(pane, wish)),
+            frame => return Ok(document_events(pane, frame)),
         };
         Ok(vec![event])
-    }
-}
-
-fn edited(
-    pane: PaneId,
-    (text, revision): (String, u64),
-) -> HostEvent {
-    HostEvent::DocumentEdited {
-        pane,
-        text,
-        revision,
     }
 }
 

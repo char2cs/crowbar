@@ -101,9 +101,11 @@ impl PaneHost {
         }
         let followed = self.follow_cover(visible, overlays);
         let told = self.tell_header(&visible.pane, before);
+        let height = self.tell_height(&visible.pane, 0.0);
         self.refresh_native_visibility(&visible.pane)
             .and(followed)
             .and(told)
+            .and(height)
     }
 
     fn put_view(
@@ -116,7 +118,7 @@ impl PaneHost {
             return self.load_or_take(parent, pane_type, (visible, layout));
         };
         self.move_view(&visible.pane, parent)?;
-        self.place_slot(slot, visible.placement())
+        self.place_slot(slot, self.placement_of(visible))
     }
 
     fn load_or_take(
@@ -132,7 +134,9 @@ impl PaneHost {
         self.panes.remove(&ready);
         self.move_view(&visible.pane, parent)?;
         let slot = self.panes.get(&visible.pane).and_then(|held| held.slot);
-        slot.map_or(Ok(()), |slot| self.place_slot(slot, visible.placement()))
+        slot.map_or(Ok(()), |slot| {
+            self.place_slot(slot, self.placement_of(visible))
+        })
     }
 
     fn page_url(

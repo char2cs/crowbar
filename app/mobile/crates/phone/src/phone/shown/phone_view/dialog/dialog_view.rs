@@ -4,7 +4,7 @@ use gpui::{
     Styled as _, Window, div, px,
 };
 use sheet::{Face, Frame, GlassButton};
-use stageview::{SafeArea, WebPage};
+use stageview::{Foot, SafeArea, WebPage};
 use ui::{
     ClickTarget as _, PartRole, ReadPart, Readable as _, Spinner, Surface, Theme, touch_wash,
 };
@@ -104,10 +104,11 @@ impl DialogView {
         window: &Window,
         cx: &mut Context<'_, Self>,
     ) {
-        let below = (self.safe_area)(window).bottom;
-        let by = height.max(below) - self.keyboard.max(below);
         self.keyboard = height;
-        self.page.update(cx, |page, cx| page.rise(by, motion, cx));
+        let below = (self.safe_area)(window).bottom;
+        let covered = Foot::AboveTheEdge.covered(height, below);
+        self.page
+            .update(cx, |page, cx| page.rise(covered, motion, cx));
         cx.notify();
     }
 
@@ -190,6 +191,8 @@ impl Render for DialogView {
         cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
         let safe = (self.safe_area)(window);
+        let covered = Foot::AboveTheEdge.covered(self.keyboard, safe.bottom);
+        self.page.update(cx, |page, _| page.cover(covered));
         let busy = self
             .is_busy
             .then(|| Spinner::new("dialog-busy").size(px(SPINNER)));

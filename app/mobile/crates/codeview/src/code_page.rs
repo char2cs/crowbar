@@ -72,7 +72,7 @@ impl CodePage {
             return (self.bar.reach(), Reach::default());
         }
         let workspace = self.workspace.read(cx);
-        let area: Option<Bounds<Pixels>> = workspace.pages.code.map(|(page, _)| page);
+        let area: Option<Bounds<Pixels>> = workspace.pages.code.map(|place| place.page);
         let pane = workspace.shown_pane();
         let pane = pane.filter(|_| area.is_some_and(|area| area.contains(&at)));
         let facts = pane.map_or(ScrollFacts::STILL, |pane| {

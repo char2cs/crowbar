@@ -3,12 +3,13 @@ use panehost::{Keyboard, ModalPage, VisiblePane};
 use protocol::{PaneId, WishAnchor};
 use sheet::Frame;
 use stage::Page;
+use stageview::WebPlace;
 use ui::Theme;
 use webview::{Call, Corners, KeyboardMotion};
 
+use crate::test_support::hole::uncovered;
 use crate::test_support::screen::Screen;
 use crate::workspace::Workspace;
-use crate::workspace::pane::page::pages::Place;
 
 const HEADER: f32 = 56.0;
 const WIDTH: f32 = 402.0;
@@ -17,9 +18,15 @@ const MOTION: KeyboardMotion = KeyboardMotion {
     curve: 7,
 };
 
-fn below_the_header(height: f32) -> Place {
+fn below_the_header(
+    height: f32,
+    covered: f32,
+) -> WebPlace {
     let bounds = Bounds::new(point(px(0.0), px(HEADER)), size(px(WIDTH), px(height)));
-    (bounds, bounds)
+    WebPlace {
+        covered: px(covered),
+        ..uncovered(bounds, bounds)
+    }
 }
 
 impl Screen<'_> {
@@ -28,7 +35,7 @@ impl Screen<'_> {
         height: f32,
     ) {
         self.workspace.update(self.cx, |workspace, cx| {
-            workspace.place(Page::Thread, Some(below_the_header(height)), cx);
+            workspace.place(Page::Thread, Some(below_the_header(height, 0.0)), cx);
         });
     }
 
@@ -45,10 +52,11 @@ impl Screen<'_> {
 
     pub(crate) fn raise_the_keyboard(
         &mut self,
-        height: f32,
+        (height, covered): (f32, f32),
     ) {
         self.workspace.update(self.cx, |workspace, _| {
-            workspace.place_with_keyboard(Page::Thread, below_the_header(height), MOTION);
+            let place = below_the_header(height, covered);
+            workspace.place_with_keyboard(Page::Thread, place, MOTION);
         });
     }
 
@@ -111,7 +119,7 @@ impl Screen<'_> {
         let bounds = Bounds::new(point(px(0.0), px(top)), size(px(402.0), px(600.0)));
         self.workspace.update(self.cx, |desk, cx| {
             desk.show_dialog(page, cx);
-            desk.place_dialog(Some((bounds, bounds)), cx);
+            desk.place_dialog(Some(uncovered(bounds, bounds)), cx);
         });
         self.dialog().expect("a dialog")
     }

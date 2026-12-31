@@ -6,14 +6,14 @@ use gpui::{
 use webview::{KeyboardMotion, Touches};
 
 use crate::web::web_frame::WebFrame;
+use crate::web::web_place::WebPlace;
 
 const SAME: Pixels = px(0.01);
 
-pub(crate) type Place = (Bounds<Pixels>, Bounds<Pixels>);
-
 pub struct WebPage {
     frame: Rc<dyn WebFrame>,
-    placed: Option<Place>,
+    placed: Option<WebPlace>,
+    covered: Pixels,
     shade: Option<f32>,
     touches: Option<Touches>,
     corners: Corners<Pixels>,
@@ -38,6 +38,7 @@ impl WebPage {
         Self {
             frame,
             placed: None,
+            covered: Pixels::ZERO,
             shade: None,
             touches: None,
             corners: Corners::default(),
@@ -96,18 +97,31 @@ impl WebPage {
         }
     }
 
+    pub fn cover(
+        &mut self,
+        covered: Pixels,
+    ) {
+        self.covered = covered;
+    }
+
     pub fn rise(
         &mut self,
-        by: Pixels,
+        covered: Pixels,
         motion: KeyboardMotion,
         cx: &mut Context<'_, Self>,
     ) {
-        let Some((page, seen)) = self.placed else {
+        self.covered = covered;
+        let Some(was) = self.placed else {
             return;
         };
-        let placed = (shortened(page, by), shortened(seen, by));
-        self.placed = Some(placed);
-        self.frame.place_with_keyboard(placed, motion, cx);
+        let by = covered - was.covered;
+        let place = WebPlace {
+            page: shortened(was.page, by),
+            seen: shortened(was.seen, by),
+            covered,
+        };
+        self.placed = Some(place);
+        self.frame.place_with_keyboard(place, motion, cx);
     }
 
     fn stand(
@@ -116,15 +130,16 @@ impl WebPage {
         seen: Bounds<Pixels>,
         cx: &mut Context<'_, Self>,
     ) {
-        let seen = page.intersect(&seen);
-        let is_there = self
-            .placed
-            .is_some_and(|(was, was_seen)| is_same(was, page) && is_same(was_seen, seen));
-        if is_there {
+        let place = WebPlace {
+            page,
+            seen: page.intersect(&seen),
+            covered: self.covered,
+        };
+        if self.placed.is_some_and(|was| is_same(was, place)) {
             return;
         }
-        self.placed = Some((page, seen));
-        self.frame.place((page, seen), cx);
+        self.placed = Some(place);
+        self.frame.place(place, cx);
     }
 }
 
@@ -155,14 +170,18 @@ fn shortened(
 }
 
 fn is_same(
-    was: Bounds<Pixels>,
-    is: Bounds<Pixels>,
+    was: WebPlace,
+    is: WebPlace,
 ) -> bool {
     let edges = |bounds: Bounds<Pixels>| {
         let (origin, size) = (bounds.origin, bounds.size);
         [origin.x, origin.y, size.width, size.height]
     };
-    let mut both = edges(was).into_iter().zip(edges(is));
+    let all = |place: WebPlace| {
+        let edges = edges(place.page).into_iter().chain(edges(place.seen));
+        edges.chain([place.covered])
+    };
+    let mut both = all(was).zip(all(is));
     both.all(|(was, is)| (was - is).abs() < SAME)
 }
 
@@ -201,7 +220,10 @@ mod tests {
 
     fn sizes(web: &Web) -> Vec<(f32, f32)> {
         let places = web.places().into_iter();
-        let size = |(page, seen): Place| (seen.size.width.into(), page.size.height.into());
+        let size = |place: WebPlace| {
+            let (page, seen) = (place.page.size, place.seen.size);
+            (seen.width.into(), page.height.into())
+        };
         places.map(size).collect()
     }
 
@@ -234,11 +256,14 @@ mod tests {
         };
         page.update(cx, |page, cx| page.rise(px(300.0), motion, cx));
         assert_eq!(sizes(&web), [], "a hidden page stays where it is");
+        page.update(cx, |page, _| page.cover(Pixels::ZERO));
         let shown = page.clone();
         let (_, cx) = cx.add_window_view(|_, _| Room(shown));
         cx.run_until_parked();
         page.update(cx, |page, cx| page.rise(px(300.0), motion, cx));
         assert_eq!(sizes(&web), [(200.0, 400.0), (200.0, 100.0)]);
+        let covered = web.places().last().map(|place| place.covered);
+        assert_eq!(covered, Some(px(300.0)), "and says how much is covered");
     }
 
     #[gpui::test]
