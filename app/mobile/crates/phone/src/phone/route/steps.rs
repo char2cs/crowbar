@@ -24,9 +24,27 @@ impl Route {
         if self.space() == Some(space) {
             return;
         }
-        self.space = Some(space.to_owned());
-        self.folders.clear();
-        self.level = 0;
+        *self = Self {
+            host: self.host.take(),
+            space: Some(space.to_owned()),
+            ..Self::default()
+        };
+    }
+
+    pub fn leave_what_is_gone(
+        &mut self,
+        is_there: impl Fn(&str) -> bool,
+    ) {
+        let held = self.folders.iter().take_while(|folder| is_there(folder));
+        let held = held.count();
+        self.folders.truncate(held);
+        self.level = self.level.min(u16::try_from(held).unwrap_or(u16::MAX));
+        if self.thread().is_none_or(is_there) {
+            return;
+        }
+        self.thread = None;
+        self.tab = None;
+        self.place = Place::Threads;
     }
 
     pub fn enter_folder(
@@ -110,7 +128,7 @@ mod tests {
                 |route| route.enter_space("crowbar"),
                 "Code crowbar 2 t1 main.rs",
             ),
-            (|route| route.enter_space("site"), "Code site 0 t1 main.rs"),
+            (|route| route.enter_space("site"), "Threads site 0 - -"),
             (
                 |route| route.open_thread("t1"),
                 "Thread crowbar 2 t1 main.rs",

@@ -139,7 +139,8 @@ mod tests {
     fn a_swipe_begins_only_where_it_leads_somewhere(cx: &mut TestAppContext) {
         let mut with_a_thread = Route::default();
         with_a_thread.enter_host("local");
-        with_a_thread.open_thread("t1");
+        with_a_thread.enter_space("inv");
+        with_a_thread.open_thread("chat");
         for (route, width, (x, across), want) in [
             (Route::default(), PHONE, (10.0, 12.0), true),
             (Route::default(), PHONE, (200.0, -12.0), false),
@@ -157,7 +158,8 @@ mod tests {
     fn the_parts_on_the_screen_are_listed_and_asking_is_no_change(cx: &mut TestAppContext) {
         let mut route = Route::default();
         route.enter_host("local");
-        route.open_thread("t1");
+        route.enter_space("inv");
+        route.open_thread("chat");
         let mut opened = open(cx, (route, PHONE));
         opened.frame();
         let first = opened.ear.asked(r#"{"kind":"findElements"}"#);

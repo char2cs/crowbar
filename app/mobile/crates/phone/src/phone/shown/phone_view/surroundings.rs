@@ -80,7 +80,7 @@ mod tests {
             r#""dark":false,"textScale":1"#,
             r#""reducedMotion""#,
         ));
-        opened.hear_outcome("t1");
+        opened.hear_outcome("chat");
         assert_eq!(opened.standing(), (Page::Thread, 0));
         assert_eq!(opened.left_of("page-thread"), px(0.0));
     }

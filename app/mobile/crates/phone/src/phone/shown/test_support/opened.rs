@@ -6,7 +6,7 @@ use gpui::{
     Window, WindowBounds, WindowOptions, px, size,
 };
 use sheet::{Request, Scheme};
-use sidebar::{Command, DemoShell};
+use sidebar::{Command, DemoShell, Sink as _};
 use stage::Page;
 use store::Outcome;
 
@@ -153,10 +153,23 @@ impl Opened {
         });
     }
 
-    pub(crate) fn unpair(&mut self) {
-        self.desk.paired.set(0);
+    pub(crate) fn change(&mut self) {
         self.inbox.signal()();
         self.window.run_until_parked();
+    }
+
+    pub(crate) fn remove(
+        &mut self,
+        row: &str,
+    ) {
+        let removed = self.desk.dispatch(Command::CommitRemoval(row.into()));
+        removed.expect("a row that goes");
+        self.change();
+    }
+
+    pub(crate) fn unpair(&mut self) {
+        self.desk.paired.set(0);
+        self.change();
     }
 
     pub(crate) fn press(

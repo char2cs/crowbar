@@ -115,7 +115,8 @@ mod tests {
     fn another_host_begins_at_its_list(cx: &mut TestAppContext) {
         let mut route = Route::default();
         route.enter_host("local");
-        route.open_thread("t1");
+        route.enter_space("inv");
+        route.open_thread("chat");
         route.stand_at(Page::Threads, 0);
         let mut opened = open_with(cx, (route, px(402.0)), DemoShell::rich());
         opened.open_the_hosts();
@@ -131,10 +132,10 @@ mod tests {
         let mut in_a_folder = Route::default();
         in_a_folder.enter_host("local");
         in_a_folder.enter_space("inv");
-        in_a_folder.enter_folder("f1");
+        in_a_folder.enter_folder("folder");
         for (route, want) in [
             (Route::default(), Command::NewThread(ProjectId::from("inv"))),
-            (in_a_folder, Command::Thread(RowId::from("f1"))),
+            (in_a_folder, Command::Thread(RowId::from("folder"))),
         ] {
             let mut opened = open(cx, (route, px(402.0)));
             opened.tell(r#"{"kind":"newThread"}"#);
@@ -147,7 +148,7 @@ mod tests {
         let mut route = Route::default();
         route.enter_host("local");
         route.enter_space("inv");
-        route.open_thread("t1");
+        route.open_thread("chat");
         let mut opened = open(cx, (route, px(402.0)));
         opened.press("back-thread");
         assert_eq!(opened.route().page(), Page::Threads);
