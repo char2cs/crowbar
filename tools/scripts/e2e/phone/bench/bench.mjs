@@ -6,6 +6,7 @@ import { DriverLink } from '../driver/link.mjs'
 import { Phone } from '../driver/phone.mjs'
 import { Film } from '../film/film.mjs'
 import { DriverRun } from '../simulator/driver-run.mjs'
+import { playWithin } from './limit.mjs'
 import { reportFailure } from './report.mjs'
 
 export class Bench {
@@ -46,10 +47,11 @@ export class Bench {
     try {
       await this.renew(scene)
       await this.set(scene)
-      await flow.run(scene)
+      await playWithin(scene.phone, { minutes: flow.minutes, run: () => flow.run(scene) })
       return { ok: true }
     } catch (error) {
-      const story = await reportFailure({ folder, error, scene })
+      const { log } = this.driver
+      const story = await reportFailure({ folder, error, scene, log })
       computer.keepLogs(join(folder, 'computer'))
       return { ok: false, story }
     } finally {
