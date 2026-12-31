@@ -36,7 +36,7 @@ export async function uploadChatAttachment(
 const BYTES_PER_KB = 1024
 const BYTES_PER_MB = BYTES_PER_KB * BYTES_PER_KB
 const MAX_ATTACHMENT_MB = 25
-const ATTACHMENT_LIMIT = {
+export const ATTACHMENT_LIMIT = {
   bytes: MAX_ATTACHMENT_MB * BYTES_PER_MB,
   label: `${MAX_ATTACHMENT_MB} MB attachment`,
 }

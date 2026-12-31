@@ -1,5 +1,6 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { deferred } from '@/__tests__/__fixtures__/deferred'
 import { setDevice } from '@/__tests__/__fixtures__/shell/set-device'
 import { enterSheetShell, leaveSheetShell } from '@/__tests__/__fixtures__/shell/sheet-shell'
 import { DraftActions } from '@/features/agent/composer/attach/add/draft-actions'
@@ -9,11 +10,12 @@ import { useConnectionStore } from '@/lib/ws/connection/connection-store'
 import * as status from '@/features/hosts/lib/probe/host-status'
 
 function draw() {
-  const onAttach = vi.fn()
+  const attached = deferred<void>()
+  const onAttach = vi.fn(() => attached.promise)
   const onSend = vi.fn()
   const actions = { onAttach, onSend }
   render(<DraftActions hostId={LOCAL_HOST.id} sending={false} hasContent {...actions} />)
-  return actions
+  return { ...actions, attached }
 }
 
 beforeEach(() => setDevice('phone'))
@@ -24,9 +26,9 @@ afterEach(() => {
 })
 
 describe('DraftActions', () => {
-  it('asks the shell what to add, and takes the files it brings', async () => {
+  it('asks the shell what to add, and holds the sheet until its files are taken', async () => {
     const shell = enterSheetShell('add')
-    const { onAttach } = draw()
+    const { onAttach, attached } = draw()
     fireEvent.click(screen.getByRole('button', { name: 'Attach' }))
     expect(shell.wishOf('add').sources.map(({ id }) => id)).toEqual(['photos', 'camera', 'files'])
 
@@ -35,6 +37,8 @@ describe('DraftActions', () => {
 
     const kept = { name: 'shot.png', path: '/tmp/shot.png', size: 10 }
     expect(onAttach).toHaveBeenCalledExactlyOnceWith([kept])
+    expect(shell.last.isOpen).toBe(true)
+    await act(async () => attached.resolve())
     expect(shell.last.isOpen).toBe(false)
   })
 

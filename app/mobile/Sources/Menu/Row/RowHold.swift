@@ -24,6 +24,12 @@ final class RowHold: NSObject, UIContextMenuInteractionDelegate {
     host.addInteraction(UIContextMenuInteraction(delegate: self))
   }
 
+  func clear() {
+    for case let menu as UIContextMenuInteraction in host?.interactions ?? [] {
+      menu.dismissMenu()
+    }
+  }
+
   func contextMenuInteraction(
     _ interaction: UIContextMenuInteraction,
     configurationForMenuAtLocation location: CGPoint

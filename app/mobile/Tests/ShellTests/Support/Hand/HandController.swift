@@ -12,17 +12,28 @@ final class HandController: UIViewController {
 
   var refuses = false
   var turns = false
+  var queues = false
   private(set) var shown: UIViewController?
   private weak var below: UIViewController?
   private var arrived: CoverMoves.Done?
+  private var queued: UIViewController?
 
   override var presentedViewController: UIViewController? { shown }
   override var presentingViewController: UIViewController? { below }
 
   func arrive() {
     let done = arrived
+    shown = queued ?? shown
+    queued = nil
     arrived = nil
     done?()
+  }
+
+  func drop() {
+    queued = nil
+    let dropped = arrived
+    arrived = nil
+    withExtendedLifetime(dropped) {}
   }
 
   func lose(_ done: CoverMoves.Done? = nil) {
@@ -40,8 +51,9 @@ final class HandController: UIViewController {
     _ done: @escaping CoverMoves.Done
   ) {
     guard !refuses else { return }
-    shown = controller
     (controller as? HandController)?.below = self
     arrived = done
+    queued = queues ? controller : nil
+    if !queues { shown = controller }
   }
 }

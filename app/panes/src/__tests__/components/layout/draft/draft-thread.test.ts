@@ -2,18 +2,21 @@ import { useDraftSendingStore } from '@/features/agent/lib/chat/draft-chat'
 import { act, createElement, createRef } from 'react'
 import { render, renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { deferred } from '@/__tests__/__fixtures__/deferred'
 import { seedChatPaneRecord } from '@/__tests__/__fixtures__/panes/view-state'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
 import { readDraft, writeDraft } from '@/features/agent/composer/draft/persist/draft-persistence'
 import {
   changeDraftFiles,
   forgetDraftFiles,
+  storedDraftFiles,
   useDraftFiles,
 } from '@/features/agent/composer/draft/persist/draft-file'
 import { pickForDraft, useDraftPick } from '@/features/agent/composer/draft/persist/draft-pick'
 import { ChatMarkdownEditor } from '@/features/agent/composer/plate/editor/chat-markdown-editor'
 import type { ChatMarkdownEditorHandle } from '@/features/agent/composer/plate/editor/chat-markdown-editor-handle'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
+import { ApiError } from '@/lib/errors/problem/api-error'
 import { toastManager } from '@/lib/interaction/toast-manager'
 
 const { sendPrompt, uploadDraftFiles } = vi.hoisted(() => ({
@@ -32,6 +35,7 @@ import {
   draftLanding,
   draftOfPane,
   finishDraftThread,
+  finishUnsentFiles,
   showSentThread,
   takeBackSentThread,
 } from '@/components/layout/draft/draft-thread'
@@ -56,6 +60,7 @@ beforeEach(async () => {
   localStorage.clear()
   resetWindowPaneStoreForTests()
   await forgetDraftFiles(held.draftId)
+  await forgetDraftFiles('c1')
   useDraftSendingStore.setState({}, true)
   vi.restoreAllMocks()
   sendPrompt.mockReset().mockImplementation(() => {
@@ -297,13 +302,14 @@ describe('what a sent draft was holding', () => {
     showSentThread(held, 'c1', { text: 'hello', presentation: 'chat' })
   }
 
-  it('stays with the draft until the thread is there, and is then forgotten', async () => {
+  it('stays with the draft until the thread is there, which then has the files', async () => {
     await send()
     expect(holdingsOf(held.draftId)).toEqual(HELD)
 
     acceptDraft(held, 'c1', 'hello', 'chat')
 
     await waitFor(() => expect(holdingsOf(held.draftId)).toEqual({ files: undefined, model: '' }))
+    await expect(storedDraftFiles('c1')).resolves.toEqual(files)
   })
 
   it('is still the draft’s when the thread cannot be created', async () => {
@@ -318,6 +324,53 @@ describe('what a sent draft was holding', () => {
     showSentThread(held, 'c1', { text: '', presentation: 'terminal' })
     takeBackSentThread(held, 'c1')
     expect(readDraft(held.draftId)).toBe('typed')
+  })
+})
+
+describe('the files of a thread that is there but has not got them yet', () => {
+  const offline = new ApiError('away', 503, 'host_unreachable')
+  const left = async () => {
+    await changeDraftFiles('c1', () => files)
+    writeDraft('c1', 'hello')
+  }
+
+  it('reach its message when the app ended while they were on their way', async () => {
+    await left()
+
+    await finishUnsentFiles('c1')
+    await finishUnsentFiles('c1')
+
+    expect(calls).toEqual(['upload'])
+    expect(readDraft('c1')).toBe('hello\n\n[a.txt](ref)')
+    expect(useDraftSendingStore.getState().c1).toBe(false)
+    await expect(storedDraftFiles('c1')).resolves.toBeUndefined()
+  })
+
+  it('are left to the page that is sending them', async () => {
+    await left()
+    const uploading = deferred<string[]>()
+    uploadDraftFiles.mockReturnValue(uploading.promise)
+    const sent = finishDraftThread('c1', { ...prompt, files })
+    const reopened = finishUnsentFiles('c1')
+    uploading.resolve(['[a.txt](ref)'])
+    await Promise.all([sent, reopened])
+
+    expect(uploadDraftFiles).toHaveBeenCalledOnce()
+    await expect(storedDraftFiles('c1')).resolves.toBeUndefined()
+  })
+
+  it.each([
+    { why: 'the host is away', error: offline, kept: files },
+    {
+      why: 'the host refuses them',
+      error: new ApiError('no', 413, 'too_large'),
+      kept: undefined,
+    },
+  ])('are kept only while they can still be sent: $why', async ({ error, kept }) => {
+    await left()
+    uploadDraftFiles.mockRejectedValue(error)
+    await finishDraftThread('c1', { ...prompt, files })
+    await expect(storedDraftFiles('c1')).resolves.toEqual(kept)
   })
 })
 

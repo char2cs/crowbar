@@ -50,6 +50,10 @@ function classify(error: unknown): FailureClass {
   return error.problem.code === 'not_found' ? STALE : UNEXPECTED
 }
 
+export function isOffline(error: unknown): boolean {
+  return classify(error) === OFFLINE
+}
+
 function isWorded(error: unknown): error is Error {
   return (
     error instanceof ApiError ||
