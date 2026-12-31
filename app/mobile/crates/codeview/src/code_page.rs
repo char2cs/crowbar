@@ -99,8 +99,6 @@ impl Render for CodePage {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
-        self.workspace
-            .update(cx, |workspace, cx| workspace.dress(window, cx));
         div()
             .relative()
             .flex()

@@ -1,4 +1,4 @@
-use gpui::Context;
+use gpui::{Context, WindowId};
 use terminalview::TerminalPanes;
 use ui::{Theme, Themes};
 
@@ -21,9 +21,13 @@ impl Workspace {
     pub(crate) fn dressed(
         choices: Choices,
         terminals: &TerminalPanes,
+        window: WindowId,
         cx: &mut Context<'_, Self>,
     ) -> Choices {
-        cx.observe_global::<Themes>(Self::follow_theme).detach();
+        let follow = move |workspace: &mut Self, cx: &mut Context<'_, Self>| {
+            workspace.follow_theme(window, cx);
+        };
+        cx.observe_global::<Themes>(follow).detach();
         wear_in_kit(cx);
         let choices = choices.wearing(Theme::app(cx));
         terminals.apply(choices.terminal.clone(), cx);
@@ -32,9 +36,11 @@ impl Workspace {
 
     fn follow_theme(
         &mut self,
+        window: WindowId,
         cx: &mut Context<'_, Self>,
     ) {
         wear_in_kit(cx);
+        self.dress(window, cx);
         if self.choices.terminal.font_family != Theme::app(cx).mono_family() {
             self.follow_choices(self.choices.clone(), cx);
         }
@@ -43,15 +49,18 @@ impl Workspace {
 
 #[cfg(test)]
 mod tests {
-    use gpui::TestAppContext;
+    use gpui::{App, TestAppContext, Window, rgb};
     use gpui_kit::component::Theme as KitTheme;
+    use ui::{Appearance, SpaceLook, SpaceTint, ThemeMode};
 
     use super::*;
     use crate::test_support::screen::Screen;
 
+    const BLUE: u32 = 0x0033_6699;
+
     fn wear(
         family: &'static str,
-        cx: &mut gpui::App,
+        cx: &mut App,
     ) {
         Theme::app(cx).with_mono_family(family).install(cx);
     }
@@ -76,5 +85,54 @@ mod tests {
         choices.terminal.font_size = 20.0;
         screen.choose(choices);
         assert_eq!(screen.terminal_family(), ui::font::MONO_FAMILY);
+    }
+
+    type Change = fn(&Window, &mut App);
+
+    fn wear_blue(
+        window: &Window,
+        cx: &mut App,
+    ) {
+        let tint = SpaceTint::of(rgb(BLUE), Appearance::Light);
+        let own = window.window_handle().window_id();
+        Theme::wear(own, SpaceLook::new(tint), cx);
+    }
+
+    #[gpui::test]
+    fn a_page_has_every_look_while_only_the_chat_is_shown(cx: &mut TestAppContext) {
+        let changes: [(&str, Change); 4] = [
+            ("the first look", |_, _| {}),
+            ("a space", wear_blue),
+            ("light", |_, cx| {
+                Theme::app(cx).with_mode(ThemeMode::Light).install(cx);
+            }),
+            ("larger text", |_, cx| {
+                Theme::app(cx).with_text_scale(1.5).install(cx);
+            }),
+        ];
+        let mut screen = Screen::on_the_chat(cx);
+        screen.place_the_chat(600.0);
+        let pages = [screen.chat(), screen.show_dialog(100.0)];
+        for page in &pages {
+            screen.say_ready(page);
+        }
+        for (name, change) in changes {
+            screen.cx.update(|window, cx| change(window, cx));
+            let told = pages.each_ref().map(|page| screen.has_the_look(page));
+            assert_eq!(told, [true; 2], "{name}: the chat and a dialog");
+        }
+    }
+
+    #[gpui::test]
+    fn the_page_kept_ready_has_the_look_when_it_becomes_a_chat(cx: &mut TestAppContext) {
+        let mut screen = Screen::on_the_chat(cx);
+        let kept = screen.kept_page();
+        screen.say_ready(&kept);
+        screen
+            .cx
+            .update(|_, cx| Theme::app(cx).with_mode(ThemeMode::Dark).install(cx));
+        screen.show_thread("t2");
+        let chat = screen.chat();
+        assert!(screen.has_the_look(&chat));
     }
 }

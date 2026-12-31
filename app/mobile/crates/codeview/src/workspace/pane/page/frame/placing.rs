@@ -1,11 +1,11 @@
-use gpui::{App, Bounds, Context, Pixels, Window};
-use panehost::{LayoutSnapshot, PaneWindow, SidebarPanel, VisiblePane, WindowLook};
+use gpui::{Bounds, Context, Pixels, WindowId};
+use panehost::{LayoutSnapshot, PaneWindow, SidebarPanel, VisiblePane};
 use protocol::PaneId;
 use sidebar::PanelEntry;
 use stage::Page;
-use ui::Theme;
 use webview::{Corners, Placement};
 
+use crate::look::page_look::look_of;
 use crate::workspace::Workspace;
 use crate::workspace::pane::page::kinds::Kinds;
 use crate::workspace::pane::page::pages::Place;
@@ -45,7 +45,7 @@ impl Workspace {
 
     pub(crate) fn dress(
         &mut self,
-        window: &Window,
+        window: WindowId,
         cx: &mut Context<'_, Self>,
     ) {
         let look = look_of(window, cx);
@@ -139,18 +139,6 @@ pub(super) fn within(bounds: Bounds<Pixels>) -> webview::Bounds {
         y: bounds.origin.y.into(),
         width: bounds.size.width.into(),
         height: bounds.size.height.into(),
-    }
-}
-
-fn look_of(
-    window: &Window,
-    cx: &App,
-) -> WindowLook {
-    let theme = Theme::of(window, cx).settled();
-    WindowLook {
-        theme: ideshell::tokens_of(theme).or_tell("telling the pages the colors"),
-        background: Some(ideshell::surface_color(theme)),
-        ..WindowLook::default()
     }
 }
 

@@ -21,7 +21,7 @@ pub(crate) struct Stand {
 
 impl Stand {
     pub(crate) fn over(
-        parts: Parts,
+        (parts, page): (Parts, Page),
         window: &Window,
         cx: &mut Context<'_, Self>,
     ) -> Self {
@@ -29,7 +29,7 @@ impl Stand {
         let [in_code, in_files] =
             [Page::Code, Page::Files].map(|page| cx.new(|_| Hole(workspace.clone(), page)));
         Self {
-            page: Page::Code,
+            page,
             code: cx.new(|cx| CodePage::new(workspace.clone(), in_code.into(), cx)),
             files: cx.new(|cx| FilesPage::new(workspace.clone(), in_files.into(), cx)),
             chat: None,

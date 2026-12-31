@@ -3,6 +3,7 @@ use panehost::{Keyboard, ModalPage, VisiblePane};
 use protocol::{PaneId, WishAnchor};
 use sheet::Frame;
 use stage::Page;
+use ui::Theme;
 use webview::{Call, Corners, KeyboardMotion};
 
 use crate::test_support::screen::Screen;
@@ -29,6 +30,17 @@ impl Screen<'_> {
         self.workspace.update(self.cx, |workspace, cx| {
             workspace.place(Page::Thread, Some(below_the_header(height)), cx);
         });
+    }
+
+    pub(crate) fn has_the_look(
+        &mut self,
+        page: &PaneId,
+    ) -> bool {
+        let theme = self.cx.update(|window, cx| Theme::of(window, cx));
+        let tokens = ideshell::tokens_of(theme.settled()).expect("the colors");
+        let words = serde_json::to_string(&tokens).expect("the colors");
+        let sent = serde_json::Value::from(words).to_string();
+        self.told(page).contains(sent.trim_matches('"'))
     }
 
     pub(crate) fn raise_the_keyboard(

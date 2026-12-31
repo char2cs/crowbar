@@ -20,6 +20,7 @@ use sidebar::FileClipboard;
 use terminalview::{TerminalIds, TerminalPanes, TerminalRequest};
 use ui::ToastQueue;
 
+use crate::look::page_look::look_of;
 use crate::terminal_page::TerminalPage;
 use crate::workspace::file::folder_work::FolderWork;
 use crate::workspace::pane::page::pages::Pages;
@@ -81,8 +82,9 @@ impl Workspace {
         let editors = EditorPanes::new(parts.documents, parts.reads, parts.drafts, heard);
         let ids = TerminalIds::default();
         let terminals = TerminalPanes::new(ids.clone(), parts.terminals, told_by(sessions));
-        let pages = Pages::new(parts.pages);
-        let choices = Self::dressed(parts.choices, &terminals, cx);
+        let own = window.window_handle().window_id();
+        let pages = Pages::new(parts.pages, look_of(own, cx));
+        let choices = Self::dressed(parts.choices, &terminals, own, cx);
         let served = all_served((&pages, asked, told), window, cx);
         Self {
             serials: Serials::above(&parts.saved),

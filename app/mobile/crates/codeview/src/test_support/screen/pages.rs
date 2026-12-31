@@ -11,6 +11,21 @@ use crate::workspace::pane::page::pages::Place;
 use crate::workspace::part::event::Event;
 use crate::workspace::part::section::Section;
 
+const KEPT: &str = "ready:";
+const STAMPS: u64 = 100;
+
+const UNLISTED: [(&str, &str); 3] = [
+    (KEPT, "core.chat"),
+    ("modal:", "ext.git.discard"),
+    ("", "ext.git.changes"),
+];
+
+fn unlisted_kind(page: &PaneId) -> &'static str {
+    let mut kinds = UNLISTED.into_iter();
+    let kind = kinds.find(|(start, _)| page.as_str().starts_with(start));
+    kind.map_or_default(|(_, kind)| kind)
+}
+
 impl Screen<'_> {
     pub(super) fn names(&mut self) -> Vec<String> {
         self.workspace.update(self.cx, |workspace, cx| {
@@ -85,6 +100,13 @@ impl Screen<'_> {
         pages.collect()
     }
 
+    pub(crate) fn kept_page(&self) -> PaneId {
+        let names = (0..STAMPS).map(|stamp| format!("{KEPT}{stamp}"));
+        let mut pages = names.filter_map(|name| PaneId::new(name).ok());
+        let kept = pages.find(|page| self.view_of(page).is_some());
+        kept.expect("a page is kept ready")
+    }
+
     pub(crate) fn live_pages(&self) -> usize {
         self.doubles.mock.live_views().len()
     }
@@ -97,7 +119,7 @@ impl Screen<'_> {
             let held = workspace.layout().pane(page);
             held.map(|held| held.type_id.to_string())
         });
-        let kind = kind.unwrap_or_else(|| "ext.git.changes".to_owned());
+        let kind = kind.unwrap_or_else(|| unlisted_kind(page).to_owned());
         let ready =
             format!(r#"{{"sdk":1,"kind":"pane.register","typeId":"{kind}","sdkVersion":"1.0"}}"#);
         self.page_says(page, &ready);

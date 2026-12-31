@@ -122,8 +122,6 @@ impl Render for FilesPage {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
-        self.workspace
-            .update(cx, |workspace, cx| workspace.dress(window, cx));
         self.frames.borrow_mut().clear();
         let page = div().flex().flex_col().size_full();
         let page = page.children(self.switch(window, cx));

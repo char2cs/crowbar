@@ -29,7 +29,10 @@ pub(crate) struct Pages {
 ui::opaque_debug!(Pages);
 
 impl Pages {
-    pub(crate) fn new((mut host, parent): (PaneHost, ParentWindow)) -> Self {
+    pub(crate) fn new(
+        (mut host, parent): (PaneHost, ParentWindow),
+        look: WindowLook,
+    ) -> Self {
         if let Some(chat) = chat_type().or_tell("keeping a chat ready") {
             host.keep_ready(chat);
         }
@@ -40,7 +43,7 @@ impl Pages {
             panel: None,
             chat: None,
             dialog: None,
-            look: WindowLook::default(),
+            look,
             keys: Keyboard::Shell,
             is_raised: false,
             chat_corners: Corners::default(),
