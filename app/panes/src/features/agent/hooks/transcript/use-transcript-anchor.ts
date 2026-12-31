@@ -9,6 +9,7 @@ import {
   type RowAnchor,
 } from '@/features/agent/hooks/transcript/row-anchor'
 import type { TranscriptScrollPosition } from '@/features/agent/hooks/transcript/transcript-scroll-position'
+import { isPhone } from '@/lib/shell/platform'
 import type { TranscriptAnchor } from '@/features/agent/hooks/transcript/transcript-anchor'
 
 const STICK_SLACK = 96
@@ -129,7 +130,7 @@ class AnchorEngine {
   }
 
   private shortfall(el: HTMLElement): number {
-    return this.wasMeasuring ? 0 : el.clientHeight
+    return isPhone() && !this.wasMeasuring ? el.clientHeight : 0
   }
 
   private keepAway(el: HTMLElement, keep: number | null): boolean {
@@ -276,7 +277,7 @@ class AnchorEngine {
 
   private endToReach(el: HTMLElement): number {
     const end = el.scrollHeight - el.clientHeight
-    const follows = this.stuck && this.written !== null
+    const follows = isPhone() && this.stuck && this.written !== null
     return follows ? Math.min(end, this.bottom ?? end) : end
   }
 

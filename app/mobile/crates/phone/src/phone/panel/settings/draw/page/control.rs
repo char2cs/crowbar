@@ -165,7 +165,7 @@ mod tests {
         let two = ["*.log", "dist"].map(str::to_owned).to_vec();
         let texts = Value::Texts { texts: two.clone() };
         let cases: [Case; 6] = [
-            ("general", "buildReadout", on, settings::Value::Bool(true)),
+            ("editor", "formatOnSave", on, settings::Value::Bool(true)),
             (
                 "appearance",
                 "uiFontFamily",

@@ -139,7 +139,7 @@
 }
 
 @container chat (max-width: 500px) {
-  .agent-chat .agent-prose table {
+  .agent-chat-pane[data-touch] .agent-chat .agent-prose table {
     display: block;
     width: fit-content;
     max-width: 100%;
@@ -147,69 +147,70 @@
     overscroll-behavior-x: contain;
     overflow-wrap: break-word;
   }
-  .agent-chat .agent-prose :is(th, td) {
+  .agent-chat-pane[data-touch] .agent-chat .agent-prose :is(th, td) {
     min-width: 7.5em;
   }
 }
 
-@media (pointer: coarse) {
-  html {
-    overscroll-behavior: none;
+:root[data-platform='ios'] {
+  overscroll-behavior: none;
+}
+@container chat (max-width: 500px) {
+  :where(:root[data-platform='ios']) .agent-chat.new-thread {
+    padding: 0;
+    overflow: hidden;
   }
-  @container chat (max-width: 500px) {
-    .agent-chat.new-thread {
-      padding: 0;
-      overflow: hidden;
-    }
-    .new-thread .thread-card {
-      background: none;
-      width: 100%;
-      height: 100%;
-      border-radius: 0;
-      box-shadow: none;
-    }
-    .new-thread .thread-doc {
-      flex: 1 1 0;
-    }
-    .new-thread .thread-sheet {
-      padding-block: 26px;
-    }
-    .new-thread :is(.blk, .thread-hints, .thread-files) {
-      padding-inline: 20px;
-    }
-    .new-thread .blk {
-      font-size: calc(16px * var(--app-ui-scale));
-      line-height: calc(26px * var(--app-ui-scale));
-    }
-    .new-thread .blk > .slate-h1:first-child,
-    .new-thread .blk > .slate-p:first-child:has([data-slate-placeholder]) {
-      font-size: calc(32px * var(--app-ui-scale));
-      line-height: calc(38px * var(--app-ui-scale));
-    }
-    .new-thread .thread-bar {
-      flex-wrap: nowrap;
-      margin: 4px 12px 8px;
-      min-height: 54px;
-      padding: 4px;
-      border: 1px solid var(--border);
-      border-radius: 28px;
-      box-shadow: 0 10px 26px -20px #000000a0;
-    }
-    .new-thread .thread-bar .viewswitch {
-      display: none;
-    }
-    .new-thread .thread-bar .chip {
-      height: 44px;
-      min-width: 0;
-      font-size: calc(14.5px * var(--app-ui-scale));
-    }
-    .new-thread .thread-bar .thread-actions {
-      gap: 12px;
-      flex: none;
-    }
-    .new-thread .thread-bar .selpos {
-      max-width: 60%;
-    }
+  :where(:root[data-platform='ios']) .new-thread .thread-card {
+    background: none;
+    width: 100%;
+    height: 100%;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  :where(:root[data-platform='ios']) .new-thread .thread-doc {
+    flex: 1 1 0;
+  }
+  :where(:root[data-platform='ios']) .new-thread .thread-sheet {
+    padding-block: 26px;
+  }
+  :where(:root[data-platform='ios']) .new-thread :is(.blk, .thread-hints, .thread-files) {
+    padding-inline: 20px;
+  }
+  :where(:root[data-platform='ios']) .new-thread .blk {
+    font-size: calc(16px * var(--app-ui-scale));
+    line-height: calc(26px * var(--app-ui-scale));
+  }
+  :where(:root[data-platform='ios']) .new-thread .blk > .slate-h1:first-child,
+  :where(:root[data-platform='ios'])
+    .new-thread
+    .blk
+    > .slate-p:first-child:has([data-slate-placeholder]) {
+    font-size: calc(32px * var(--app-ui-scale));
+    line-height: calc(38px * var(--app-ui-scale));
+  }
+  :where(:root[data-platform='ios']) .new-thread .thread-bar {
+    flex-wrap: nowrap;
+    margin: 4px 12px 8px;
+    min-height: 54px;
+    padding: 4px;
+    border: 1px solid var(--border);
+    border-radius: 28px;
+    box-shadow: 0 10px 26px -20px #000000a0;
+  }
+  :where(:root[data-platform='ios']) .new-thread .thread-bar .viewswitch {
+    display: none;
+  }
+  :where(:root[data-platform='ios']) .new-thread .thread-bar .chip {
+    height: 44px;
+    min-width: 0;
+    font-size: calc(14.5px * var(--app-ui-scale));
+  }
+  :where(:root[data-platform='ios']) .new-thread .thread-bar .thread-actions {
+    gap: 12px;
+    flex: none;
+  }
+  :where(:root[data-platform='ios']) .new-thread .thread-bar .selpos {
+    max-width: 60%;
   }
 }
 @container chat (max-width: 360px) {

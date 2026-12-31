@@ -1,5 +1,5 @@
 import { Profiler, type ComponentProps, type ReactNode } from 'react'
-import { setPointer } from '@/__tests__/__fixtures__/shell/set-pointer'
+import { setDevice } from '@/__tests__/__fixtures__/shell/set-device'
 import { act, fireEvent, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { delta, ledger, seedFeed } from '@/__tests__/__fixtures__/transcript/ledger-rows'
@@ -41,7 +41,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
-  setPointer('fine')
+  setDevice('computer')
   restoreRows()
   HTMLElement.prototype.getBoundingClientRect = originalRect
   vi.unstubAllGlobals()
@@ -269,7 +269,7 @@ describe('AgentTranscript', () => {
   })
 
   it('does not lift a sent prompt to the top for fingers', () => {
-    setPointer('coarse')
+    setDevice('phone')
     const l = ledger()
     seedFeed('chat-1', [l.prompt('r1', 'one'), l.start('turn-1', 'r1'), l.end('turn-1')])
     const { container } = draw()

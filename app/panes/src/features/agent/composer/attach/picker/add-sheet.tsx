@@ -86,7 +86,9 @@ export function AddSheet(props: AddSheetProps) {
       case 'addFrom':
         return run(answer.source)
       case 'addFiles':
-        return answer.files.forEach(({ path }) => staging.stage({ path }))
+        return answer.files.forEach(({ path, name, bytes }) =>
+          staging.stage({ path, name, size: bytes }),
+        )
       case 'removeFile':
         return staging.remove(Number(answer.file))
       case 'retryFile':

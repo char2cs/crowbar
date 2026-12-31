@@ -4,7 +4,7 @@ import type { AgentProvider } from '@/features/agent/api/provider/agent-provider
 import { toastSpawnFailure } from '@/features/agent/lib/chat/spawn-error'
 import type { ChatPresentation } from '@/features/settings/lib/chat-presentation'
 import type { LandingChatPresentation } from '@/features/settings/lib/landing-chat-presentation'
-import { isCoarsePointer } from '@/lib/interaction/coarse-pointer'
+import { isPhone } from '@/lib/shell/platform'
 
 interface EscortOptions {
   wsId: string
@@ -159,7 +159,7 @@ function useTouchRecall(options: EscortOptions) {
   const recordedKnown = options.recordedSurface !== null
   const takeChatOnTouch = useEffectEvent(() => {
     const recalled =
-      isCoarsePointer() &&
+      isPhone() &&
       options.isVisible &&
       options.recordedSurface === TERMINAL &&
       options.presentation !== TERMINAL

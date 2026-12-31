@@ -31,8 +31,8 @@ interface UploadJob {
 }
 
 function stagedItem(input: UploadChatAttachmentInput, id: number): Staged {
-  const name = 'file' in input ? input.file.name : fileNameOf(input.path)
-  const bytes = 'file' in input ? input.file.size : null
+  const { name, size: bytes = null } =
+    'file' in input ? input.file : { ...input, name: input.name ?? fileNameOf(input.path) }
   if (bytes !== null && bytes > LIMIT_MB * BYTES_PER_MB) {
     const problem = `too large, the limit is ${LIMIT_MB} MB`
     return { id, name, bytes, status: UPLOAD_STATUS.bad, problem }

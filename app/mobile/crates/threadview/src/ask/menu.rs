@@ -1,7 +1,6 @@
 use sheet::{Entry, Group, Icon, Role};
 use sidebar::{Check, Command, Intent, MenuEntry, Stakes};
-
-const CHECKED: &str = "checkmark";
+use ui::IconName;
 
 pub(crate) fn groups(entries: &[MenuEntry]) -> Vec<Group<Entry>> {
     grouped(entries, "")
@@ -25,8 +24,9 @@ pub(crate) fn picked(
 }
 
 fn mark_of(checked: Option<Check>) -> Option<Icon> {
-    let name = CHECKED.to_owned();
-    (checked == Some(Check::On)).then_some(Icon::Symbol { name })
+    (checked == Some(Check::On)).then(|| Icon::Symbol {
+        name: IconName::Check.symbol(),
+    })
 }
 
 fn grouped(
@@ -147,6 +147,27 @@ mod tests {
             targets.map(|entry| titles(&entry.groups)),
             Some(vec![vec!["Ideas"]])
         );
+    }
+
+    #[test]
+    fn a_ticked_entry_shows_its_tick() {
+        let ticked = |checked| MenuEntry::Action {
+            label: "Git".to_owned(),
+            intent: Intent::StartCreateSpace,
+            checked,
+            tooltip: None,
+        };
+        let name = "Check".to_owned();
+        let cases = [
+            (None, None),
+            (Some(Check::Off), None),
+            (Some(Check::On), Some(Icon::Symbol { name })),
+        ];
+        for (checked, icon) in cases {
+            let groups = groups(&[ticked(checked)]);
+            let shown = groups.first().and_then(|group| group.entries.first());
+            assert_eq!(shown.map(|entry| &entry.icon), Some(&icon), "{checked:?}");
+        }
     }
 
     #[test]

@@ -24,7 +24,7 @@ use crate::phone::shown::faces::Faces;
 use crate::phone::shown::phone_view::arrival::Arrival;
 use crate::phone::shown::phone_view::dialog::Dialog;
 use crate::phone::shown::phone_view::panels::Panels;
-use crate::phone::shown::phone_view::threads::{put_on, threads};
+use crate::phone::shown::phone_view::threads::{level_of, put_on, threads};
 use crate::phone::shown::phone_view::work::Work;
 use crate::phone::shown::ports::Ports;
 use crate::phone::shown::rest::Rest;
@@ -62,15 +62,15 @@ impl PhoneView {
         cx: &mut Context<'_, Self>,
     ) -> Self {
         let route = kept_route(&ports);
+        let toasts = parts.toasts.clone();
+        let threads = threads((&ports, &route), &toasts, cx);
         let stage = StageParts {
             page: route.page(),
-            level: route.level(),
+            level: level_of(&route, threads.read(cx)),
             faces: Rc::new(Faces::Desktop),
             safe_area: Rc::clone(&ports.safe_area),
         };
         let stage = cx.new(|cx| StageView::new(stage, window, cx));
-        let toasts = parts.toasts.clone();
-        let threads = threads((&ports, &route), &toasts, cx);
         stage.update(cx, |stage, cx| put_on(stage, &threads, cx));
         let work = Work::new((parts, &*ports.keeper), window, cx);
         let mut heard = Self::ears((&stage, &threads), window, cx);

@@ -2,7 +2,7 @@ import { createElement, createRef, useRef, type ComponentProps } from 'react'
 import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { setPointer } from '@/__tests__/__fixtures__/shell/set-pointer'
+import { setDevice } from '@/__tests__/__fixtures__/shell/set-device'
 import { observeResizes } from '@/__tests__/__fixtures__/transcript/transcript-layout'
 import { TooltipProvider } from '@/components/ui/tooltip/tooltip-provider'
 import { formatChord } from '@/features/keymaps/lib/chord'
@@ -180,13 +180,13 @@ describe('AgentEmptyDocument when its first line grows', () => {
 })
 
 describe('AgentEmptyDocument for fingers', () => {
-  afterEach(() => setPointer('fine'))
+  afterEach(() => setDevice('computer'))
 
   it.each([
-    { pointer: 'fine' as const, place: 'translateY(144px)' },
-    { pointer: 'coarse' as const, place: '' },
-  ])('follows the text with a $pointer pointer, or rests below it: "$place"', (told) => {
-    setPointer(told.pointer)
+    { device: 'computer' as const, place: 'translateY(144px)' },
+    { device: 'phone' as const, place: '' },
+  ])('follows the text on a $device, or rests below it: "$place"', (told) => {
+    setDevice(told.device)
     const { container } = draw({ headerClearancePx: 52 })
     fireEvent(document, new Event('selectionchange'))
     const handle = container.querySelector('.dochandle') as HTMLElement
@@ -199,11 +199,11 @@ describe('AgentEmptyDocument when the keyboard takes its room', () => {
 
   afterEach(() => {
     vi.unstubAllGlobals()
-    setPointer('fine')
+    setDevice('computer')
   })
 
   it('keeps the caret above the bar', () => {
-    setPointer('coarse')
+    setDevice('phone')
     const observed = observeResizes()
     const { container } = draw()
     const doc = container.querySelector('.doc') as HTMLElement

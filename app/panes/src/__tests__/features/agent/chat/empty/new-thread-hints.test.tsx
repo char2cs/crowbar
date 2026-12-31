@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { box, boxText, pane, type } from '@/__tests__/__fixtures__/composer/draft-chat-pane'
-import { setPointer } from '@/__tests__/__fixtures__/shell/set-pointer'
+import { setDevice } from '@/__tests__/__fixtures__/shell/set-device'
 
 const SENTENCES = [
   'What is different when this is finished.',
@@ -13,15 +13,15 @@ const shown = () => SENTENCES.filter((sentence) => screen.queryByText(sentence))
 
 beforeEach(() => {
   localStorage.clear()
-  setPointer('coarse')
+  setDevice('phone')
 })
 
 describe('NewThreadHints', () => {
   it.each([
-    { pointer: 'coarse' as const, told: SENTENCES },
-    { pointer: 'fine' as const, told: [] },
-  ])('says what a good start names with a $pointer pointer: $told.length', ({ pointer, told }) => {
-    setPointer(pointer)
+    { device: 'phone' as const, told: SENTENCES },
+    { device: 'computer' as const, told: [] },
+  ])('says what a good start names on a $device: $told.length', ({ device, told }) => {
+    setDevice(device)
     render(pane())
 
     expect(shown()).toEqual(told)

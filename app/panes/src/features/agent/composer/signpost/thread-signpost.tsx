@@ -2,7 +2,7 @@ import { useSlotFeed } from '@/features/agent/composer/slot/slot-feed'
 import { ComposerSignpost } from '@/features/agent/composer/signpost/composer-signpost'
 import { useUIState } from '@/features/window/stores/ui-state-store'
 import { Button } from '@/components/ui/button/button'
-import { useCoarsePointer } from '@/lib/interaction/coarse-pointer'
+import { isPhone } from '@/lib/shell/platform'
 import type { Problem } from '@/lib/errors/problem/problem'
 
 const FAILED = 'failed'
@@ -32,7 +32,7 @@ function useOpenSettingsOf(): (extension: string) => void {
 
 function FailedThread({ error, retry, remove }: Failed) {
   const openSettingsOf = useOpenSettingsOf()
-  const touch = useCoarsePointer()
+  const touch = isPhone()
   const extension = approvalNeededBy(error)
   return (
     <div className="pill halted" role="status" data-touch={touch || undefined}>

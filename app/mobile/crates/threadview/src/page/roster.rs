@@ -1,6 +1,6 @@
 use std::time::Instant;
 
-use sidebar::{Activity, Attention, Row, RowKind};
+use sidebar::{Activity, Attention, Deadline, RemovalTray, Row, RowKind};
 use ui::Motion;
 
 use crate::page::slip::Slip;
@@ -18,14 +18,19 @@ impl Roster {
 
     pub(crate) fn follow(
         &mut self,
-        rows: &[Row],
+        (rows, tray): (&[Row], &RemovalTray),
         now: Instant,
         motion: Motion,
     ) {
         self.sweep(now, motion);
+        let stays = |row: &&Row| {
+            let hold = tray.get(&row.id);
+            hold.is_none_or(|hold| hold.deadline != Deadline::Committed)
+        };
         let held = std::mem::take(&mut self.slips);
         let slip_of = |row: &Row| held.iter().find(|slip| slip.row.id == row.id).cloned();
         let staying: Vec<Slip> = busy(rows)
+            .filter(stays)
             .map(|row| match slip_of(row) {
                 Some(mut slip) => {
                     slip.stay(row.clone(), now, motion);
@@ -108,7 +113,14 @@ mod tests {
         let motion = Motion::default();
         let mut roster = Roster::resting(&working(home(), &["drafts", "dark", "map"]));
         assert!(!roster.is_moving(start, motion));
-        roster.follow(&working(home(), &["drafts", "map"]), start, motion);
+        roster.follow(
+            (
+                &working(home(), &["drafts", "map"]),
+                &RemovalTray::default(),
+            ),
+            start,
+            motion,
+        );
         assert_eq!(names(&roster), ["drafts", "dark", "map"]);
         let shares: Vec<f32> = roster
             .slips()
@@ -125,7 +137,7 @@ mod tests {
         let start = Instant::now();
         let motion = Motion::default();
         let mut roster = Roster::resting(&working(home(), &["drafts"]));
-        roster.follow(&home(), start, motion);
+        roster.follow((&home(), &RemovalTray::default()), start, motion);
         let shrunk = roster.heading_share(start + HALFWAY, motion);
         assert!(shrunk > 0.0 && shrunk < 1.0, "{shrunk}");
         roster.sweep(start + DONE, motion);
@@ -139,7 +151,11 @@ mod tests {
         let cases = [(Motion::default(), true), (Motion::reduced(), false)];
         for (motion, grows) in cases {
             let mut roster = Roster::default();
-            roster.follow(&working(home(), &["map"]), start, motion);
+            roster.follow(
+                (&working(home(), &["map"]), &RemovalTray::default()),
+                start,
+                motion,
+            );
             assert_eq!(roster.is_moving(start + HALFWAY, motion), grows);
         }
     }

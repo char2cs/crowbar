@@ -36,10 +36,24 @@ macro_rules! icon_names {
 }
 
 const FILE_TYPE: &str = ".svg";
+const JOINT: char = '-';
 const PLAIN: &str = "regular";
 const WEIGHTS: [&str; 3] = ["fill", "bold", "duotone"];
 
 impl IconName {
+    #[must_use]
+    pub fn symbol(self) -> String {
+        let file = self.path().trim_end_matches(FILE_TYPE);
+        let mut parts = file.rsplit('/');
+        let (stem, weight) = (parts.next(), parts.next());
+        let weight = weight.filter(|weight| *weight != PLAIN);
+        let words = stem.into_iter().chain(weight);
+        words
+            .flat_map(|word| word.split(JOINT))
+            .map(capital)
+            .collect()
+    }
+
     pub fn named(name: &str) -> Option<Self> {
         let weighted = WEIGHTS.iter().find_map(|weight| {
             let stem = name.strip_suffix(weight)?.strip_suffix('-')?;
@@ -64,6 +78,12 @@ impl IconName {
             .copied()
             .find(|icon| icon.path().ends_with(&file))
     }
+}
+
+fn capital(word: &str) -> String {
+    let mut letters = word.chars();
+    let first = letters.next().map(|letter| letter.to_ascii_uppercase());
+    first.into_iter().chain(letters).collect()
 }
 
 icon_names! {
@@ -204,6 +224,30 @@ mod tests {
         ];
         for &(name, found) in CASES {
             assert_eq!(IconName::named(name), found, "{name}");
+        }
+    }
+
+    fn place(symbol: &str) -> String {
+        let letters = symbol.chars().flat_map(|letter| {
+            let joint = letter.is_ascii_uppercase().then_some(JOINT);
+            joint.into_iter().chain([letter.to_ascii_lowercase()])
+        });
+        letters.skip(1).collect()
+    }
+
+    #[test]
+    fn a_symbol_leads_the_phone_to_the_same_file() {
+        const CASES: &[(IconName, &str)] = &[
+            (IconName::Check, "Check"),
+            (IconName::X, "X"),
+            (IconName::ArrowUUpLeft, "ArrowUUpLeft"),
+            (IconName::GitForkFill, "GitBranchFill"),
+        ];
+        for &(name, symbol) in CASES {
+            assert_eq!(name.symbol(), symbol, "{name:?}");
+        }
+        for &name in IconName::ALL {
+            assert_eq!(IconName::named(&place(&name.symbol())), Some(name));
         }
     }
 

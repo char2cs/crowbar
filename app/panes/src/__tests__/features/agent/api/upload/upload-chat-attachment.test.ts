@@ -388,6 +388,20 @@ describe('uploadChatAttachment from a path dropped on a shell pane', () => {
     expect(everythingSent(uploads)).not.toContain('/Users/me')
   })
 
+  it('sends a picked file under the name it was picked by', async () => {
+    const bytes = Object.assign(new Response(null), { blob: async () => new Blob(['pixels']) })
+    const { uploads } = stubShell(bytes)
+
+    const uploaded = await uploadChatAttachment({
+      wsId: 'ws1',
+      chatId: 'c1',
+      input: { path: '/tmp/7f3a.png', name: 'Holiday.png' },
+    })
+
+    expect(uploaded.filename).toBe('Holiday.png')
+    expect(JSON.parse(uploads[0][1].body as string)).toMatchObject({ fileName: 'Holiday.png' })
+  })
+
   it('refuses an oversized file the shell would not read, sending nothing', async () => {
     const { uploads } = stubShell(new Response(null, { status: 413 }))
 
