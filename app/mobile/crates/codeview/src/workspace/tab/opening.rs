@@ -31,7 +31,7 @@ impl Workspace {
         cx: &mut Context<'_, Self>,
     ) {
         let toggled = self
-            .folder
+            .sink
             .dispatch(sidebar::Command::ToggleDirectory(path.to_owned()));
         toggled.or_tell("opening a folder");
         cx.notify();

@@ -5,6 +5,7 @@ use gpui::Entity;
 use layout::Layout;
 use panehost::PaneHost;
 use ptysession::TerminalSessions;
+use sidebar::Sink;
 use terminalview::ChatHosts;
 use ui::ToastQueue;
 use webview::ParentWindow;
@@ -16,6 +17,7 @@ pub type Reaches = Rc<dyn Fn(&str) -> bool>;
 
 pub struct Parts {
     pub folder: Rc<dyn Folder>,
+    pub sink: Rc<dyn Sink>,
     pub documents: Rc<dyn DocumentSource>,
     pub reads: ChatReads,
     pub drafts: editor::Drafts,

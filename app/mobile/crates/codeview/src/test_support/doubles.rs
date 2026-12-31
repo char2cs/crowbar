@@ -43,8 +43,10 @@ impl Doubles {
     ) -> Parts {
         let nowhere = ChatHosts::new(Rc::new(|_| None), Rc::new(|_| None));
         let online = Rc::clone(&self.is_online);
+        let folder = Rc::new(folder);
         Parts {
-            folder: Rc::new(folder),
+            folder: Rc::clone(&folder) as _,
+            sink: folder,
             documents: Rc::<FakeDocuments>::clone(&self.documents) as _,
             reads: reads(&self.documents),
             drafts: memory_drafts(&self.documents.drafts()),

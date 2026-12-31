@@ -3,7 +3,9 @@ use std::collections::BTreeMap;
 use browserbar::BrowserBar;
 use gpui::{Bounds, Entity, Pixels, Subscription};
 use panehost::{PaneHost, WindowLook, chat_type};
-use protocol::PaneId;
+use protocol::{PaneId, WishAnchor};
+use sheet::Frame;
+use stage::Page;
 use webview::ParentWindow;
 
 use crate::workspace::part::trouble::Trouble as _;
@@ -38,18 +40,35 @@ impl Pages {
         }
     }
 
-    pub(crate) fn point_in(
+    pub(crate) fn place_on(
+        &mut self,
+        page: Page,
+    ) -> Option<&mut Option<Place>> {
+        match page {
+            Page::Thread => Some(&mut self.chat),
+            Page::Code => Some(&mut self.code),
+            Page::Files => Some(&mut self.panel),
+            Page::Threads => None,
+        }
+    }
+
+    pub(crate) fn frame_in(
         &self,
-        pane: &PaneId,
-        (x, y): (f64, f64),
-    ) -> sheet::Point {
-        let is_panel = self.host.is_panel(pane);
-        let panel = self.panel.filter(|_| is_panel);
-        let place = panel.or(self.code.filter(|_| !is_panel));
+        page: Page,
+        within: WishAnchor,
+    ) -> Frame {
+        let place = match page {
+            Page::Thread => self.chat,
+            Page::Code => self.code,
+            Page::Files => self.panel,
+            Page::Threads => None,
+        };
         let origin = place.map_or_default(|(page, _)| page.origin);
-        sheet::Point {
-            x: narrowed(x) + f32::from(origin.x),
-            y: narrowed(y) + f32::from(origin.y),
+        Frame {
+            x: narrowed(within.x) + f32::from(origin.x),
+            y: narrowed(within.y) + f32::from(origin.y),
+            width: narrowed(within.width),
+            height: narrowed(within.height),
         }
     }
 }

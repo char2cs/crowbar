@@ -1,5 +1,6 @@
 mod asking;
 mod files;
+mod frames;
 mod pages;
 mod terminals;
 mod touches;

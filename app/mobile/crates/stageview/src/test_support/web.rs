@@ -1,94 +1,123 @@
+use std::cell::RefCell;
 use std::rc::Rc;
-use std::sync::Arc;
 
-use gpui::{App, AppContext as _};
-use webview::{
-    Bounds, Call, Config, Host, Kind, MockPlatform, ParentWindow, Placement, Touches, Visibility,
-};
+use gpui::{App, AppContext as _, Bounds, Pixels};
+use webview::{KeyboardMotion, Touches};
 
 use crate::page::body::Body;
 use crate::page::filling::Filling;
 use crate::test_support::opened::named;
+use crate::test_support::said::Said;
 use crate::web::web_frame::WebFrame;
-use crate::web::web_page::WebPage;
+use crate::web::web_page::{Place, WebPage};
 
-pub(crate) struct Web {
-    pub(crate) mock: Rc<MockPlatform>,
-    pub(crate) frame: Rc<dyn WebFrame>,
+#[derive(Default)]
+pub(crate) struct Web(RefCell<Vec<Said>>);
+
+pub(crate) fn web() -> Rc<Web> {
+    Rc::default()
 }
 
-pub(crate) fn web() -> Web {
-    let mock = Rc::new(MockPlatform::default());
-    let bounds = Bounds {
-        x: 0.0,
-        y: 0.0,
-        width: 1.0,
-        height: 1.0,
-    };
-    let config = Config {
-        url: "crowbar://local/page".into(),
-        bounds,
-        kind: Kind::Core,
-        visibility: Visibility::Hidden,
-        background: None,
-        initialization_script: None,
-        on_ipc: Arc::new(|_| {}),
-        on_page: None,
-    };
-    let host = Host::with_platform(Rc::clone(&mock) as Rc<_>);
-    let page = host.create_in(ParentWindow::UiKit(1), config).unwrap();
-    Web {
-        mock,
-        frame: Rc::new(page),
+impl WebFrame for Web {
+    fn place(
+        &self,
+        (page, seen): (Bounds<Pixels>, Bounds<Pixels>),
+        _: &mut App,
+    ) {
+        self.0.borrow_mut().push(Said::Place(page, seen));
+    }
+
+    fn place_with_keyboard(
+        &self,
+        (page, seen): (Bounds<Pixels>, Bounds<Pixels>),
+        _: KeyboardMotion,
+        _: &mut App,
+    ) {
+        self.0.borrow_mut().push(Said::Rise(page, seen));
+    }
+
+    fn darken(
+        &self,
+        shade: f32,
+        _: &mut App,
+    ) {
+        self.0.borrow_mut().push(Said::Darken(shade));
+    }
+
+    fn set_touches(
+        &self,
+        touches: Touches,
+        _: &mut App,
+    ) {
+        self.0.borrow_mut().push(Said::Touches(touches));
+    }
+
+    fn hide(
+        &self,
+        _: &mut App,
+    ) {
+        self.0.borrow_mut().push(Said::Hide);
     }
 }
 
 impl Web {
     pub(crate) fn filling(
-        &self,
+        self: &Rc<Self>,
         cx: &mut App,
     ) -> Filling {
-        let page = cx.new(|_| WebPage::new(Rc::clone(&self.frame)));
+        let frame = Rc::clone(self);
+        let page = cx.new(|_| WebPage::new(frame));
         Filling {
             body: Body::Web(page),
             ..named("A thread")
         }
     }
 
-    pub(crate) fn placement(&self) -> Option<Placement> {
-        let calls = self.mock.calls().into_iter().rev();
-        calls.into_iter().find_map(|call| match call {
-            Call::Place { placement, .. } | Call::PlaceWithKeyboard { placement, .. } => {
-                Some(placement)
-            },
+    pub(crate) fn said(&self) -> Vec<Said> {
+        self.0.borrow().clone()
+    }
+
+    pub(crate) fn places(&self) -> Vec<Place> {
+        self.all(|said| match said {
+            Said::Place(page, seen) | Said::Rise(page, seen) => Some((page, seen)),
             _ => None,
         })
     }
 
-    pub(crate) fn visibilities(&self) -> Vec<Visibility> {
-        let calls = self.mock.calls().into_iter();
-        let said = calls.filter_map(|call| match call {
-            Call::SetVisibility { visibility, .. } => Some(visibility),
+    pub(crate) fn risen(&self) -> Option<Bounds<Pixels>> {
+        match self.said().pop() {
+            Some(Said::Rise(page, _)) => Some(page),
+            _ => None,
+        }
+    }
+
+    pub(crate) fn is_shown(&self) -> bool {
+        let shown = self.all(|said| match said {
+            Said::Place(..) | Said::Rise(..) => Some(true),
+            Said::Hide => Some(false),
             _ => None,
         });
-        said.collect()
+        shown.last().copied().unwrap_or_default()
     }
 
     pub(crate) fn touches(&self) -> Vec<Touches> {
-        let calls = self.mock.calls().into_iter();
-        let said = calls.filter_map(|call| match call {
-            Call::SetTouches { touches, .. } => Some(touches),
+        self.all(|said| match said {
+            Said::Touches(touches) => Some(touches),
             _ => None,
-        });
-        said.collect()
+        })
     }
 
     pub(crate) fn shades(&self) -> Vec<f32> {
-        let calls = self.mock.calls().into_iter();
-        let said = calls.filter_map(|call| match call {
-            Call::Darken { amount, .. } => Some(amount),
+        self.all(|said| match said {
+            Said::Darken(shade) => Some(shade),
             _ => None,
-        });
-        said.collect()
+        })
+    }
+
+    fn all<T>(
+        &self,
+        of: fn(Said) -> Option<T>,
+    ) -> Vec<T> {
+        self.said().into_iter().filter_map(of).collect()
     }
 }

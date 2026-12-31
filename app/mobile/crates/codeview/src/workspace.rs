@@ -16,6 +16,7 @@ use gpui::{AsyncWindowContext, Context, Entity, EventEmitter, Task, WeakEntity, 
 use layout::{Layout, LayoutHistory};
 use panehost::{DirtyPanes, PaneSpec, Serials, Titles};
 use protocol::PaneId;
+use sidebar::Sink;
 use terminalview::{TerminalIds, TerminalPanes};
 use ui::ToastQueue;
 
@@ -50,6 +51,7 @@ pub struct Workspace {
     pub(crate) waiting: BTreeSet<PaneId>,
     pub(crate) closed: Vec<PaneSpec>,
     pub(crate) folder: Rc<dyn Folder>,
+    pub(crate) sink: Rc<dyn Sink>,
     pub(crate) is_online: Reaches,
     pub(crate) toasts: Entity<ToastQueue>,
     pub(crate) choices: Choices,
@@ -66,13 +68,10 @@ impl Workspace {
         window: &Window,
         cx: &mut Context<'_, Self>,
     ) -> Self {
-        let ((documents, asked), (sessions, told)) = (unbounded(), unbounded());
-        let editors = EditorPanes::new(
-            parts.documents,
-            parts.reads,
-            parts.drafts,
-            told_by(documents),
-        );
+        let (documents, asked) = unbounded();
+        let (sessions, told) = unbounded();
+        let heard = told_by(documents);
+        let editors = EditorPanes::new(parts.documents, parts.reads, parts.drafts, heard);
         let ids = TerminalIds::default();
         let terminals = TerminalPanes::new(ids.clone(), parts.terminals, told_by(sessions));
         let pages = Pages::new(parts.pages);
@@ -99,6 +98,7 @@ impl Workspace {
             waiting: BTreeSet::new(),
             closed: Vec::new(),
             folder: parts.folder,
+            sink: parts.sink,
             is_online: parts.is_online,
             toasts: parts.toasts,
             choices: parts.choices,
