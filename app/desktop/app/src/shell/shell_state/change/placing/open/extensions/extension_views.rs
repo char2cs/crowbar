@@ -3,7 +3,7 @@ use panehost::ExtensionView;
 use protocol::{ExtensionId, PaneTypeId, Params};
 use store::extensions::ViewTarget;
 
-use crate::panes::surface::kinds::extension::route::{Route, of_folder, of_thread};
+use crate::panes::surface::kinds::route::{Route, of_folder, of_thread};
 use crate::shell::shell_state::ShellState;
 
 impl ShellState {

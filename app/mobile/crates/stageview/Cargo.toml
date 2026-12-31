@@ -14,7 +14,6 @@ gpui.workspace = true
 gradient.workspace = true
 sidebar.workspace = true
 stage.workspace = true
-tracing.workspace = true
 ui.workspace = true
 webview.workspace = true
 

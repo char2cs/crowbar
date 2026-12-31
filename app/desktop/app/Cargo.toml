@@ -47,6 +47,7 @@ ideshell.workspace = true
 journal.workspace = true
 layoutview.workspace = true
 layout.workspace = true
+pagefeed.workspace = true
 panehost.workspace = true
 protocol.workspace = true
 serde.workspace = true

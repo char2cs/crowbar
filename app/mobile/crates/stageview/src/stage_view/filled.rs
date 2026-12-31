@@ -1,10 +1,11 @@
 use backdrop::Backdrop;
-use gpui::{App, AppContext as _, Entity};
+use gpui::{App, AppContext as _, Entity, Pixels};
 use gradient::{Conditions, SpaceTheme};
 use webview::KeyboardMotion;
 
 use crate::page::body::Body;
 use crate::page::filling::Filling;
+use crate::web::web_page::WebPage;
 
 pub(crate) struct Filled {
     pub(crate) filling: Filling,
@@ -29,12 +30,12 @@ impl Filled {
 
     pub(crate) fn rise(
         &self,
-        by: f64,
+        by: Pixels,
         motion: KeyboardMotion,
         cx: &mut App,
     ) {
         if let Body::Web(page) = &self.filling.body {
-            page.update(cx, |page, _| page.rise(by, motion));
+            page.update(cx, |page, cx| page.rise(by, motion, cx));
         }
     }
 
@@ -43,7 +44,7 @@ impl Filled {
         cx: &mut App,
     ) {
         if let Body::Web(page) = &self.filling.body {
-            page.update(cx, |page, _| page.hide());
+            page.update(cx, WebPage::hide);
         }
     }
 }

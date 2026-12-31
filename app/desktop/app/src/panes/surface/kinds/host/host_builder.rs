@@ -65,8 +65,8 @@ mod tests {
 
     use super::*;
     use crate::error::Error;
-    use crate::panes::surface::kinds::extension::extension_digests::ExtensionDigests;
     use crate::panes::surface::kinds::host::desktop_reports::DesktopReports;
+    use pagefeed::ExtensionDigests;
 
     fn options(panes: PathBuf) -> AppOptions {
         AppOptions {

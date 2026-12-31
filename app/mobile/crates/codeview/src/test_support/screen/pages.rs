@@ -229,7 +229,7 @@ impl Screen<'_> {
         }
     }
 
-    fn view_of(
+    pub(super) fn view_of(
         &self,
         pane: &PaneId,
     ) -> Option<Id> {

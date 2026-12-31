@@ -1,6 +1,6 @@
 use editorview::{FileQuestion, name_taken};
 use gpui::Context;
-use protocol::PaneId;
+use protocol::{PaneId, WishAnchor};
 use sheet::{Alert, Button, Field, Frame, Request, Role};
 
 use crate::look::button::{AGREE, CANCEL, button};
@@ -63,7 +63,7 @@ impl Workspace {
             },
             Inquiry::PageMenu(ask) => Request::Menu {
                 id,
-                anchor: spot(self.pages.point_in(&ask.pane, ask.at)),
+                anchor: self.frame_in(&ask.pane, touched(ask.at)),
                 groups: groups(&ask.entries),
             },
         }
@@ -108,6 +108,15 @@ fn file_alert(
         field: None,
         buttons: buttons.into_iter().flatten().collect(),
     })
+}
+
+fn touched((x, y): (f64, f64)) -> WishAnchor {
+    WishAnchor {
+        x,
+        y,
+        width: 1.0,
+        height: 1.0,
+    }
 }
 
 fn spot(at: sheet::Point) -> Frame {

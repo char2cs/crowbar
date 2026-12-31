@@ -45,7 +45,7 @@ impl Workspace {
                 let events = events.or_tell("answering a page").unwrap_or_default();
                 self.pages_did(events, cx);
             },
-            Outcome::ExtensionEvent { .. } => self.tell_pages(outcome),
+            Outcome::ExtensionEvent { .. } => self.tell_the_news(outcome),
             _ => {},
         }
     }
@@ -80,7 +80,7 @@ impl Workspace {
         }
     }
 
-    fn tell_pages(
+    fn tell_the_news(
         &self,
         outcome: Outcome,
     ) {

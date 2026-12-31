@@ -1,29 +1,14 @@
-use protocol::{DisplayText, HostId, PairedHost};
+use pagefeed::page_hosts;
 use store::HostSpec;
 
 use crate::shell::shell_state::ShellState;
-
-fn paired(spec: &HostSpec) -> Option<PairedHost> {
-    let endpoint = spec.endpoint.as_deref()?;
-    let host = (
-        HostId::new(&spec.id),
-        DisplayText::new(&spec.name),
-        DisplayText::new(endpoint),
-    );
-    if let (Ok(id), Ok(name), Ok(endpoint)) = host {
-        return Some(PairedHost { id, name, endpoint });
-    }
-    tracing::warn!(host = %spec.id, "a paired host cannot be described to panes");
-    None
-}
 
 impl ShellState {
     pub(crate) fn set_paired_hosts(
         &mut self,
         hosts: &[HostSpec],
     ) {
-        let hosts = hosts.iter().filter_map(paired).collect();
-        if let Err(error) = self.host.set_paired_hosts(hosts) {
+        if let Err(error) = self.host.set_paired_hosts(page_hosts(hosts)) {
             tracing::warn!(%error, "sending the paired hosts to panes failed");
         }
     }

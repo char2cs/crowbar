@@ -87,7 +87,7 @@ impl Screen<'_> {
         self.long_press(at);
     }
 
-    pub(super) fn long_press(
+    pub(in crate::test_support::screen) fn long_press(
         &mut self,
         at: Point<Pixels>,
     ) {
@@ -141,7 +141,7 @@ impl Screen<'_> {
         self.settle();
     }
 
-    pub(super) fn scroll(
+    pub(in crate::test_support::screen) fn scroll(
         &mut self,
         position: Point<Pixels>,
         (across, along): (f32, f32),
@@ -154,7 +154,7 @@ impl Screen<'_> {
         self.settle();
     }
 
-    pub(super) fn parts(&mut self) -> Vec<ReadPart> {
+    pub(in crate::test_support::screen) fn parts(&mut self) -> Vec<ReadPart> {
         self.cx.update(Readout::of)
     }
 

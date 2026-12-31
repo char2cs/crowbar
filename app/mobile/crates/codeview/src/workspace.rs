@@ -75,13 +75,10 @@ impl Workspace {
         window: &Window,
         cx: &mut Context<'_, Self>,
     ) -> Self {
-        let ((documents, asked), (sessions, told)) = (unbounded(), unbounded());
-        let editors = EditorPanes::new(
-            parts.documents,
-            parts.reads,
-            parts.drafts,
-            told_by(documents),
-        );
+        let (documents, asked) = unbounded();
+        let (sessions, told) = unbounded();
+        let heard = told_by(documents);
+        let editors = EditorPanes::new(parts.documents, parts.reads, parts.drafts, heard);
         let ids = TerminalIds::default();
         let terminals = TerminalPanes::new(ids.clone(), parts.terminals, told_by(sessions));
         let pages = Pages::new(parts.pages);

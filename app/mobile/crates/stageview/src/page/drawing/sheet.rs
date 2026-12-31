@@ -67,8 +67,8 @@ impl StageView {
             Body::Web(_) if self.is_covered() => None,
             Body::Web(page) => {
                 let touches = self.touches_of(seen.page);
-                page.update(cx, |page, _| page.darken(seen.shade));
-                page.update(cx, |page, _| page.set_touches(touches));
+                page.update(cx, |page, cx| page.darken(seen.shade, cx));
+                page.update(cx, |page, cx| page.set_touches(touches, cx));
                 Some(page.into_any_element())
             },
             Body::Levels(levels) => {
@@ -148,6 +148,7 @@ fn over() -> Div {
 
 #[cfg(test)]
 mod tests {
+    use std::rc::Rc;
     use std::time::Duration;
 
     use gpui::TestAppContext;
@@ -163,7 +164,7 @@ mod tests {
     fn with_a_web_page(
         page: Page,
         opened: &mut Opened,
-    ) -> Web {
+    ) -> Rc<Web> {
         let web = web();
         opened.change(|view, _, cx| view.fill(page, web.filling(cx), cx));
         web
@@ -173,17 +174,17 @@ mod tests {
     fn a_web_page_slides_with_its_page_in_the_same_frame(cx: &mut TestAppContext) {
         let mut opened = open(cx, (Page::Threads, px(PHONE)));
         let web = with_a_web_page(Page::Thread, &mut opened);
-        assert_eq!(web.placement(), None, "an unseen page is not placed");
+        assert_eq!(web.places(), [], "an unseen page is not placed");
         opened.change(|view, window, cx| {
             view.begin(Gesture::Deeper(Layer::Pages), window, cx);
         });
         for travelled in [-60.0, -200.0, -120.0] {
             opened.change(|view, window, cx| view.follow(travelled, window, cx));
             let left = opened.bounds("page-thread").left();
-            let placed = web.placement().unwrap();
-            assert_eq!(placed.page.x, f64::from(left), "{travelled}");
-            assert_eq!(placed.page.width, f64::from(PHONE));
-            assert_eq!(placed.clip.x + placed.clip.width, f64::from(PHONE));
+            let (page, seen) = *web.places().last().unwrap();
+            assert_eq!(page.left(), left, "{travelled}");
+            assert_eq!(page.size.width, px(PHONE));
+            assert_eq!(seen.right(), px(PHONE));
         }
     }
 
@@ -196,8 +197,8 @@ mod tests {
         });
         opened.change(|view, window, cx| view.follow(-150.0, window, cx));
         let code = opened.bounds("page-code").left();
-        let placed = web.placement().unwrap();
-        assert_eq!(placed.clip.x + placed.clip.width, f64::from(code));
+        let (_, seen) = *web.places().last().unwrap();
+        assert_eq!(seen.right(), code);
         assert!(web.shades().last().is_some_and(|shade| *shade > 0.0));
     }
 

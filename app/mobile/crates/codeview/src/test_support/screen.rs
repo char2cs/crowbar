@@ -1,9 +1,9 @@
 mod asking;
 mod files;
+mod frames;
+mod input;
 mod pages;
 mod terminals;
-mod touches;
-mod typing;
 mod uploads;
 
 use std::cell::RefCell;

@@ -183,7 +183,6 @@ mod tests {
     use std::rc::Rc;
 
     use gpui::{AnyView, AppContext as _, Entity, TestAppContext};
-    use webview::Visibility;
 
     use super::*;
     use crate::test_support::opened::open;
@@ -232,8 +231,8 @@ mod tests {
         over.1.set(true);
         opened.change(|_, _, cx| cx.notify());
         assert!(opened.window.debug_bounds("page-thread").is_some());
-        assert_eq!(web.visibilities().last(), Some(&Visibility::Hidden));
+        assert!(!web.is_shown());
         opened.change(|view, _, cx| view.cover(None, cx));
-        assert_eq!(web.visibilities().last(), Some(&Visibility::Shown));
+        assert!(web.is_shown());
     }
 }

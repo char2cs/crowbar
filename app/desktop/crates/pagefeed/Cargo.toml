@@ -1,0 +1,24 @@
+[package]
+name = "pagefeed"
+description = "What the web pages learn from the store: which bundles, tabs and views a host's extensions bring, the paired hosts and the settings."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+panehost.workspace = true
+protocol.workspace = true
+serde_json.workspace = true
+settings.workspace = true
+store.workspace = true
+tokio = { version = "1", features = ["rt"] }
+tracing.workspace = true
+
+[dev-dependencies]
+tokio = { version = "1", features = ["macros", "rt", "sync"] }
+
+[lints]
+workspace = true

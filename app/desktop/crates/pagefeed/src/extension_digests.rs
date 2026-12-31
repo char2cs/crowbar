@@ -8,13 +8,25 @@ use protocol::{ExtensionId, HostId};
 use store::extensions::{EntryView, HostExtensionSet};
 use tokio::runtime::Handle;
 
-pub(crate) struct ExtensionDigests {
+pub struct ExtensionDigests {
     set: Arc<HostExtensionSet>,
     runtime: Handle,
 }
 
+impl std::fmt::Debug for ExtensionDigests {
+    fn fmt(
+        &self,
+        formatter: &mut std::fmt::Formatter<'_>,
+    ) -> std::fmt::Result {
+        formatter
+            .debug_struct("ExtensionDigests")
+            .finish_non_exhaustive()
+    }
+}
+
 impl ExtensionDigests {
-    pub(crate) fn new(
+    #[must_use]
+    pub fn new(
         set: Arc<HostExtensionSet>,
         runtime: Handle,
         tables: &PaneTables,

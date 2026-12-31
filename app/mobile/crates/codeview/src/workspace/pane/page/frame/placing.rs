@@ -19,32 +19,12 @@ impl Workspace {
         place: Option<Place>,
         cx: &mut Context<'_, Self>,
     ) {
-        let held = match page {
-            Page::Thread => &mut self.pages.chat,
-            Page::Code => &mut self.pages.code,
-            Page::Files => &mut self.pages.panel,
-            Page::Threads => return,
+        let Some(held) = self.pages.place_on(page) else {
+            return;
         };
         if *held != place {
             *held = place;
             self.sync(cx);
-        }
-    }
-
-    pub fn darken(
-        &self,
-        page: Page,
-        shade: f32,
-    ) {
-        let pane = match page {
-            Page::Thread => self.chat(),
-            Page::Code => self.shown_pane(),
-            Page::Files => self.pages.host.panel_ids().next().cloned(),
-            Page::Threads => None,
-        };
-        let handle = pane.and_then(|pane| self.pages.host.handle(&pane).ok());
-        if let Some(handle) = handle {
-            handle.darken(shade).or_tell("darkening a page");
         }
     }
 
@@ -134,7 +114,7 @@ fn placed(
     }
 }
 
-fn within(bounds: Bounds<Pixels>) -> webview::Bounds {
+pub(super) fn within(bounds: Bounds<Pixels>) -> webview::Bounds {
     webview::Bounds {
         x: bounds.origin.x.into(),
         y: bounds.origin.y.into(),

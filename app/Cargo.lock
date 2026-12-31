@@ -1578,6 +1578,7 @@ dependencies = [
  "layout",
  "layoutview",
  "oobe",
+ "pagefeed",
  "pairing",
  "panehost",
  "platform",
@@ -1981,7 +1982,9 @@ dependencies = [
  "protocol",
  "serde_json",
  "store",
+ "tokio",
  "tracing",
+ "transport",
  "ui",
 ]
 
@@ -5749,6 +5752,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "pagefeed"
+version = "0.1.0"
+dependencies = [
+ "panehost",
+ "protocol",
+ "serde_json",
+ "settings",
+ "store",
+ "tokio",
+ "tracing",
+]
+
+[[package]]
 name = "pairing"
 version = "0.1.0"
 dependencies = [
@@ -7867,7 +7883,6 @@ dependencies = [
  "gradient",
  "sidebar",
  "stage",
- "tracing",
  "ui",
  "webview",
 ]

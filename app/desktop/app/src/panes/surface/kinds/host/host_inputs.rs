@@ -3,8 +3,8 @@ use std::sync::Arc;
 use panehost::PaneTables;
 use protocol::DaemonTransport;
 
-use crate::panes::surface::kinds::extension::extension_digests::ExtensionDigests;
 use crate::panes::surface::kinds::host::desktop_reports::DesktopReports;
+use pagefeed::ExtensionDigests;
 
 pub(crate) struct HostInputs {
     pub(crate) transport: Arc<dyn DaemonTransport>,

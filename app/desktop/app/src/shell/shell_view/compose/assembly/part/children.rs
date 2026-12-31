@@ -21,7 +21,6 @@ use crate::panes::surface::content::source::native_panes::NativePanes;
 use crate::panes::surface::content::source::shell_pane_source::ShellPaneSource;
 use crate::panes::surface::content::source::shell_pane_source::chat_name::names_of;
 use crate::panes::surface::content::source::shell_pane_source::file_icon::icons_of;
-use crate::panes::surface::pane_language_server;
 use crate::shell::inbox::request::pane_requests::{documents_into, terminals_into};
 use crate::shell::inbox::request::shell_request::ShellRequest;
 use crate::shell::inbox::request::sidebar_requests::SidebarRequests;
@@ -138,19 +137,16 @@ fn editors_of(
     drafts: Box<dyn editor::DraftFile>,
     requests: &async_channel::Sender<ShellRequest>,
 ) -> editorview::EditorPanes {
-    let (locks, workspaces, listed) = (Rc::clone(data), Rc::clone(data), Rc::clone(data));
-    let servers = data.language_servers();
-    let chats = editorview::ChatReads {
-        locks: Rc::new(move |chat| locks.chat_read_only(chat)),
-        workspaces: Rc::new(move |chat| workspaces.chat_workspace(chat)),
-        listed: Rc::new(move |workspace| listed.lists_workspace(workspace)),
-        servers: pane_language_server::PaneLanguageServer::per_chat(servers),
-    };
     let (drafts, unread) = editor::Drafts::open(drafts);
     if let Some(error) = unread {
         tracing::warn!(%error, "the unsaved drafts of the last run could not be read");
     }
-    editorview::EditorPanes::new(documents, chats, drafts, documents_into(requests.clone()))
+    editorview::EditorPanes::new(
+        documents,
+        editorview::ChatReads::of(data),
+        drafts,
+        documents_into(requests.clone()),
+    )
 }
 
 fn glyphs_of(

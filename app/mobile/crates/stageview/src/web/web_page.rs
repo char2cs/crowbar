@@ -1,16 +1,17 @@
 use std::rc::Rc;
 
-use gpui::{Bounds, Context, IntoElement, Pixels, Render, Styled as _, Window, canvas};
-use webview::{KeyboardMotion, Placement, Touches, Visibility};
+use gpui::{Bounds, Context, IntoElement, Pixels, Render, Styled as _, Window, canvas, px, size};
+use webview::{KeyboardMotion, Touches};
 
 use crate::web::web_frame::WebFrame;
 
-const OPAQUE: f32 = 1.0;
-const SAME: f64 = 0.01;
+const SAME: Pixels = px(0.01);
+
+pub(crate) type Place = (Bounds<Pixels>, Bounds<Pixels>);
 
 pub struct WebPage {
     frame: Rc<dyn WebFrame>,
-    placed: Option<Placement>,
+    placed: Option<Place>,
     shade: f32,
     touches: Touches,
 }
@@ -42,64 +43,65 @@ impl WebPage {
     pub(crate) fn darken(
         &mut self,
         shade: f32,
+        cx: &mut Context<'_, Self>,
     ) {
         if self.shade.total_cmp(&shade).is_eq() {
             return;
         }
         self.shade = shade;
-        said(self.frame.darken(shade));
+        self.frame.darken(shade, cx);
     }
 
     pub(crate) fn set_touches(
         &mut self,
         touches: Touches,
+        cx: &mut Context<'_, Self>,
     ) {
         if self.touches == touches {
             return;
         }
         self.touches = touches;
-        said(self.frame.set_touches(touches));
+        self.frame.set_touches(touches, cx);
     }
 
-    pub(crate) fn hide(&mut self) {
+    pub(crate) fn hide(
+        &mut self,
+        cx: &mut Context<'_, Self>,
+    ) {
         if self.placed.take().is_some() {
-            said(self.frame.set_visibility(Visibility::Hidden));
+            self.frame.hide(cx);
         }
     }
 
     pub(crate) fn rise(
         &mut self,
-        by: f64,
+        by: Pixels,
         motion: KeyboardMotion,
+        cx: &mut Context<'_, Self>,
     ) {
-        let Some(placed) = &mut self.placed else {
+        let Some((page, seen)) = self.placed else {
             return;
         };
-        for bounds in [&mut placed.page, &mut placed.clip] {
-            bounds.height = (bounds.height - by).max(0.0);
-        }
-        said(self.frame.place_with_keyboard(*placed, motion));
+        let placed = (shortened(page, by), shortened(seen, by));
+        self.placed = Some(placed);
+        self.frame.place_with_keyboard(placed, motion, cx);
     }
 
     fn stand(
         &mut self,
         page: Bounds<Pixels>,
         seen: Bounds<Pixels>,
+        cx: &mut Context<'_, Self>,
     ) {
-        let placement = Placement {
-            page: of(page),
-            clip: of(page.intersect(&seen)),
-            opacity: OPAQUE,
-        };
-        let before = self.placed;
-        if before.is_some_and(|before| is_there(before, placement)) {
+        let seen = page.intersect(&seen);
+        let is_there = self
+            .placed
+            .is_some_and(|(was, was_seen)| is_same(was, page) && is_same(was_seen, seen));
+        if is_there {
             return;
         }
-        self.placed = Some(placement);
-        said(self.frame.place(placement));
-        if before.is_none() {
-            said(self.frame.set_visibility(Visibility::Shown));
-        }
+        self.placed = Some((page, seen));
+        self.frame.place((page, seen), cx);
     }
 }
 
@@ -113,7 +115,7 @@ impl Render for WebPage {
         canvas(
             move |bounds, window, cx| {
                 let seen = window.content_mask().bounds;
-                page.update(cx, |page, _| page.stand(bounds, seen));
+                page.update(cx, |page, cx| page.stand(bounds, seen, cx));
             },
             |_, (), _, _| {},
         )
@@ -121,39 +123,32 @@ impl Render for WebPage {
     }
 }
 
-fn is_there(
-    before: Placement,
-    placement: Placement,
+fn shortened(
+    bounds: Bounds<Pixels>,
+    by: Pixels,
+) -> Bounds<Pixels> {
+    let height = (bounds.size.height - by).max(Pixels::ZERO);
+    Bounds::new(bounds.origin, size(bounds.size.width, height))
+}
+
+fn is_same(
+    was: Bounds<Pixels>,
+    is: Bounds<Pixels>,
 ) -> bool {
-    let edges = |placement: Placement| {
-        [placement.page, placement.clip].map(|it| [it.x, it.y, it.width, it.height])
+    let edges = |bounds: Bounds<Pixels>| {
+        let (origin, size) = (bounds.origin, bounds.size);
+        [origin.x, origin.y, size.width, size.height]
     };
-    let before = edges(before).into_iter().flatten();
-    let now = edges(placement).into_iter().flatten();
-    before.zip(now).all(|(was, is)| (was - is).abs() < SAME)
-}
-
-fn of(bounds: Bounds<Pixels>) -> webview::Bounds {
-    webview::Bounds {
-        x: bounds.origin.x.into(),
-        y: bounds.origin.y.into(),
-        width: bounds.size.width.into(),
-        height: bounds.size.height.into(),
-    }
-}
-
-fn said(result: webview::Result<()>) {
-    if let Err(error) = result {
-        tracing::error!(%error, "the web page did not follow");
-    }
+    let mut both = edges(was).into_iter().zip(edges(is));
+    both.all(|(was, is)| (was - is).abs() < SAME)
 }
 
 #[cfg(test)]
 mod tests {
     use gpui::{AppContext as _, Entity, ParentElement as _, TestAppContext, div, px};
-    use webview::Call;
 
     use super::*;
+    use crate::test_support::said::Said;
     use crate::test_support::web::{Web, web};
 
     struct Room(Entity<WebPage>);
@@ -173,60 +168,62 @@ mod tests {
         }
     }
 
-    fn heights(web: &Web) -> Vec<(f64, f64)> {
-        let calls = web.mock.calls();
-        let placed = calls.into_iter().filter_map(|call| match call {
-            Call::Place { placement, .. } | Call::PlaceWithKeyboard { placement, .. } => {
-                Some((placement.clip.width, placement.page.height))
-            },
-            _ => None,
-        });
-        placed.collect()
+    fn page(
+        web: &Rc<Web>,
+        cx: &mut TestAppContext,
+    ) -> Entity<WebPage> {
+        let frame = Rc::clone(web);
+        cx.new(|_| WebPage::new(frame))
+    }
+
+    fn sizes(web: &Web) -> Vec<(f32, f32)> {
+        let places = web.places().into_iter();
+        let size = |(page, seen): Place| (seen.size.width.into(), page.size.height.into());
+        places.map(size).collect()
     }
 
     #[gpui::test]
     fn a_page_is_cut_where_its_room_ends_and_placed_once(cx: &mut TestAppContext) {
         let web = web();
-        let page = cx.new(|_| WebPage::new(Rc::clone(&web.frame)));
+        let page = page(&web, cx);
         let shown = page.clone();
         let (_, cx) = cx.add_window_view(|_, _| Room(shown));
         cx.run_until_parked();
         cx.update(|window, _| window.refresh());
         cx.run_until_parked();
         assert_eq!(
-            heights(&web),
+            sizes(&web),
             [(200.0, 400.0)],
             "placed once, 200 of 300 seen"
         );
-        page.update(cx, |page, _| page.hide());
-        page.update(cx, |page, _| page.hide());
-        let shown = web.visibilities();
-        assert_eq!(shown, [Visibility::Shown, Visibility::Hidden]);
+        page.update(cx, WebPage::hide);
+        page.update(cx, WebPage::hide);
+        assert_eq!(web.said()[1..], [Said::Hide]);
     }
 
     #[gpui::test]
     fn a_page_that_is_seen_makes_room_for_the_keyboard(cx: &mut TestAppContext) {
         let web = web();
-        let page = cx.new(|_| WebPage::new(Rc::clone(&web.frame)));
+        let page = page(&web, cx);
         let motion = KeyboardMotion {
             seconds: 0.25,
             curve: 7,
         };
-        page.update(cx, |page, _| page.rise(300.0, motion));
-        assert_eq!(heights(&web), [], "a hidden page stays where it is");
+        page.update(cx, |page, cx| page.rise(px(300.0), motion, cx));
+        assert_eq!(sizes(&web), [], "a hidden page stays where it is");
         let shown = page.clone();
         let (_, cx) = cx.add_window_view(|_, _| Room(shown));
         cx.run_until_parked();
-        page.update(cx, |page, _| page.rise(300.0, motion));
-        assert_eq!(heights(&web), [(200.0, 400.0), (200.0, 100.0)]);
+        page.update(cx, |page, cx| page.rise(px(300.0), motion, cx));
+        assert_eq!(sizes(&web), [(200.0, 400.0), (200.0, 100.0)]);
     }
 
     #[gpui::test]
     fn a_shade_is_said_once(cx: &mut TestAppContext) {
         let web = web();
-        let page = cx.new(|_| WebPage::new(Rc::clone(&web.frame)));
-        page.update(cx, |page, _| {
-            [0.0, 0.2, 0.2, 0.0].map(|shade| page.darken(shade))
+        let page = page(&web, cx);
+        page.update(cx, |page, cx| {
+            [0.0, 0.2, 0.2, 0.0].map(|shade| page.darken(shade, cx))
         });
         assert_eq!(web.shades(), [0.2, 0.0]);
     }
@@ -235,9 +232,9 @@ mod tests {
     fn who_gets_the_touches_is_said_once(cx: &mut TestAppContext) {
         use Touches::{LetThrough, Taken};
         let web = web();
-        let page = cx.new(|_| WebPage::new(Rc::clone(&web.frame)));
-        page.update(cx, |page, _| {
-            [Taken, LetThrough, LetThrough, Taken].map(|touches| page.set_touches(touches))
+        let page = page(&web, cx);
+        page.update(cx, |page, cx| {
+            [Taken, LetThrough, LetThrough, Taken].map(|touches| page.set_touches(touches, cx))
         });
         assert_eq!(web.touches(), [LetThrough, Taken]);
     }

@@ -40,7 +40,7 @@ impl Workspace {
         self.send_preview_texts(pane, cx);
     }
 
-    pub fn tell_page(
+    pub(crate) fn tell_page(
         &self,
         pane: &PaneId,
         frame: &ShellFrame,

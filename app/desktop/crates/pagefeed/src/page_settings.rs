@@ -4,7 +4,8 @@ use protocol::{PANE_SETTING_KEYS, SettingValues};
 use serde_json::{Number, Value as Json, json};
 use settings::{Key, Value};
 
-pub(super) fn follows(key: &Key) -> bool {
+#[must_use]
+pub fn follows(key: &Key) -> bool {
     PANE_SETTING_KEYS.contains(&key.as_str())
 }
 
@@ -19,7 +20,8 @@ fn json_of(value: &Value) -> Option<Json> {
     }
 }
 
-pub(super) fn value_of(json: &Json) -> Option<Value> {
+#[must_use]
+pub fn setting_of(json: &Json) -> Option<Value> {
     match json {
         Json::Bool(flag) => Some(Value::Bool(*flag)),
         Json::String(text) => Some(Value::Text(text.clone())),
@@ -38,7 +40,7 @@ pub(super) fn value_of(json: &Json) -> Option<Value> {
     }
 }
 
-pub(super) fn values_of(stored: impl Fn(&Key) -> Option<Value>) -> protocol::Result<SettingValues> {
+pub fn setting_values(stored: impl Fn(&Key) -> Option<Value>) -> protocol::Result<SettingValues> {
     PANE_SETTING_KEYS
         .iter()
         .try_fold(SettingValues::default(), |values, name| {
@@ -73,7 +75,7 @@ mod tests {
 
     #[test]
     fn stored_values_the_panes_follow_become_json_and_the_rest_stay_home() {
-        let values = values_of(stored_value).unwrap();
+        let values = setting_values(stored_value).unwrap();
         assert_eq!(
             serde_json::to_value(&values).unwrap(),
             json!({
@@ -84,7 +86,10 @@ mod tests {
             }),
             "followed values only; a non-finite number and shell-owned keys are left out"
         );
-        assert!(values_of(|_| None).unwrap().is_empty(), "nothing stored");
+        assert!(
+            setting_values(|_| None).unwrap().is_empty(),
+            "nothing stored"
+        );
     }
 
     fn case(
@@ -114,7 +119,7 @@ mod tests {
         ];
         for case in cases {
             let json = case.json.unwrap();
-            assert_eq!(value_of(&json), case.stored, "{}", case.name);
+            assert_eq!(setting_of(&json), case.stored, "{}", case.name);
         }
     }
 

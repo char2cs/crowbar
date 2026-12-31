@@ -28,10 +28,13 @@ tracing.workspace = true
 ui.workspace = true
 
 [dev-dependencies]
+daemonapi = { workspace = true, features = ["fake"] }
 editorview = { workspace = true, features = ["fake"] }
 panehost = { workspace = true, features = ["fake"] }
 gpui = { workspace = true, features = ["test-support"] }
 gpui_wgpu.workspace = true
+tokio = { version = "1", features = ["rt"] }
+transport.workspace = true
 
 [[bench]]
 name = "open_large"

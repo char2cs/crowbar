@@ -69,7 +69,7 @@ impl StageView {
         motion: KeyboardMotion,
         cx: &mut Context<'_, Self>,
     ) {
-        let by = f64::from(height - self.keyboard);
+        let by = height - self.keyboard;
         self.keyboard = height;
         for filled in self.slots.values() {
             filled.rise(by, motion, cx);
@@ -81,10 +81,10 @@ impl StageView {
 #[cfg(test)]
 mod tests {
     use gpui::{TestAppContext, px};
-    use webview::{Call, Visibility};
 
     use super::*;
     use crate::test_support::opened::open;
+    use crate::test_support::said::Said;
     use crate::test_support::web::web;
 
     const MOTION: KeyboardMotion = KeyboardMotion {
@@ -98,8 +98,7 @@ mod tests {
         let web = web();
         opened.change(|view, _, cx| view.fill(Page::Thread, web.filling(cx), cx));
         opened.change(|view, _, cx| view.fill(Page::Thread, Filling::default(), cx));
-        let shown = web.visibilities();
-        assert_eq!(shown, [Visibility::Shown, Visibility::Hidden]);
+        assert_eq!(web.said().last(), Some(&Said::Hide));
     }
 
     #[gpui::test]
@@ -107,16 +106,10 @@ mod tests {
         let mut opened = open(cx, (Page::Thread, px(402.0)));
         let web = web();
         opened.change(|view, _, cx| view.fill(Page::Thread, web.filling(cx), cx));
-        let before = web.placement().unwrap().page.height;
-        for (height, left) in [(300.0, before - 300.0), (0.0, before)] {
+        let before = web.places()[0].0.size.height;
+        for (height, left) in [(300.0, before - px(300.0)), (0.0, before)] {
             opened.change(|view, _, cx| view.make_room(px(height), MOTION, cx));
-            let calls = web.mock.calls();
-            let last = calls.last();
-            assert!(
-                matches!(last, Some(Call::PlaceWithKeyboard { .. })),
-                "{last:?}"
-            );
-            assert_eq!(web.placement().unwrap().page.height, left);
+            assert_eq!(web.risen().unwrap().size.height, left);
         }
     }
 
