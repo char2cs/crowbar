@@ -11,10 +11,10 @@ final class RowCarryTests: XCTestCase {
   private static let middle = CGPoint(x: 25, y: 40)
 
   private final class Watched: UIPanGestureRecognizer {
-    private(set) var enabled: [Bool] = []
+    private(set) var switches: [Bool] = []
 
     override var isEnabled: Bool {
-      didSet { enabled.append(isEnabled) }
+      didSet { switches.append(isEnabled) }
     }
   }
 
@@ -61,7 +61,7 @@ final class RowCarryTests: XCTestCase {
     let carry = carry(in: host, rust: rust, pan: pan)
     let drag = UIDragInteraction(delegate: carry)
     carry.dragInteraction(drag, willAnimateLiftWith: HandAnimator(), session: HandDrag())
-    XCTAssertEqual(pan.enabled, [false, true])
+    XCTAssertEqual(pan.switches, [false, true])
   }
 
   @MainActor
