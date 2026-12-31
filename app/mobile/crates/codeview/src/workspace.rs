@@ -97,7 +97,7 @@ impl Workspace {
             section: Section::default(),
             titles: Titles::default(),
             dirty: DirtyPanes::default(),
-            editors,
+            editors: editors.keeping_every_draft(),
             ids,
             terminals,
             terminal_pages: BTreeMap::new(),

@@ -20,6 +20,7 @@ use ui::{ToastPlacement, ToastQueue};
 use crate::test_support::doubles::Doubles;
 use crate::test_support::folder::{TestFolder, some_files};
 use crate::test_support::stand::Stand;
+use crate::test_support::start::Start;
 use crate::test_support::work::TestWork;
 use crate::workspace::Workspace;
 use crate::workspace::part::choices::Choices;
@@ -76,6 +77,18 @@ impl<'a> Screen<'a> {
         Self::standing(cx, (folder, saved), Page::Code)
     }
 
+    pub(crate) fn started_again(
+        cx: &'a mut TestAppContext,
+        (documents, saved): (Rc<FakeDocuments>, Layout),
+    ) -> Self {
+        let start = Start {
+            folder: TestFolder::new(some_files(), Vec::new()),
+            saved,
+            page: Page::Code,
+        };
+        Self::over(cx, Doubles::over(documents), start)
+    }
+
     pub(crate) fn on_the_chat(cx: &'a mut TestAppContext) -> Self {
         let folder = TestFolder::new(some_files(), Vec::new());
         Self::standing(cx, (folder, Layout::default()), Page::Thread)
@@ -93,10 +106,27 @@ impl<'a> Screen<'a> {
         (folder, saved): (TestFolder, Layout),
         page: Page,
     ) -> Self {
+        let start = Start {
+            folder,
+            saved,
+            page,
+        };
+        Self::over(cx, Doubles::starting(), start)
+    }
+
+    fn over(
+        cx: &'a mut TestAppContext,
+        doubles: Doubles,
+        start: Start,
+    ) -> Self {
+        let Start {
+            folder,
+            saved,
+            page,
+        } = start;
         cx.update(|cx| ui::init(cx).expect("ui installs"));
         cx.update(editorview::init);
         let toasts = cx.new(|_| ToastQueue::new(ToastPlacement::default()));
-        let doubles = Doubles::starting();
         let work = Rc::new(TestWork::within(Rc::new(folder)));
         let parts = doubles.parts(Rc::clone(&work), saved, toasts.clone());
         let (stand, cx) =

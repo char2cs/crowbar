@@ -5,6 +5,7 @@ use protocol::PaneId;
 use ui::{ToastContent, ToastKind};
 
 use crate::workspace::Workspace;
+use crate::workspace::part::event::Event;
 use crate::workspace::part::trouble::Trouble as _;
 
 type Read = Result<store::DocumentText, editor::OpenFailure>;
@@ -42,7 +43,7 @@ impl Workspace {
         cx: &mut Context<'_, Self>,
     ) {
         match self.editors.land(pane, read) {
-            Landing::Shown => self.settle(pane),
+            Landing::Shown => self.settle(pane, cx),
             Landing::Refused(failure) => return self.refuse(pane, &failure, cx),
             Landing::Quiet => {},
         }
@@ -55,6 +56,7 @@ impl Workspace {
     fn settle(
         &mut self,
         pane: &PaneId,
+        cx: &mut Context<'_, Self>,
     ) {
         let instance = self.layout().pane(pane);
         let settled = instance.and_then(|held| editorview::EditorTarget::settled(&held.state));
@@ -65,6 +67,7 @@ impl Workspace {
         self.layout
             .apply(Command::SetPaneState { pane, state })
             .or_tell("settling a file");
+        cx.emit(Event::Changed);
     }
 
     fn refuse(
@@ -99,7 +102,11 @@ impl Workspace {
 
 #[cfg(test)]
 mod tests {
+    use std::rc::Rc;
+
+    use editorview::FakeDocuments;
     use gpui::TestAppContext;
+    use layout::Layout;
 
     use crate::test_support::screen::Screen;
 
@@ -110,6 +117,19 @@ mod tests {
         screen.open_path("gone.rs");
         assert_eq!(screen.tabs(), ["New tab"]);
         assert_eq!(screen.toasts().len(), 1, "and it is said why");
+    }
+
+    #[gpui::test]
+    fn unsaved_text_is_there_again_even_without_its_tab(cx: &mut TestAppContext) {
+        let mut screen = Screen::open(cx);
+        screen.open_file("a.rs");
+        screen.type_into_file("un");
+        screen.leave();
+        let documents = Rc::<FakeDocuments>::clone(&screen.documents);
+        let mut again = Screen::started_again(cx, (documents, Layout::default()));
+        again.open_path("a.rs");
+        assert_eq!(again.text_of("a.rs"), "unsaved");
+        assert!(again.is_marked("a.rs"));
     }
 
     #[gpui::test]

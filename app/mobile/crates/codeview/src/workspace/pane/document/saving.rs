@@ -1,5 +1,5 @@
 use editorview::{DocumentRequest, FileNotice};
-use gpui::{Context, Window};
+use gpui::{App, Context, Window};
 use protocol::PaneId;
 use ui::{ToastContent, ToastKind};
 
@@ -15,6 +15,13 @@ impl Workspace {
         if let Some(pane) = self.shown_pane() {
             self.save_pane(&pane, window, cx);
         }
+    }
+
+    pub fn keep_unsaved(
+        &self,
+        cx: &App,
+    ) {
+        self.editors.keep_drafts(&self.dirty.all(), cx);
     }
 
     pub(crate) fn save_asked(

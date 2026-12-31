@@ -170,7 +170,7 @@ impl EditorPanes {
     }
 
     pub fn sweep_drafts(&self) {
-        if self.sweep.get() == Sweep::Done {
+        if self.sweep.get() != Sweep::Due {
             return;
         }
         let held: Option<BTreeSet<String>> = self

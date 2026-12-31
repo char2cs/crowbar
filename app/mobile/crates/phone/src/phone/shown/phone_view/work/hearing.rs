@@ -59,6 +59,7 @@ impl PhoneView {
             Event::Became(thread) => self.follow_the_first_message(thread, cx),
             Event::Act { pane, action } => self.act_for(pane, action),
             Event::Changed => {
+                self.keep_the_tabs(cx);
                 self.follow_places(cx);
                 self.name_the_shown_file(cx);
             },

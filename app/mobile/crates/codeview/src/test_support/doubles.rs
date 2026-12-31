@@ -27,10 +27,14 @@ pub(crate) struct Doubles {
 
 impl Doubles {
     pub(crate) fn starting() -> Self {
+        Self::over(Rc::default())
+    }
+
+    pub(crate) fn over(documents: Rc<FakeDocuments>) -> Self {
         let (heard, _) = async_channel::unbounded();
         let (sessions, runtime) = telling_sessions(heard).expect("sessions start");
         Self {
-            documents: Rc::new(FakeDocuments::default()),
+            documents,
             mock: Rc::new(MockPlatform::default()),
             is_online: Rc::new(Cell::new(true)),
             sessions,

@@ -65,6 +65,12 @@ impl EditorPanes {
         }
     }
 
+    #[must_use]
+    pub fn keeping_every_draft(self) -> Self {
+        self.sweep.set(Sweep::Never);
+        self
+    }
+
     pub fn contains(
         &self,
         pane: &PaneId,

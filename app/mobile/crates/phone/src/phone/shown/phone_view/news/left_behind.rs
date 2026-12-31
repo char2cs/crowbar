@@ -29,7 +29,6 @@ impl PhoneView {
         self.work
             .desk
             .update(cx, |desk, cx| desk.close_threads(&gone, cx));
-        self.keep_the_tabs(cx);
     }
 
     fn is_listed(

@@ -70,8 +70,15 @@ impl Screen<'_> {
         name: &str,
     ) -> String {
         let pane = self.pane_named(name);
+        self.text_in(&pane)
+    }
+
+    fn text_in(
+        &self,
+        pane: &PaneId,
+    ) -> String {
         let document = self.workspace.read_with(self.cx, |workspace, cx| {
-            workspace.editors.document_of(&pane, cx)
+            workspace.editors.document_of(pane, cx)
         });
         let document = document.expect("the file is open");
         document.read_with(self.cx, editorview::Document::text)
@@ -103,6 +110,16 @@ impl Screen<'_> {
             workspace.save_shown(window, cx);
         });
         self.settle();
+    }
+
+    pub(crate) fn leave(&self) {
+        self.workspace
+            .read_with(self.cx, crate::workspace::Workspace::keep_unsaved);
+    }
+
+    pub(crate) fn shown_text(&mut self) -> String {
+        let pane = self.shown_pane();
+        self.text_in(&pane)
     }
 
     pub(crate) fn written(&self) -> Option<String> {

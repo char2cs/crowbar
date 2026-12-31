@@ -47,7 +47,7 @@ impl PhoneView {
             | Answer::RemoveFile { .. }
             | Answer::Attach => self.tell_the_code(answer, window, cx),
             Answer::Shortcut { id } => self.press_key(id, window, cx),
-            Answer::Leave => self.keep_the_tabs(cx),
+            Answer::Leave => self.work.desk.read(cx).keep_unsaved(cx),
             Answer::Return => self.ports.hosts.come_back(),
             other => tracing::debug!(?other, "no page of this app answers this yet"),
         }
