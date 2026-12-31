@@ -6,7 +6,15 @@ import { openHosts } from '../../moves/walk.mjs'
 
 const LEVEL = id('row:defaultPermissionLevel/value')
 const SECOND_COLOUR = id('dot-1')
-const PAGES = ['appearance', 'providers', 'terminal', 'editor', 'file-explorer']
+const PAGES = {
+  theme: 'Theme',
+  providers: 'Agents',
+  extensions: 'Extensions',
+  terminal: 'Terminal',
+  appearance: 'Fonts & display',
+  general: 'General',
+  editor: 'Editor',
+}
 
 export default {
   name: 'settings',
@@ -17,13 +25,20 @@ export default {
     await openHosts(phone)
     await phone.tap(id('rail-settings'))
     await phone.see(id('root:mode/open'))
-    for (const page of PAGES) await phone.see(id(`root:${page}/open`))
+    await listsItsPages(phone)
     await chooseTheMode(phone)
     await shareTheLevel(scene)
     await phone.tap(id('close'))
     await phone.seeGone(id('close'))
     await changeTheTheme(phone)
   },
+}
+
+async function listsItsPages(phone) {
+  for (const [page, name] of Object.entries(PAGES)) {
+    await phone.see(id(`root:${page}`))
+    await phone.see(says(name))
+  }
 }
 
 async function chooseTheMode(phone) {
@@ -38,7 +53,7 @@ async function shareTheLevel({ phone, computer }) {
   phone.step('change what the computer keeps')
   const level = async () => (await computer.daemon.get('/v1/providers/permission-level')).level
   assertEqual(await level(), 'full-auto', 'the level the computer begins with')
-  await phone.tap(id('root:providers/open'))
+  await phone.tap(id('root:providers'))
   await phone.see(LEVEL)
   await phone.tap(LEVEL)
   await phone.see('Guarded')

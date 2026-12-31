@@ -1,10 +1,11 @@
-import { watch } from 'node:fs'
-import { readFile } from 'node:fs/promises'
-import { dirname } from 'node:path'
-import { Signal } from '../computer/signal.mjs'
+import { join } from 'node:path'
+import { assertEqual } from '../../lib/wait.mjs'
 import { KEYBOARD, id } from '../driver/target.mjs'
 
 const RETURN = 'return'
+const EAR_NAME = 'ear'
+export const EAR = `../../${EAR_NAME}`
+const earOn = (computer) => join(computer.root, EAR_NAME)
 export const TERMINAL = id('terminal')
 
 export async function openCode(phone) {
@@ -24,13 +25,9 @@ export async function run(phone, command) {
   await phone.press(RETURN)
 }
 
-export async function fileSays(path, text) {
-  const changes = new Signal()
-  const eye = watch(dirname(path), () => changes.ring())
-  const isWritten = async () => (await readFile(path, 'utf8')).trim() === text
-  try {
-    await changes.until(`write “${text}” to ${path}`, isWritten)
-  } finally {
-    eye.close()
-  }
+export async function writes({ computer }, text, act) {
+  const [heard] = await Promise.all([computer.machine.hear(earOn(computer)), act()])
+  assertEqual(heard.trim(), text, 'what the terminal wrote')
 }
+
+export const makeEar = ({ computer }) => computer.machine.makeEar(earOn(computer))
