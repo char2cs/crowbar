@@ -1,6 +1,7 @@
 use sheet::{Frame, Insets};
 use stage::LevelPlace;
 
+const HALF: f32 = 0.5;
 const NO_INSETS: Insets = Insets {
     top: 0.0,
     left: 0.0,
@@ -23,6 +24,7 @@ pub struct Stand {
     pub read: f32,
     pub insets: Insets,
     pub leading: Frame,
+    pub words: f32,
 }
 
 impl Default for Stand {
@@ -34,6 +36,7 @@ impl Default for Stand {
             read: 1.0,
             insets: NO_INSETS,
             leading: LEADING,
+            words: 1.0,
         }
     }
 }
@@ -56,6 +59,16 @@ impl Stand {
             return f32::from(self.level.min(1));
         };
         (1.0 - (first.x - self.x) / first.width).clamp(0.0, 1.0)
+    }
+
+    pub(crate) fn titled(&self) -> (u16, f32) {
+        let Some(below) = self.levels.len().checked_sub(2) else {
+            return (self.level, 1.0);
+        };
+        let share = self.share_above(below);
+        let above = below + usize::from(share >= HALF);
+        let level = self.levels.get(above).map_or(self.level, |one| one.level);
+        (level, (share - HALF).abs() / HALF)
     }
 
     pub(crate) fn share_above(
@@ -97,6 +110,26 @@ mod tests {
         assert!((stand.uncovered(1) - 400.0).abs() < f32::EPSILON);
         assert!((stand.depth() - 0.5).abs() < f32::EPSILON);
         assert!((stand.share_above(0) - 0.5).abs() < f32::EPSILON);
+    }
+
+    #[test]
+    fn the_title_changes_at_half_of_the_way() {
+        let rests = Stand {
+            level: 2,
+            ..Stand::default()
+        };
+        assert_eq!(rests.titled(), (2, 1.0));
+        for (left, want) in [
+            (400.0, (1, 1.0)),
+            (300.0, (1, 0.5)),
+            (200.0, (2, 0.0)),
+            (100.0, (2, 0.5)),
+            (0.0, (2, 1.0)),
+        ] {
+            let mut stand = rests.clone();
+            stand.levels = vec![level(1, 0.0), level(2, left)];
+            assert_eq!(stand.titled(), want, "{left}");
+        }
     }
 
     #[test]

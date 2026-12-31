@@ -11,10 +11,12 @@ use crate::page::drawing::words::words;
 use crate::page::header::Header;
 use crate::page::header::title::Title;
 use crate::stage_view::StageView;
+use crate::stage_view::moves::moment;
 
 const HEIGHT: f32 = 56.0;
 const EDGE_WITHOUT_BUTTON: f32 = 20.0;
 const GAP: f32 = 10.0;
+const HALF: f32 = 0.5;
 
 impl StageView {
     pub(crate) fn bar(
@@ -29,6 +31,10 @@ impl StageView {
         }
         let edge = leading.as_ref().map_or(EDGE_WITHOUT_BUTTON, |_| EDGE);
         let title = header.map(|header| title((page, &header.title), window, cx));
+        let words = div()
+            .flex_1()
+            .min_w_0()
+            .opacity(self.share_of_the_words(page, window, cx));
         let bar = div()
             .flex()
             .flex_none()
@@ -38,9 +44,19 @@ impl StageView {
             .pl(px(edge))
             .pr(px(EDGE))
             .children(leading.map(room))
-            .child(div().flex_1().min_w_0().children(title))
+            .child(words.children(title))
             .children(self.trailing(page).map(room));
         Some(bar)
+    }
+
+    pub(crate) fn share_of_the_words(
+        &self,
+        page: Page,
+        window: &Window,
+        cx: &App,
+    ) -> f32 {
+        let share = self.stage().share_of(page, moment(window, cx));
+        ((share - HALF) / (1.0 - HALF)).max(0.0)
     }
 }
 
@@ -90,13 +106,15 @@ fn title(
 
 #[cfg(test)]
 mod tests {
-    use gpui::{TestAppContext, px};
+    use gpui::{AppContext as _, IntoElement, Render, TestAppContext, px};
+    use stage::{Gesture, Layer};
 
     use super::*;
     use crate::page::body::Body;
     use crate::page::filling::Filling;
     use crate::page::header::words::Words;
     use crate::stage_view::stage_event::StageEvent;
+    use crate::test_support::list::List;
     use crate::test_support::opened::{Opened, open};
 
     fn with_a_button() -> Filling {
@@ -141,6 +159,95 @@ mod tests {
             opened.draw();
             stand_in_their_rooms(&mut opened);
         }
+    }
+
+    #[gpui::test]
+    fn the_words_leave_before_those_of_the_next_page_come(cx: &mut TestAppContext) {
+        type Case = (Page, Gesture, f32, [f32; 2]);
+        const DEEPER: Gesture = Gesture::Deeper(Layer::Pages);
+        const BACK: Gesture = Gesture::Back(Layer::Pages);
+        const CASES: [Case; 7] = [
+            (Page::Threads, DEEPER, 0.0, [1.0, 0.0]),
+            (Page::Threads, DEEPER, -0.25, [0.5, 0.0]),
+            (Page::Threads, DEEPER, -0.5, [0.0, 0.0]),
+            (Page::Threads, DEEPER, -0.75, [0.0, 0.5]),
+            (Page::Thread, BACK, 0.25, [0.0, 0.5]),
+            (Page::Thread, BACK, 0.75, [0.5, 0.0]),
+            (Page::Thread, BACK, 0.0, [0.0, 1.0]),
+        ];
+        let widths = [(402.0, false), (1210.0, true)];
+        let all = CASES
+            .iter()
+            .flat_map(|case| widths.map(|width| (case, width)));
+        for ((page, gesture, travelled, want), (width, is_wide)) in all {
+            let mut opened = open(cx, (*page, px(width)));
+            with_a_red_title(&mut opened);
+            opened.change(|view, window, cx| view.begin(*gesture, window, cx));
+            opened.change(|view, window, cx| view.follow(travelled * width, window, cx));
+            let always = is_wide.then_some([1.0; 2]);
+            let want = always.unwrap_or(*want);
+            assert_eq!(shares(&mut opened), want, "{page:?} {travelled} {width}");
+            assert_eq!(
+                [ink(&mut opened)],
+                want[1..],
+                "{page:?} {travelled} {width}"
+            );
+        }
+    }
+
+    #[gpui::test]
+    fn a_list_hears_how_much_of_its_words_is_seen(cx: &mut TestAppContext) {
+        let mut opened = open(cx, (Page::Threads, px(402.0)));
+        let list = opened.window.update(|_, cx| List::new(cx));
+        opened.change(|view, _, cx| view.fill(Page::Threads, list.filling(), cx));
+        let deeper = Gesture::Deeper(Layer::Pages);
+        opened.change(|view, window, cx| view.begin(deeper, window, cx));
+        for (travelled, want) in [(0.0, 1.0), (-100.5, 0.5), (-250.0, 0.0)] {
+            opened.change(|view, window, cx| view.follow(travelled, window, cx));
+            let told = opened.window.update(|_, cx| list.drawn(cx).words);
+            assert!((told - want).abs() < 0.01, "{travelled}: {told}");
+        }
+    }
+
+    struct Red;
+
+    impl Render for Red {
+        fn render(
+            &mut self,
+            _: &mut Window,
+            _: &mut Context<'_, Self>,
+        ) -> impl IntoElement {
+            div().h(px(HEIGHT)).bg(gpui::red())
+        }
+    }
+
+    fn with_a_red_title(opened: &mut Opened) {
+        let red = opened.window.update(|_, cx| cx.new(|_| Red));
+        let header = Header {
+            title: Title::View(red.into()),
+            button: None,
+        };
+        let filling = Filling {
+            header: Some(header),
+            body: Body::Empty,
+        };
+        opened.change(|view, _, cx| view.fill(Page::Thread, filling, cx));
+    }
+
+    fn ink(opened: &mut Opened) -> f32 {
+        let quads = opened.window.update(|window, _| window.painted_quads());
+        let solid = quads.iter().filter_map(|quad| quad.background.as_solid());
+        let red = solid.filter(|fill| gpui::red().opacity(fill.a) == *fill);
+        (red.map(|fill| fill.a).fold(0.0, f32::max) * 100.0).round() / 100.0
+    }
+
+    fn shares(opened: &mut Opened) -> [f32; 2] {
+        let view = opened.view.clone();
+        opened.window.update(|window, cx| {
+            let view = view.read(cx);
+            let share = |page| view.share_of_the_words(page, window, cx);
+            [Page::Threads, Page::Thread].map(|page| (share(page) * 100.0).round() / 100.0)
+        })
     }
 
     #[gpui::test]

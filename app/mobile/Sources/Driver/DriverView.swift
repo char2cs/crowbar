@@ -34,6 +34,10 @@ final class DriverView: UIView {
     set {}
   }
 
+  override func accessibilityPerformEscape() -> Bool {
+    header.accessibilityPerformEscape()
+  }
+
   func follow(_ list: ElementList) {
     take(list)
     UIAccessibility.post(notification: .layoutChanged, argument: nil)

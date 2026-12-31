@@ -39,6 +39,19 @@ final class DriverViewTests: XCTestCase {
   }
 
   @MainActor
+  func testTheEscapeGestureOfVoiceOverLeadsBack() {
+    let rust = Rust()
+    let host = UIView()
+    let header = HeaderView(over: host, symbols: SymbolShelf(.main), say: rust.say)
+    let driver = DriverView(over: host, answers: Answers(ask: rust.ask), header: header)
+    let cases: [UIView] = [header, driver]
+    for view in cases {
+      XCTAssertTrue(view.accessibilityPerformEscape())
+    }
+    XCTAssertEqual(rust.told, [.escape, .escape])
+  }
+
+  @MainActor
   private func driver(
     over host: UIView,
     asking rust: Rust

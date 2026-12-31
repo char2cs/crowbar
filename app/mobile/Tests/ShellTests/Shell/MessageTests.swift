@@ -49,6 +49,7 @@ final class MessageTests: XCTestCase {
       file: PickedFile(name: "mark.png", path: "/tmp/mark.png", mime: "image/png", bytes: 20_480)
     ),
     .newThread,
+    .escape,
     .pressHeaderButton(id: "back-thread"),
     .leave,
     .return,

@@ -355,6 +355,7 @@
       "file": {"name": "mark.png", "path": "/tmp/mark.png", "mime": "image/png", "bytes": 20480}
     },
     {"kind": "newThread"},
+    {"kind": "escape"},
     {"kind": "pressHeaderButton", "id": "back-thread"},
     {"kind": "keyboard", "height": 336.0, "duration": 0.25, "curve": 7, "holder": "gpui"},
     {

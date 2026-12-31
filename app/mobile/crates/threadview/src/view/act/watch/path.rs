@@ -8,8 +8,14 @@ use crate::view::spot::Spot;
 
 impl View {
     pub(crate) fn standing_in(&self) -> Option<&RowId> {
-        let level = usize::from(self.stand.level);
-        self.path.get(level.checked_sub(1)?)
+        self.standing_at(self.stand.level)
+    }
+
+    pub(crate) fn standing_at(
+        &self,
+        level: u16,
+    ) -> Option<&RowId> {
+        self.path.get(usize::from(level).checked_sub(1)?)
     }
 
     pub(crate) fn spot(

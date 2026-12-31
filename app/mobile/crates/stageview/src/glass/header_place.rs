@@ -28,7 +28,10 @@ impl HeaderPlace {
         self,
         face: Face,
     ) -> GlassButton {
-        self.button(TRAILING, self.frame(self.right - EDGE - SIDE), face)
+        let at_the_margin = self.right - EDGE - SIDE;
+        let amid_what_is_left = (self.right - SIDE) / 2.0;
+        let x = at_the_margin.max(amid_what_is_left);
+        self.button(TRAILING, self.frame(x), face)
     }
 
     pub(crate) fn leading_frame(self) -> Frame {
