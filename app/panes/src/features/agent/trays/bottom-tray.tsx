@@ -3,7 +3,7 @@ import { CaretDownIcon, CaretUpIcon } from '@phosphor-icons/react'
 import { summarizeRows, windowRows } from '@/features/agent/trays/row/tray-rows'
 import { TrayRowView } from '@/features/agent/trays/row/tray-row-view'
 import { useWorkRows } from '@/features/agent/trays/row/use-work-rows'
-import { useCoarsePointer } from '@/lib/interaction/coarse-pointer'
+import { isPhone } from '@/lib/shell/platform'
 
 const CARET_PX = 12
 
@@ -76,7 +76,7 @@ export function BottomTray({
   onStopShell?: (shellId: string) => void
 }) {
   const rows = useWorkRows(chatId)
-  const touch = useCoarsePointer()
+  const touch = isPhone()
   const [expanded, setExpanded] = useState(false)
   if (rows.length === 0) return null
   const grouped = touch && rows.length > 1

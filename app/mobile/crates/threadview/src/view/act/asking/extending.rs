@@ -1,7 +1,7 @@
 use gpui::Context;
 use protocol::ModalResult;
 use serde_json::Value;
-use sidebar::{Command, Error, ExtensionPanel, RowId};
+use sidebar::{Command, ExtensionPanel, RowId};
 use store::Outcome;
 use store::extensions::{Closing, ModalOpening, ModalRun, RowOpening, Waiting};
 
@@ -156,7 +156,7 @@ impl View {
         let sent = self.commands.dispatch(command);
         let is_sent = sent.is_ok();
         if let Err(error) = sent {
-            self.bring_back(&row, reason_of(error), cx);
+            self.bring_back(&row, error.into_reason(), cx);
         }
         self.changed(cx);
         is_sent
@@ -178,13 +178,6 @@ fn leads_to(
             Some(Outcome::ShowPanel(ExtensionPanel::new(extension, panel)))
         },
         RowOpening::Call | RowOpening::Modal(_) | RowOpening::Held => None,
-    }
-}
-
-pub(crate) fn reason_of(error: Error) -> String {
-    match error {
-        Error::Refused { reason } => reason,
-        other => other.to_string(),
     }
 }
 

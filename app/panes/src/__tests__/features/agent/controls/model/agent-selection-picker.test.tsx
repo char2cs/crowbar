@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
-import { setPointer } from '@/__tests__/__fixtures__/shell/set-pointer'
+import { setDevice } from '@/__tests__/__fixtures__/shell/set-device'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
 import { enterSheetShell, leaveSheetShell } from '@/__tests__/__fixtures__/shell/sheet-shell'
@@ -355,11 +355,11 @@ describe('AgentSelectionPicker', () => {
       setLevel.mockClear()
     })
     afterEach(() => {
-      setPointer('fine')
+      setDevice('computer')
     })
 
     it('stages a draft pick instead of writing it', () => {
-      setPointer('coarse')
+      setDevice('phone')
       const onPick = vi.fn()
       const draft = { hostId: 'local', level: 'guarded' as const, onPick }
       draw({ permission: { wsId: 'w1', chatId: '', levels: ['guarded', 'trusted'], draft } })
@@ -370,7 +370,7 @@ describe('AgentSelectionPicker', () => {
     })
 
     it('writes the level picked in its menu', () => {
-      setPointer('coarse')
+      setDevice('phone')
       draw({ permission })
       openMenu()
       fireEvent.click(screen.getByRole('menuitemradio', { name: 'Guarded' }))

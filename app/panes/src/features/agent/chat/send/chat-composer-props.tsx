@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { isCoarsePointer } from '@/lib/interaction/coarse-pointer'
+import { isPhone } from '@/lib/shell/platform'
 import { ViewSwitch } from '@/features/agent/controls/view-switch'
 import { SelectionCluster } from '@/features/agent/controls/provider/selection-cluster'
 import { takesMidTurn } from '@/features/agent/stores/outbox/outbox'
@@ -24,8 +24,7 @@ function selectionProps(props: AgentChatViewProps, state: ChatState) {
 
 function touchViewSwitch(props: AgentChatViewProps, state: ChatState): ReactNode {
   const { provider } = state.view
-  const offered =
-    isCoarsePointer() && props.presentation === 'chat' && provider?.hasTerminal !== false
+  const offered = isPhone() && props.presentation === 'chat' && provider?.hasTerminal !== false
   if (!offered) return null
   return (
     <ViewSwitch

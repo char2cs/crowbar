@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react'
-import { setPointer } from '@/__tests__/__fixtures__/shell/set-pointer'
+import { setDevice } from '@/__tests__/__fixtures__/shell/set-device'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
 import type { AgentTelemetry } from '@/features/agent/api/usage/agent-telemetry'
@@ -11,7 +11,7 @@ beforeEach(() => {
   writeChat({ id: 'c1', permissionLevel: 'trusted' })
 })
 afterEach(() => {
-  setPointer('fine')
+  setDevice('computer')
 })
 
 const provider: AgentProvider = {
@@ -67,10 +67,10 @@ describe('ProviderBar', () => {
   })
 
   it.each([
-    ['chip for a mouse, at its scale', 'fine', 1, false],
-    ['row without the chip for fingers, at theirs', 'coarse', 0, true],
-  ] as const)('draws the %s', (_name, pointer, chips, touch) => {
-    setPointer(pointer)
+    ['chip for a mouse, at its scale', 'computer', 1, false],
+    ['row without the chip for fingers, at theirs', 'phone', 0, true],
+  ] as const)('draws the %s', (_name, device, chips, touch) => {
+    setDevice(device)
     const levels = [...permission.levels]
     const { container } = renderBar({ permission: { ...permission, levels } })
     expect(screen.queryAllByTestId('chat-permission-level-chip')).toHaveLength(chips)
@@ -129,10 +129,10 @@ describe('ProviderBar', () => {
   })
 
   it.each([
-    { pointer: 'coarse' as const, isShown: true },
-    { pointer: 'fine' as const, isShown: false },
-  ])('says where the thread works with a $pointer pointer: $isShown', ({ pointer, isShown }) => {
-    setPointer(pointer)
+    { device: 'phone' as const, isShown: true },
+    { device: 'computer' as const, isShown: false },
+  ])('says where the thread works on a $device: $isShown', ({ device, isShown }) => {
+    setDevice(device)
     renderBar({ place: 'crowbar' })
     expect(screen.queryByText('crowbar') !== null).toBe(isShown)
   })

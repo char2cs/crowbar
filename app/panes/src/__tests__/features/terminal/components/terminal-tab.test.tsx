@@ -1,5 +1,5 @@
 import { createElement } from 'react'
-import { setPointer } from '@/__tests__/__fixtures__/shell/set-pointer'
+import { setDevice } from '@/__tests__/__fixtures__/shell/set-device'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { terminalKill } from '@/lib/terminal/terminal-sessions'
@@ -57,7 +57,7 @@ function renderTab(paneId: string | undefined, bufferId: string, ambient = 'w1')
 
 describe('TerminalTab — the key bar for fingers', () => {
   afterEach(() => {
-    setPointer('fine')
+    setDevice('computer')
   })
 
   it('draws no key bar on the desktop', () => {
@@ -67,7 +67,7 @@ describe('TerminalTab — the key bar for fingers', () => {
   })
 
   it('sends its keys to this terminal for fingers', () => {
-    setPointer('coarse')
+    setDevice('phone')
     seedTerminalBuffer(ROOT_PANE_ID, 'buf-term-1')
     renderTab(ROOT_PANE_ID, 'buf-term-1')
     fireEvent.click(screen.getByRole('button', { name: 'Escape' }))

@@ -34,7 +34,7 @@ impl WebFrame for DeskFrame {
         shade: f32,
         cx: &mut App,
     ) {
-        self.0.read(cx).darken(self.1, shade);
+        self.0.update(cx, |desk, _| desk.darken(self.1, shade));
     }
 
     fn round(
@@ -52,7 +52,8 @@ impl WebFrame for DeskFrame {
         touches: Touches,
         cx: &mut App,
     ) {
-        self.0.read(cx).set_touches(self.1, touches);
+        self.0
+            .update(cx, |desk, _| desk.set_touches(self.1, touches));
     }
 
     fn hide(

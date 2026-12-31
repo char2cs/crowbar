@@ -111,10 +111,9 @@ impl SettingsPanel {
         let (Outcome::Failed(reason) | Outcome::Refused { reason, .. }) = outcome else {
             return false;
         };
-        if !opened.waits_for_an_answer() {
+        if !opened.takes_the_failure(reason) {
             return false;
         }
-        opened.refuse(reason);
         self.follow();
         true
     }
@@ -216,6 +215,32 @@ mod tests {
         assert!(!room.panel.hear_outcome(&Outcome::Noted("Done".into())));
         let row = room.row("row:defaultPermissionLevel");
         assert_eq!(row.detail.as_deref(), Some("The computer is busy."));
+    }
+
+    #[test]
+    fn a_failure_nobody_here_asked_for_is_left_to_the_app() {
+        type Step = fn(&mut Room);
+        const QUIET: [Step; 4] = [
+            |_| {},
+            |room| drop(room.press("root:host/open")),
+            |room| {
+                room.press("root:host/open");
+                room.press("hosts:box/rename");
+                room.answer("no", None);
+            },
+            |room| {
+                room.press("root:host/open");
+                room.press("hosts:box/reconnect");
+                let page = "hosts".into();
+                room.panel.hear(&Answer::LeavePage { page });
+            },
+        ];
+        let failed = Outcome::Failed("Push failed".into());
+        for (at, step) in QUIET.into_iter().enumerate() {
+            let mut room = Room::open(backend());
+            step(&mut room);
+            assert!(!room.panel.hear_outcome(&failed), "step {at}");
+        }
     }
 
     #[test]

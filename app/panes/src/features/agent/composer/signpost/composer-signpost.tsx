@@ -1,7 +1,7 @@
 import { FlickerSpinner } from '@/components/ui/spinner/flicker-spinner'
 import { StopIcon, TerminalIcon } from '@/features/agent/agent-icons'
 import { Button } from '@/components/ui/button/button'
-import { useCoarsePointer } from '@/lib/interaction/coarse-pointer'
+import { isPhone } from '@/lib/shell/platform'
 import type { AgentTerminalAnswer } from '@/core/entities/wire/chat/agent-terminal-answer'
 import type { SignpostReason } from '@/features/agent/composer/signpost/signpost-reason'
 
@@ -24,7 +24,7 @@ export function ComposerSignpost({
   onAnswer,
   onStop,
 }: ComposerSignpostProps) {
-  const touch = useCoarsePointer()
+  const touch = isPhone()
   return (
     <div className="pill halted" role="status" data-touch={touch || undefined}>
       {reason === 'reviving' && <FlickerSpinner className="size-4" />}

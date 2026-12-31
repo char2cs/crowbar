@@ -1,1 +1,7 @@
-export type UploadChatAttachmentInput = { file: File } | { path: string }
+interface UploadPath {
+  path: string
+  name?: string
+  size?: number
+}
+
+export type UploadChatAttachmentInput = { file: File } | UploadPath

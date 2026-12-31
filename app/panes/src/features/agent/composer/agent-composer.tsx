@@ -37,7 +37,7 @@ import { AgentEmptyDocument } from '@/features/agent/chat/empty/agent-empty-docu
 import type { AgentEmptyDocumentHandle } from '@/features/agent/chat/empty/agent-empty-document-handle'
 import { isAttachShortcut } from '@/features/agent/composer/attach/picker/plus-menu'
 import { watchPillShape } from '@/features/agent/composer/pill-shape'
-import { isCoarsePointer, useCoarsePointer } from '@/lib/interaction/coarse-pointer'
+import { isPhone } from '@/lib/shell/platform'
 import { useAttachmentUpload } from '@/features/agent/composer/attach/use-attachment-upload'
 import { useFileDrop } from '@/features/file-system/file-drop'
 import { useKeyboardTarget } from '@/features/agent/composer/field/use-keyboard-target'
@@ -169,7 +169,7 @@ function placeholderOf(props: AgentComposerProps): string {
   if (props.working || props.sending) {
     return props.takesMidTurn ? 'Send a follow-up…' : 'Queue a follow-up…'
   }
-  return isCoarsePointer() ? 'Ask for a change…' : 'Ask for a change, or type / for commands'
+  return isPhone() ? 'Ask for a change…' : 'Ask for a change, or type / for commands'
 }
 
 type Drops = ReturnType<typeof useFileDrops>
@@ -260,7 +260,7 @@ interface ComposerPillProps extends ComposerBodyProps {
 function ComposerPill(pill: ComposerPillProps) {
   const { props, shape, drops } = pill
   const document = isDocument(props)
-  const touch = useCoarsePointer()
+  const touch = isPhone()
   const focusFromEmptySpace = (event: MouseEvent) =>
     pressOnEmptySpace(event, [event.currentTarget, pill.docRef.current], () =>
       props.editorRef.current?.focus(),
@@ -354,7 +354,7 @@ function useFieldBox(placement: AgentComposerProps['placement']) {
 }
 
 function useBox(props: AgentComposerProps, state: ReturnType<typeof composerStateOf>) {
-  const touch = useCoarsePointer()
+  const touch = isPhone()
   if (isDocument(props)) return { input: true, isOccupied: false }
   const answersInWords = touch && state.kind === 'choices' && takesWordsInstead(state.asks)
   const isReading = acceptsTyping(state)

@@ -28,7 +28,7 @@ import {
 } from '@/features/agent/composer/plate/editor/chat-paste-plugin'
 import type { ComposerShape } from '@/features/agent/composer/plate/shape/composer-shape'
 import { cn } from '@/lib/styling/class-names'
-import { useCoarsePointer } from '@/lib/interaction/coarse-pointer'
+import { isPhone } from '@/lib/shell/platform'
 import {
   keepDraft,
   openDraftBox,
@@ -396,7 +396,7 @@ export function ChatMarkdownEditor(props: ChatMarkdownEditorProps) {
   }, [actions, locked])
   useDraftBox(actions, persistAs)
 
-  const touch = useCoarsePointer()
+  const touch = isPhone()
   const autoFocus = props.autoFocus && !touch
 
   return (

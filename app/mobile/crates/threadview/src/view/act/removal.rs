@@ -4,7 +4,6 @@ use sidebar::{Command, Deadline, RowId, taken_title};
 use ui::{ToastContent, ToastKind};
 
 use crate::view::View;
-use crate::view::act::asking::extending::reason_of;
 use crate::view::event::Event;
 
 impl View {
@@ -33,6 +32,7 @@ impl View {
         let title = hold.map(sidebar::Hold::refusal_title);
         self.tree.keep(row);
         self.refuse(title, reason, cx);
+        self.follow_threads(cx);
         self.changed(cx);
     }
 
@@ -90,7 +90,7 @@ impl View {
     }
 
     pub(crate) fn is_draining(&self) -> bool {
-        self.tree.removals().tray().next_deadline().is_some()
+        self.tree.removals().tray().is_counting()
     }
 
     pub(crate) fn is_leaving(
@@ -105,10 +105,9 @@ impl View {
         &mut self,
         cx: &mut Context<'_, Self>,
     ) {
-        let Some(deadline) = self.tree.removals().tray().next_deadline() else {
+        let Some(wait) = self.tree.next_removal_in(self.clock.now()) else {
             return;
         };
-        let wait = deadline.saturating_duration_since(self.clock.now());
         cx.spawn(async move |this, cx| {
             cx.background_executor().timer(wait).await;
             this.update(cx, Self::remove_due)
@@ -122,17 +121,15 @@ impl View {
         cx: &mut Context<'_, Self>,
     ) {
         let mut refused = Vec::new();
-        for row in self.tree.take_due_removals(self.clock.now()) {
-            let hold = self.tree.removals().tray().get(&row);
-            let run = hold.and_then(|hold| hold.run.clone());
-            let run = run.unwrap_or_else(|| Command::CommitRemoval(row.clone()));
+        for (row, run) in self.tree.take_due_removals(self.clock.now()) {
             let sent = self.commands.dispatch(run);
-            refused.extend(sent.err().map(|error| (row, reason_of(error))));
+            refused.extend(sent.err().map(|error| (row, error.into_reason())));
         }
         for (row, reason) in refused {
             self.removal_refused(&row, reason, cx);
         }
         self.wait_for_removals(cx);
+        self.follow_threads(cx);
         self.changed(cx);
     }
 }

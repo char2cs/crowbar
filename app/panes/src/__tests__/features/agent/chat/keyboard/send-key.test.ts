@@ -1,5 +1,5 @@
 import type { KeyboardEvent } from 'react'
-import { setPointer } from '@/__tests__/__fixtures__/shell/set-pointer'
+import { setDevice } from '@/__tests__/__fixtures__/shell/set-device'
 import { afterEach, describe, expect, it } from 'vitest'
 import { useDeviceTraits } from '@/lib/shell/device-traits'
 
@@ -14,44 +14,50 @@ const press = (init: object) =>
   }) as unknown as KeyboardEvent
 
 afterEach(() => {
-  setPointer('fine')
+  setDevice('computer')
   useDeviceTraits.setState({ traits: [] })
 })
 
 describe('isSendKey', () => {
   it.each([
-    { name: 'sends on a plain Enter', init: {}, pointer: 'fine' as const, sends: true },
+    { name: 'sends on a plain Enter', init: {}, device: 'computer' as const, sends: true },
     {
       name: 'does not send on another key',
       init: { key: 'a' },
-      pointer: 'fine' as const,
+      device: 'computer' as const,
       sends: false,
     },
     {
       name: 'leaves Shift+Enter as a new line',
       init: { shiftKey: true },
-      pointer: 'fine' as const,
+      device: 'computer' as const,
       sends: false,
     },
     {
       name: 'leaves the Enter that ends a composition to the input method',
       init: { nativeEvent: { isComposing: true } },
-      pointer: 'fine' as const,
+      device: 'computer' as const,
       sends: false,
     },
     {
-      name: 'leaves Enter as a new line for fingers',
+      name: 'sends on a plain Enter of a computer with a touch screen',
       init: {},
-      pointer: 'coarse' as const,
+      device: 'touchComputer' as const,
+      sends: true,
+    },
+    {
+      name: 'leaves Enter as a new line on a phone',
+      init: {},
+      device: 'phone' as const,
       sends: false,
     },
-  ])('$name', ({ init, pointer, sends }) => {
-    setPointer(pointer)
+  ])('$name', ({ init, device, sends }) => {
+    setDevice(device)
     expect(isSendKey(press(init))).toBe(sends)
   })
 
   it('sends with the Return of a keyboard that is plugged into a phone', () => {
-    setPointer('coarse')
+    setDevice('phone')
     useDeviceTraits.setState({ traits: ['hardwareKeyboard'] })
     expect(isSendKey(press({}))).toBe(true)
     expect(isSendKey(press({ shiftKey: true }))).toBe(false)

@@ -5,7 +5,7 @@ use stage::Page;
 use crate::phone::route::Route;
 use crate::phone::route::row_kind::RowKind;
 use crate::phone::shown::phone_view::PhoneView;
-use crate::phone::shown::phone_view::threads::rows;
+use crate::phone::shown::phone_view::threads::{level_of, rows};
 
 const NO_PAGE: &str = "The extension that brings this page is off.";
 
@@ -37,7 +37,8 @@ impl PhoneView {
             self.threads
                 .update(cx, |threads, cx| threads.open_path(path, cx));
         }
-        let (page, level) = (self.route.page(), self.route.level());
+        let level = level_of(&self.route, self.threads.read(cx));
+        let page = self.route.page();
         self.stage.update(cx, |stage, cx| {
             stage.open_level(level, window, cx);
             stage.open(page, window, cx);
@@ -161,6 +162,29 @@ mod tests {
             Some(("inv", &["demo".to_owned()][..]))
         );
         assert_eq!(opened.part_label("title"), "demo");
+    }
+
+    #[gpui::test]
+    fn a_level_comes_back_only_with_its_path(cx: &mut TestAppContext) {
+        type Left = (&'static str, &'static [&'static str], u16);
+        const CASES: [Left; 4] = [
+            ("inv", &["demo"], 1),
+            ("website", &["demo"], 0),
+            ("inv", &[], 0),
+            ("inv", &["gone"], 0),
+        ];
+        for (space, folders, level) in CASES {
+            let mut route = Route::default();
+            route.enter_host("devbox");
+            let folders: Vec<String> = folders.iter().map(|&one| one.to_owned()).collect();
+            route.walk((space, folders));
+            route.stand_at(Page::Threads, 1);
+            route.enter_host("local");
+            let mut opened = open_with(cx, (route, px(402.0)), DemoShell::on_down_host());
+            opened.show_host("local");
+            opened.show_host("devbox");
+            assert_eq!(opened.standing(), (Page::Threads, level), "{space}");
+        }
     }
 
     #[gpui::test]

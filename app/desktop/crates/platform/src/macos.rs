@@ -31,7 +31,7 @@ pub use page_clip::press::history_refusal::HistoryRefusal;
 #[cfg(all(target_os = "macos", feature = "appkit-probe"))]
 pub use page_clip::{DragProbe, SwallowingHolder, file_drag_target, web_page};
 #[cfg(target_os = "macos")]
-pub use page_clip::{DropPoints, OnPress, PageClip};
+pub use page_clip::{DropPoints, PageClip};
 #[cfg(target_os = "macos")]
 pub use process_exit::ProcessExit;
 #[cfg(target_os = "macos")]

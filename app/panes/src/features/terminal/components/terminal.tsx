@@ -1,5 +1,5 @@
 import { useKeyListed } from '@/lib/host/host-resolve'
-import { isCoarsePointer } from '@/lib/interaction/coarse-pointer'
+import { isPhone } from '@/lib/shell/platform'
 import React, {
   useCallback,
   useEffect,
@@ -184,7 +184,7 @@ interface FocusOnActivate {
 
 function useFocusOnActivate({ shouldFocus, terminal }: FocusOnActivate): void {
   useEffect(() => {
-    const canFocus = shouldFocus && !isCoarsePointer()
+    const canFocus = shouldFocus && !isPhone()
     if (canFocus && terminal) terminal.focus()
   }, [shouldFocus, terminal])
 }

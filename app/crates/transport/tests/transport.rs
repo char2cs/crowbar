@@ -952,11 +952,7 @@ async fn is_told_that_it_was_removed(
 #[ignore = "real-infra: a real daemon, the binary that CROWBAR_DAEMON names"]
 async fn a_real_daemon_pairs_by_its_own_link_lists_its_threads_and_tells_who_it_removed()
 -> TestResult {
-    use std::io::Write;
-    let Some(binary) = std::env::var_os("CROWBAR_DAEMON") else {
-        writeln!(std::io::stderr(), "not run: CROWBAR_DAEMON names no daemon")?;
-        return Ok(());
-    };
+    let binary = std::env::var_os("CROWBAR_DAEMON").ok_or("CROWBAR_DAEMON names no daemon")?;
     let daemon = Daemon::start(binary)?;
     let phone = Phone::start()?;
     lists_its_threads(&daemon, &phone).await?;
