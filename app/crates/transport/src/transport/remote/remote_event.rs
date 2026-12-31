@@ -6,6 +6,7 @@ use crate::error::Error;
 
 pub(crate) enum RemoteEvent<'a> {
     ExchangeFailed { error: &'a Error },
+    AddressKept,
     AddressNotKept { error: &'a Error },
 }
 
@@ -16,6 +17,12 @@ impl fmt::Display for RemoteEvent<'_> {
     ) -> fmt::Result {
         match self {
             Self::ExchangeFailed { error } => write!(f, "remote exchange failed: {error}"),
+            Self::AddressKept => {
+                write!(
+                    f,
+                    "the first address is dead: the one that answered is first now"
+                )
+            },
             Self::AddressNotKept { error } => {
                 write!(f, "the address that answered was not kept: {error}")
             },
@@ -31,13 +38,14 @@ impl journal::Event for RemoteEvent<'_> {
     fn name(&self) -> &'static str {
         match self {
             Self::ExchangeFailed { .. } => "remote_exchange_failed",
+            Self::AddressKept => "remote_address_kept",
             Self::AddressNotKept { .. } => "remote_address_not_kept",
         }
     }
 
     fn level(&self) -> Level {
         match self {
-            Self::ExchangeFailed { .. } => Level::Debug,
+            Self::ExchangeFailed { .. } | Self::AddressKept => Level::Debug,
             Self::AddressNotKept { .. } => Level::Warn,
         }
     }
@@ -58,6 +66,12 @@ mod tests {
                 "remote_exchange_failed",
                 Level::Debug,
                 "remote exchange failed: response too large",
+            ),
+            (
+                RemoteEvent::AddressKept,
+                "remote_address_kept",
+                Level::Debug,
+                "the first address is dead: the one that answered is first now",
             ),
             (
                 RemoteEvent::AddressNotKept { error: &too_large },

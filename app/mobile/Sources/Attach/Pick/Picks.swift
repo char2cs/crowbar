@@ -47,14 +47,14 @@ final class Picks {
       self?.finish(outcome)
       if let file = outcome.files.first { self?.say(.picture(id: request.id, file: file)) }
     }
-    show(pick.controller, for: pick)
+    show(pick.controller, for: pick) { [weak pick] in pick?.stop() }
   }
 
   private func openPhotos() {
     var wish = PHPickerConfiguration()
     wish.selectionLimit = 0
     let pick = PhotoPick(wish, keep: box.keep) { [weak self] in self?.add($0) }
-    show(pick.controller, for: pick)
+    show(pick.controller, for: pick) { [weak pick] in pick?.stop() }
   }
 
   private func openCamera() {
@@ -69,11 +69,15 @@ final class Picks {
 
   private func show(
     _ controller: UIViewController,
-    for pick: NSObject
+    for pick: NSObject,
+    left: @escaping @MainActor () -> Void = {}
   ) {
     guard self.pick == nil else { return }
     self.pick = pick
-    covers.put(controller) { [weak self] in self?.pick = nil }
+    covers.put(controller) { [weak self] in
+      left()
+      self?.pick = nil
+    }
   }
 
   private func add(_ outcome: PickOutcome) {

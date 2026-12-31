@@ -27,7 +27,7 @@ final class RowHoldTests: XCTestCase {
     ]
     for item in cases {
       let rust = Rust(answering: item.answer)
-      let hold = RowHold(in: UIView(), symbols: SymbolShelf(.main), ask: rust.ask, say: rust.say)
+      let hold = hold(rust)
       let interaction = UIContextMenuInteraction(delegate: hold)
       let menu = hold.contextMenuInteraction(interaction, configurationForMenuAtLocation: .zero)
       XCTAssertEqual(menu != nil, item.opens)
@@ -38,5 +38,15 @@ final class RowHoldTests: XCTestCase {
       )
       XCTAssertEqual(rust.told, [.findRow(place: Spot(.zero))] + [item.told].compactMap { $0 })
     }
+  }
+
+  @MainActor
+  private func hold(_ rust: Rust) -> RowHold {
+    RowHold(
+      in: UIView(),
+      symbols: SymbolShelf(.main),
+      answers: Answers(ask: rust.ask),
+      say: rust.say
+    )
   }
 }

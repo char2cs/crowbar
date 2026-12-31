@@ -124,12 +124,11 @@ mod tests {
     use std::time::Instant;
 
     use gpui::{App, TestAppContext};
-    use ui::{Motion, Surface, Theme};
+    use ui::{Motion, Rotation, Surface, Theme};
 
     use super::*;
     use slotview::{Item, Segment, Subtitle, Tone};
 
-    use crate::chrome::Rotation;
     use crate::test_support::{chat, measure};
 
     fn height(

@@ -2,8 +2,8 @@ use gpui::{Context, Window};
 use protocol::{ModalResult, PaneId};
 use sidebar::{Command, Sink as _};
 
-use crate::shell::dialogs::modal::modal_runner::{Closing, ModalRun};
 use crate::shell::shell_view::ShellView;
+use store::extensions::{Closing, ModalRun};
 
 impl ShellView {
     pub(crate) fn close_pane_modal(
@@ -107,7 +107,7 @@ mod tests {
     use gpui::TestAppContext;
     use protocol::{ModalConsent, ModalResult, PaneId};
 
-    use crate::shell::dialogs::modal::modal_runner::test_support::opening;
+    use crate::shell::dialogs::modal::test_support::opening;
     use crate::shell::shell_view::drive::commands::global::modal_commands::tests::{
         click_item, open, open_pane, page, page_says, records, seeded,
     };

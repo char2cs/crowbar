@@ -39,7 +39,7 @@ mod tests {
     fn a_saved_route_comes_back() {
         let mut route = Route::default();
         route.enter_host("studio");
-        route.walk(vec!["mobile".into()]);
+        route.walk(("crowbar", vec!["mobile".into()]));
         route.open_thread(("crowbar", "t1"));
         route.open_tab("main.rs");
         route.enter_host("laptop");

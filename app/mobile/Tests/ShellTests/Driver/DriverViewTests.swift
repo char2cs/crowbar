@@ -7,7 +7,7 @@ final class DriverViewTests: XCTestCase {
   @MainActor
   func testRustIsAskedForTheElementsAndTheDriverSeesTheRestToo() throws {
     let rust = Rust(answering: try Contract.example("requests", "elements"))
-    let view = DriverView(over: UIView(), ask: rust.ask)
+    let view = DriverView(over: UIView(), answers: Answers(ask: rust.ask))
     let read = view.accessibilityElements as? [UIAccessibilityElement]
     let driven = view.automationElements as? [UIAccessibilityElement]
     XCTAssertEqual(rust.told, [.findElements, .findElements])

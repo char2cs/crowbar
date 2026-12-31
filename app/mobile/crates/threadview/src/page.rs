@@ -17,17 +17,18 @@ pub(crate) struct Page {
     pub(crate) tree: Rc<ProjectTree>,
     pub(crate) lines: Vec<Line>,
     pub(crate) extents: Extents,
-    scale: f32,
+    pub(crate) heights: Vec<f32>,
+    size: (f32, f32),
 }
 
 impl Page {
     pub(crate) fn new(
         tree: Rc<ProjectTree>,
-        lines: Vec<Line>,
-        scale: f32,
+        (lines, heights): (Vec<Line>, Vec<f32>),
+        size: (f32, f32),
     ) -> Self {
-        let ends = lines.iter().scan(0.0, |end, line| {
-            *end += line.height() * scale;
+        let ends = heights.iter().scan(0.0, |end, height| {
+            *end += height;
             Some(*end)
         });
         let tops: Vec<f32> = std::iter::once(0.0).chain(ends).collect();
@@ -35,15 +36,17 @@ impl Page {
             tree,
             lines,
             extents: Extents::Stacked(tops.into()),
-            scale,
+            heights,
+            size,
         }
     }
 
     pub(crate) fn is_at(
         &self,
-        scale: f32,
+        (scale, width): (f32, f32),
     ) -> bool {
-        (self.scale - scale).abs() < f32::EPSILON
+        let (was, wide) = self.size;
+        (was - scale).abs() < f32::EPSILON && (wide - width).abs() < f32::EPSILON
     }
 
     pub(crate) fn is_heading(
@@ -78,13 +81,12 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_page_is_as_high_as_its_lines_at_the_chosen_size() {
-        let lines = || vec![Line::Heading { at: 0 }, Line::Note("None.".to_owned())];
-        let height: f32 = lines().iter().map(Line::height).sum();
-        for scale in [1.0, 2.0] {
-            let page = Page::new(Rc::default(), lines(), scale);
-            assert_eq!(page.extents.count(), 2);
-            assert!((page.extents.height() - height * scale).abs() < f32::EPSILON);
-        }
+    fn a_page_is_as_high_as_its_lines_and_made_for_one_size() {
+        let lines = vec![Line::Heading { at: 0 }, Line::Loading];
+        let page = Page::new(Rc::default(), (lines, vec![50.0, 54.0]), (1.0, 402.0));
+        assert_eq!(page.extents.count(), 2);
+        assert!((page.extents.height() - 104.0).abs() < f32::EPSILON);
+        let sizes = [(1.0, 402.0), (2.0, 402.0), (1.0, 320.0)];
+        assert_eq!(sizes.map(|size| page.is_at(size)), [true, false, false]);
     }
 }

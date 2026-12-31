@@ -5,6 +5,7 @@ use gpui::{
 };
 use stage::{Page, Scene};
 use ui::{ReadPart, Readable as _, Surface, Theme};
+use webview::Touches;
 
 use crate::page::body::Body;
 use crate::page::part::part;
@@ -64,7 +65,9 @@ impl StageView {
             Body::Empty => None,
             Body::View(view) => Some(view.into_any_element()),
             Body::Web(page) => {
+                let touches = self.touches_of(seen.page);
                 page.update(cx, |page, _| page.darken(seen.shade));
+                page.update(cx, |page, _| page.set_touches(touches));
                 Some(page.into_any_element())
             },
             Body::Levels(levels) => {
@@ -100,17 +103,33 @@ impl StageView {
         }
     }
 
+    fn touches_of(
+        &self,
+        page: Page,
+    ) -> Touches {
+        if self.stage().shows_strip() || self.is_open_beneath(page) {
+            return Touches::LetThrough;
+        }
+        Touches::Taken
+    }
+
+    fn is_open_beneath(
+        &self,
+        page: Page,
+    ) -> bool {
+        page == Page::Code
+            && self.stage().opened() == Page::Files
+            && self.stage().shows_back(Page::Files)
+    }
+
     fn way_to_code(
         &self,
         page: Page,
         cx: &Context<'_, Self>,
     ) -> Option<AnyElement> {
-        let is_open_beneath = page == Page::Code
-            && self.stage().opened() == Page::Files
-            && self.stage().shows_back(Page::Files);
         let open = cx.listener(|this, _, window, cx| this.open(Page::Code, window, cx));
         let part = ReadPart::button(CLOSE_FILES, "Close the files sidebar");
-        is_open_beneath.then(|| {
+        self.is_open_beneath(page).then(|| {
             over()
                 .id(CLOSE_FILES)
                 .debug_selector(|| CLOSE_FILES.into())
@@ -179,6 +198,34 @@ mod tests {
         let placed = web.placement().unwrap();
         assert_eq!(placed.clip.x + placed.clip.width, f64::from(code));
         assert!(web.shades().last().is_some_and(|shade| *shade > 0.0));
+    }
+
+    #[gpui::test]
+    fn a_web_page_leaves_the_touches_to_what_lies_over_it(cx: &mut TestAppContext) {
+        use Touches::{LetThrough, Taken};
+        type Turn = fn(&mut StageView, &mut Window, &mut Context<'_, StageView>);
+        const STRIP: [Turn; 2] = [
+            |view, window, cx| view.open_strip(window, cx),
+            |view, window, cx| view.shut_strip(window, cx),
+        ];
+        const FILES: [Turn; 2] = [
+            |view, window, cx| view.open(Page::Files, window, cx),
+            |view, window, cx| view.open(Page::Code, window, cx),
+        ];
+        type Case = (f32, Page, [Turn; 2]);
+        const CASES: [Case; 3] = [
+            (PHONE, Page::Threads, STRIP),
+            (834.0, Page::Thread, STRIP),
+            (PHONE, Page::Code, FILES),
+        ];
+        for (width, page, [lie_over, leave]) in CASES {
+            let mut opened = open(cx, (page, px(width)));
+            let web = with_a_web_page(page, &mut opened);
+            assert_eq!(web.touches(), [], "nothing lies over it");
+            opened.settle(lie_over);
+            opened.settle(leave);
+            assert_eq!(web.touches(), [LetThrough, Taken], "{page:?} at {width}");
+        }
     }
 
     fn with_levels(

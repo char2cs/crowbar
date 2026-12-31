@@ -7,16 +7,13 @@ const PAIRED: &str = r#"{"data":{"token":"tok-1","clientId":"c1","name":"Studio 
 
 pub(crate) const RIGHT: &str = "482913";
 pub(crate) const USED: &str = "000401";
-pub(crate) const CONNECTIONS_OFF: &str = "000409";
+pub(crate) const NOT_NOW: &str = "000403";
 pub(crate) const SILENT: &str = "000000";
 
 fn redeemed(body: &[u8]) -> (u16, &'static str) {
     match String::from_utf8_lossy(body) {
         text if text.contains(RIGHT) => (200, PAIRED),
         text if text.contains(USED) => (401, r#"{"error":"pairing code is not valid"}"#),
-        text if text.contains(CONNECTIONS_OFF) => {
-            (409, r#"{"error":"device connections are off"}"#)
-        },
         text if text.contains(SILENT) => (NEVER_ANSWERS, ""),
         _ => (403, r#"{"error":"not now"}"#),
     }

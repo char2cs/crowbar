@@ -3,11 +3,10 @@ use transport::Error;
 
 const NO_LOCAL_NETWORK: &str =
     "Crowbar may not use the local network. Allow it in iOS Settings, then try again.";
-const SILENT: &str = "It may be asleep or on another network. Wake it, then try again.";
+const SILENT: &str = "It may be asleep, on another network, or have device connections off. Check it, then try again.";
 const ANOTHER: &str = "Then this address leads to another computer. Check it.";
 const NEW_CODE: &str = "It may be mistyped or too old. Get a new one on the computer.";
 const CODE_FAILED: &str = "That code didn\u{2019}t work";
-const CONNECTIONS_OFF: &str = "Device connections are off on the computer. Turn on Allow device connections in its Settings, then try again.";
 const OUTDATED: &str = "Crowbar on the computer is too old. Update it there, then try again.";
 const TURNED_AWAY: &str = "The computer turned this device away. Wait a moment, then try again.";
 const NOT_KEPT: &str = "This device couldn\u{2019}t keep the computer\u{2019}s key. Try again.";
@@ -20,7 +19,6 @@ pub(crate) enum Trouble {
     Silent,
     AnotherComputer,
     CodeRefused,
-    ConnectionsOff,
     Outdated,
     TurnedAway,
     NotKept,
@@ -33,7 +31,6 @@ impl Trouble {
             Error::LocalNetworkClosed { .. } => Self::NoLocalNetwork,
             Error::IdentityChanged(_) => Self::AnotherComputer,
             Error::CodeRefused => Self::CodeRefused,
-            Error::DeviceConnectionsOff => Self::ConnectionsOff,
             Error::HostOutdated => Self::Outdated,
             Error::Refused { .. } | Error::MissingField(_) => Self::TurnedAway,
             Error::NotRecorded { .. } | Error::Store(_) | Error::HostsIo { .. } => Self::NotKept,
@@ -47,7 +44,6 @@ impl Trouble {
             Self::Silent => SILENT,
             Self::AnotherComputer => ANOTHER,
             Self::CodeRefused => NEW_CODE,
-            Self::ConnectionsOff => CONNECTIONS_OFF,
             Self::Outdated => OUTDATED,
             Self::TurnedAway => TURNED_AWAY,
             Self::NotKept => NOT_KEPT,
@@ -77,10 +73,7 @@ impl Trouble {
     }
 
     fn is_said_in_full(self) -> bool {
-        matches!(
-            self,
-            Self::AnotherComputer | Self::ConnectionsOff | Self::Mistyped(_)
-        )
+        matches!(self, Self::AnotherComputer | Self::Mistyped(_))
     }
 
     pub(crate) fn is_worth_another_try(self) -> bool {
@@ -92,7 +85,7 @@ impl Trouble {
 mod tests {
     use super::*;
 
-    fn cases() -> [(Error, &'static str); 5] {
+    fn cases() -> [(Error, &'static str); 4] {
         let closed = Error::LocalNetworkClosed {
             endpoint: "10.0.0.2:3737".into(),
             source: std::io::ErrorKind::HostUnreachable.into(),
@@ -104,7 +97,7 @@ mod tests {
             ),
             (
                 Error::HostUnreachable("no".into()),
-                "Can\u{2019}t reach Studio Mac. It may be asleep or on another network. Wake it, then try again.",
+                "Can\u{2019}t reach Studio Mac. It may be asleep, on another network, or have device connections off. Check it, then try again.",
             ),
             (
                 Error::IdentityChanged("no".into()),
@@ -113,10 +106,6 @@ mod tests {
             (
                 Error::CodeRefused,
                 "That code didn\u{2019}t work. It may be mistyped or too old. Get a new one on the computer.",
-            ),
-            (
-                Error::DeviceConnectionsOff,
-                "Device connections are off on the computer. Turn on Allow device connections in its Settings, then try again.",
             ),
         ]
     }

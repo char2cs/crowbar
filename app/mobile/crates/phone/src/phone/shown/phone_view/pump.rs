@@ -27,7 +27,7 @@ impl PhoneView {
         .detach();
     }
 
-    fn hear_outcome(
+    pub(super) fn hear_outcome(
         &mut self,
         outcome: Outcome,
         window: &Window,
@@ -52,6 +52,9 @@ impl PhoneView {
             Outcome::RemovalRefused { row, reason } => self
                 .threads
                 .update(cx, |threads, cx| threads.removal_refused(&row, reason, cx)),
+            Outcome::RowKept(row) => self
+                .threads
+                .update(cx, |threads, cx| threads.row_kept(&row, cx)),
             Outcome::AlsoRemoved { titles } => self
                 .threads
                 .update(cx, |threads, cx| threads.also_removed(&titles, cx)),

@@ -1,16 +1,16 @@
+use std::future::Future;
 use std::sync::Arc;
 use std::time::Duration;
 
 use http::{HeaderValue, Request};
 use protocol::HostId;
 use tokio::task::JoinSet;
+use tokio::time::error::Elapsed;
 
 use crate::error::Error;
-use crate::host::hosts::{Endpoint, HostRegistry};
-use crate::proxy::journal_sink::emit;
-use crate::transport::remote::dial::{Dialled, PairedHost, Reached, dial_any};
+use crate::host::hosts::HostRegistry;
+use crate::transport::remote::dial::{Dialled, PairedHost, Reached, keep_first, race};
 use crate::transport::remote::link::{Attempt, Era, EraStream, HostLinks, until_one_era};
-use crate::transport::remote::remote_event::RemoteEvent;
 use crate::transport::remote::secrets::TokenStore;
 
 pub(crate) const REMOTE_BODY_LIMIT: usize = 256 * 1024 * 1024;
@@ -31,10 +31,10 @@ impl RemoteHosts {
         tokens: Arc<dyn TokenStore>,
     ) -> Self {
         Self {
+            links: Arc::new(HostLinks::new(Arc::clone(&registry))),
             registry,
             tokens,
             era: Era::default(),
-            links: Arc::default(),
         }
     }
 
@@ -73,13 +73,24 @@ impl RemoteHosts {
         host: HostId,
     ) {
         self.links.called_again(&host);
-        let attempt = self.attempt(&host);
         let mut request = Request::new(Vec::new());
         *request.uri_mut() = http::Uri::from_static(CALL_PATH);
-        let called = tokio::time::timeout(CALL_TIMEOUT, self.forward(&host, request)).await;
-        if called.is_err() {
-            attempt.failed(&Error::UpgradeTimeout);
+        let call = self.forward(&host, request);
+        if let Err(elapsed) = self.within(&host, CALL_TIMEOUT, call).await {
+            tracing::debug!("a host was called and did not answer: {elapsed}");
         }
+    }
+
+    pub(crate) async fn within<T>(
+        &self,
+        host: &HostId,
+        limit: Duration,
+        answer: impl Future<Output = T>,
+    ) -> Result<T, Elapsed> {
+        let attempt = self.attempt(host);
+        tokio::time::timeout(limit, answer)
+            .await
+            .inspect_err(|_| attempt.failed(&Error::UpgradeTimeout))
     }
 
     fn attempt(
@@ -112,32 +123,16 @@ impl RemoteHosts {
         host: &HostId,
     ) -> Result<(Dialled, HeaderValue), Error> {
         let paired = PairedHost::load(&self.registry, &self.tokens, host).await?;
-        let dialled = dial_any(paired.hosts).await?;
-        self.keep_first(host, &dialled.endpoint).await;
+        let (dialled, slower) = race(paired.hosts).await?;
+        keep_first(&self.registry, host, &dialled.endpoint, slower);
         Ok((dialled, paired.authorization))
-    }
-
-    async fn keep_first(
-        &self,
-        host: &HostId,
-        answered: &Endpoint,
-    ) {
-        if self.registry.get(host).as_ref() == Some(answered) {
-            return;
-        }
-        if let Err(error) = self
-            .registry
-            .put_first(host.clone(), answered.clone())
-            .await
-        {
-            emit(&RemoteEvent::AddressNotKept { error: &error });
-        }
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::host::hosts::Endpoint;
     use crate::transport::remote::link::{HostEvent, HostLink};
     use crate::transport::remote::secrets::MemoryTokenStore;
 

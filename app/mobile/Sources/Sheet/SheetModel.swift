@@ -5,6 +5,7 @@ import Observation
 final class SheetModel {
   var content: SheetContent
   let say: Message.Say
+  let pen: Pen
   let pick: (AddSource) -> Void
   let close: () -> Void
 
@@ -16,6 +17,7 @@ final class SheetModel {
   ) {
     self.content = content
     self.say = say
+    pen = Pen(say: say)
     self.pick = pick
     self.close = close
   }

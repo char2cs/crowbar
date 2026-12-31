@@ -42,6 +42,7 @@ pub use interaction::touch::fingertip::Fingertip;
 pub use interaction::touch::touch_wash::touch_wash;
 pub(crate) use motion::Keyframes;
 pub use motion::{
-    CubicBezier, Easing, Glide, HoverFill, LetterPose, Motion, Pose, SPRING, Spring, SpringTuning,
+    CubicBezier, Easing, Glide, HoverFill, LetterPose, Motion, Pose, Rotation, SPRING, Spring,
+    SpringTuning,
 };
 pub(crate) use motion::{ToggleState, Tween};

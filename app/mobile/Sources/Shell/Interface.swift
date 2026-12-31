@@ -25,6 +25,7 @@ final class Interface {
     let view: UIView = host.view
     let symbols = SymbolShelf(.main)
     let covers = Covers(over: host)
+    let answers = Answers(ask: ask)
     self.window = window
     picks = Picks(over: covers, say: say)
     sheets = Sheets(
@@ -35,15 +36,15 @@ final class Interface {
     )
     menu = AnchorMenu(in: view, symbols: symbols, say: say)
     newThread = NewThreadButton(in: view, symbols: symbols, say: say)
-    driver = DriverView(over: view, ask: ask)
+    driver = DriverView(over: view, answers: answers)
     keyboard = Keyboard(under: view, say: say)
     shortcuts = Shortcuts(on: host, say: say)
     alerts = Alerts(over: covers, say: say)
     sharing = Sharing(over: covers, in: view)
     watchers = [
-      Fingers(on: view, ask: ask, tell: say),
-      RowHold(in: view, symbols: symbols, ask: ask, say: say),
-      RowCarry(in: view, ask: ask, say: say),
+      Fingers(on: view, answers: answers, tell: say),
+      RowHold(in: view, symbols: symbols, answers: answers, say: say),
+      RowCarry(in: view, answers: answers, say: say),
       SurroundingsView(in: view, say: say),
       Presence(say: say),
     ]

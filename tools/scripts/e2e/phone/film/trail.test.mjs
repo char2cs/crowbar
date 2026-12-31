@@ -1,0 +1,43 @@
+import { describe, expect, test } from 'bun:test'
+import { edgeIn, trailsIn } from './trail.mjs'
+
+const SIDES = { width: 120, rows: 6 }
+const SHORT_LINES = 4
+
+function picture(edge, { letter } = {}) {
+  const pixels = new Uint8Array(SIDES.width * SIDES.rows).fill(240)
+  for (let at = 0; at < pixels.length; at += 1) {
+    const [x, row] = [at % SIDES.width, Math.floor(at / SIDES.width)]
+    if (edge !== null && x < edge) pixels[at] = 210
+    if (x === letter && row < SHORT_LINES) pixels[at] = 0
+  }
+  return pixels
+}
+
+const film = (...pictures) => Buffer.concat(pictures)
+
+describe('the edge of a page', () => {
+  test.each([
+    ['where the page begins', picture(40), 40],
+    ['not at a letter, which is shorter', picture(40, { letter: 80 }), 40],
+    ['nowhere while the page fills the screen', picture(null, { letter: 80 }), null],
+  ])('%s', (_, pixels, edge) => {
+    expect(edgeIn(pixels, SIDES)).toBe(edge)
+  })
+})
+
+describe('how far a web page trails behind ours', () => {
+  const trails = (ours, webs) => trailsIn(ours, webs, { ...SIDES, scale: 3 })
+
+  test('frame by frame, in points', () => {
+    const ours = film(picture(30), picture(60), picture(90))
+    const webs = film(picture(30), picture(57), picture(60))
+    expect(trails(ours, webs)).toEqual([0, 1, 10])
+  })
+
+  test('one that has left the screen or not begun is compared with the side of the screen', () => {
+    const ours = film(picture(null), picture(12), picture(null), picture(117))
+    const webs = film(picture(null), picture(null), picture(60), picture(null))
+    expect(trails(ours, webs)).toEqual([0, 4, 20, 1])
+  })
+})

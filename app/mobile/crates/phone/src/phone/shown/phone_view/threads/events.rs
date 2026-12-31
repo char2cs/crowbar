@@ -4,6 +4,8 @@ use threadview::Event;
 
 use crate::phone::shown::phone_view::PhoneView;
 
+const NO_DIALOG: &str = "This page does not open on a phone yet.";
+
 impl PhoneView {
     pub(crate) fn hear_threads(
         &mut self,
@@ -15,9 +17,15 @@ impl PhoneView {
             Event::OpenThread { space, row } => {
                 self.open_thread((space.as_str(), row.as_str()), window, cx);
             },
-            Event::OpenPage { .. } => {
+            Event::OpenPage { .. } | Event::CloseDialog | Event::FollowUp { .. } => {
                 tracing::debug!(?event, "the page that answers this is not open");
             },
+            Event::OpenDialog(_) => {
+                self.ports.fail(NO_DIALOG);
+                self.threads
+                    .update(cx, |threads, cx| threads.dialog_closed(None, cx));
+            },
+            Event::Follow(outcome) => self.hear_outcome((**outcome).clone(), window, cx),
             Event::OpenHosts => self
                 .stage
                 .update(cx, |stage, cx| stage.open_strip(window, cx)),
@@ -75,7 +83,8 @@ mod tests {
         opened.press_part("row inv demo");
         opened.press_part("row inv folder");
         assert_eq!(opened.standing(), (Page::Threads, 2));
-        assert_eq!(opened.route().path(), ["demo", "folder"]);
+        let path = ["demo".to_owned(), "folder".to_owned()];
+        assert_eq!(opened.route().path(), Some(("inv", &path[..])));
         opened.press_part("row inv child");
         assert_eq!(opened.standing(), (Page::Thread, 2));
         let route = opened.route();

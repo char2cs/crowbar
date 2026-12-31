@@ -54,6 +54,7 @@ mod tests {
     use sheet::Frame;
 
     use super::*;
+    use crate::view::camera::ink::ink;
 
     const PLACE: Frame = Frame {
         x: 16.0,
@@ -67,6 +68,8 @@ mod tests {
         let camera = Request::Camera {
             frame: PLACE,
             target: PLACE,
+            corner: 44.0,
+            ink: ink(0.0),
         };
         let mut filming = Filming::default();
         assert_eq!(filming.turn_to(None), None, "it was not on");

@@ -1,7 +1,7 @@
 use std::rc::Rc;
 
 use sidebar::{Command, Sink};
-use threadview::{Folders, Source};
+use threadview::{Extensions, Folders, Source};
 
 use crate::phone::route::keeper::Keeper;
 use crate::phone::shown::hosts::Hosts;
@@ -14,6 +14,7 @@ const FAILED: &str = "That did not work";
 pub struct Ports {
     pub places: Rc<dyn Source>,
     pub sink: Rc<dyn Sink>,
+    pub extensions: Rc<dyn Extensions>,
     pub folders: Rc<dyn Folders>,
     pub hosts: Rc<dyn Hosts>,
     pub keeper: Rc<dyn Keeper>,
@@ -65,6 +66,7 @@ mod tests {
         let ports = Ports {
             places: Rc::clone(&desk) as _,
             sink: Rc::clone(&desk) as _,
+            extensions: Rc::clone(&desk) as _,
             folders: Rc::clone(&desk) as _,
             hosts: desk,
             keeper: Rc::new(Shelf::default()),

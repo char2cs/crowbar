@@ -23,10 +23,12 @@ export class Signal {
         watch.asking = true
         while (watch.again) {
           watch.again = false
-          const found = await Promise.resolve().then(condition).catch((error) => {
-            watch.last = error
-            return null
-          })
+          const found = await Promise.resolve()
+            .then(condition)
+            .catch((error) => {
+              watch.last = error
+              return null
+            })
           if (found) return end(resolve, found)
         }
         watch.asking = false

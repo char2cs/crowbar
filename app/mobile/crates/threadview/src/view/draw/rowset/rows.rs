@@ -7,10 +7,11 @@ use slotview::Badges;
 use ui::{Icon, IconName};
 
 use crate::look::Look;
-use crate::look::face::{Face, NAME, NAME_LINE};
+use crate::look::face::Face;
 use crate::look::sight::Sight;
 use crate::look::thing::Thing;
 use crate::page::tally::Tally;
+use crate::view::draw::rowset::leaving::Leaving;
 use crate::view::draw::rowset::{Rowset, tell};
 
 const ROW: f32 = 50.0;
@@ -24,7 +25,6 @@ const CORNER: f32 = 15.0;
 const COUNT: f32 = 15.0;
 const SMALL: f32 = 14.0;
 const ICON: f32 = 16.0;
-const GONE: f32 = 0.6;
 const LIFTED: f32 = 0.35;
 const LINE: f32 = 3.0;
 const BETWEEN: f32 = -3.5;
@@ -119,57 +119,17 @@ impl Rowset {
         row: &Row,
         indent: u8,
     ) -> AnyElement {
-        let look = &self.look;
-        let left = self
-            .marks
-            .as_ref()
-            .map_or(0.0, |marks| marks.drain(&row.id));
-        let bar = div()
-            .absolute()
-            .left_0()
-            .bottom_0()
-            .h(px(BAR))
-            .w(gpui::relative(left))
-            .bg(look.palette.destructive());
+        let marks = self.marks.as_ref();
+        let left = marks.map_or(0.0, |marks| marks.drain(&row.id));
+        let leaving = Leaving {
+            look: &self.look,
+            sights: &self.sights,
+            view: &self.view,
+        };
         self.shell(row, indent, ROW)
             .overflow_hidden()
-            .child(
-                div()
-                    .flex_1()
-                    .min_w_0()
-                    .truncate()
-                    .line_through()
-                    .opacity(GONE)
-                    .text_size(Look::size(NAME))
-                    .line_height(look.points(NAME_LINE))
-                    .child(row.shown_label().to_owned()),
-            )
-            .child(self.keep(row))
-            .child(bar)
+            .children(leaving.parts(row, left))
             .into_any_element()
-    }
-
-    fn keep(
-        &self,
-        row: &Row,
-    ) -> AnyElement {
-        let look = &self.look;
-        let (view, id) = (self.view.clone(), row.id.clone());
-        let keep = div()
-            .id("keep")
-            .relative()
-            .flex()
-            .flex_none()
-            .items_center()
-            .justify_center()
-            .size(look.points(FINGER))
-            .on_click(move |_, _, cx| tell(&view, cx, |view, cx| view.keep(&id, cx)))
-            .child(Icon::new(IconName::ArrowUUpLeft).color(look.ink()));
-        let named = Sight::button(
-            format!("Keep {}", row.shown_label()),
-            Thing::Other(format!("keep {}", row.id.as_str())),
-        );
-        self.sights.note(keep, named).into_any_element()
     }
 
     fn inside(
@@ -178,6 +138,7 @@ impl Rowset {
         end: Div,
     ) -> AnyElement {
         let (view, id) = (self.view.clone(), row.id.clone());
+        let page = self.level();
         let button = end
             .id("inside")
             .relative()
@@ -186,7 +147,7 @@ impl Rowset {
             .min_w(self.look.points(FINGER))
             .on_click(move |_, _, cx| {
                 cx.stop_propagation();
-                tell(&view, cx, |view, cx| view.open_rows(&id, cx));
+                tell(&view, cx, |view, cx| view.open_rows((&id, page), cx));
             });
         let sight = Sight::button(
             format!("Threads in {}", row.shown_label()),
@@ -203,11 +164,13 @@ impl Rowset {
     ) -> Stateful<Div> {
         let (view, id) = (self.view.clone(), row.id.clone());
         let space = self.spot.space.clone();
+        let page = self.level();
         let pressed = self.look.pressed();
         self.shell(row, indent, height)
             .active(move |style| style.bg(pressed))
             .on_click(move |_, _, cx| {
-                tell(&view, cx, |view, cx| view.press_row((&space, &id), cx));
+                let pressed = (&space, &id, page);
+                tell(&view, cx, |view, cx| view.press_row(pressed, cx));
             })
     }
 

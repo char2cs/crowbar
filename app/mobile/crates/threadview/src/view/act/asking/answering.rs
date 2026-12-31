@@ -1,6 +1,7 @@
 use gpui::{Context, point, px};
 use sheet::Answer;
 
+use crate::ask::asked::{Asked, PICTURE, again};
 use crate::ask::browse::FOLDERS;
 use crate::ask::menu::picked;
 use crate::look::thing::Thing;
@@ -31,6 +32,8 @@ impl View {
                 self.keyboard = *height;
                 cx.notify();
             },
+            Answer::Picture { id, file } if id == PICTURE => self.set_picture(&file.path, cx),
+            Answer::Closed { id } if id == PICTURE => self.pictured = None,
             Answer::NewThread => self.start_thread(cx),
             _ => {},
         }
@@ -55,10 +58,17 @@ impl View {
         text: &str,
         cx: &mut Context<'_, Self>,
     ) {
-        let asked = self.asked.take_if(|asked| asked.is_answered_by(alert));
-        let command = asked.and_then(|asked| asked.command(button, text));
-        if let Some(command) = command {
-            self.send(command, cx);
+        let shown = self.asked.take_if(|(asked, _)| asked.is_answered_by(alert));
+        let Some((asked, alert)) = shown else {
+            return;
+        };
+        if let (Asked::Icon(space), PICTURE) = (&asked, button) {
+            return self.pick_picture(space.clone(), cx);
+        }
+        match asked.clone().command(button, text) {
+            Ok(None) => {},
+            Ok(Some(command)) => self.run_or_send(command, cx),
+            Err(wrong) => self.put((asked, again(alert, (text, wrong))), cx),
         }
     }
 }
@@ -146,5 +156,23 @@ mod tests {
         let command = Command::Thread(RowId::from("crowbar"));
         assert_eq!(last(&screen), Some(Event::NewThread { command }));
         assert_eq!(*screen.shell.sent.borrow(), []);
+    }
+
+    #[gpui::test]
+    fn what_cannot_be_used_is_said_and_asked_for_again(cx: &mut TestAppContext) {
+        let mut screen = screen(cx);
+        let cases = [("Rename", " ", "Later"), ("Change icon…", "too long", "🚀")];
+        for (title, wrong, right) in cases {
+            pick(&mut screen, "space home", title);
+            let first = screen.alert();
+            screen.say(GO, Some(wrong));
+            let again = screen.alert();
+            assert_eq!((&again.id, &again.title), (&first.id, &first.title));
+            assert!(again.message.is_some(), "{title}");
+            assert_eq!(again.field.map(|field| field.text).as_deref(), Some(wrong));
+            let before = screen.shell.sent.borrow().len();
+            screen.say(GO, Some(right));
+            assert_eq!(screen.shell.sent.borrow().len(), before + 1, "{title}");
+        }
     }
 }

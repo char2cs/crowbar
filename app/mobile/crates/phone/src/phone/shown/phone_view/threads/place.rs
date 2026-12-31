@@ -30,9 +30,10 @@ impl PhoneView {
             return;
         };
         self.go(|route| route.enter_host(host.as_str()));
-        let path = rows(&self.route);
-        self.threads
-            .update(cx, |threads, cx| threads.restore(path, cx));
+        if let Some(path) = rows(&self.route) {
+            self.threads
+                .update(cx, |threads, cx| threads.open_path(path, cx));
+        }
         let (page, level) = (self.route.page(), self.route.level());
         self.stage.update(cx, |stage, cx| {
             stage.open_level(level, window, cx);
@@ -45,12 +46,13 @@ impl PhoneView {
         cx: &Context<'_, Self>,
     ) {
         let stage = *self.stage.read(cx).stage();
-        let path = self.threads.read(cx).path().iter();
-        let path = path.map(|row| row.as_str().to_owned()).collect();
-        self.go(|route| {
-            route.walk(path);
-            route.stand_at(stage.opened(), stage.level());
-        });
+        let path = self.threads.read(cx).path();
+        if let Some((space, rows)) = path {
+            let rows = rows.iter().map(|row| row.as_str().to_owned());
+            let (space, rows) = (space.as_str().to_owned(), rows.collect());
+            self.go(|route| route.walk((&space, rows)));
+        }
+        self.go(|route| route.stand_at(stage.opened(), stage.level()));
     }
 
     pub(crate) fn open_thread(
@@ -128,7 +130,10 @@ mod tests {
         opened.press_part("host-local");
         assert!(opened.asked(&Command::SelectHost(HostId::from("local"))));
         assert_eq!(opened.standing(), (Page::Threads, 1));
-        assert_eq!(opened.route().path(), ["demo"]);
+        assert_eq!(
+            opened.route().path(),
+            Some(("inv", &["demo".to_owned()][..]))
+        );
         assert_eq!(opened.part_label("title"), "demo");
     }
 

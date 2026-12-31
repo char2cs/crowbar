@@ -7,6 +7,9 @@ use sidebar::{
     RowActions, RowId, ScopeSync, SearchSource, SearchSpace, Sink, SpaceActions, SpaceList,
 };
 use slotview::SpaceAction;
+use store::extensions::RowOpening;
+
+use crate::catalog::extensions::Extensions;
 
 pub(crate) struct Shell {
     pub(crate) hosts: RefCell<Vec<Host>>,
@@ -18,6 +21,8 @@ pub(crate) struct Shell {
     pub(crate) actions: RefCell<Vec<SpaceAction>>,
     pub(crate) refusal: RefCell<Option<String>>,
     pub(crate) sent: RefCell<Vec<Command>>,
+    pub(crate) opens: RefCell<RowOpening>,
+    pub(crate) gone: RefCell<Option<String>>,
 }
 
 impl Shell {
@@ -51,6 +56,8 @@ impl Shell {
             actions: RefCell::default(),
             refusal: RefCell::default(),
             sent: RefCell::default(),
+            opens: RefCell::new(RowOpening::Call),
+            gone: RefCell::default(),
         }
     }
 
@@ -211,6 +218,22 @@ impl SearchSource for Shell {
             Some(searched(host, project, tree))
         });
         shown.collect()
+    }
+}
+
+impl Extensions for Shell {
+    fn row_opening(
+        &self,
+        _: (&RowId, &str, &str),
+    ) -> Result<RowOpening, Error> {
+        Ok(self.opens.borrow().clone())
+    }
+
+    fn dialog_gone(
+        &self,
+        _: (&str, &str),
+    ) -> Option<String> {
+        self.gone.borrow().clone()
     }
 }
 

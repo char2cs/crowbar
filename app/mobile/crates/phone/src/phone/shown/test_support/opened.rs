@@ -61,6 +61,7 @@ fn on_the_shelf(
     let ports = Ports {
         places: Rc::clone(&desk) as _,
         sink: Rc::clone(&desk) as _,
+        extensions: Rc::clone(&desk) as _,
         folders: Rc::clone(&desk) as _,
         hosts: Rc::clone(&desk) as _,
         keeper: Rc::clone(&shelf) as _,

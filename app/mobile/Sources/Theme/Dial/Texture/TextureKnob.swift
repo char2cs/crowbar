@@ -4,13 +4,15 @@ struct TextureKnob: View {
   let theme: ThemeContent
   let say: Message.Say
   @Environment(Look.self) private var look
-  @State private var turn: TextureTurn?
+  @State private var grip = Grip<TextureTurn>()
+  @GestureState private var isDown = false
 
   var body: some View {
     VStack(spacing: Spacing.tight) {
       TextureRing(hand: TextureHand(amount: theme.depth))
         .contentShape(.circle)
         .gesture(drag)
+        .onChange(of: isDown) { if !isDown { cancel() } }
       Text(theme.textureTitle).crowbarUI(.caption).foregroundStyle(look.quiet)
     }
     .accessibilityElement(children: .ignore)
@@ -26,18 +28,23 @@ struct TextureKnob: View {
 
   private var drag: some Gesture {
     DragGesture(minimumDistance: 0)
+      .updating($isDown) { _, isDown, _ in isDown = true }
       .onChanged { drag in
-        guard turn != nil || !TextureTurn.isTap(drag.translation) else { return }
-        let phase: Phase = turn == nil ? .began : .moved
-        let held = turn ?? TextureTurn(start: theme.depth)
-        turn = held
+        guard grip.part != nil || !TextureTurn.isTap(drag.translation) else { return }
+        let phase = grip.move(TextureTurn(start: theme.depth))
+        guard let phase, let held = grip.part else { return }
         say(.setDepth(depth: held.value(after: drag.translation), phase: phase))
       }
       .onEnded { drag in
-        guard let held = turn else { return next() }
-        turn = nil
+        guard let held = grip.end() else { return next() }
         say(.setDepth(depth: held.value(after: drag.translation), phase: .ended))
       }
+  }
+
+  private var cancel: () -> Void {
+    {
+      if grip.end() != nil { say(.setDepth(depth: theme.depth.value, phase: .cancelled)) }
+    }
   }
 
   private var next: () -> Void {

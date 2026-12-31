@@ -9,6 +9,8 @@ final class PhotoPick: NSObject, PHPickerViewControllerDelegate {
   let controller: PHPickerViewController
   private let keep: Keep
   private let done: (PickOutcome) -> Void
+  private var loading: Task<Void, Never>?
+  private var progress: Progress?
 
   init(
     _ wish: PHPickerConfiguration,
@@ -28,18 +30,27 @@ final class PhotoPick: NSObject, PHPickerViewControllerDelegate {
     _ picker: PHPickerViewController,
     didFinishPicking results: [PHPickerResult]
   ) {
-    Task { done(await read(results.map(\.itemProvider), from: picker)) }
+    load(results.map(\.itemProvider))
   }
 
-  private func read(
-    _ providers: [NSItemProvider],
-    from picker: UIViewController
-  ) async -> PickOutcome {
+  func load(_ providers: [NSItemProvider]) {
+    loading = Task {
+      let outcome = await read(providers)
+      if !Task.isCancelled { done(outcome) }
+    }
+  }
+
+  func stop() {
+    loading?.cancel()
+    progress?.cancel()
+  }
+
+  private func read(_ providers: [NSItemProvider]) async -> PickOutcome {
     var files: [PickedFile] = []
-    for provider in providers {
+    for provider in providers where !Task.isCancelled {
       if let file = await file(from: provider) { files.append(file) }
     }
-    return PickOutcome(controller: picker, files: files, failed: providers.count - files.count)
+    return PickOutcome(controller: controller, files: files, failed: providers.count - files.count)
   }
 
   private func file(from provider: NSItemProvider) async -> PickedFile? {
@@ -47,7 +58,7 @@ final class PhotoPick: NSObject, PHPickerViewControllerDelegate {
     let type = isMovie ? UTType.movie : UTType.image
     let keep = keep
     return await withCheckedContinuation { reader in
-      _ = provider.loadFileRepresentation(
+      progress = provider.loadFileRepresentation(
         forTypeIdentifier: type.identifier,
         completionHandler: Self.keep(keep, for: reader)
       )

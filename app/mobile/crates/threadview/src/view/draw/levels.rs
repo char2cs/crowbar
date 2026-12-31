@@ -58,12 +58,10 @@ impl View {
         if shown <= 0.0 {
             return None;
         }
-        let content = match place.level {
-            0 => self.home(place.width, look, cx),
-            level => {
-                let spot = self.spot(level)?;
-                self.leaf((&spot, at), look, cx)
-            },
+        let spot = self.spot(place.level).filter(|_| place.level > 0);
+        let content = match spot {
+            None => self.home(place.width, look, cx),
+            Some(spot) => self.leaf((&spot, at), look, cx),
         };
         let clip = div()
             .absolute()
@@ -86,7 +84,7 @@ impl View {
         let position = self.spaces.position(self.clock.now());
         let spaces = self.shelf.spaces().to_vec();
         if spaces.is_empty() {
-            let (spot, page) = self.without_spaces(look);
+            let (spot, page) = self.without_spaces(width, look);
             let rows = Rowset::new((spot, page), look, &self.sights, cx.weak_entity());
             return div()
                 .size_full()
@@ -124,7 +122,9 @@ impl View {
         look: &Look,
         cx: &Context<'_, Self>,
     ) -> AnyElement {
-        let page = self.page(spot, look);
+        let place = self.stand.levels.get(at);
+        let width = place.map_or(0.0, |place| place.width);
+        let page = self.page(spot, width, look);
         let extents = page.extents.clone();
         let scroll = self.scrolls.entry(spot.clone()).or_default();
         let scroll = scroll.clone();
@@ -166,6 +166,7 @@ impl View {
         let entered = self.path.get(usize::from(level)).cloned();
         let carried = self.carried.as_ref();
         Marks {
+            level,
             read: self.shelf.current().cloned().zip(Some(self.stand.read)),
             entered: entered.zip(Some(self.stand.share_above(at))),
             lifted: carried.map(|carried| carried.row.id.clone()),
@@ -180,29 +181,13 @@ impl View {
 mod tests {
     use gpui::{TestAppContext, px};
 
-    use super::*;
-    use crate::test_support::screen::{Screen, WIDTH};
-    use crate::view::stand::Stand;
+    use crate::test_support::screen::Screen;
 
     #[gpui::test]
     fn both_pages_are_drawn_while_one_slides_over_the_other(cx: &mut TestAppContext) {
         let mut screen = Screen::at_home(cx);
         screen.press("row home ideas");
-        let place = |level, x| LevelPlace {
-            level,
-            x,
-            width: WIDTH,
-            shade: 0.0,
-        };
-        let stand = Stand {
-            level: 1,
-            levels: vec![place(0, -60.0), place(1, 200.0)],
-            ..Stand::default()
-        };
-        screen
-            .view
-            .update(screen.cx, |view, cx| view.stand(stand, cx));
-        screen.draw();
+        screen.stand_between((0, -60.0), (1, 200.0));
         let rows = screen.ids("row");
         assert_eq!(
             rows,

@@ -2,9 +2,9 @@ use std::time::Instant;
 
 use gpui::{Div, InteractiveElement, ParentElement, Rems, Styled, div, rems};
 use slotview::{Segment, Subtitle};
-use ui::{Motion, Palette};
+use ui::{Motion, Palette, Rotation};
 
-use super::{Rotation, tone_color};
+use super::tone_color;
 use crate::sidebar::SPACE_XS;
 
 pub(crate) fn subtitle_view(

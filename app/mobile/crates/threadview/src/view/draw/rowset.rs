@@ -1,12 +1,16 @@
 pub(crate) mod hit;
+pub(crate) mod leaving;
 pub(crate) mod marks;
 pub(crate) mod plain;
 pub(crate) mod rows;
+pub(crate) mod turning;
 
 use std::ops::Range;
 use std::rc::Rc;
 
-use gpui::{AnyElement, App, Context, Div, IntoElement, ParentElement, Styled, WeakEntity, div};
+use gpui::{
+    AnyElement, App, Context, Div, IntoElement, ParentElement, Styled, WeakEntity, div, px,
+};
 use ui::PartState;
 
 use crate::look::Look;
@@ -67,7 +71,7 @@ impl Rowset {
             .iter()
             .zip(range)
             .map(|(line, at)| {
-                let height = self.look.points(line.height());
+                let height = px(self.page.heights.get(at).copied().unwrap_or_default());
                 let drawn = self.drawn(at, line);
                 div()
                     .w_full()
@@ -88,7 +92,15 @@ impl Rowset {
         match (line, row) {
             (Line::Title { name, route }, _) => self.title(name, route),
             (Line::Note(text), _) => self.note(at, text),
-            (Line::Press { label, intent }, _) => self.press(at, label, intent),
+            (
+                Line::Press {
+                    id,
+                    label,
+                    icon,
+                    intent,
+                },
+                _,
+            ) => self.press(id, (label, *icon), intent),
             (Line::Loading, _) => self.loading(at),
             (Line::Heading { .. }, Some(row)) => self.heading(row),
             (Line::Folder { indent, tally, .. }, Some(row)) => self.folder(row, *indent, *tally),
@@ -96,6 +108,10 @@ impl Rowset {
             (Line::Gone { indent, .. }, Some(row)) => self.gone(row, *indent),
             _ => nothing(),
         }
+    }
+
+    fn level(&self) -> u16 {
+        self.marks.as_ref().map_or(0, |marks| marks.level)
     }
 
     fn selection(

@@ -1,4 +1,4 @@
-use webview::{Handle, KeyboardMotion, Placement, Result, Visibility};
+use webview::{Handle, KeyboardMotion, Placement, Result, Touches, Visibility};
 
 pub trait WebFrame {
     fn place(
@@ -15,6 +15,11 @@ pub trait WebFrame {
     fn darken(
         &self,
         shade: f32,
+    ) -> Result<()>;
+
+    fn set_touches(
+        &self,
+        touches: Touches,
     ) -> Result<()>;
 
     fn set_visibility(
@@ -46,6 +51,13 @@ impl WebFrame for Handle {
         Self::darken(self, shade)
     }
 
+    fn set_touches(
+        &self,
+        touches: Touches,
+    ) -> Result<()> {
+        Self::set_touches(self, touches)
+    }
+
     fn set_visibility(
         &self,
         visibility: Visibility,
@@ -70,7 +82,7 @@ mod tests {
     fn each_wish_reaches_the_page() {
         type Wish = fn(&dyn WebFrame, Placement) -> Result<()>;
         type Heard = fn(&Call) -> bool;
-        const WISHES: [(Wish, Heard); 4] = [
+        const WISHES: [(Wish, Heard); 5] = [
             (
                 |frame, placement| frame.place(placement),
                 |call| matches!(call, Call::Place { .. }),
@@ -82,6 +94,10 @@ mod tests {
             (
                 |frame, _| frame.darken(0.2),
                 |call| matches!(call, Call::Darken { .. }),
+            ),
+            (
+                |frame, _| frame.set_touches(Touches::LetThrough),
+                |call| matches!(call, Call::SetTouches { .. }),
             ),
             (
                 |frame, _| frame.set_visibility(Visibility::Covered),

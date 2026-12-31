@@ -1,4 +1,4 @@
-use platform::KeyboardMotion;
+use platform::{KeyboardMotion, Touches};
 
 use crate::error::{Error, Result};
 use crate::hosted_page::view::Id;
@@ -11,6 +11,14 @@ pub trait ViewSlide {
         _amount: f32,
     ) -> Result<()> {
         Err(Error::Unsupported("darkening a page"))
+    }
+
+    fn set_touches(
+        &self,
+        _id: Id,
+        _touches: Touches,
+    ) -> Result<()> {
+        Err(Error::Unsupported("letting touches through a page"))
     }
 
     fn place_with_keyboard(
@@ -46,6 +54,7 @@ mod tests {
         };
         let answers = [
             Desktop.darken(Id(1), 0.2),
+            Desktop.set_touches(Id(1), Touches::LetThrough),
             Desktop.place_with_keyboard(Id(1), Placement::whole(bounds), motion),
         ];
         for answer in answers {

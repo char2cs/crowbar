@@ -23,7 +23,7 @@ pub use hosted_page::view::{
     Bounds, Color, Config, Corners, Id, IpcHandler, Kind, PageEvent, PageHandler, ParentWindow,
     Placement, Snapshot, Visibility,
 };
-pub use platform::{KeyboardMotion, MotionPreference};
+pub use platform::{KeyboardMotion, MotionPreference, Touches};
 
 #[cfg(feature = "mock")]
 pub use backend::Call;

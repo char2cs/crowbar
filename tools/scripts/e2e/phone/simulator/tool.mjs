@@ -1,0 +1,31 @@
+import { spawn } from 'node:child_process'
+
+export async function tool(command, args, { cwd, env, take = 'utf8' } = {}) {
+  const child = spawn(command, args, { cwd, env: { ...process.env, ...env } })
+  const [said, complained, code] = await Promise.all([
+    collect(child.stdout),
+    collect(child.stderr),
+    ended(child),
+  ])
+  if (code !== 0)
+    throw new Error(`${command} ${args.join(' ')} ended with ${code}:\n${tail(said, complained)}`)
+  return take === 'bytes' ? said : said.toString('utf8')
+}
+
+export function ended(child) {
+  return new Promise((resolve, reject) => {
+    child.once('error', reject)
+    child.once('close', (code, signal) => resolve(code ?? signal))
+  })
+}
+
+async function collect(stream) {
+  const parts = []
+  for await (const part of stream) parts.push(part)
+  return Buffer.concat(parts)
+}
+
+function tail(...outputs) {
+  const lines = outputs.flatMap((output) => output.toString('utf8').trim().split('\n'))
+  return lines.slice(-30).join('\n')
+}

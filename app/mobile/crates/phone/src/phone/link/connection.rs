@@ -13,6 +13,7 @@ use tokio::runtime::{Handle, Runtime};
 use transport::{HostRegistry, Relay, ShellTransport, TokenStore, Transport};
 
 use crate::phone::link::error::Result;
+use crate::phone::link::host_extensions::HostExtensions;
 use crate::phone::link::host_folders::HostFolders;
 use crate::phone::link::inbox::Inbox;
 use crate::phone::shown::hosts::Hosts;
@@ -87,6 +88,12 @@ impl Connection {
             store: Rc::clone(&self.store),
             signal: inbox.signal(),
             opened: RefCell::default(),
+        }
+    }
+
+    pub fn extensions(&self) -> HostExtensions {
+        HostExtensions {
+            commands: self.store.commands(Follower::MAIN),
         }
     }
 

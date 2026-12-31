@@ -1,5 +1,6 @@
 mod access;
 pub(crate) mod filming;
+pub(crate) mod ink;
 
 use std::time::Instant;
 
@@ -9,6 +10,7 @@ use sheet::Request;
 use crate::journey::pose::Pose;
 use crate::layout::Layout;
 use crate::view::View;
+use crate::view::camera::ink::ink;
 use crate::view::ending::Ending;
 
 impl View {
@@ -49,6 +51,8 @@ impl View {
         Request::Camera {
             frame: place.frame,
             target: place.marks(pose.lock),
+            corner: place.rounded(),
+            ink: ink(pose.lock),
         }
     }
 }
@@ -75,12 +79,19 @@ mod tests {
         opened.settle();
         let shown = opened.cameras();
         assert_eq!(shown.len(), 1, "{shown:?}");
-        let Some(Request::Camera { frame, target }) = shown.first() else {
+        let Some(Request::Camera {
+            frame,
+            target,
+            corner,
+            ..
+        }) = shown.first()
+        else {
             panic!("no camera: {shown:?}");
         };
         assert_eq!((frame.x, frame.y), (16.0, 116.0));
         assert_eq!((frame.width, frame.height), (370.0, 404.0));
         assert_eq!((target.x, target.width), (83.0, 236.0));
+        assert!((corner - 44.0).abs() < f32::EPSILON, "{corner}");
     }
 
     #[gpui::test]

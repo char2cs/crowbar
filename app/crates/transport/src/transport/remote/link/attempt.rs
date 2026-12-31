@@ -59,9 +59,17 @@ impl Attempt {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::host::hosts::{Endpoint, HostRegistry};
 
     fn host() -> HostId {
         HostId::new("host-1").unwrap()
+    }
+
+    fn known() -> HostLinks {
+        let registry = Arc::new(HostRegistry::in_memory());
+        let endpoint = Endpoint::parse("a.local:1").unwrap();
+        registry.insert_blocking(host(), endpoint).unwrap();
+        HostLinks::new(registry)
     }
 
     fn attempt(links: &Arc<HostLinks>) -> Attempt {
@@ -74,7 +82,7 @@ mod tests {
 
     #[test]
     fn a_stream_that_was_answered_and_then_lost_is_reconnecting() {
-        let links = Arc::new(HostLinks::default());
+        let links = Arc::new(known());
         let mut stream = attempt(&links);
         stream.answered(StatusCode::SWITCHING_PROTOCOLS);
         assert_eq!(link(&links), Some(HostLink::Connected));
@@ -84,7 +92,7 @@ mod tests {
 
     #[test]
     fn a_host_that_is_not_known_has_no_link() {
-        let links = Arc::new(HostLinks::default());
+        let links = Arc::new(known());
         attempt(&links).failed(&Error::UnknownHost(host()));
         assert_eq!(link(&links), None);
     }

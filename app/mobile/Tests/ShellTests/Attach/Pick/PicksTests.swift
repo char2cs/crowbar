@@ -35,7 +35,9 @@ final class PicksTests: XCTestCase {
         opened.append(controller)
         done()
       },
-      dismiss: { _, done in done() }
+      dismiss: { _, done in done() },
+      wait: { _, _ in false },
+      next: { $0() }
     )
     let picks = Picks(over: Covers(over: root, moves: moves), say: rust.say)
     let request = PictureRequest(id: "space", types: ["image/png"], maxBytes: 1)
@@ -50,6 +52,27 @@ final class PicksTests: XCTestCase {
     picks.open(request)
     XCTAssertEqual(opened.count, 2)
     XCTAssertTrue(opened.last is PHPickerViewController)
+    XCTAssertEqual(rust.told, [])
+  }
+
+  @MainActor
+  func testAPickerThatAFingerClosedWhileItLoadsAddsNothingAndLeavesTheNextOneOpen() async throws {
+    let (root, rust) = (HandController(), Rust())
+    let covers = Covers(over: root, moves: HandController.moves)
+    let picks = Picks(over: covers, say: rust.say)
+    let request = PictureRequest(id: "space", types: ["image/png"], maxBytes: 1)
+    picks.open(request)
+    root.arrive()
+    let first = try XCTUnwrap(root.shown as? PHPickerViewController)
+    let pick = try XCTUnwrap(first.delegate as? PhotoPick)
+    pick.load([NSItemProvider()])
+    root.lose()
+    covers.leave(first)
+    picks.open(request)
+    await Task {}.value
+    let second = try XCTUnwrap(root.shown as? PHPickerViewController)
+    XCTAssertNotIdentical(second, first)
+    XCTAssertNotNil(second.delegate)
     XCTAssertEqual(rust.told, [])
   }
 

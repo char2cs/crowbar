@@ -42,8 +42,9 @@ impl Route {
     }
 
     #[must_use]
-    pub fn path(&self) -> &[String] {
-        &self.stop.path
+    pub fn path(&self) -> Option<(&str, &[String])> {
+        let space = self.stop.space.as_deref()?;
+        Some((space, &self.stop.path))
     }
 
     #[must_use]

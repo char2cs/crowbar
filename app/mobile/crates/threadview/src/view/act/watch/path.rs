@@ -7,22 +7,6 @@ use crate::view::event::Event;
 use crate::view::spot::Spot;
 
 impl View {
-    #[must_use]
-    pub fn path(&self) -> &[RowId] {
-        &self.path
-    }
-
-    pub fn restore(
-        &mut self,
-        path: Vec<RowId>,
-        cx: &mut Context<'_, Self>,
-    ) {
-        self.drop_carried(cx);
-        self.path = path;
-        self.shelf.refresh();
-        self.follow_shelf(cx);
-    }
-
     pub(crate) fn standing_in(&self) -> Option<&RowId> {
         let level = usize::from(self.stand.level);
         self.path.get(level.checked_sub(1)?)
@@ -45,7 +29,6 @@ impl View {
         &mut self,
         cx: &mut Context<'_, Self>,
     ) {
-        self.drop_carried(cx);
         self.path.clear();
         if self.stand.level > 0 {
             cx.emit(Event::OpenLevel { level: 0 });
@@ -59,7 +42,6 @@ impl View {
         let Some(tree) = self.active_tree() else {
             return;
         };
-        self.tree.reconcile(tree.rows.iter().map(|row| &row.id));
         let is_there = |id: &RowId| tree.rows.iter().any(|row| &row.id == id);
         let held = self.path.iter().take_while(|id| is_there(id)).count();
         if tree.sync == ScopeSync::Pending || held == self.path.len() {
@@ -80,8 +62,6 @@ mod tests {
     use super::*;
     use crate::test_support::rows::home;
     use crate::test_support::screen::Screen;
-
-    type Case = (&'static [&'static str], ScopeSync, &'static [&'static str]);
 
     #[gpui::test]
     fn a_page_whose_folder_is_gone_is_left(cx: &mut TestAppContext) {
@@ -105,37 +85,5 @@ mod tests {
         screen.told.borrow_mut().clear();
         screen.refresh();
         assert_eq!(screen.last(), None);
-    }
-
-    #[gpui::test]
-    fn a_path_that_was_kept_is_walked_again_as_far_as_it_leads(cx: &mut TestAppContext) {
-        const CASES: [Case; 3] = [
-            (
-                &["crowbar", "later"],
-                ScopeSync::Ready,
-                &["crowbar", "later"],
-            ),
-            (&["crowbar", "gone"], ScopeSync::Ready, &["crowbar"]),
-            (
-                &["crowbar", "gone"],
-                ScopeSync::Pending,
-                &["crowbar", "gone"],
-            ),
-        ];
-        for (kept, sync, walked) in CASES {
-            let mut screen = Screen::at_home(cx);
-            screen.stand_at(2);
-            screen.shell.reads(sync, &home());
-            let path = |ids: &[&str]| ids.iter().map(|id| RowId::from(*id)).collect::<Vec<_>>();
-            screen
-                .view
-                .update(screen.cx, |view, cx| view.restore(path(kept), cx));
-            let found = screen
-                .view
-                .read_with(screen.cx, |view, _| view.path().to_vec());
-            assert_eq!(found, path(walked));
-            let is_shorter = kept.len() > walked.len();
-            assert_eq!(screen.last().is_some(), is_shorter, "{kept:?}");
-        }
     }
 }

@@ -1,6 +1,7 @@
 use std::rc::Rc;
 
 use sidebar::{Command, Intent, ProjectId, ProjectTree, Row, RowId, ScopeSync};
+use ui::IconName;
 
 use crate::look::Look;
 use crate::page::Page;
@@ -8,9 +9,13 @@ use crate::page::line::Line;
 use crate::page::outline::{NO_THREADS, Outline};
 use crate::page::place::Place;
 use crate::view::View;
+use crate::view::draw::rowset::plain::note_height;
 use crate::view::spot::Spot;
 
-const TRY_AGAIN: &str = "Try again";
+const TRY_AGAIN: (&str, IconName) = ("Try again", IconName::ArrowClockwise);
+const CANCEL: (&str, IconName) = ("Cancel", IconName::X);
+const DISMISS: (&str, IconName) = ("Dismiss", IconName::X);
+const NEW_SPACE: (&str, IconName) = ("New space", IconName::Plus);
 const TURN_ON: &str = "Turn the computer on, or check that Crowbar is running there.";
 const NO_SPACES: &str = "A space holds repositories and threads.";
 const EMPTY_SPACE: &str = "Start a thread or add a repository.";
@@ -21,21 +26,23 @@ impl View {
     pub(crate) fn page(
         &mut self,
         spot: &Spot,
+        width: f32,
         look: &Look,
     ) -> Rc<Page> {
         let held = self.pages.get(spot);
-        if let Some(page) = held.filter(|page| page.is_at(look.scale)) {
+        if let Some(page) = held.filter(|page| page.is_at((look.scale, width))) {
             return Rc::clone(page);
         }
         let tree = self.shelf.tree(&spot.space);
         let lines = self.lines(spot, &tree);
-        let page = Rc::new(Page::new(tree, lines, look.scale));
+        let page = Rc::new(laid((tree, lines), width, look));
         self.pages.insert(spot.clone(), Rc::clone(&page));
         page
     }
 
     pub(crate) fn without_spaces(
         &self,
+        width: f32,
         look: &Look,
     ) -> (Spot, Rc<Page>) {
         let spot = Spot {
@@ -50,10 +57,10 @@ impl View {
             (false, true) => vec![Line::Loading; LOADING],
             (false, false) => vec![
                 Line::Note(NO_SPACES.to_owned()),
-                press("New space", Intent::StartCreateSpace),
+                press("new-space", NEW_SPACE, Intent::StartCreateSpace),
             ],
         };
-        (spot, Rc::new(Page::new(Rc::default(), lines, look.scale)))
+        (spot, Rc::new(laid((Rc::default(), lines), width, look)))
     }
 
     fn lines(
@@ -73,6 +80,9 @@ impl View {
             };
         };
         let title = self.title(&spot.space, id, &tree.rows);
+        if title.is_none() && tree.sync == ScopeSync::Pending {
+            return vec![Line::Loading; LOADING];
+        }
         let empty = rows.is_empty().then(|| Line::Note(NO_THREADS.to_owned()));
         title.into_iter().chain(rows).chain(empty).collect()
     }
@@ -113,27 +123,30 @@ impl View {
         let away = host.map(|host| {
             let again = Command::RetryHost(host.id.clone());
             let note = format!("{} can't be reached.", host.name);
-            [Line::Note(note), press(TRY_AGAIN, Intent::Send(again))]
+            [
+                Line::Note(note),
+                press("retry-host", TRY_AGAIN, Intent::Send(again)),
+            ]
         });
         let unread = tree.notice.as_ref().map(|notice| {
             let again = Command::RetryChats(space.clone());
             [
                 Line::Note(notice.text()),
-                press(TRY_AGAIN, Intent::Send(again)),
+                press("retry-list", TRY_AGAIN, Intent::Send(again)),
             ]
         });
         let runs = tree.operation.as_ref().map(|held| {
             let dismiss = || Command::Dismiss(RowId::from(held.id.as_str()));
             let offers = [
                 held.retry()
-                    .map(|id| (TRY_AGAIN, Command::RetryOperation(id))),
+                    .map(|id| ("retry", TRY_AGAIN, Command::RetryOperation(id))),
                 held.cancel()
-                    .map(|id| ("Cancel", Command::CancelOperation(id))),
-                held.failed().map(|_| ("Dismiss", dismiss())),
+                    .map(|id| ("cancel", CANCEL, Command::CancelOperation(id))),
+                held.failed().map(|_| ("dismiss", DISMISS, dismiss())),
             ];
             let offers = offers.into_iter().flatten();
             std::iter::once(Line::Note(held.text()))
-                .chain(offers.map(|(label, command)| press(label, Intent::Send(command))))
+                .chain(offers.map(|(id, face, command)| press(id, face, Intent::Send(command))))
         });
         away.into_iter()
             .flatten()
@@ -152,17 +165,35 @@ impl View {
                 route: "Offline".to_owned(),
             },
             Line::Note(TURN_ON.to_owned()),
-            press(TRY_AGAIN, Intent::Send(Command::RetryHost(host.id.clone()))),
+            press(
+                "retry-host",
+                TRY_AGAIN,
+                Intent::Send(Command::RetryHost(host.id.clone())),
+            ),
         ]
     }
 }
 
-pub(crate) fn press(
-    label: &'static str,
+fn laid(
+    (tree, lines): (Rc<ProjectTree>, Vec<Line>),
+    width: f32,
+    look: &Look,
+) -> Page {
+    let measured = |text: &str| note_height(text, width, look);
+    let heights = lines.iter().map(|line| line.height(measured));
+    let heights = heights.map(|height| height * look.scale).collect();
+    Page::new(tree, (lines, heights), (look.scale, width))
+}
+
+fn press(
+    id: &'static str,
+    (label, icon): (&'static str, IconName),
     intent: Intent,
 ) -> Line {
     Line::Press {
+        id,
         label,
+        icon,
         intent: Box::new(intent),
     }
 }
@@ -210,7 +241,7 @@ mod tests {
         }
         screen.refresh();
         assert_eq!(notes(&mut screen).len(), 1);
-        screen.press("press Try again");
+        screen.press("press retry-list");
         let again = Command::RetryChats(ProjectId::from("home"));
         assert_eq!(*screen.shell.sent.borrow(), [again]);
     }

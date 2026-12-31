@@ -13,10 +13,16 @@ export const THREADS = {
   working: 'Sweep the yard',
   asking: 'Open the gate',
   failed: 'Carry the ladder',
+  finished: 'Name the boats',
 }
 export const QUESTION = 'rm -r leaves'
+export const ANSWER = 'The sailing boat is Heron.'
 export const FAILURE = 'The ladder is too heavy'
-const FILES = { 'README.md': '# Lighthouse\n', 'src/lamp.txt': 'bright\n', 'src/stairs.txt': '199\n' }
+const FILES = {
+  'README.md': '# Lighthouse\n',
+  'src/lamp.txt': 'bright\n',
+  'src/stairs.txt': '199\n',
+}
 const AT_ONCE = 20
 
 export class Household {
@@ -67,6 +73,8 @@ export class Household {
     threads.working = await agent.start(place, THREADS.working)
     threads.asking = await agent.start(place, THREADS.asking)
     threads.failed = await agent.start(place, THREADS.failed)
+    threads.finished = await agent.start(place, THREADS.finished)
+    await agent.finish(threads.finished, ANSWER)
     this.answered = agent.ask(threads.asking, QUESTION)
     await agent.fail(threads.failed, FAILURE)
   }

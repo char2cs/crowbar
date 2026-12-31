@@ -7,6 +7,7 @@ use crate::phone::route::thread::Thread;
 #[serde(default)]
 pub(crate) struct Stop {
     pub(super) place: Place,
+    pub(super) space: Option<String>,
     pub(super) path: Vec<String>,
     pub(super) level: u16,
     pub(super) thread: Option<Thread>,

@@ -29,8 +29,9 @@ impl Route {
 
     pub fn walk(
         &mut self,
-        path: Vec<String>,
+        (space, path): (&str, Vec<String>),
     ) {
+        self.stop.space = Some(space.to_owned());
         self.stop.path = path;
     }
 
@@ -84,7 +85,7 @@ mod tests {
     fn deep() -> Route {
         let mut route = Route::default();
         route.enter_host("studio");
-        route.walk(vec!["mobile".into(), "ios".into()]);
+        route.walk(("crowbar", vec!["mobile".into(), "ios".into()]));
         route.open_thread(("crowbar", "t1"));
         route.open_tab("main.rs");
         route.stand_at(Page::Code, 2);
@@ -94,7 +95,8 @@ mod tests {
     fn told(route: &Route) -> String {
         let thread = route.thread().map(|thread| thread.id.as_str());
         let [thread, tab] = [thread, route.tab()].map(|part| part.unwrap_or("-"));
-        let path = route.path().join("/");
+        let path = route.path().map(|(_, path)| path.join("/"));
+        let path = path.unwrap_or_default();
         format!("{:?} {path} {} {thread} {tab}", route.page(), route.level())
     }
 
@@ -108,7 +110,7 @@ mod tests {
             ),
             (|route| route.enter_host("laptop"), "Threads  0 - -"),
             (
-                |route| route.walk(vec!["docs".into()]),
+                |route| route.walk(("crowbar", vec!["docs".into()])),
                 "Code docs 2 t1 main.rs",
             ),
             (

@@ -8,7 +8,8 @@ use sidebar::{
 };
 use slotview::SpaceAction;
 use store::FolderListing;
-use threadview::Folders;
+use store::extensions::RowOpening;
+use threadview::{Extensions, Folders};
 
 use crate::phone::shown::hosts::Hosts;
 
@@ -121,6 +122,22 @@ impl SpaceActions for Desk {
 impl SearchSource for Desk {
     fn search_spaces(&self) -> Vec<SearchSpace> {
         self.demo.search_spaces()
+    }
+}
+
+impl Extensions for Desk {
+    fn row_opening(
+        &self,
+        _: (&RowId, &str, &str),
+    ) -> Result<RowOpening, Error> {
+        Ok(RowOpening::Call)
+    }
+
+    fn dialog_gone(
+        &self,
+        _: (&str, &str),
+    ) -> Option<String> {
+        None
     }
 }
 

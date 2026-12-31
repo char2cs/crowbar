@@ -45,7 +45,7 @@ impl View {
         match command {
             Command::Thread(_) | Command::NewThread(_) => cx.emit(Event::NewThread { command }),
             Command::CreateFolder(within) => self.ask_folder_here(within, cx),
-            command => self.send(command, cx),
+            command => self.run_or_send(command, cx),
         }
     }
 
@@ -54,7 +54,7 @@ impl View {
         (asked, alert): (Asked, Alert),
         cx: &mut Context<'_, Self>,
     ) {
-        self.asked = Some(asked);
+        self.asked = Some((asked, alert.clone()));
         Self::ask(Request::Alert(alert), cx);
     }
 
@@ -73,12 +73,9 @@ impl View {
         id: RowId,
         cx: &mut Context<'_, Self>,
     ) {
-        let tree = self.active_tree();
-        let row = tree
-            .as_ref()
-            .and_then(|tree| tree.rows.iter().find(|row| row.id == id));
-        let name = row.map_or("", |row| row.label.as_str());
-        self.put_named(Asked::RowName(id), ((RENAME, RENAME), name), cx);
+        let name = self.shelf.listed(&id).map(|(_, row)| row.label);
+        let words = (RENAME, RENAME);
+        self.put_named(Asked::RowName(id), (words, &name.unwrap_or_default()), cx);
     }
 
     fn ask_space_name(
@@ -96,8 +93,10 @@ impl View {
         within: Option<RowId>,
         cx: &mut Context<'_, Self>,
     ) {
-        let space = self.shelf.active().map(|space| space.id.clone());
-        if let Some(space) = space {
+        let shown = self.shelf.active().map(|space| space.id.clone());
+        let holder = within.as_ref().and_then(|row| self.shelf.listed(row));
+        let space = holder.map(|(space, _)| space);
+        if let Some(space) = space.or(shown) {
             self.ask_folder_name((space, within), cx);
         }
     }
