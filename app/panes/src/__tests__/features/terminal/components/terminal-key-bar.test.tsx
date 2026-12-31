@@ -47,4 +47,20 @@ describe('TerminalKeyBar', () => {
     expect(field).toHaveValue('')
     expect(ctrl).toHaveAttribute('aria-pressed', 'false')
   })
+
+  it('gives the shell the typed line before a key that acts on it', () => {
+    const onSend = mount()
+    const field = screen.getByRole('textbox', { name: /terminal input/i })
+    fireEvent.change(field, { target: { value: 'cd sr' } })
+    expect(fireEvent.keyDown(field, { key: 'Tab' })).toBe(false)
+    expect(onSend).toHaveBeenCalledExactlyOnceWith('cd sr\t')
+    expect(field).toHaveValue('')
+  })
+
+  it('leaves a letter to the field', () => {
+    const onSend = mount()
+    const field = screen.getByRole('textbox', { name: /terminal input/i })
+    expect(fireEvent.keyDown(field, { key: 'a', code: 'KeyA' })).toBe(true)
+    expect(onSend).not.toHaveBeenCalled()
+  })
 })

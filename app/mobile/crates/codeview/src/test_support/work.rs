@@ -1,9 +1,11 @@
 use std::cell::RefCell;
 use std::path::PathBuf;
 use std::rc::Rc;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 use sidebar::{Command, Error, Sink};
-use store::{FileDone, FileError, Overwrite, TemplateOutcome};
+use store::{Fetching, FileDone, FileError, Overwrite, TemplateOutcome};
 
 use crate::FolderWork;
 use crate::test_support::folder::TestFolder;
@@ -17,6 +19,7 @@ pub(crate) struct TestWork {
     made: RefCell<Vec<String>>,
     sent: RefCell<Vec<String>>,
     fetched: RefCell<Vec<Fetch>>,
+    stopped: Arc<AtomicUsize>,
     kept: RefCell<Vec<String>>,
     refusal: RefCell<Option<String>>,
 }
@@ -30,6 +33,7 @@ impl TestWork {
             made: RefCell::default(),
             sent: RefCell::default(),
             fetched: RefCell::default(),
+            stopped: Arc::default(),
             kept: RefCell::default(),
             refusal: RefCell::default(),
         }
@@ -75,6 +79,10 @@ impl TestWork {
 
     pub(crate) fn fetches(&self) -> usize {
         self.fetched.borrow().len()
+    }
+
+    pub(crate) fn stopped(&self) -> usize {
+        self.stopped.load(Ordering::Relaxed)
     }
 
     pub(crate) fn kept(&self) -> Vec<String> {
@@ -134,9 +142,13 @@ impl FolderWork for TestWork {
         &self,
         path: &str,
         done: FileDone<Vec<u8>>,
-    ) -> Result<(), Error> {
+    ) -> Result<Fetching, Error> {
         self.fetched.borrow_mut().push((path.to_owned(), done));
-        Ok(())
+        let stopped = Arc::clone(&self.stopped);
+        let stop = move || {
+            stopped.fetch_add(1, Ordering::Relaxed);
+        };
+        Ok(Fetching::stopped_by(stop))
     }
 
     fn keep_alone(

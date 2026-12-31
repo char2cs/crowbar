@@ -82,12 +82,21 @@ impl Workspace {
         then: impl FnOnce(&mut Self, T, &mut Context<'_, Self>) + 'static,
         cx: &mut Context<'_, Self>,
     ) {
+        self.when_heard(ask, |this, done, cx| this.show_done(done, then, cx), cx);
+    }
+
+    pub(crate) fn when_heard<T: Send + 'static>(
+        &mut self,
+        ask: impl FnOnce(&dyn FolderWork, FileDone<T>) -> Result<(), Error>,
+        then: impl FnOnce(&mut Self, Result<T, FileError>, &mut Context<'_, Self>) + 'static,
+        cx: &mut Context<'_, Self>,
+    ) {
         let (told, heard) = bounded::<Result<T, FileError>>(1);
         let asked = ask(&*self.work, Box::new(move |done| tell(&told, done)));
         self.tell_refused(asked, cx);
         cx.spawn(async move |this, cx| {
             let done = heard.recv().await.or_tell(WORKING);
-            let shown = this.update(cx, |this, cx| this.show_done(done, then, cx));
+            let shown = this.update(cx, |this, cx| done.map(|done| then(this, done, cx)));
             shown.or_tell(WORKING);
         })
         .detach();
@@ -95,14 +104,13 @@ impl Workspace {
 
     pub(crate) fn show_done<T>(
         &mut self,
-        done: Option<Result<T, FileError>>,
+        done: Result<T, FileError>,
         then: impl FnOnce(&mut Self, T, &mut Context<'_, Self>),
         cx: &mut Context<'_, Self>,
     ) {
         match done {
-            Some(Ok(done)) => then(self, done, cx),
-            Some(Err(error)) => self.tell_failed(error.to_string(), cx),
-            None => {},
+            Ok(done) => then(self, done, cx),
+            Err(error) => self.tell_failed(error.to_string(), cx),
         }
     }
 

@@ -1,5 +1,5 @@
 import { useKeyListed } from '@/lib/host/host-resolve'
-import { isPhone } from '@/lib/shell/platform'
+import { hasKeys } from '@/lib/interaction/has-keys'
 import React, {
   useCallback,
   useEffect,
@@ -184,7 +184,7 @@ interface FocusOnActivate {
 
 function useFocusOnActivate({ shouldFocus, terminal }: FocusOnActivate): void {
   useEffect(() => {
-    const canFocus = shouldFocus && !isPhone()
+    const canFocus = shouldFocus && hasKeys()
     if (canFocus && terminal) terminal.focus()
   }, [shouldFocus, terminal])
 }

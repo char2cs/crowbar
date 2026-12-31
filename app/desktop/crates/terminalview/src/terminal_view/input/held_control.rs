@@ -2,6 +2,7 @@ use gpui::Context;
 use terminal::{KeyInput, Modifiers};
 
 use crate::terminal_view::TerminalView;
+use crate::terminal_view::input::key_conversion::meta_text;
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub enum HeldControl {
@@ -52,14 +53,20 @@ impl TerminalView {
         }
     }
 
-    pub fn press_with_control(
+    #[must_use]
+    pub const fn is_composing(&self) -> bool {
+        self.preedit.is_some()
+    }
+
+    pub fn press_chord(
         &mut self,
-        key: &str,
+        (modifiers, key): (Modifiers, &str),
         cx: &mut Context<'_, Self>,
     ) {
         let input = KeyInput {
-            modifiers: Modifiers::CONTROL,
-            ..bare(key)
+            key: key.to_owned(),
+            text: meta_text(key, modifiers),
+            modifiers,
         };
         if let Some(bytes) = self.encode_held(&input) {
             self.send_bytes(&bytes, cx);
@@ -131,12 +138,21 @@ mod tests {
     }
 
     #[gpui::test]
-    fn a_letter_pressed_with_control_is_a_control_character(cx: &mut TestAppContext) {
+    fn a_chord_is_what_the_same_keys_send_on_the_desktop(cx: &mut TestAppContext) {
         let (harness, cx) = open(cx);
-        for (key, expected) in [("c", "\x03"), ("d", "\x04"), ("z", "\x1a")] {
+        let (control, option) = (Modifiers::CONTROL, Modifiers::ALT);
+        let shifted = option.with(Modifiers::SHIFT);
+        let cases = [
+            (control, "c", "\x03"),
+            (control, "z", "\x1a"),
+            (option, "b", "\x1bb"),
+            (shifted, "b", "\x1bB"),
+            (option.with(control), "d", "\x1b\x04"),
+        ];
+        for (modifiers, key, expected) in cases {
             harness
                 .view
-                .update(cx, |view, cx| view.press_with_control(key, cx));
+                .update(cx, |view, cx| view.press_chord((modifiers, key), cx));
             assert_eq!(typed(&harness), expected, "{key}");
         }
     }

@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
 use sidebar::{Error, Sink};
-use store::{FileDone, Overwrite, SidebarCommands, TemplateOutcome};
+use store::{Fetching, FileDone, Overwrite, SidebarCommands, TemplateOutcome};
 
 pub trait FolderWork: Sink {
     fn list_files(
@@ -28,7 +28,7 @@ pub trait FolderWork: Sink {
         &self,
         path: &str,
         done: FileDone<Vec<u8>>,
-    ) -> Result<(), Error>;
+    ) -> Result<Fetching, Error>;
 
     fn keep_alone(
         &self,
@@ -69,7 +69,7 @@ impl FolderWork for SidebarCommands {
         &self,
         path: &str,
         done: FileDone<Vec<u8>>,
-    ) -> Result<(), Error> {
+    ) -> Result<Fetching, Error> {
         self.read_file(path, done)
     }
 

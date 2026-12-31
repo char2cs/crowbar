@@ -40,12 +40,18 @@ impl PhoneView {
         id: &str,
         cx: &mut Context<'_, Self>,
     ) {
-        let known = self.toasts.read(cx).standing().map(|toast| toast.id);
-        let named = known.filter(|known| known.to_string() == id).last();
-        let Some(id) = named else {
+        let mut standing = self.toasts.read(cx).standing();
+        let Some(toast) = standing.find(|toast| toast.id.to_string() == id) else {
             return;
         };
-        self.toasts.update(cx, |toasts, cx| toasts.dismiss(id, cx));
+        drop(standing);
+        self.toasts
+            .update(cx, |toasts, cx| toasts.dismiss(toast.id, cx));
+        if let Some(key) = &toast.key {
+            self.work
+                .desk
+                .update(cx, |desk, _| desk.message_dismissed(key));
+        }
     }
 
     fn page_about(

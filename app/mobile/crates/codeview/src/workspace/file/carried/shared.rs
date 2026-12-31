@@ -1,10 +1,12 @@
 use std::path::{Path, PathBuf};
 
 use sheet::Frame;
+use store::Fetching;
 
 pub(crate) struct Shared {
     folder: PathBuf,
-    pub(crate) asked: Option<(String, Frame)>,
+    asked: Option<(String, Frame)>,
+    fetching: Option<Fetching>,
 }
 
 impl Shared {
@@ -12,6 +14,7 @@ impl Shared {
         Self {
             folder,
             asked: None,
+            fetching: None,
         }
     }
 
@@ -28,7 +31,40 @@ impl Shared {
         path: &str,
     ) -> Option<Frame> {
         let asked = self.asked.take_if(|(asked, _)| asked == path)?;
+        self.fetching = None;
         Some(asked.1)
+    }
+
+    pub(crate) fn ask(
+        &mut self,
+        path: &str,
+        row: Frame,
+    ) {
+        self.asked = Some((path.to_owned(), row));
+        self.fetching = None;
+    }
+
+    pub(crate) fn forget(&mut self) {
+        self.asked = None;
+        self.fetching = None;
+    }
+
+    pub(crate) fn fetch(
+        &mut self,
+        fetching: Fetching,
+    ) {
+        self.fetching = Some(fetching);
+    }
+
+    pub(crate) fn wants(
+        &self,
+        path: &str,
+    ) -> bool {
+        self.asked.as_ref().is_some_and(|(asked, _)| asked == path)
+    }
+
+    pub(crate) fn name_of(path: &str) -> &str {
+        path.rsplit('/').next().unwrap_or(path)
     }
 }
 
