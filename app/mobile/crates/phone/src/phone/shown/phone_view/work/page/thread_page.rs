@@ -146,6 +146,7 @@ impl PhoneView {
         let filling = Filling {
             header: Some(header(words)),
             body: Body::Web(page),
+            ..Filling::default()
         };
         self.stage
             .update(cx, |stage, cx| stage.fill(Page::Thread, filling, cx));

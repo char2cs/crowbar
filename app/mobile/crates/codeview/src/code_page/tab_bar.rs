@@ -103,7 +103,7 @@ fn framed(
         .h(px(HEIGHT))
         .mt(px(above))
         .mx(px(beside))
-        .mb(px(below) + window.insets().safe_area.bottom)
+        .mb(px(below))
         .rounded(px(CORNERS))
         .bg(palette.sidebar_element_idle())
 }

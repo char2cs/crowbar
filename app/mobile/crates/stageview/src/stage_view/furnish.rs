@@ -1,6 +1,6 @@
 use std::rc::Rc;
 
-use gpui::{Context, Pixels, SharedString};
+use gpui::{Context, Pixels, SharedString, Window};
 use stage::Page;
 use webview::KeyboardMotion;
 
@@ -67,13 +67,15 @@ impl StageView {
 
     pub fn make_room(
         &mut self,
-        height: Pixels,
-        motion: KeyboardMotion,
+        (height, motion): (Pixels, KeyboardMotion),
+        window: &Window,
         cx: &mut Context<'_, Self>,
     ) {
-        let by = height - self.keyboard;
+        let edge = self.safe_area(window).bottom;
+        let heights = (self.keyboard, height);
         self.keyboard = height;
         for filled in self.slots.values() {
+            let by = filled.filling.foot.rise(heights, edge);
             filled.rise(by, motion, cx);
         }
         cx.notify();
@@ -82,9 +84,10 @@ impl StageView {
 
 #[cfg(test)]
 mod tests {
-    use gpui::{TestAppContext, px};
+    use gpui::{Edges, TestAppContext, px};
 
     use super::*;
+    use crate::page::drawing::foot::Foot;
     use crate::test_support::opened::{between, open, open_between};
     use crate::test_support::said::Said;
     use crate::test_support::web::web;
@@ -110,7 +113,27 @@ mod tests {
         opened.change(|view, _, cx| view.fill(Page::Thread, web.filling(cx), cx));
         let before = web.places()[0].0.size.height;
         for (height, left) in [(300.0, before - px(300.0)), (0.0, before)] {
-            opened.change(|view, _, cx| view.make_room(px(height), MOTION, cx));
+            opened.change(|view, window, cx| view.make_room((px(height), MOTION), window, cx));
+            assert_eq!(web.risen().unwrap().size.height, left);
+        }
+    }
+
+    #[gpui::test]
+    fn a_page_above_the_edge_gives_the_keyboard_only_what_it_still_needs(cx: &mut TestAppContext) {
+        let safe = Edges {
+            bottom: px(34.0),
+            ..Edges::default()
+        };
+        let mut opened = open_between(cx, (Page::Code, px(402.0)), safe);
+        let web = web();
+        opened.change(|view, _, cx| {
+            let foot = Foot::AboveTheEdge;
+            let filling = web.filling(cx);
+            view.fill(Page::Code, Filling { foot, ..filling }, cx);
+        });
+        let before = web.places()[0].0.size.height;
+        for (height, left) in [(300.0, before - px(266.0)), (0.0, before)] {
+            opened.change(|view, window, cx| view.make_room((px(height), MOTION), window, cx));
             assert_eq!(web.risen().unwrap().size.height, left);
         }
     }

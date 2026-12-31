@@ -47,6 +47,7 @@ pub(crate) fn put_on(
     let filling = Filling {
         header: None,
         body: Body::Levels(Rc::new(ThreadsBody(threads.clone()))),
+        ..Filling::default()
     };
     stage.fill(Page::Threads, filling, cx);
 }
