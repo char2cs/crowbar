@@ -1,7 +1,10 @@
-import { act, renderHook } from '@testing-library/react'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { act, renderHook, waitFor } from '@testing-library/react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AgentChatViewProps } from '@/features/agent/chat/view/agent-chat-view-props'
 import { useChatState } from '@/features/agent/chat/use-chat-state'
+import * as uploads from '@/features/agent/composer/attach/upload-draft-files'
+import { changeDraftFiles } from '@/features/agent/composer/draft/persist/draft-file'
+import { readDraft } from '@/features/agent/composer/draft/persist/draft-persistence'
 import { chatStore } from '@/features/agent/stores/chat-store'
 import { applyFeedFrame, openFeed } from '@/features/agent/stores/feed/feed-folds'
 import { ledger } from '@/__tests__/__fixtures__/transcript/ledger-rows'
@@ -46,5 +49,19 @@ describe('useChatState', () => {
   it('labels the provider by its id when the catalogue does not know it', () => {
     const { result } = renderHook(() => useChatState(propsOf({ providerId: 'mystery' })))
     expect(result.current.view.providerLabel).toBe('mystery')
+  })
+
+  it('asks for what is left to send once the host answers', async () => {
+    await changeDraftFiles('chat-1', () => [{ path: '/tmp/a.txt', name: 'a.txt' }])
+    const uploaded = vi.spyOn(uploads, 'uploadDraftFiles').mockResolvedValue(['[a.txt](ref)'])
+    chatStore.setState({ feeds: {} })
+    openFeed('chat-1')
+    renderHook(() => useChatState(propsOf()))
+    expect(uploaded).not.toHaveBeenCalled()
+
+    act(() => applyFeedFrame('chat-1', { type: 'ready', epoch: 'e1' }))
+
+    await waitFor(() => expect(readDraft('chat-1')).toBe('[a.txt](ref)'))
+    expect(uploaded).toHaveBeenCalledOnce()
   })
 })
