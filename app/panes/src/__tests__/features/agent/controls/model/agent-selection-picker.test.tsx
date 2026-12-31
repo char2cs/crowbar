@@ -388,6 +388,17 @@ describe('AgentSelectionPicker', () => {
 describe('AgentSelectionPicker where the shell draws the models', () => {
   afterEach(leaveSheetShell)
 
+  it('is a plain button there, and one with a menu only where it opens a menu', () => {
+    draw()
+    expect(screen.getByRole('button', { name: /Agent:/ })).toHaveAttribute('aria-haspopup', 'menu')
+    cleanup()
+
+    enterSheetShell('models')
+    draw()
+    const button = screen.getByRole('button', { name: 'Agent: Claude, model opus, effort high' })
+    expect(button).not.toHaveAttribute('aria-haspopup')
+  })
+
   it('asks for the sheet when it is opened, and opens no menu of its own', async () => {
     const shell = enterSheetShell('models')
     draw()

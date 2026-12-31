@@ -53,6 +53,24 @@ interface HandlePlacement {
   isFixed: boolean
 }
 
+function watchText(doc: HTMLElement, onResize: () => void) {
+  const observer = new ResizeObserver(onResize)
+  observer.observe(doc)
+  for (const content of doc.children) observer.observe(content)
+  return () => observer.disconnect()
+}
+
+function useTextResize(
+  docRef: RefObject<HTMLDivElement | null>,
+  onResize: (doc: HTMLElement) => void,
+) {
+  const onTextResize = useEffectEvent(onResize)
+  useEffect(() => {
+    const doc = docRef.current
+    return doc ? watchText(doc, () => onTextResize(doc)) : undefined
+  }, [docRef])
+}
+
 function useHandlePlacement({ docRef, headerClearancePx, isFixed }: HandlePlacement) {
   const handleRef = useRef<HTMLDivElement>(null)
 
@@ -84,21 +102,9 @@ function useHandlePlacement({ docRef, headerClearancePx, isFixed }: HandlePlacem
     document.addEventListener('selectionchange', onSelectionChange)
     return () => document.removeEventListener('selectionchange', onSelectionChange)
   }, [])
+
+  useTextResize(docRef, (doc) => (isFixed ? keepCaretInView(doc) : place()))
   return handleRef
-}
-
-function watchCaret(doc: HTMLElement) {
-  const observer = new ResizeObserver(() => keepCaretInView(doc))
-  observer.observe(doc)
-  for (const content of doc.children) observer.observe(content)
-  return () => observer.disconnect()
-}
-
-function useCaretAboveBar({ docRef, isFixed }: Pick<HandlePlacement, 'docRef' | 'isFixed'>) {
-  useEffect(() => {
-    const doc = docRef.current
-    return isFixed && doc ? watchCaret(doc) : undefined
-  }, [docRef, isFixed])
 }
 
 function DocumentControls({
@@ -139,7 +145,6 @@ export function AgentEmptyDocument(props: AgentEmptyDocumentProps) {
   const { docRef, headerClearancePx = 0, banner, ref } = props
   const touch = useCoarsePointer()
   const handleRef = useHandlePlacement({ docRef, headerClearancePx, isFixed: touch })
-  useCaretAboveBar({ docRef, isFixed: touch })
 
   useImperativeHandle(
     ref,

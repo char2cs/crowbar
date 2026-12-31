@@ -159,6 +159,26 @@ describe('handle placement under the last line', () => {
   })
 })
 
+describe('AgentEmptyDocument when its first line grows', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('moves the bar under a greeting that arrives without a new render', () => {
+    const observed = observeResizes()
+    const { container } = draw()
+    const doc = container.querySelector('.doc') as HTMLElement
+    const handle = container.querySelector('.dochandle') as HTMLElement
+    doc.innerHTML = '<div data-slate-editor="true"><p>A greeting</p></div>'
+    vi.spyOn(doc, 'getBoundingClientRect').mockReturnValue({ top: 0 } as DOMRect)
+    vi.spyOn(doc.querySelector('p')!, 'getBoundingClientRect').mockReturnValue({
+      bottom: 96,
+    } as DOMRect)
+
+    observed.get(doc)?.([], {} as ResizeObserver)
+
+    expect(handle.style.transform).toBe('translateY(100px)')
+  })
+})
+
 describe('AgentEmptyDocument for fingers', () => {
   afterEach(() => setPointer('fine'))
 
