@@ -6,6 +6,8 @@ mod listed;
 mod switch;
 mod tree;
 
+use std::rc::Rc;
+
 use gpui::{
     AnyView, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render,
     ScrollHandle, Styled as _, Subscription, Window, div, px,
@@ -15,8 +17,9 @@ use ui::{
 };
 use ui::{Theme, text_size};
 
-use crate::files_page::framing::{Frames, framing};
+use crate::files_page::framing::framing;
 use crate::files_page::listed::Listed;
+use crate::look::frame::Frames;
 use crate::workspace::Workspace;
 use crate::workspace::file::offering::ROOT;
 use crate::workspace::part::section::Section;
@@ -55,13 +58,14 @@ impl FilesPage {
             cx.observe(&workspace, |this, _, cx| this.follow(cx)),
             cx.subscribe(&filter, |this, _, _: &TextInputEvent, cx| this.follow(cx)),
         ];
+        let frames = Rc::clone(&workspace.read(cx).rows);
         Self {
             workspace,
             hole,
             filter,
             listed: None,
             scroll: ScrollHandle::new(),
-            frames: Frames::default(),
+            frames,
             _heard: heard,
         }
     }

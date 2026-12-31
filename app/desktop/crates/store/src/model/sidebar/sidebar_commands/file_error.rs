@@ -17,6 +17,8 @@ pub enum FileError {
     NoFileName(PathBuf),
     #[error("reading the file was interrupted: {0}")]
     Interrupted(#[from] tokio::task::JoinError),
+    #[error("the file arrived damaged: {0}")]
+    Damaged(#[from] base64::DecodeError),
     #[error("{0} is the file the template is made from")]
     TemplateOfItself(String),
 }

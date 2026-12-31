@@ -1,6 +1,8 @@
 use sheet::{Entry, Group, Role};
 use sidebar::{FileAction, FileEntry, Intent};
 
+pub(crate) const SHARE: &str = "Share…";
+
 type Placed<'a> = (usize, &'a Option<FileEntry>);
 
 pub(crate) fn groups(entries: &[Option<FileEntry>]) -> Vec<Group<Entry>> {
@@ -11,6 +13,13 @@ pub(crate) fn groups(entries: &[Option<FileEntry>]) -> Vec<Group<Entry>> {
         entries: part.iter().filter_map(shown).collect(),
     });
     groups.filter(|group| !group.entries.is_empty()).collect()
+}
+
+pub(crate) fn share_group() -> Group<Entry> {
+    Group {
+        title: None,
+        entries: vec![plain(SHARE)],
+    }
 }
 
 fn shown((at, entry): &Placed<'_>) -> Option<Entry> {
@@ -39,10 +48,18 @@ fn entry_of(
 ) -> Entry {
     Entry {
         id: id_of(place),
-        title: place.1.to_owned(),
+        role: role_of(action),
+        ..plain(place.1)
+    }
+}
+
+fn plain(title: &str) -> Entry {
+    Entry {
+        id: title.to_owned(),
+        title: title.to_owned(),
         detail: None,
         icon: None,
-        role: role_of(action),
+        role: Role::Plain,
         enabled: true,
         groups: Vec::new(),
     }

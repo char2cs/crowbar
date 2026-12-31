@@ -13,7 +13,7 @@ use crate::model::live::{FileTarget, panel_loader::file_target};
 use crate::model::live::{load_directory, tree_path};
 
 const NOT_FOUND: u16 = 404;
-const BASE64: &str = "base64";
+pub(crate) const BASE64: &str = "base64";
 pub(crate) const PATH_KEY: &str = "path";
 
 pub(crate) fn parent_of(path: &str) -> String {
@@ -80,12 +80,11 @@ impl FileSession {
         Ok(())
     }
 
-    pub(crate) async fn read_text(
+    pub(crate) async fn read(
         &self,
         path: &str,
-    ) -> Result<String> {
-        let body: DocumentBody = self.client.read(self.content_route(path)).await?;
-        Ok(body.content)
+    ) -> Result<DocumentBody> {
+        Ok(self.client.read(self.content_route(path)).await?)
     }
 
     pub(crate) async fn exists(

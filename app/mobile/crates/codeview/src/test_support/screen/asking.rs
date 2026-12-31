@@ -52,6 +52,13 @@ impl Screen<'_> {
         })
     }
 
+    pub(crate) fn shared(&self) -> Option<(String, sheet::Frame)> {
+        self.asked(|request| match request {
+            Request::Share { path, anchor } => Some((path.clone(), *anchor)),
+            _ => None,
+        })
+    }
+
     pub(crate) fn menu_anchor(&self) -> sheet::Frame {
         let anchor = self.asked(|request| match request {
             Request::Menu { anchor, .. } => Some(*anchor),

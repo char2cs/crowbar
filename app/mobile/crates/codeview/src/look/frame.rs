@@ -1,5 +1,11 @@
+use std::cell::RefCell;
+use std::rc::Rc;
+
 use gpui::{Bounds, Pixels};
 use sheet::Frame;
+use sidebar::FileKind;
+
+pub(crate) type Frames = Rc<RefCell<Vec<(String, FileKind, Bounds<Pixels>)>>>;
 
 pub(crate) fn frame_of(bounds: Bounds<Pixels>) -> Frame {
     Frame {

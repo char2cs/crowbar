@@ -30,7 +30,6 @@ pub use request::field::Field;
 pub use request::held_row::HeldRow;
 pub use request::palette::Palette;
 pub use request::scheme::Scheme;
-pub use request::shared_file::SharedFile;
 pub use request::tick::Tick;
 pub use shape::color::Color;
 pub use shape::frame::Frame;
