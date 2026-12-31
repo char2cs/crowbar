@@ -124,7 +124,8 @@ impl RemoteHosts {
     ) -> Result<(Dialled, HeaderValue), Error> {
         let paired = PairedHost::load(&self.registry, &self.tokens, host).await?;
         let (dialled, slower) = race(paired.hosts).await?;
-        keep_first(&self.registry, host, &dialled.endpoint, slower);
+        let place = (host.clone(), dialled.endpoint.clone());
+        tokio::spawn(keep_first(Arc::clone(&self.registry), place, slower));
         Ok((dialled, paired.authorization))
     }
 }

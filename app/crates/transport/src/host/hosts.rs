@@ -4,7 +4,7 @@ mod known_host;
 mod store;
 mod target;
 #[cfg(test)]
-mod test_support;
+pub(crate) mod test_support;
 
 pub use address::Endpoint;
 pub use host_registry::HostRegistry;
