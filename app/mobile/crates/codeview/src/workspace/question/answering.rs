@@ -2,9 +2,10 @@ use gpui::{ClipboardItem, Context, Window};
 use protocol::PaneId;
 use sheet::Answer;
 
+use crate::look::button::AGREE;
 use crate::workspace::Workspace;
 use crate::workspace::part::event::Event;
-use crate::workspace::question::asking::{AGREE, COPY, DISCARD, OPEN_HERE, OPEN_OUTSIDE};
+use crate::workspace::question::asking::{COPY, DISCARD, OPEN_HERE, OPEN_OUTSIDE};
 use crate::workspace::question::edit::Edit;
 use crate::workspace::question::inquiry::Inquiry;
 use crate::workspace::question::page_menu::path_of;

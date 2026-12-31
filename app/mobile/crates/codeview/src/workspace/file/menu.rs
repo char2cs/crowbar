@@ -1,20 +1,21 @@
 use sheet::{Entry, Group, Role};
 use sidebar::{FileAction, FileEntry, Intent};
 
+type Placed<'a> = (usize, &'a Option<FileEntry>);
+
 pub(crate) fn groups(entries: &[Option<FileEntry>]) -> Vec<Group<Entry>> {
-    let placed: Vec<_> = entries.iter().enumerate().collect();
+    let placed: Vec<Placed<'_>> = entries.iter().enumerate().collect();
     let parts = placed.split(|(_, entry)| entry.is_none());
-    let groups = parts.map(|part| {
-        let shown = part.iter().filter_map(|(at, entry)| {
-            let (label, action) = entry.as_ref()?;
-            Some(entry_of((*at, label), action))
-        });
-        Group {
-            title: None,
-            entries: shown.collect(),
-        }
+    let groups = parts.map(|part| Group {
+        title: None,
+        entries: part.iter().filter_map(shown).collect(),
     });
     groups.filter(|group| !group.entries.is_empty()).collect()
+}
+
+fn shown((at, entry): &Placed<'_>) -> Option<Entry> {
+    let (label, action) = entry.as_ref()?;
+    Some(entry_of((*at, label), action))
 }
 
 pub(crate) fn picked(

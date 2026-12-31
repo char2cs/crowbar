@@ -1,5 +1,6 @@
 mod drawing;
 mod entry;
+mod framing;
 mod holding;
 mod listed;
 mod switch;
@@ -13,7 +14,7 @@ use stage::Page;
 use ui::{IconName, PartRole, Readable as _, Surface, TextInput, TextInputEvent, TextInputStyle};
 use ui::{Theme, text_size};
 
-use crate::files_page::holding::{Frames, framing};
+use crate::files_page::framing::{Frames, framing};
 use crate::files_page::listed::Listed;
 use crate::look::hole::hole;
 use crate::workspace::Workspace;

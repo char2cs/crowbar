@@ -1,7 +1,7 @@
 use sheet::{Alert, Button, Field, Role};
 use sidebar::{Editing, FileDialog, NewEntry, PathText, PendingFile};
 
-use crate::workspace::question::asking::{AGREE, CANCEL, button};
+use crate::look::button::{AGREE, CANCEL, button};
 
 #[derive(Debug, Clone)]
 pub(crate) enum FileInquiry {

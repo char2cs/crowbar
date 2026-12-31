@@ -1,17 +1,11 @@
-use std::cell::RefCell;
-use std::rc::Rc;
-
-use gpui::{AnyElement, App, Bounds, IntoElement as _, Pixels, Point, Styled as _, canvas};
+use gpui::{App, Pixels, Point};
 use sheet::HeldRow;
-use sidebar::FileKind;
 
 use crate::files_page::FilesPage;
 use crate::look::frame::frame_of;
 use crate::workspace::file::offering::row_id;
 
 const CORNER: f32 = 10.0;
-
-pub(super) type Frames = Rc<RefCell<Vec<(String, FileKind, Bounds<Pixels>)>>>;
 
 impl FilesPage {
     #[must_use]
@@ -31,23 +25,6 @@ impl FilesPage {
             movable: false,
         })
     }
-}
-
-pub(super) fn framing(
-    (path, kind): (&str, FileKind),
-    frames: &Frames,
-) -> AnyElement {
-    let (path, frames) = (path.to_owned(), Rc::clone(frames));
-    canvas(
-        move |frame, window, _| {
-            let seen = frame.intersect(&window.content_mask().bounds);
-            frames.borrow_mut().push((path, kind, seen));
-        },
-        |_, (), _, _| {},
-    )
-    .absolute()
-    .inset_0()
-    .into_any_element()
 }
 
 #[cfg(test)]

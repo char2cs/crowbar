@@ -2,11 +2,9 @@ use gpui::Context;
 use layout::Command;
 use panehost::{PaneSpec, chat_pane, chat_params, chat_type, evictions, open_view_commands};
 use protocol::PaneId;
-use ui::{Theme, Themes, ToastContent, ToastKind, ToastLifetime};
+use ui::{ToastContent, ToastKind, ToastLifetime};
 
-use crate::look::faces::wear_in_kit;
 use crate::workspace::Workspace;
-use crate::workspace::part::choices::Choices;
 use crate::workspace::part::event::Event;
 use crate::workspace::part::thread::Thread;
 use crate::workspace::part::trouble::Trouble as _;
@@ -50,31 +48,6 @@ impl Workspace {
         self.terminals.data_changed();
         self.save_waiting(cx);
         self.refresh(cx);
-    }
-
-    pub fn follow_choices(
-        &mut self,
-        choices: Choices,
-        cx: &mut Context<'_, Self>,
-    ) {
-        self.choices = choices.wearing(Theme::app(cx));
-        self.terminals.apply(self.choices.terminal.clone(), cx);
-        cx.notify();
-    }
-
-    pub(crate) fn watch_theme(cx: &mut Context<'_, Self>) {
-        wear_in_kit(cx);
-        cx.observe_global::<Themes>(Self::follow_theme).detach();
-    }
-
-    fn follow_theme(
-        &mut self,
-        cx: &mut Context<'_, Self>,
-    ) {
-        wear_in_kit(cx);
-        if self.choices.terminal.font_family != Theme::app(cx).mono_family() {
-            self.follow_choices(self.choices.clone(), cx);
-        }
     }
 
     #[must_use]

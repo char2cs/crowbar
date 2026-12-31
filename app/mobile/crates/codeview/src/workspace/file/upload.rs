@@ -2,8 +2,10 @@ use std::path::PathBuf;
 
 use sheet::{Add, Button, File, FileState, Icon, Opens, PickedFile, Role, Sheet, Source};
 
+use crate::look::button::{AGREE, button};
+
 const TITLE: &str = "Upload File";
-const AGREE: &str = "Upload";
+const SEND: &str = "Upload";
 
 #[derive(Debug)]
 pub(crate) struct Upload {
@@ -31,6 +33,13 @@ impl Upload {
         paths.collect()
     }
 
+    fn agreement(&self) -> Button {
+        Button {
+            enabled: !self.files.is_empty(),
+            ..button(AGREE, SEND, Role::Main)
+        }
+    }
+
     pub(crate) fn sheet(&self) -> Sheet {
         let into = Some(self.folder.as_str()).filter(|folder| !folder.is_empty());
         Sheet::Add(Add {
@@ -42,12 +51,7 @@ impl Upload {
             ],
             files: self.files.iter().map(shown).collect(),
             hint: None,
-            attach: Button {
-                id: AGREE.to_owned(),
-                title: AGREE.to_owned(),
-                role: Role::Main,
-                enabled: !self.files.is_empty(),
-            },
+            attach: self.agreement(),
         })
     }
 }

@@ -12,7 +12,7 @@ use ui::{
     Theme, text_size, touch_wash,
 };
 
-use crate::files_page::holding::{Frames, framing};
+use crate::files_page::framing::{Frames, framing};
 use crate::look::glyph::of_file;
 use crate::workspace::Workspace;
 use crate::workspace::file::offering::row_id;

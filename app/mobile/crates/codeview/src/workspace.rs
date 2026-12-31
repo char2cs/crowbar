@@ -4,6 +4,7 @@ pub(crate) mod pane;
 pub(crate) mod part;
 pub(crate) mod question;
 pub(crate) mod tab;
+pub(crate) mod theming;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
@@ -17,7 +18,7 @@ use panehost::{DirtyPanes, PaneSpec, Serials, Titles};
 use protocol::PaneId;
 use sidebar::FileClipboard;
 use terminalview::{TerminalIds, TerminalPanes, TerminalRequest};
-use ui::{Theme, ToastQueue};
+use ui::ToastQueue;
 
 use crate::terminal_page::TerminalPage;
 use crate::workspace::file::folder_work::FolderWork;
@@ -84,9 +85,7 @@ impl Workspace {
         let ids = TerminalIds::default();
         let terminals = TerminalPanes::new(ids.clone(), parts.terminals, told_by(sessions));
         let pages = Pages::new(parts.pages);
-        let choices = parts.choices.wearing(Theme::app(cx));
-        terminals.apply(choices.terminal.clone(), cx);
-        Self::watch_theme(cx);
+        let choices = Self::dressed(parts.choices, &terminals, cx);
         let served = all_served((&pages, asked, told), window, cx);
         Self {
             serials: Serials::above(&parts.saved),

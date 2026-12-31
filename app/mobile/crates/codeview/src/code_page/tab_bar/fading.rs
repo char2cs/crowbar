@@ -4,12 +4,19 @@ use gpui::{
 };
 
 use crate::code_page::bar::reach_of;
-use crate::code_page::tab_bar::CORNERS;
+use ui::Palette;
 
+pub(super) const CORNERS: f32 = 26.0;
 const WIDTH: f32 = 2.0 * CORNERS;
 const CLEAR_AT: f32 = 0.6;
 const TO_THE_RIGHT: f32 = 90.0;
 const TO_THE_LEFT: f32 = 270.0;
+
+pub(super) fn color_of(palette: &Palette) -> Hsla {
+    palette
+        .pane_chrome_bg()
+        .blend(palette.sidebar_element_idle())
+}
 
 pub(super) fn fades(
     scroll: &ScrollHandle,
@@ -71,7 +78,6 @@ mod tests {
     use ui::{Surface, Theme};
 
     use super::*;
-    use crate::code_page::tab_bar::color_of;
     use crate::test_support::screen::Screen;
 
     fn drawn(screen: &mut Screen<'_>) -> [bool; 2] {

@@ -5,21 +5,19 @@ mod fading;
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, App, Context, Div, Hsla, InteractiveElement as _, IntoElement as _,
-    ParentElement as _, Stateful, StatefulInteractiveElement as _, Styled as _, Window, div, px,
+    AnyElement, App, Context, Div, InteractiveElement as _, IntoElement as _, ParentElement as _,
+    Stateful, StatefulInteractiveElement as _, Styled as _, Window, div, px,
 };
 use ui::{
-    ClickTarget as _, Icon, IconName, Palette, PartRole, Pose, Readable as _, Surface, Theme,
-    touch_wash,
+    ClickTarget as _, Icon, IconName, PartRole, Pose, Readable as _, Surface, Theme, touch_wash,
 };
 
 use crate::code_page::CodePage;
 use crate::code_page::tab_bar::drawn::Drawn;
-use crate::code_page::tab_bar::fading::fades;
+use crate::code_page::tab_bar::fading::{CORNERS, color_of, fades};
 use crate::workspace::Workspace;
 
 const HEIGHT: f32 = 52.0;
-const CORNERS: f32 = 26.0;
 const MARGIN: (f32, f32, f32) = (8.0, 12.0, 6.0);
 const PADDING: f32 = 4.0;
 const REACH: f32 = 44.0;
@@ -66,12 +64,6 @@ impl CodePage {
             .child(plus(window, cx))
             .into_any_element()
     }
-}
-
-fn color_of(palette: &Palette) -> Hsla {
-    palette
-        .pane_chrome_bg()
-        .blend(palette.sidebar_element_idle())
 }
 
 fn plus(
