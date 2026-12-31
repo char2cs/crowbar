@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react'
-import { setPointer } from '@/__tests__/__fixtures__/shell/set-pointer'
+import { setDevice } from '@/__tests__/__fixtures__/shell/set-device'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
 
@@ -14,7 +14,7 @@ const { WorkspaceLayoutRoot } =
   await import('@/features/workspace/components/workspace-layout-root')
 
 afterEach(() => {
-  setPointer('fine')
+  setDevice('computer')
   resetWindowPaneStoreForTests()
 })
 
@@ -35,7 +35,7 @@ describe('WorkspaceLayoutRoot', () => {
       () => expect(screen.getByTestId('editor-hosts')).toBeInTheDocument(),
     ],
   ])('%s', (_name, check) => {
-    setPointer('coarse')
+    setDevice('phone')
     render(<WorkspaceLayoutRoot />)
     check()
   })

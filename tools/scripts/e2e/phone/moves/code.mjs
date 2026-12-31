@@ -13,6 +13,15 @@ export async function openCode(phone) {
   await phone.see(id('title-code'))
 }
 
+export async function openFile(phone, folder, name) {
+  await phone.tap(id('open-files-code'))
+  await phone.see(id(`file ${folder}`))
+  await phone.tap(id(`file ${folder}`))
+  await phone.see(id(`file ${folder}/${name}`))
+  await phone.tap(id(`file ${folder}/${name}`))
+  await phone.see({ idStart: 'tab ', label: name, state: 'selected' })
+}
+
 export async function openTerminal(phone) {
   await phone.tap(id('open terminal'))
   await phone.see(TERMINAL)

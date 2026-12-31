@@ -17,6 +17,8 @@ export const THREADS = {
 export const QUESTION = 'rm -r leaves'
 export const ANSWER = 'The sailing boat is Heron.'
 export const FAILURE = 'The ladder is too heavy'
+export const threadOf = (branch) => `Mend the ${branch}`
+const MENDED = 'It is as good as new.'
 const FILES = {
   'README.md': '# Lighthouse\n',
   'src/lamp.txt': 'bright\n',
@@ -92,18 +94,26 @@ export class Household {
   }
 
   async branch(branch) {
-    const { repository, daemon } = this
-    await addBranchThread(daemon, repository, {
+    const { repository, daemon, agent } = this
+    const { spaceId } = repository
+    const prompt = threadOf(branch)
+    const { id } = await addBranchThread(daemon, repository, {
       branch,
-      prompt: `Mend the ${branch}`,
+      prompt,
     })
     const isReady = ({ state, style, path }) =>
       state.kind === 'ready' && style.label === branch && path
     const folder = await this.computer.news.until(`have the branch ${branch}`, () =>
-      folderOf(daemon, repository.spaceId, isReady),
+      folderOf(daemon, spaceId, isReady),
     )
     this.branches[branch] = folder.id
+    await agent.finish(await agent.pickUp({ id, spaceId }, prompt), MENDED)
     return folder
+  }
+
+  folderFor(branch) {
+    const id = this.branches[branch]
+    return folderOf(this.daemon, this.repository.spaceId, (one) => one.id === id)
   }
 
   async crowd(count) {

@@ -41,7 +41,7 @@ import {
   defaultProvider,
   providerCanStartOnTerminal,
 } from '@/features/agent/api/provider/agent-providers-api'
-import { useCoarsePointer } from '@/lib/interaction/coarse-pointer'
+import { isPhone } from '@/lib/shell/platform'
 import { SelectionCluster } from '@/features/agent/controls/provider/selection-cluster'
 import { usePaneProviders } from '@/features/agent/hooks/pane/use-pane-providers'
 import { useDraftFit } from '@/features/agent/hooks/prompt-assist/use-draft-fit'
@@ -244,7 +244,7 @@ function DraftDocument({
 }) {
   const sheetRef = useDraftFit(onHeight)
   const hintsId = useId()
-  const isHinted = useCoarsePointer() && !hasText
+  const isHinted = isPhone() && !hasText
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>, readMarkdown: () => string) => {
     const pip = isPipSendKey(event)
     if (!pip && !isSendKey(event)) return
@@ -297,7 +297,7 @@ function DraftBar({
   hasText: boolean
   onSend: () => void
 }) {
-  const touch = useCoarsePointer()
+  const touch = isPhone()
   return (
     <>
       {draft.error && (
@@ -339,7 +339,7 @@ function DraftSelection({
   sending: boolean
   onOpenTerminal: () => void
 }) {
-  const touch = useCoarsePointer()
+  const touch = isPhone()
   const providers = usePaneProviders(hostId)
   const provider = defaultProvider(providers, pick.provider)
   const draft = {

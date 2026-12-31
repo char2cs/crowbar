@@ -8,7 +8,7 @@ export function uploadDraftFiles(
 ): Promise<string[]> {
   return Promise.all(
     files.map((file) =>
-      uploadAttachmentMarkdown(wsId, chatId, file instanceof File ? { file } : { path: file.path }),
+      uploadAttachmentMarkdown(wsId, chatId, file instanceof File ? { file } : file),
     ),
   )
 }

@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { setPointer } from '@/__tests__/__fixtures__/shell/set-pointer'
+import { setDevice } from '@/__tests__/__fixtures__/shell/set-device'
 import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
 import type { LedgerRow } from '@/features/agent/api/row/ledger-row'
 import { chatStore } from '@/features/agent/stores/chat-store'
@@ -42,7 +42,7 @@ function seed(rows: LedgerRow[]) {
 const push = (row: LedgerRow) => act(() => void applyFeedFrame('chat-1', { type: 'row', row }))
 const prose = () => document.querySelector(`[data-row-id="${ID}"] .agent-prose`)
 
-afterEach(() => setPointer('fine'))
+afterEach(() => setDevice('computer'))
 beforeEach(() => chatStore.setState({ feeds: {} }))
 
 describe('TextRow', () => {
@@ -337,10 +337,10 @@ describe('UserRow', () => {
   })
 
   it.each([
-    { pointer: 'coarse' as const, atRest: 0 },
-    { pointer: 'fine' as const, atRest: 1 },
-  ])('has $atRest actions at rest with a $pointer pointer, and all after a tap', (told) => {
-    setPointer(told.pointer)
+    { device: 'phone' as const, atRest: 0 },
+    { device: 'computer' as const, atRest: 1 },
+  ])('has $atRest actions at rest on a $device, and all after a tap', (told) => {
+    setDevice(told.device)
     const l = ledger()
     seed([l.start('turn-1'), l.text('turn-1', 'm1', 0, 'Hello', true)])
     render(

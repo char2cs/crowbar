@@ -1,5 +1,5 @@
 import { createElement } from 'react'
-import { setPointer } from '@/__tests__/__fixtures__/shell/set-pointer'
+import { setDevice } from '@/__tests__/__fixtures__/shell/set-device'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { WorkspaceStoreContext } from '@/features/workspace/stores/registry/workspace-context'
@@ -222,7 +222,7 @@ describe('AgentChatPane', () => {
     expect(document.querySelector('.agent-chat-pane')).not.toHaveAttribute('data-touch')
     cleanup()
 
-    setPointer('coarse')
+    setDevice('phone')
     await renderPane(store, paneId)
     expect(document.querySelector('.agent-chat-pane')).toHaveAttribute('data-touch')
   })

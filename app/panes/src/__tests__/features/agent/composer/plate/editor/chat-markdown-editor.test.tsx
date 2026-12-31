@@ -1,5 +1,5 @@
 import { createRef, Profiler } from 'react'
-import { setPointer } from '@/__tests__/__fixtures__/shell/set-pointer'
+import { setDevice } from '@/__tests__/__fixtures__/shell/set-device'
 import type { KeyboardEvent } from 'react'
 import { act, cleanup, render } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -30,7 +30,7 @@ vi.mock('platejs/react', async (importOriginal) => {
 
 afterEach(() => {
   cleanup()
-  setPointer('fine')
+  setDevice('computer')
 })
 beforeEach(() => createPlatePluginSpy.mockClear())
 
@@ -53,7 +53,7 @@ describe('ChatMarkdownEditor — autoFocus', () => {
   })
 
   it('leaves focus alone for fingers', () => {
-    setPointer('coarse')
+    setDevice('phone')
     const { getByRole } = drawEditor({ autoFocus: true })
     expect(getByRole('textbox', { name: 'Message the agent' })).not.toHaveFocus()
   })
@@ -447,10 +447,10 @@ describe('ChatMarkdownEditor key handling', () => {
 
 describe('ChatMarkdownEditor — help of the keyboard', () => {
   it.each([
-    { pointer: 'coarse' as const, spelling: 'true', correcting: 'on' },
-    { pointer: 'fine' as const, spelling: 'false', correcting: 'off' },
-  ])('corrects words with a $pointer pointer: $correcting', ({ pointer, spelling, correcting }) => {
-    setPointer(pointer)
+    { device: 'phone' as const, spelling: 'true', correcting: 'on' },
+    { device: 'computer' as const, spelling: 'false', correcting: 'off' },
+  ])('corrects words on a $device: $correcting', ({ device, spelling, correcting }) => {
+    setDevice(device)
     const field = drawEditor().getByRole('textbox')
     expect(field).toHaveAttribute('spellcheck', spelling)
     expect(field).toHaveAttribute('autocorrect', correcting)

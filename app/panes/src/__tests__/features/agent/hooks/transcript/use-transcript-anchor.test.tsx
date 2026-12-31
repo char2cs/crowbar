@@ -2,6 +2,7 @@ import { useLayoutEffect } from 'react'
 import { act, fireEvent, render } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useTranscriptAnchor } from '@/features/agent/hooks/transcript/use-transcript-anchor'
+import { setDevice } from '@/__tests__/__fixtures__/shell/set-device'
 import type { TranscriptAnchor } from '@/features/agent/hooks/transcript/transcript-anchor'
 import type { TranscriptScrollPosition } from '@/features/agent/hooks/transcript/transcript-scroll-position'
 
@@ -92,6 +93,7 @@ function nestedBox(el: HTMLElement, top: number, overflowY = 'auto') {
 const frames = (ms: number) => act(() => vi.advanceTimersByTime(ms))
 
 beforeEach(() => {
+  setDevice('computer')
   vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'performance'] })
   scrollHeight = 1000
   clientHeight = 400
@@ -370,7 +372,8 @@ describe('useTranscriptAnchor', () => {
     expect(scroller.scrollTop).toBe(750)
   })
 
-  it('stays at the bottom while a keyboard takes the height in steps', () => {
+  it('stays at the bottom while the keyboard of a phone takes the height in steps', () => {
+    setDevice('phone')
     const { scroller, commit } = mount({ arriving: false })
     scrollHeight = 986
     scroller.scrollTop = 600
@@ -380,6 +383,13 @@ describe('useTranscriptAnchor', () => {
 
     expect(anchor.holdsBottom()).toBe(true)
     expect(scroller.scrollTop).toBe(711)
+  })
+
+  it('lets go on a computer when the scrollbar is dragged up while text still arrives', () => {
+    const { scroller } = mount()
+    scrollHeight = 1300
+    readerScrollsTo(scroller, 550)
+    expect(anchor.holdsBottom()).toBe(false)
   })
 
   it('reads a write the browser snapped to a device pixel as its own', () => {
@@ -486,14 +496,19 @@ describe('useTranscriptAnchor', () => {
     expect(second.scroller.scrollTop).toBe(3000)
   })
 
-  it('lands at the top when the saved place is less than a screen above the first row', () => {
+  it.each([
+    { device: 'phone' as const, end: 'the first row', landed: 0, followed: 0 },
+    { device: 'computer' as const, end: 'the newest row', landed: 2600, followed: 3000 },
+    { device: 'touchComputer' as const, end: 'the newest row', landed: 2600, followed: 3000 },
+  ])('on a $device a place just above the first row lands at $end', (told) => {
+    setDevice(told.device)
     const held = { stuck: false, distanceFromBottom: 3025 }
     const { scroller, grow } = mount({ initialPosition: held, measuring: true })
     grow(3000, { measuring: false })
-    expect(scroller.scrollTop).toBe(0)
+    expect(scroller.scrollTop).toBe(told.landed)
     grow(3400)
     frames(1500)
-    expect(scroller.scrollTop).toBe(0)
+    expect(scroller.scrollTop).toBe(told.followed)
   })
 
   it('lands on the newest end, and follows, when the chat no longer holds the distance', () => {

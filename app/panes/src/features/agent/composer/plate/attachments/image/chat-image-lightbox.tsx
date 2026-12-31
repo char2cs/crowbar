@@ -37,7 +37,7 @@ export function ChatImageLightbox({ src, alt, open, onOpenChange }: ChatImageLig
             />
             <DialogPrimitive.Close
               aria-label="Close"
-              className="-top-3.5 -right-3.5 absolute flex size-8 pointer-coarse:size-11 items-center justify-center rounded-full border bg-popover text-foreground shadow-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="-top-3.5 -right-3.5 absolute flex size-8 in-data-[platform=ios]:size-11 items-center justify-center rounded-full border bg-popover text-foreground shadow-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <CloseIcon size={CLOSE_ICON_SIZE} />
             </DialogPrimitive.Close>

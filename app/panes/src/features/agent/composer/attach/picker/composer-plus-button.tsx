@@ -29,7 +29,7 @@ import type { PlusItem } from '@/features/agent/composer/attach/picker/plus-item
 import { useShellDraws } from '@/lib/shell/sheet/shell-sheets'
 import { report, UNREACHED } from '@/lib/errors/report'
 import { toast } from '@/features/window/stores/notice/toast-store'
-import { isCoarsePointer, useCoarsePointer } from '@/lib/interaction/coarse-pointer'
+import { isPhone } from '@/lib/shell/platform'
 import { composerActionItems } from '@/features/agent/composer/slot/composer-action-items'
 import { useSlotFeed } from '@/features/agent/composer/slot/slot-feed'
 
@@ -62,7 +62,7 @@ function pasteImage(onFiles: (files: File[]) => void) {
 }
 
 function attachItem({ onOpenAttachFile }: ComposerPlusButtonProps): PlusItem {
-  const touch = isCoarsePointer()
+  const touch = isPhone()
   return {
     id: 'attach',
     label: touch ? 'Attach files' : 'Attach files…',
@@ -113,7 +113,7 @@ function plusItems(
   actions: PlusItem[],
 ): PlusItem[] {
   return [
-    ...(isCoarsePointer() ? touchItems(props, refs) : desktopItems(props)),
+    ...(isPhone() ? touchItems(props, refs) : desktopItems(props)),
     ...messageItems(props, actions),
   ]
 }
@@ -221,7 +221,7 @@ function MenuPlus({ items }: { items: PlusItem[] }) {
 }
 
 function PagePlus(props: ComposerPlusButtonProps) {
-  const touch = useCoarsePointer()
+  const touch = isPhone()
   const photos = useRef<HTMLInputElement>(null)
   const camera = useRef<HTMLInputElement>(null)
   const refs = useMemo<PhotoRefs>(() => ({ photos, camera }), [])

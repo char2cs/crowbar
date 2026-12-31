@@ -1,5 +1,5 @@
 import { act, fireEvent, renderHook, screen, waitFor } from '@testing-library/react'
-import { setPointer } from '@/__tests__/__fixtures__/shell/set-pointer'
+import { setDevice } from '@/__tests__/__fixtures__/shell/set-device'
 import { createElement } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AgentChat } from '@/core/entities/wire/chat/agent-chat'
@@ -95,7 +95,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
-  setPointer('fine')
+  setDevice('computer')
   chatStore.setState({ presentations: {} })
 })
 
@@ -139,7 +139,7 @@ describe('useTerminalEscort — a hot-swap chat records every surface it is show
 
 describe('useTerminalEscort — for fingers, which shows only the chat', () => {
   beforeEach(() => {
-    setPointer('coarse')
+    setDevice('phone')
   })
 
   it('brings a chat recorded on its TUI back to the chat once its record lands', () => {

@@ -23,6 +23,7 @@ describe('detectPlatform', () => {
   it.each([
     ['Windows', WINDOWS_UA, 0, 'windows', false, true],
     ['Linux', LINUX_UA, 0, 'linux', false, false],
+    ['Windows with a touch screen', WINDOWS_UA, 10, 'windows', false, true],
     ['a Macintosh', MAC_UA, 0, 'macos', true, false],
     ['an unrecognized agent', 'SomeUnknownAgent/1.0', 0, 'macos', true, false],
     ['an iPhone, which is not macOS', IPHONE_UA, 0, 'ios', false, false],
@@ -31,6 +32,7 @@ describe('detectPlatform', () => {
     'detects %s from the user agent',
     async (_name, agent, touchPoints, platform, isMac, isWindows) => {
       const loaded = await loadWithUserAgent(agent, touchPoints)
+      expect(loaded.isPhone()).toBe(platform === 'ios')
       expect(loaded.currentPlatform).toBe(platform)
       expect(loaded.IS_MAC).toBe(isMac)
       expect(loaded.IS_WINDOWS).toBe(isWindows)

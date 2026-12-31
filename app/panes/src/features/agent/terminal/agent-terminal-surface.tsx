@@ -12,7 +12,7 @@ import { LazyXtermTerminal } from '@/features/terminal/components/lazy-xterm-ter
 import type { TerminalFocusHandle } from '@/features/terminal/components/connection/terminal-focus-handle'
 import { TerminalKeyBar } from '@/features/terminal/components/terminal-key-bar'
 import { cn } from '@/lib/styling/class-names'
-import { useCoarsePointer } from '@/lib/interaction/coarse-pointer'
+import { isPhone } from '@/lib/shell/platform'
 
 interface AgentTerminalSurfaceProps {
   wsId: string
@@ -51,7 +51,7 @@ const NOTICE = 'max-w-sm text-center text-muted-foreground text-sm'
 
 function AttachedTerminal(props: AgentTerminalSurfaceProps) {
   const { attachment, presentation, splitting, focused, terminalRef } = props
-  const touch = useCoarsePointer()
+  const touch = isPhone()
   if (attachment.state !== ATTACHED || !attachment.sessionId) return null
   const active = props.isActivePane && props.isVisible
   const interactive = presentation === TERMINAL || (splitting && focused)
@@ -157,7 +157,7 @@ function HeaderControls({
   props: AgentTerminalSurfaceProps
   headerSlot: HTMLElement | null
 }) {
-  const touch = useCoarsePointer()
+  const touch = isPhone()
   if (props.presentation === CHAT) return null
   const controls = <SurfaceControls props={props} compact={Boolean(headerSlot)} />
   if (headerSlot) return createPortal(controls, headerSlot)
