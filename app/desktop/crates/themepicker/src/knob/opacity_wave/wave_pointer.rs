@@ -1,28 +1,23 @@
 use gpui::{Context, MouseMoveEvent, Pixels, Point};
+use gradient::Backing;
 
-use crate::knob::opacity_wave::{STEP, progress, value_at};
+use crate::knob::opacity_wave::{progress, value_at};
 use crate::picker_event::PickerEvent;
 use crate::theme_picker::ThemePicker;
 
 impl ThemePicker {
-    pub(super) fn strength(&self) -> f64 {
-        let floor = self.backing.opacity_floor();
-        let ceiling = self.backing.opacity_ceiling();
-        self.theme.opacity().clamp(floor, ceiling)
-    }
-
     pub(crate) fn slide(
         &mut self,
         value: f64,
         cx: &mut Context<'_, Self>,
     ) {
-        if (value - self.strength()).abs() < STEP / 2.0 {
+        if (value - self.edit.strength()).abs() < Backing::OPACITY_STEP / 2.0 {
             return;
         }
         if self.wave.ticks(value) {
             cx.emit(PickerEvent::Tick);
         }
-        self.edit(|theme| theme.set_opacity(value), cx);
+        self.change(|theme| theme.set_opacity(value), cx);
     }
 
     pub(super) fn press_slider(
@@ -58,11 +53,11 @@ impl ThemePicker {
         cx: &mut Context<'_, Self>,
     ) {
         let bounds = self.wave.bounds;
-        let backing = self.backing;
+        let backing = self.edit.backing();
         let x = f32::from(at.x - bounds.left());
         let shown = (
             f32::from(bounds.size.width),
-            progress(self.strength(), backing),
+            progress(self.edit.strength(), backing),
         );
         self.slide(value_at(x, shown, backing), cx);
     }

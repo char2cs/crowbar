@@ -20,6 +20,14 @@ impl Point {
         Self { x, y }
     }
 
+    pub fn at_share([x, y]: [f64; 2]) -> Self {
+        Self::new(x * FIELD_SIZE, y * FIELD_SIZE)
+    }
+
+    pub fn share(self) -> [f64; 2] {
+        [self.x, self.y].map(|place| place / FIELD_SIZE)
+    }
+
     pub fn x(self) -> f64 {
         self.x
     }
@@ -86,6 +94,18 @@ mod tests {
             let clamped = Point::new(x, y).clamped();
             let near = (clamped.x() - left).abs() < 0.001 && (clamped.y() - top).abs() < 0.001;
             assert!(near, "({x}, {y}): {clamped:?}");
+        }
+    }
+
+    #[test]
+    fn a_share_of_the_field_is_a_point_and_back() {
+        const CASES: &[([f64; 2], Point)] = &[
+            ([0.0, 0.0], Point::new(0.0, 0.0)),
+            ([0.5, 1.0], Point::new(171.0, 342.0)),
+        ];
+        for &(share, point) in CASES {
+            assert_eq!(Point::at_share(share), point, "{share:?}");
+            assert_eq!(point.share(), share, "{point:?}");
         }
     }
 }

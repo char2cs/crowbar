@@ -1,3 +1,4 @@
+mod chosen_chords;
 mod client;
 mod engine;
 mod extensions;
@@ -5,6 +6,7 @@ mod number_setting;
 mod rows;
 mod search_index;
 
+pub use chosen_chords::chosen_chords;
 pub use extensions::{ExtensionSection, ExtensionSpec, SettingKind, SettingSpec};
 
 use crate::schema::Schema;
@@ -23,10 +25,6 @@ pub const DEVICE_LISTENING: &str = engine::devices::LISTENING;
 pub const DEVICE_CONNECTIONS_ERROR: &str = engine::devices::FAILURE;
 pub const KEYBINDING_OVERRIDES: &str = client::keybindings::OVERRIDES;
 pub const KEYBINDING_PRESET: &str = client::keybindings::PRESET;
-
-pub fn preset_overrides(preset: &str) -> std::collections::BTreeMap<String, String> {
-    client::keybindings::preset_overrides(preset)
-}
 
 pub const EXTENSION_RECORDS: &str = extensions::EXTENSIONS;
 pub const EXTENSION_SAFE_MODE: &str = extensions::SAFE_MODE;

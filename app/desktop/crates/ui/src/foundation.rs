@@ -10,8 +10,8 @@ pub(crate) use design::scale::ControlScale;
 pub use design::scale::{Breakpoint, app_window_width, single_precision};
 pub(crate) use design::theme::mix;
 pub use design::theme::{
-    Appearance, Palette, ScaledText, SpaceLook, SpaceTint, Surface, Theme, ThemeMode, Themes,
-    Vibrancy, focus_ring,
+    Appearance, FamilyNames, Palette, Preferred, ScaledText, SpaceLook, SpaceTint, Surface, Theme,
+    ThemeMode, Themes, Vibrancy, focus_ring,
 };
 pub use design::tokens::shadow;
 pub use design::tokens::space::{layer, radius, spacing, stroke};

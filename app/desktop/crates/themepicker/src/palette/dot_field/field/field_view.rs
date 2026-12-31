@@ -35,7 +35,7 @@ impl ThemePicker {
             |picker: &mut Self, bounds| picker.field.origin = bounds.origin,
             Self::drag_dot,
         );
-        let colors = self.theme.color_count();
+        let colors = self.edit.theme().color_count();
         surface(look, cx)
             .child(sheet(ground))
             .child(probe)
@@ -106,11 +106,17 @@ fn dots(
     cx: &mut Context<'_, ThemePicker>,
 ) -> Vec<Stateful<Div>> {
     let clock: (Instant, Motion) = (cx.background_executor().now(), Motion::of(cx));
-    let colors = picker.theme.field().dots().iter().map(|dot| dot.color());
+    let colors = picker
+        .edit
+        .theme()
+        .field()
+        .dots()
+        .iter()
+        .map(|dot| dot.color());
     let mut placed = colors.zip(picker.field.travel.shown(clock));
     let first = placed.next();
     let primary = first.map(|shown| primary_grip(dot(look, shown, PRIMARY), cx));
-    let free = picker.theme.field().harmony() == Harmony::Free;
+    let free = picker.edit.theme().field().harmony() == Harmony::Free;
     let others = (1..).zip(placed).map(|(index, shown)| {
         let other = dot(look, shown, OTHER)
             .id(("theme-dot", index))

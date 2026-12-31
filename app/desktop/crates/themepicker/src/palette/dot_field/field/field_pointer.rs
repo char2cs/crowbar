@@ -32,7 +32,7 @@ impl ThemePicker {
             return self.commit(cx);
         }
         let spot = self.field.spot(at);
-        self.edit(|theme| theme.field_mut().place(spot), cx);
+        self.change(|theme| theme.field_mut().place(spot), cx);
     }
 
     pub(in super::super) fn drag_dot(
@@ -44,7 +44,7 @@ impl ThemePicker {
             return;
         };
         let spot = self.field.spot(event.position);
-        self.edit(|theme| theme.field_mut().drag(dot, spot), cx);
+        self.change(|theme| theme.field_mut().drag(dot, spot), cx);
     }
 
     pub(in super::super) fn remove_primary(
@@ -52,7 +52,7 @@ impl ThemePicker {
         cx: &mut Context<'_, Self>,
     ) {
         self.field.travel.lift_primary();
-        self.edit(|theme| theme.field_mut().remove_primary(), cx);
+        self.change(|theme| theme.field_mut().remove_primary(), cx);
     }
 }
 
