@@ -14,8 +14,8 @@ use transport::{Endpoint, HostRegistry, MemoryTokenStore, TokenStore};
 use ui::ToastQueue;
 use webview::ParentWindow;
 
-use crate::phone::link::connection::Connection;
 use crate::phone::link::connection::working::parts;
+use crate::phone::link::connection::{Connection, LONGEST_WAIT};
 use crate::phone::link::inbox::Inbox;
 
 const HOME: &str = "/nonexistent-crowbar-home";
@@ -72,6 +72,7 @@ pub(crate) fn linked(ids: &[&str]) -> Linked {
         desk,
         signal: inbox.signal(),
         outcome: inbox.sink(),
+        longest_wait: LONGEST_WAIT,
     };
     let store = Rc::new(Store::start(runtime.handle(), &daemons, hosts, ports));
     Linked {

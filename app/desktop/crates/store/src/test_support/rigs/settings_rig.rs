@@ -16,6 +16,7 @@ use crate::store::SystemFonts;
 use crate::store::settings_core::SettingsCore;
 use crate::store::settings_core::storage::file_store::json_file::JsonFile;
 use crate::store::settings_core::storage::parts::Parts;
+use crate::test_support::quiet_wiring;
 use crate::test_support::{FakeDaemon, FakeFiles, state, store_of};
 
 pub(crate) const SETTINGS_PATH: &str = "/state/settings.json";
@@ -97,6 +98,13 @@ pub(crate) struct SettingsRig {
     changed: Arc<Notify>,
 }
 
+fn desk_with(extensions: &Arc<FakeDaemon>) -> crate::model::live::HostDesk {
+    crate::model::live::HostDesk {
+        extensions: Arc::new(HostExtensionSet::new(Arc::<FakeDaemon>::clone(extensions))),
+        ..crate::test_support::desk()
+    }
+}
+
 impl SettingsRig {
     pub(crate) fn open(routes: &[Route]) -> Self {
         Self::open_on(LinkState::Live, routes)
@@ -129,12 +137,12 @@ impl SettingsRig {
         let hub = Hub::new(state, Arc::clone(&signal));
         hub.edit(|state| state.link("local", link));
         let transport: Arc<dyn protocol::DaemonTransport> = Arc::<FakeDaemon>::clone(&daemon);
+        let fleet = Fleet::new(&Handle::current(), &hub, quiet_wiring(&transport));
         let extensions = FakeDaemon::shared();
-        let mut desk = crate::test_support::desk();
-        desk.extensions = Arc::new(HostExtensionSet::new(Arc::<FakeDaemon>::clone(&extensions)));
+        let desk = desk_with(&extensions);
         let wiring = Parts {
             file: JsonFile::new(SETTINGS_PATH.into(), Arc::<FakeFiles>::clone(&files)),
-            fleet: Fleet::new(&Handle::current(), &hub, (&transport, Arc::new(|_| {}))),
+            fleet,
             desk,
             hub,
             handle: Handle::current(),

@@ -118,6 +118,7 @@ mod tests {
             desk: desk(),
             signal: quiet(),
             outcome,
+            longest_wait: crate::test_support::LONGEST_WAIT,
         };
         let handle = tokio::runtime::Handle::current();
         Store::start(&handle, &transport, vec![spec], wiring)

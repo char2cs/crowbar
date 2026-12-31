@@ -1,3 +1,4 @@
+pub(super) mod fleet_wiring;
 pub(super) mod member;
 pub(super) mod presence;
 pub(super) mod slot_wiring;

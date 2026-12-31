@@ -1,9 +1,11 @@
 use std::collections::VecDeque;
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
 use daemonapi::{Connection, Dial, Opening};
 use tokio::sync::{Notify, mpsc, oneshot};
 
+use crate::model::live::FleetWiring;
 use crate::model::live::HostSpec;
 use crate::model::live::Presence;
 use crate::model::live::StreamControl;
@@ -58,6 +60,7 @@ pub(crate) fn pair() -> (Connection, Peer) {
     (connection, peer)
 }
 
+pub(crate) const LONGEST_WAIT: Duration = Duration::from_secs(30);
 pub(crate) const READY: &str = r#"{"t":"ready","epoch":"e"}"#;
 pub(crate) const SYNCED: &str = r#"{"t":"synced","scope":"spaces","unread":[]}"#;
 
@@ -73,6 +76,14 @@ pub(crate) struct Rig {
     pub(crate) controls: mpsc::UnboundedSender<StreamControl>,
     pub(crate) redial: Arc<Notify>,
     pub(crate) presence: Presence,
+}
+
+pub(crate) fn quiet_wiring(transport: &Arc<dyn protocol::DaemonTransport>) -> FleetWiring<'_> {
+    FleetWiring {
+        transport,
+        outcome: Arc::new(|_| {}),
+        longest_wait: LONGEST_WAIT,
+    }
 }
 
 pub(crate) fn start(connections: Vec<Connection>) -> Rig {
@@ -117,6 +128,7 @@ pub(crate) fn start_dialling(
         )),
         redial: Arc::clone(&redial),
         presence: presence.clone(),
+        longest_wait: LONGEST_WAIT,
     };
     tokio::spawn(stream.run(inbox));
     Rig {

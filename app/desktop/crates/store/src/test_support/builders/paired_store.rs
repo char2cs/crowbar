@@ -4,7 +4,7 @@ use crate::model::live::HostSpec;
 use crate::store::Ports;
 use crate::store::Store;
 
-use crate::test_support::{FakeDaemon, FakeFiles, desk, desk_on, quiet};
+use crate::test_support::{FakeDaemon, FakeFiles, LONGEST_WAIT, desk, desk_on, quiet};
 
 pub(crate) fn paired_store(id: &str) -> Store {
     paired_over(id, desk())
@@ -36,6 +36,7 @@ fn paired_over(
         desk,
         signal: quiet(),
         outcome: Arc::new(|_| ()),
+        longest_wait: LONGEST_WAIT,
     };
     Store::start(
         &tokio::runtime::Handle::current(),

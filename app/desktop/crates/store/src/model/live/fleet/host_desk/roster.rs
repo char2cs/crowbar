@@ -198,7 +198,11 @@ mod tests {
         let (state, daemon) = state();
         let transport: Arc<dyn protocol::DaemonTransport> = Arc::<FakeDaemon>::clone(&daemon);
         let hub = Hub::new(state, Arc::new(|| {}));
-        let fleet = Fleet::new(&Handle::current(), &hub, (&transport, Arc::new(|_| {})));
+        let fleet = Fleet::new(
+            &Handle::current(),
+            &hub,
+            crate::test_support::quiet_wiring(&transport),
+        );
         let desk = desk_in(&book);
         let spec = HostSpec {
             id: "lab".into(),

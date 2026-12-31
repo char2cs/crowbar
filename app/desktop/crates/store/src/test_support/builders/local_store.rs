@@ -4,7 +4,7 @@ use crate::model::live::HostSpec;
 use crate::store::Ports;
 use crate::store::Store;
 
-use crate::test_support::{FakeDaemon, FakeFiles, desk, desk_on, quiet};
+use crate::test_support::{FakeDaemon, FakeFiles, LONGEST_WAIT, desk, desk_on, quiet};
 
 pub(crate) fn local_store(hosts: usize) -> Store {
     store_over((hosts, FakeDaemon::shared()), desk())
@@ -32,6 +32,7 @@ fn store_over(
         desk,
         signal: quiet(),
         outcome: Arc::new(|_| ()),
+        longest_wait: LONGEST_WAIT,
     };
     let specs = std::iter::repeat_n(spec, hosts).collect();
     Store::start(

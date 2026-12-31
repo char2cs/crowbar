@@ -1,6 +1,7 @@
 use std::rc::Rc;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::Duration;
 
 use store::extensions::HostExtensionSet;
 use store::{ChangeSignal, Outcome, OutcomeSink};
@@ -8,6 +9,8 @@ use tokio::runtime::Handle;
 
 use crate::daemon::daemon_link::DaemonLink;
 use crate::shell::inbox::request::shell_request::ShellRequest;
+
+pub(crate) const LONGEST_WAIT: Duration = Duration::from_secs(30);
 
 pub(crate) fn callbacks(
     requests: &async_channel::Sender<ShellRequest>,
@@ -64,6 +67,7 @@ pub(crate) fn start_data(
         desk,
         signal,
         outcome,
+        longest_wait: LONGEST_WAIT,
     };
     let data = store::Store::start(streams, &link.transport(), link.hosts(), wiring);
     (Rc::new(data), queued)

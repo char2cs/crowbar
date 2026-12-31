@@ -98,6 +98,7 @@ mod tests {
             desk: desk(),
             signal: quiet(),
             outcome: Arc::new(|_| ()),
+            longest_wait: crate::test_support::LONGEST_WAIT,
         };
         let data = Store::start(
             &tokio::runtime::Handle::current(),

@@ -6,6 +6,7 @@ pub(crate) mod link;
 pub(crate) mod scope;
 
 use std::sync::Arc;
+use std::time::{Duration, Instant};
 
 use daemonapi::{Connection, Dial, Frame};
 use serde_json::json;
@@ -40,6 +41,7 @@ pub(crate) struct HostStream {
     pub(crate) footers: Arc<Footers>,
     pub(crate) redial: Arc<Notify>,
     pub(crate) presence: Presence,
+    pub(crate) longest_wait: Duration,
 }
 
 impl HostStream {
@@ -47,12 +49,16 @@ impl HostStream {
         self,
         mut controls: mpsc::UnboundedReceiver<StreamControl>,
     ) {
-        let mut backoff = Backoff::default();
+        let mut backoff = Backoff::up_to(self.longest_wait);
         self.set_link(LinkState::Connecting);
         while !matches!(
             self.cycle(&mut controls, &mut backoff).await,
             Ended::Stopped
         ) {}
+    }
+
+    fn now(&self) -> Instant {
+        self.hub.read(|state| state.clock.now())
     }
 
     fn set_link(
@@ -117,7 +123,7 @@ impl HostStream {
             return;
         };
         if matches!(frame, Frame::Ready { .. }) {
-            backoff.reset();
+            backoff.ready(self.now());
         }
         if let Some(change) = Announcement::change(text) {
             extension_reads::hear(&self.hub, (&self.host, change));

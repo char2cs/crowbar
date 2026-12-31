@@ -8,12 +8,14 @@ pub(crate) use catalog::{Provider, Surface, id_words};
 pub(crate) use host_desk::Roster;
 pub use host_desk::{BookError, BookFuture, HostBook, HostDesk, HostNotes, Note, PairingRequest};
 pub(crate) use host_dialling::{Dialled, relay_for, slot_for};
+pub(crate) use stream::fleet_wiring::FleetWiring;
 pub use stream::presence::Presence;
 pub(crate) use stream::slot_wiring::SlotWiring;
 pub(crate) use stream::stream_control::StreamControl;
 
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::time::Duration;
 
 use daemonapi::Dial;
 use protocol::DaemonTransport;
@@ -37,6 +39,7 @@ pub(crate) struct Fleet {
     outcome: OutcomeSink,
     footers: Arc<Footers>,
     presence: Presence,
+    longest_wait: Duration,
 }
 
 impl std::fmt::Debug for Fleet {
@@ -55,16 +58,17 @@ impl Fleet {
     pub(crate) fn new(
         handle: &Handle,
         hub: &Arc<Hub>,
-        (transport, outcome): (&Arc<dyn DaemonTransport>, OutcomeSink),
+        wiring: FleetWiring<'_>,
     ) -> Arc<Self> {
         Arc::new(Self {
             handle: handle.clone(),
             hub: Arc::clone(hub),
-            transport: Arc::clone(transport),
+            transport: Arc::clone(wiring.transport),
             members: Mutex::default(),
-            footers: Arc::new(Footers::new(handle, Arc::clone(&outcome))),
-            outcome,
+            footers: Arc::new(Footers::new(handle, Arc::clone(&wiring.outcome))),
+            outcome: wiring.outcome,
             presence: Presence::default(),
+            longest_wait: wiring.longest_wait,
         })
     }
 
@@ -115,6 +119,7 @@ impl Fleet {
             footers: Arc::clone(&self.footers),
             redial: Arc::clone(&redial),
             presence: self.presence.clone(),
+            longest_wait: self.longest_wait,
         };
         let member = Member {
             control,
@@ -163,17 +168,26 @@ impl Fleet {
 
 #[cfg(test)]
 mod tests {
+    use daemonapi::Opening;
+    use tokio::sync::Semaphore;
+
     use super::*;
-    use crate::test_support::{FakeDaemon, state};
+    use crate::test_support::rigs::stream_rig::refused_when_empty;
+    use crate::test_support::{FakeDaemon, LONGEST_WAIT, local, quiet_wiring, state};
 
     pub(super) fn fleet() -> (Arc<Fleet>, Arc<Hub>) {
+        fleet_waiting(LONGEST_WAIT)
+    }
+
+    fn fleet_waiting(longest_wait: Duration) -> (Arc<Fleet>, Arc<Hub>) {
         let (state, daemon) = state();
         let transport: Arc<dyn DaemonTransport> = daemon;
         let hub = Hub::new(state, Arc::new(|| {}));
-        (
-            Fleet::new(&Handle::current(), &hub, (&transport, Arc::new(|_| {}))),
-            hub,
-        )
+        let wiring = FleetWiring {
+            longest_wait,
+            ..quiet_wiring(&transport)
+        };
+        (Fleet::new(&Handle::current(), &hub, wiring), hub)
     }
 
     fn spec(id: &str) -> HostSpec {
@@ -212,5 +226,26 @@ mod tests {
         fleet.forget("lab");
         assert_eq!(hosts_of(&hub), ["local"]);
         assert_eq!(fleet.len(), 0);
+    }
+
+    struct Away(Semaphore);
+
+    impl Dial for Away {
+        fn open(&self) -> Opening<'_> {
+            self.0.add_permits(1);
+            let nobody = refused_when_empty(None);
+            Box::pin(std::future::ready(nobody))
+        }
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_host_that_is_away_is_asked_no_later_than_the_longest_wait() {
+        let (fleet, _hub) = fleet_waiting(Duration::from_secs(5));
+        let dial = Arc::new(Away(Semaphore::new(0)));
+        let client = daemonapi::Client::new(FakeDaemon::shared(), local());
+        fleet.run(("local".into(), client), Arc::clone(&dial) as Arc<dyn Dial>);
+        tokio::time::sleep(Duration::from_millis(27_500)).await;
+        let asked = dial.0.available_permits();
+        assert_eq!(asked, 8, "at 0, 1, 3, 7, 12, 17, 22 and 27 s");
     }
 }
