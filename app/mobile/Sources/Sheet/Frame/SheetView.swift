@@ -9,6 +9,7 @@ struct SheetView: View {
       .environment(art.look)
       .environment(art.symbols)
       .environment(model.pen)
+      .environment(model.room)
       .tint(art.look.accent)
       .foregroundStyle(art.look.text)
   }

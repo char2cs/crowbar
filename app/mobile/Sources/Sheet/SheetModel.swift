@@ -6,6 +6,7 @@ final class SheetModel {
   var content: SheetContent
   let say: Message.Say
   let pen: Pen
+  let room = SheetRoom()
   let pick: (AddSource) -> Void
   let close: () -> Void
 

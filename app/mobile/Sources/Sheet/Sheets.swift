@@ -36,7 +36,7 @@ final class Sheets {
       close: { [weak self] in self?.leave(id) }
     )
     let controller = UIHostingController(rootView: SheetView(model: model, art: art))
-    request.sheet.style.dress(controller)
+    request.sheet.style.dress(controller, in: model.room)
     let cover = covers.put(controller) { [weak self] in self?.left(id) }
     open[id] = Open(model: model, cover: cover)
   }
