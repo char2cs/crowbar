@@ -1179,6 +1179,36 @@ dependencies = [
 ]
 
 [[package]]
+name = "codeview"
+version = "0.1.0"
+dependencies = [
+ "async-channel",
+ "browser",
+ "browserbar",
+ "daemonapi",
+ "editor",
+ "editorview",
+ "gpui-kit",
+ "gpui-pre",
+ "ideshell",
+ "layout",
+ "panehost",
+ "protocol",
+ "ptysession",
+ "serde_json",
+ "sheet",
+ "sidebar",
+ "slotview",
+ "stage",
+ "store",
+ "terminal",
+ "terminalview",
+ "tracing",
+ "ui",
+ "webview",
+]
+
+[[package]]
 name = "color_quant"
 version = "1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"

@@ -1,4 +1,4 @@
-use tokio::net::TcpSocket;
+use tokio::net::TcpListener;
 use transport::PairingLink;
 
 use crate::http_daemon::Handler;
@@ -16,13 +16,14 @@ pub(crate) enum Address {
 pub(crate) struct Street {
     pub(crate) right: TlsHost,
     pub(crate) another: TlsHost,
-    nobody: TcpSocket,
+    nobody: std::net::SocketAddr,
 }
 
 impl Street {
     pub(crate) async fn open(handler: Handler) -> Built<Self> {
-        let nobody = TcpSocket::new_v4()?;
-        nobody.bind(([127, 0, 0, 1], 0).into())?;
+        let hanging_up = TcpListener::bind(("127.0.0.1", 0)).await?;
+        let nobody = hanging_up.local_addr()?;
+        tokio::spawn(hang_up(hanging_up));
         let versions = [&rustls::version::TLS13];
         let another = TlsHost::start(identity()?, &versions, std::sync::Arc::clone(&handler));
         Ok(Self {
@@ -35,11 +36,11 @@ impl Street {
     pub(crate) fn endpoint(
         &self,
         address: Address,
-    ) -> std::io::Result<String> {
+    ) -> String {
         match address {
-            Address::Right => Ok(self.right.endpoint()),
-            Address::AnotherComputer => Ok(self.another.endpoint()),
-            Address::Nobody => Ok(self.nobody.local_addr()?.to_string()),
+            Address::Right => self.right.endpoint(),
+            Address::AnotherComputer => self.another.endpoint(),
+            Address::Nobody => self.nobody.to_string(),
         }
     }
 
@@ -48,23 +49,27 @@ impl Street {
         addresses: &[Address],
         code: &str,
     ) -> Built<PairingLink> {
-        Ok(PairingLink::parse(&self.link_text(addresses, code)?)?)
+        Ok(PairingLink::parse(&self.link_text(addresses, code))?)
     }
 
     pub(crate) fn link_text(
         &self,
         addresses: &[Address],
         code: &str,
-    ) -> std::io::Result<String> {
-        let endpoints: std::io::Result<Vec<String>> = addresses
+    ) -> String {
+        let endpoints: Vec<String> = addresses
             .iter()
             .map(|address| self.endpoint(*address))
             .collect();
-        let named = endpoints?.join("&a=");
+        let named = endpoints.join("&a=");
         let fingerprint = digest_hex(&self.right.cert_der);
-        Ok(format!(
-            "crowbar://pair?a={named}&c={code}&f={fingerprint}&n=Studio%20Mac"
-        ))
+        format!("crowbar://pair?a={named}&c={code}&f={fingerprint}&n=Studio%20Mac")
+    }
+}
+
+async fn hang_up(listener: TcpListener) {
+    while let Ok((caller, _)) = listener.accept().await {
+        drop(caller);
     }
 }
 

@@ -40,7 +40,7 @@ fn scanned(
     town: &Town,
     addresses: &[Address],
     code: &str,
-) -> std::io::Result<String> {
+) -> String {
     town.street.link_text(addresses, code)
 }
 
@@ -63,7 +63,7 @@ async fn one_scans_a_code_picks_a_space_and_the_app_opens_there(cx: &mut TestApp
     walk.press("connect");
     walk.read("https://example.com".to_owned());
     assert_eq!(walk.label_of("title"), LOOKING);
-    walk.read(scanned(&town, &[Address::Nobody, Address::Right], RIGHT).unwrap());
+    walk.read(scanned(&town, &[Address::Nobody, Address::Right], RIGHT));
     walk.until_label("title", CONNECTED).await;
     assert_eq!(walk.asked().last(), Some(&&Request::CloseCamera));
     assert_eq!(walk.label_of("open"), "Open Home");
@@ -131,7 +131,7 @@ async fn spaces_show_up_when_they_arrive(cx: &mut TestAppContext) {
     let town = Town::open(computer()).unwrap();
     let mut walk = Walk::begin(Start::First, &town, cx).unwrap();
     walk.press("connect");
-    walk.read(scanned(&town, &[Address::Right], RIGHT).unwrap());
+    walk.read(scanned(&town, &[Address::Right], RIGHT));
     walk.until_label("title", CONNECTED).await;
     assert_eq!(walk.label_of("note"), "Connecting");
     for (names, wanted) in CASES {
@@ -189,7 +189,7 @@ async fn fail_by_link(
     let town = Town::open(computer())?;
     let mut walk = Walk::begin(Start::First, &town, cx)?;
     walk.press("connect");
-    walk.read(scanned(&town, failure.addresses, failure.code)?);
+    walk.read(scanned(&town, failure.addresses, failure.code));
     walk.until_label("note", failure.note).await;
     assert_eq!(walk.label_of("title"), failure.title, "{}", failure.code);
     let ids = walk.ids();
@@ -197,7 +197,7 @@ async fn fail_by_link(
         assert!(ids.iter().any(|id| id == way), "{way} is not in {ids:?}");
     }
     assert!(town.known().is_empty(), "nothing is left behind");
-    walk.read(scanned(&town, &[Address::Right], RIGHT)?);
+    walk.read(scanned(&town, &[Address::Right], RIGHT));
     walk.until_label("title", CONNECTED).await;
     Ok(())
 }
@@ -252,7 +252,7 @@ async fn a_typed_code_that_fails_says_why(cx: &mut TestAppContext) {
 async fn a_typed_address_may_be_silent_or_another_computers(cx: &mut TestAppContext) {
     let town = Town::open(computer()).unwrap();
     let mut walk = Walk::begin(Start::First, &town, cx).unwrap();
-    type_the_address(&mut walk, &town.street.endpoint(Address::Nobody).unwrap());
+    type_the_address(&mut walk, &town.street.endpoint(Address::Nobody));
     let silent = format!("Can\u{2019}t reach 127.0.0.1. {SLEEPS}");
     walk.until_label("note", &silent).await;
     assert_eq!(walk.label_of("continue"), "Try again");
@@ -273,7 +273,7 @@ async fn cancelling_while_it_connects_leaves_nothing_behind(cx: &mut TestAppCont
     let (tell, mut arrived) = unbounded_channel();
     let town = Town::open(telling(tell, computer())).unwrap();
     let mut walk = Walk::begin(Start::Add { from: PLUS }, &town, cx).unwrap();
-    walk.read(scanned(&town, &[Address::Right], SILENT).unwrap());
+    walk.read(scanned(&town, &[Address::Right], SILENT));
     arrival(&mut arrived, PAIR).await;
     assert_eq!(walk.label_of("note"), "Connecting");
     walk.press("back");
@@ -287,7 +287,7 @@ async fn a_computer_that_goes_away_is_tried_again(cx: &mut TestAppContext) {
     let (tell, mut arrived) = unbounded_channel();
     let town = Town::open(telling(tell, computer())).unwrap();
     let mut walk = Walk::begin(Start::Add { from: PLUS }, &town, cx).unwrap();
-    walk.read(scanned(&town, &[Address::Right], SILENT).unwrap());
+    walk.read(scanned(&town, &[Address::Right], SILENT));
     arrival(&mut arrived, PAIR).await;
     town.street.right.close_connections();
     walk.until_label("title", "Can\u{2019}t reach Studio Mac")
@@ -311,7 +311,7 @@ async fn a_host_that_lost_its_key_keeps_its_place(cx: &mut TestAppContext) {
         from: PLUS,
     };
     let mut walk = Walk::begin(start, &town, cx).unwrap();
-    walk.read(scanned(&town, &[Address::Right], RIGHT).unwrap());
+    walk.read(scanned(&town, &[Address::Right], RIGHT));
     walk.until_label("title", CONNECTED).await;
     assert_eq!(walk.paired(), Some(host));
     assert_eq!(town.known().len(), 1);
@@ -351,7 +351,7 @@ fn say(
 #[ignore = "real-infra: fake computers on loopback TLS sockets"]
 async fn a_link_from_outside_asks_before_it_connects(cx: &mut TestAppContext) {
     let town = Town::open(computer()).unwrap();
-    let text = scanned(&town, &[Address::Right], RIGHT).unwrap();
+    let text = scanned(&town, &[Address::Right], RIGHT);
     let link = town.street.link(&[Address::Right], RIGHT).unwrap();
     let mut refused = Walk::begin(Start::Link { link: link.clone() }, &town, cx).unwrap();
     say(&mut refused, "Cancel");

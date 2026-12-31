@@ -1,0 +1,214 @@
+mod asking;
+mod files;
+mod pages;
+mod terminals;
+mod touches;
+mod typing;
+
+use std::cell::RefCell;
+use std::rc::Rc;
+
+use editorview::FakeDocuments;
+use gpui::{AppContext as _, Entity, TestAppContext, VisualTestContext, px, size};
+use layout::Layout;
+use sidebar::{ExtensionPanel, FileRow, PanelEntry};
+use stage::Page;
+use ui::{ToastPlacement, ToastQueue};
+
+use crate::test_support::doubles::Doubles;
+use crate::test_support::folder::{TestFolder, some_files};
+use crate::test_support::stand::Stand;
+use crate::workspace::Workspace;
+use crate::workspace::part::choices::Choices;
+use crate::workspace::part::event::Event;
+use crate::workspace::part::thread::Thread;
+
+const WIDTH: f32 = 402.0;
+const HEIGHT: f32 = 874.0;
+const FRAMES: usize = 2;
+
+pub(crate) struct Screen<'a> {
+    pub(crate) documents: Rc<FakeDocuments>,
+    pub(crate) cx: &'a mut VisualTestContext,
+    workspace: Entity<Workspace>,
+    stand: Entity<Stand>,
+    toasts: Entity<ToastQueue>,
+    told: Rc<RefCell<Vec<Event>>>,
+    doubles: Doubles,
+}
+
+impl<'a> Screen<'a> {
+    pub(crate) fn open(cx: &'a mut TestAppContext) -> Self {
+        Self::of(cx, TestFolder::new(some_files(), Vec::new()))
+    }
+
+    pub(crate) fn with_files(
+        cx: &'a mut TestAppContext,
+        files: Vec<FileRow>,
+    ) -> Self {
+        Self::of(cx, TestFolder::new(files, Vec::new()))
+    }
+
+    pub(crate) fn with_panel(cx: &'a mut TestAppContext) -> Self {
+        let panel = ExtensionPanel {
+            extension: "git".to_owned(),
+            panel: "changes".to_owned(),
+        };
+        let entry = PanelEntry::new(panel, "Changes", "git-diff", "ui/index.html");
+        Self::of(cx, TestFolder::new(some_files(), vec![entry]))
+    }
+
+    pub(crate) fn with_saved(
+        cx: &'a mut TestAppContext,
+        saved: Layout,
+    ) -> Self {
+        let folder = TestFolder::new(some_files(), Vec::new());
+        Self::standing(cx, (folder, saved))
+    }
+
+    fn of(
+        cx: &'a mut TestAppContext,
+        folder: TestFolder,
+    ) -> Self {
+        Self::standing(cx, (folder, Layout::default()))
+    }
+
+    fn standing(
+        cx: &'a mut TestAppContext,
+        (folder, saved): (TestFolder, Layout),
+    ) -> Self {
+        cx.update(|cx| ui::init(cx).expect("ui installs"));
+        cx.update(editorview::init);
+        let toasts = cx.new(|_| ToastQueue::new(ToastPlacement::default()));
+        let doubles = Doubles::starting();
+        let parts = doubles.parts(folder, saved, toasts.clone());
+        let (stand, cx) = cx.add_window_view(move |window, cx| Stand::over(parts, window, cx));
+        let workspace = stand.read_with(cx, |stand, _| stand.workspace.clone());
+        let told = listening(&workspace, cx);
+        cx.update(|window, _| window.activate_window());
+        cx.simulate_resize(size(px(WIDTH), px(HEIGHT)));
+        let mut screen = Self {
+            documents: Rc::clone(&doubles.documents),
+            cx,
+            workspace,
+            stand,
+            toasts,
+            told,
+            doubles,
+        };
+        screen.show_thread("t1");
+        screen
+    }
+
+    pub(crate) fn show_thread(
+        &mut self,
+        id: &str,
+    ) {
+        self.documents.loading(id);
+        let thread = Thread {
+            id: id.to_owned(),
+            title: "A thread".to_owned(),
+            route: "app".to_owned(),
+            space: "space".to_owned(),
+            host: "Studio".to_owned(),
+        };
+        self.workspace
+            .update(self.cx, |workspace, cx| workspace.show_thread(thread, cx));
+        self.settle();
+    }
+
+    pub(crate) fn close_thread(
+        &mut self,
+        id: &str,
+    ) {
+        let gone = [id.to_owned()];
+        self.workspace
+            .update(self.cx, |workspace, cx| workspace.close_threads(&gone, cx));
+        self.settle();
+    }
+
+    pub(crate) fn choose(
+        &mut self,
+        choices: Choices,
+    ) {
+        self.workspace.update(self.cx, |workspace, cx| {
+            workspace.follow_choices(choices, cx);
+        });
+    }
+
+    pub(crate) fn saved(&mut self) -> Layout {
+        let bytes = self
+            .workspace
+            .read_with(self.cx, |workspace, _| workspace.save().unwrap());
+        layout::load(&bytes).unwrap().into_parts().0
+    }
+
+    pub(crate) fn settle(&mut self) {
+        for _ in 0..FRAMES {
+            self.cx.run_until_parked();
+            self.cx.update(gpui::Window::simulate_next_frame);
+            self.cx.update(|window, cx| window.draw(cx).clear(cx));
+        }
+        self.cx.run_until_parked();
+    }
+
+    pub(crate) fn turned(&self) -> Option<Page> {
+        let told = self.told.borrow();
+        told.iter().rev().find_map(|event| match event {
+            Event::Turn(page) => Some(*page),
+            _ => None,
+        })
+    }
+
+    pub(crate) fn turn_to_files(&mut self) {
+        self.turn_away(Page::Code);
+        self.turn(Page::Files);
+    }
+
+    pub(crate) fn turn_to_code(&mut self) {
+        self.turn(Page::Code);
+        self.workspace.update(self.cx, |workspace, cx| {
+            workspace.place(Page::Files, None, cx);
+        });
+        self.settle();
+    }
+
+    pub(crate) fn turn_away(
+        &mut self,
+        page: Page,
+    ) {
+        self.turn(Page::Threads);
+        self.workspace
+            .update(self.cx, |workspace, cx| workspace.place(page, None, cx));
+        self.settle();
+    }
+
+    fn turn(
+        &mut self,
+        page: Page,
+    ) {
+        self.stand.update(self.cx, |stand, cx| {
+            stand.page = page;
+            cx.notify();
+        });
+        self.settle();
+    }
+
+    pub(crate) fn toasts(&mut self) -> Vec<String> {
+        let shown = self.toasts.read_with(self.cx, |toasts, _| toasts.shown());
+        shown.into_iter().map(|(_, text)| text).collect()
+    }
+}
+
+fn listening(
+    workspace: &Entity<Workspace>,
+    cx: &mut VisualTestContext,
+) -> Rc<RefCell<Vec<Event>>> {
+    let told = Rc::new(RefCell::new(Vec::new()));
+    let heard = Rc::clone(&told);
+    let hear = move |_: Entity<Workspace>, event: &Event, _: &mut gpui::App| {
+        heard.borrow_mut().push(event.clone());
+    };
+    cx.update(|_, cx| cx.subscribe(workspace, hear).detach());
+    told
+}

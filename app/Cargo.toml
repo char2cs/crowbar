@@ -53,6 +53,7 @@ editorview = { path = "desktop/crates/editorview" }
 themepicker = { path = "desktop/crates/themepicker" }
 slotview = { path = "desktop/crates/slotview" }
 stage = { path = "mobile/crates/stage" }
+codeview = { path = "mobile/crates/codeview" }
 sheet = { path = "mobile/crates/sheet" }
 stageview = { path = "mobile/crates/stageview" }
 threadview = { path = "mobile/crates/threadview" }

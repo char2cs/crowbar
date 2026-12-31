@@ -1,0 +1,186 @@
+use gpui::{App, Bounds, Context, Pixels, Window};
+use panehost::{Keyboard, LayoutSnapshot, PaneWindow, SidebarPanel, VisiblePane, WindowLook};
+use protocol::PaneId;
+use sidebar::PanelEntry;
+use stage::Page;
+use ui::Theme;
+use webview::Corners;
+
+use crate::workspace::Workspace;
+use crate::workspace::page::kinds::Kinds;
+use crate::workspace::page::pages::Place;
+use crate::workspace::part::section::Section;
+use crate::workspace::part::trouble::Trouble as _;
+
+impl Workspace {
+    pub fn place(
+        &mut self,
+        page: Page,
+        place: Option<Place>,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let held = match page {
+            Page::Thread => &mut self.pages.chat,
+            Page::Code => &mut self.pages.code,
+            Page::Files => &mut self.pages.panel,
+            Page::Threads => return,
+        };
+        if *held != place {
+            *held = place;
+            self.sync(cx);
+        }
+    }
+
+    pub fn darken(
+        &self,
+        page: Page,
+        shade: f32,
+    ) {
+        let pane = match page {
+            Page::Thread => self.chat(),
+            Page::Code => self.shown_pane(),
+            Page::Files => self.pages.host.panel_ids().next().cloned(),
+            Page::Threads => None,
+        };
+        let handle = pane.and_then(|pane| self.pages.host.handle(&pane).ok());
+        if let Some(handle) = handle {
+            handle.darken(shade).or_tell("darkening a page");
+        }
+    }
+
+    pub(crate) fn dress(
+        &mut self,
+        window: &Window,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let look = look_of(window, cx);
+        if self.pages.look != look {
+            self.pages.look = look;
+            self.sync(cx);
+        }
+    }
+
+    pub(crate) fn sync(
+        &mut self,
+        cx: &mut Context<'_, Self>,
+    ) {
+        self.claim_shown_terminal(cx);
+        let visible = [self.chat_place(), self.tab_place(), self.panel_place()];
+        let visible = visible.into_iter().flatten().collect();
+        let window = PaneWindow::new(self.pages.parent, visible);
+        let kinds = Kinds(&self.editors);
+        let snapshot = LayoutSnapshot::from_layout(
+            self.layout.layout(),
+            window.with_look(self.pages.look.clone()),
+        )
+        .with_keyboard(Keyboard::Shell)
+        .with_kinds(&kinds);
+        let report = self.pages.host.sync(&snapshot);
+        if let Some(error) = report.failure {
+            tracing::warn!(%error, "a page did not follow the tabs");
+        }
+        self.pages_did(report.events, cx);
+    }
+
+    pub(crate) fn shown_panel(&self) -> Option<PanelEntry> {
+        let Section::Panel(shown) = &self.section else {
+            return None;
+        };
+        let panels = self.folder.extension_panels();
+        panels.into_iter().find(|entry| &entry.panel == shown)
+    }
+
+    fn chat_place(&self) -> Option<VisiblePane> {
+        let nowhere = (Bounds::default(), Bounds::default());
+        let place = self.pages.chat.unwrap_or(nowhere);
+        Some(placed(self.chat()?, place))
+    }
+
+    fn tab_place(&self) -> Option<VisiblePane> {
+        let pane = self.shown_pane()?;
+        let is_page = !self.editors.draws(&pane) && !self.terminals.is_terminal(&pane);
+        let place = self.pages.code.filter(|_| is_page)?;
+        Some(placed(pane, place))
+    }
+
+    fn panel_place(&self) -> Option<VisiblePane> {
+        let (page, clip) = self.pages.panel?;
+        let entry = self.shown_panel()?;
+        let context = self.folder.panel_context();
+        let panel = SidebarPanel {
+            extension: entry.panel.extension,
+            panel: entry.panel.panel,
+            entry: entry.entry,
+            thread_id: context.thread_id,
+            folder_id: context.folder_id,
+            window: None,
+        };
+        let placed = VisiblePane::sidebar(panel, within(clip), Corners::default());
+        let placed = placed.or_tell("placing a panel")?;
+        Some(VisiblePane {
+            page: within(page),
+            ..placed
+        })
+    }
+}
+
+fn placed(
+    pane: PaneId,
+    (page, clip): Place,
+) -> VisiblePane {
+    VisiblePane {
+        page: within(page),
+        ..VisiblePane::whole(pane, within(clip), Corners::default())
+    }
+}
+
+fn within(bounds: Bounds<Pixels>) -> webview::Bounds {
+    webview::Bounds {
+        x: bounds.origin.x.into(),
+        y: bounds.origin.y.into(),
+        width: bounds.size.width.into(),
+        height: bounds.size.height.into(),
+    }
+}
+
+fn look_of(
+    window: &Window,
+    cx: &App,
+) -> WindowLook {
+    let theme = Theme::of(window, cx).settled();
+    WindowLook {
+        theme: ideshell::tokens_of(theme).or_tell("telling the pages the colors"),
+        background: Some(ideshell::surface_color(theme)),
+        ..WindowLook::default()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use gpui::TestAppContext;
+
+    use crate::test_support::screen::Screen;
+
+    #[gpui::test]
+    fn one_page_of_the_tabs_is_seen_and_the_other_keeps_what_it_showed(cx: &mut TestAppContext) {
+        let mut screen = Screen::open(cx);
+        screen.open_file("one.md");
+        let first = screen.shown_page();
+        screen.open_file("two.md");
+        let second = screen.shown_page();
+        assert_eq!(screen.seen_pages(), std::slice::from_ref(&second));
+        screen.press("tab one.md");
+        assert_eq!(screen.seen_pages(), [first]);
+        screen.open_file("three.md");
+        assert!(screen.live_pages() <= 4, "no more than the phone keeps");
+    }
+
+    #[gpui::test]
+    fn a_page_that_is_turned_away_is_not_seen(cx: &mut TestAppContext) {
+        let mut screen = Screen::open(cx);
+        screen.open_file("one.md");
+        assert_eq!(screen.seen_pages().len(), 1);
+        screen.turn_away(stage::Page::Code);
+        assert_eq!(screen.seen_pages(), [] as [protocol::PaneId; 0]);
+    }
+}

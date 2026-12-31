@@ -19,12 +19,16 @@ impl FakeDocuments {
         &self,
         status: Result<(), u16>,
     ) {
-        let done = self
+        let held = self
             .held
             .borrow_mut()
             .as_mut()
             .and_then(VecDeque::pop_front);
-        let Some(held) = done else {
+        assert!(
+            held.is_some(),
+            "no write is held: hold the writes and save first"
+        );
+        let Some(held) = held else {
             return;
         };
         if let (Err(_), Some(before)) = (status, held.before) {
@@ -133,5 +137,11 @@ mod tests {
         assert!(ends.try_recv().is_err(), "held");
         documents.finish_write(Ok(()));
         assert!(ends.try_recv().unwrap(), "written");
+    }
+
+    #[test]
+    #[should_panic(expected = "no write is held")]
+    fn finishing_a_write_that_nobody_held_stops_the_test() {
+        FakeDocuments::default().finish_write(Ok(()));
     }
 }
