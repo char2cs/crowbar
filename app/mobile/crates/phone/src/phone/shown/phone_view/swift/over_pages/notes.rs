@@ -1,4 +1,4 @@
-use codeview::TABS_ROOM;
+use codeview::CodePage;
 use gpui::{App, Context, Window};
 use sheet::{Frame, Note, Request};
 use stage::Page;
@@ -88,7 +88,7 @@ impl PhoneView {
             Some(Page::Threads) => edge.max(self.room_of_the_button(window)),
             Some(Page::Thread) => edge.max(keyboard + self.work.desk.read(cx).message_box_room()),
             Some(Page::Files) if !self.stage.read(cx).stage().shows_one_page() => edge,
-            Some(Page::Code | Page::Files) => edge + TABS_ROOM,
+            Some(Page::Code | Page::Files) => edge + f32::from(CodePage::room_of_the_tabs(window)),
             None => edge,
         }
     }
@@ -221,6 +221,22 @@ mod tests {
         opened.tell(KEYBOARD);
         opened.settle();
         assert_eq!(end(&opened.said_notes()[0]), above - 300.0);
+    }
+
+    #[gpui::test]
+    fn on_the_code_page_it_stands_above_the_tabs_at_every_size_of_text(cx: &mut TestAppContext) {
+        let mut opened = open(cx, (in_a_thread(), px(402.0)));
+        opened.press("open-code-thread");
+        opened.at_the_desk(|desk, cx| desk.open_file("a.rs", cx));
+        show(&mut opened, ("terminal", "no"));
+        for scale in [1.0, 3.0, 1.0] {
+            opened.tell(&format!(
+                r#"{{"kind":"surroundings","safeArea":{{"top":0,"left":0,"bottom":0,"right":0}},"dark":false,"textScale":{scale},"traits":[]}}"#
+            ));
+            let tabs = opened.part("tab p2").top();
+            let gap = tabs - px(end(&opened.said_notes()[0]));
+            assert!((gap - px(22.0)).abs() < px(1.0), "{scale}: {gap}");
+        }
     }
 
     #[gpui::test]

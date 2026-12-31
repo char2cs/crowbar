@@ -22,8 +22,6 @@ use crate::workspace::Workspace;
 
 const FAR: f32 = 1_000.0;
 
-pub use tab_bar::TABS_ROOM;
-
 pub struct CodePage {
     workspace: Entity<Workspace>,
     hole: AnyView,

@@ -7,7 +7,7 @@ use std::rc::Rc;
 
 use gpui::{
     AnyElement, App, Context, Div, InteractiveElement as _, IntoElement as _, ParentElement as _,
-    Stateful, StatefulInteractiveElement as _, Styled as _, Window, div, px,
+    Pixels, Stateful, StatefulInteractiveElement as _, Styled as _, Window, div, px,
 };
 use ui::{
     ClickTarget as _, Icon, IconName, PartRole, Pose, ReadPart, Readable as _, Surface, Theme,
@@ -20,7 +20,6 @@ use crate::code_page::tab_bar::fading::{CORNERS, color_of, fades};
 use crate::code_page::tab_bar::rounding::PADDING;
 use crate::workspace::Workspace;
 
-pub const TABS_ROOM: f32 = MARGIN.0 + HEIGHT + MARGIN.2;
 const HEIGHT: f32 = 52.0;
 const MARGIN: (f32, f32, f32) = (8.0, 12.0, 6.0);
 const REACH: f32 = 44.0;
@@ -28,7 +27,17 @@ const PLUS: f32 = 20.0;
 const NAME: &str = "Open files";
 const NEW: &str = "New tab";
 
+fn height(window: &Window) -> Pixels {
+    px(HEIGHT) + drawn::grown(window)
+}
+
 impl CodePage {
+    #[must_use]
+    pub fn room_of_the_tabs(window: &Window) -> Pixels {
+        let (above, _, below) = MARGIN;
+        px(above) + height(window) + px(below)
+    }
+
     pub(super) fn tab_bar(
         &mut self,
         window: &mut Window,
@@ -103,7 +112,7 @@ fn framed(
         .flex()
         .flex_none()
         .items_center()
-        .h(px(HEIGHT) + drawn::grown(window))
+        .h(height(window))
         .mt(px(above))
         .mx(px(beside))
         .mb(px(below))

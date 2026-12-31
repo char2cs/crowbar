@@ -50,7 +50,7 @@ impl<'a> Face<'a> {
             .children(self.detail(look));
         let spinner = self.is_busy().then(|| {
             FlickerSpinner::new(format!("spin-{}", self.row.id.as_str()))
-                .size(look.points(SPINNER))
+                .size(look.picture(SPINNER))
                 .color(look.ink())
                 .into_any_element()
         });
@@ -103,7 +103,7 @@ impl<'a> Face<'a> {
         &self,
         look: &Look,
     ) -> Option<AnyElement> {
-        let side = look.points(GLYPH);
+        let side = look.picture(GLYPH);
         let drawn = |name, color| Icon::new(name).size(side).color(color).into_any_element();
         let lead = Badges::new(&self.row.badges).lead();
         let named = lead.and_then(|badge| {

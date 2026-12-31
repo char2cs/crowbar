@@ -44,4 +44,19 @@ mod tests {
         let tops = hosts.map(|host| opened.window.debug_bounds(host).expect(host).top());
         assert!(tops[0] < tops[1], "{tops:?}");
     }
+
+    #[gpui::test]
+    fn the_names_grow_no_further_than_the_narrow_strip_allows(cx: &mut TestAppContext) {
+        let mut opened = open(cx, (Route::default(), px(402.0)));
+        opened.open_the_hosts();
+        let heights = [1.0, 1.2, 2.0, 3.0].map(|scale| {
+            opened.tell(&format!(
+                r#"{{"kind":"surroundings","safeArea":{{"top":0,"left":0,"bottom":0,"right":0}},"dark":false,"textScale":{scale},"traits":[]}}"#
+            ));
+            let host = opened.window.debug_bounds("rail-host-local");
+            host.expect("a host").size.height
+        });
+        assert!(heights[0] < heights[1], "{heights:?}");
+        assert_eq!(heights[2], heights[3]);
+    }
 }

@@ -1,6 +1,6 @@
 use gpui::{
     AnyElement, Div, InteractiveElement, IntoElement, ParentElement, Stateful,
-    StatefulInteractiveElement, Styled, div, prelude::FluentBuilder as _,
+    StatefulInteractiveElement, Styled, div, prelude::FluentBuilder as _, px,
 };
 use sidebar::Row;
 use slotview::Badges;
@@ -37,7 +37,7 @@ impl Rowset {
         let lead = Badges::new(&row.badges).lead();
         let named = lead.and_then(|badge| IconName::named(badge.icon.as_deref()?));
         let icon = Icon::new(named.unwrap_or(IconName::GitFork))
-            .size(look.points(ICON))
+            .size(look.picture(ICON))
             .color(look.quiet());
         let head = self
             .shell(row, 0, HEAD)
@@ -86,13 +86,13 @@ impl Rowset {
             .flex()
             .flex_none()
             .items_center()
-            .gap(look.points(GAP))
+            .gap(px(GAP))
             .text_size(Look::size(COUNT))
             .text_color(look.quiet())
             .children(count.clone())
             .child(
                 Icon::new(IconName::CaretRight)
-                    .size(look.points(SMALL))
+                    .size(look.picture(SMALL))
                     .color(look.quiet()),
             );
         let end = match (&row.view, tally.threads) {
@@ -145,7 +145,7 @@ impl Rowset {
             .relative()
             .justify_end()
             .h_full()
-            .min_w(self.look.points(FINGER))
+            .min_w(px(FINGER))
             .on_click(move |_, _, cx| {
                 cx.stop_propagation();
                 tell(&view, cx, |view, cx| view.open_rows((&id, page), cx));
@@ -194,8 +194,8 @@ impl Rowset {
             .my(look.points(BAR))
             .mr(look.points(SIDE))
             .ml(look.points(STEP.mul_add(f32::from(indent), SIDE)))
-            .px(look.points(GAP))
-            .gap(look.points(GAP))
+            .px(px(GAP))
+            .gap(px(GAP))
             .rounded(look.points(CORNER))
             .when(wash > 0.0, |shell| shell.bg(look.marked(wash)))
             .when(row.greyed, |shell| shell.opacity(FADED));
@@ -219,8 +219,9 @@ fn unavailable(row: &Row) -> Option<PartState> {
 
 #[cfg(test)]
 mod tests {
-    use gpui::TestAppContext;
+    use gpui::{TestAppContext, px};
 
+    use sheet::Insets;
     use sidebar::{Attention, Row, RowId};
     use ui::PartState;
 
@@ -242,6 +243,30 @@ mod tests {
         ] {
             assert_eq!(screen.element(id).value.as_deref(), Some(told));
         }
+    }
+
+    #[gpui::test]
+    fn a_folder_holds_all_it_shows_in_the_largest_text_on_a_narrow_phone(cx: &mut TestAppContext) {
+        let mut screen = Screen::at_home(cx);
+        let mut rows = working(home(), &["dark"]);
+        rows.iter_mut()
+            .filter(|row| row.id.as_str() == "crowbar")
+            .for_each(|row| row.view = Some("board".to_owned()));
+        screen.shell.put("home", &rows);
+        let bare = Insets {
+            top: 0.0,
+            left: 0.0,
+            bottom: 0.0,
+            right: 0.0,
+        };
+        screen.stand_on(0, (320.0, bare));
+        screen
+            .cx
+            .update(|window, _| window.set_rem_size(px(16.0 * 53.0 / 17.0)));
+        screen.refresh();
+        let row = screen.element("row home crowbar").frame;
+        let end = screen.element("inside crowbar").frame;
+        assert!(end.right() < row.right(), "{end:?} in {row:?}");
     }
 
     #[gpui::test]
