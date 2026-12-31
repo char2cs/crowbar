@@ -8,6 +8,7 @@ pub(crate) mod working;
 use std::path::Path;
 use std::rc::Rc;
 use std::sync::Arc;
+use std::time::Duration;
 
 use daemonapi::CORE_ORIGIN;
 use protocol::DaemonTransport;
@@ -21,6 +22,7 @@ use crate::phone::link::inbox::Inbox;
 
 const SETTINGS_FILE: &str = "settings.json";
 const THREADS: usize = 2;
+pub(crate) const LONGEST_WAIT: Duration = Duration::from_secs(5);
 
 pub struct Connection {
     store: Rc<Store>,
@@ -68,6 +70,7 @@ impl Connection {
             desk,
             signal: inbox.signal(),
             outcome: inbox.sink(),
+            longest_wait: LONGEST_WAIT,
         };
         let store = Store::start(runtime.handle(), &daemons, hosts, ports);
         let file = directory.join(SETTINGS_FILE);

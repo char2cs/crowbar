@@ -137,6 +137,7 @@ mod tests {
         screen.save();
         assert_eq!(screen.written(), None);
         assert_eq!(screen.toasts(), [PROMISE]);
+        assert!(screen.is_marked("a.rs"), "it stays unsaved");
     }
 
     fn type_on_a_full_disk(screen: &mut Screen<'_>) {

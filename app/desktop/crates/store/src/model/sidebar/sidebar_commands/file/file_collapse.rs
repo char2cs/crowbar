@@ -62,7 +62,11 @@ mod tests {
         let transport: Arc<dyn protocol::DaemonTransport> = Arc::<FakeDaemon>::clone(&daemon);
         let hub = Hub::new(state, Arc::new(|| {}));
         SidebarCommands {
-            fleet: Fleet::new(&Handle::current(), &hub, (&transport, Arc::new(|_| {}))),
+            fleet: Fleet::new(
+                &Handle::current(),
+                &hub,
+                crate::test_support::quiet_wiring(&transport),
+            ),
             hub,
             handle: Handle::current(),
             outcome: Arc::new(|_| {}),

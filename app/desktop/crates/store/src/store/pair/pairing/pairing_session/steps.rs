@@ -134,7 +134,7 @@ mod tests {
         let fleet = crate::model::live::Fleet::new(
             &tokio::runtime::Handle::current(),
             &hub,
-            (&transport, Arc::new(|_| {})),
+            crate::test_support::quiet_wiring(&transport),
         );
         let book = Arc::new(book);
         let desk = HostDesk {

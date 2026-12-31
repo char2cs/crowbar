@@ -1,3 +1,5 @@
+use std::time::Duration;
+
 use crate::model::live::ChangeSignal;
 use crate::model::live::HostDesk;
 use crate::model::live::OutcomeSink;
@@ -6,6 +8,7 @@ pub struct Ports {
     pub desk: HostDesk,
     pub signal: ChangeSignal,
     pub outcome: OutcomeSink,
+    pub longest_wait: Duration,
 }
 
 impl std::fmt::Debug for Ports {
@@ -22,7 +25,7 @@ mod tests {
     use std::sync::Arc;
 
     use super::*;
-    use crate::test_support::desk;
+    use crate::test_support::{LONGEST_WAIT, desk};
 
     #[test]
     fn the_wiring_debugs_without_its_parts() {
@@ -30,6 +33,7 @@ mod tests {
             desk: desk(),
             signal: Arc::new(|| {}),
             outcome: Arc::new(|_| {}),
+            longest_wait: LONGEST_WAIT,
         };
         assert_eq!(format!("{wiring:?}"), "Ports { .. }");
     }

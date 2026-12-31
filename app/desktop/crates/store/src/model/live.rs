@@ -9,8 +9,8 @@ pub use fleet::{
     BookError, BookFuture, HostBook, HostDesk, HostNotes, Note, PairingRequest, Presence,
 };
 pub(crate) use fleet::{
-    Dialled, Fleet, Provider, Roster, SlotWiring, StreamControl, Surface, id_words, relay_for,
-    slot_for,
+    Dialled, Fleet, FleetWiring, Provider, Roster, SlotWiring, StreamControl, Surface, id_words,
+    relay_for, slot_for,
 };
 #[cfg(feature = "fake")]
 pub(crate) use held::SPACES_SCOPE;

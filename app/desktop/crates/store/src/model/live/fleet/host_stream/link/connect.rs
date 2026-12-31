@@ -53,7 +53,7 @@ impl HostStream {
             return backoff.reset();
         }
         tokio::select! {
-            () = tokio::time::sleep(backoff.wait()) => {},
+            () = tokio::time::sleep(backoff.wait(self.now())) => {},
             () = called => backoff.reset(),
             () = stay.left_and_returned() => backoff.reset(),
         }
@@ -102,10 +102,10 @@ mod tests {
 
     use super::*;
     use crate::model::live::Presence;
-    use crate::model::live::held::{HostSpec, LinkState};
+    use crate::model::live::held::{Clock, HostSpec, LinkState};
     use crate::model::live::state::Hub;
     use crate::test_support::rigs::stream_rig::{
-        Peer, READY, Rig, pair, refused_when_empty, start_dialling,
+        LONGEST_WAIT, Peer, READY, Rig, pair, refused_when_empty, start_dialling,
     };
     use crate::test_support::{FakeDaemon, local};
 
@@ -146,6 +146,7 @@ mod tests {
             )),
             redial: Arc::new(Notify::new()),
             presence: Presence::default(),
+            longest_wait: LONGEST_WAIT,
         }
     }
 
@@ -154,7 +155,7 @@ mod tests {
         let stream = stream(Arc::new(Refuses(status)));
         let (_, mut controls) = mpsc::unbounded_channel();
         let ended = stream
-            .connect_once(&mut controls, &mut Backoff::default())
+            .connect_once(&mut controls, &mut Backoff::up_to(LONGEST_WAIT))
             .await;
         ended.link()
     }
@@ -287,5 +288,51 @@ mod tests {
         come_back_cut(Cut::OnReturn, (&rig, one)).await;
         rig.until(|state| state.hosts[0].link == LinkState::Down)
             .await;
+    }
+    async fn dials_after(
+        dial: &Watched,
+        count: usize,
+    ) -> Vec<u64> {
+        let lost = tokio::time::Instant::now();
+        let mut waited = Vec::new();
+        for _ in 0..count {
+            dial.dialled.acquire().await.unwrap().forget();
+            waited.push(lost.elapsed().as_secs());
+        }
+        waited
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_connection_that_stood_is_dialled_at_once_and_then_ever_later() {
+        let (first, one) = pair();
+        let (rig, dial) = watched([first]);
+        let clock = Clock::new(|| tokio::time::Instant::now().into_std());
+        rig.hub.edit(|state| state.clock = clock);
+        dial.dialled.acquire().await.unwrap().forget();
+        one.frames.send(READY.into()).await.unwrap();
+        rig.until(|state| state.hosts[0].link == LinkState::Live)
+            .await;
+        tokio::time::sleep(Duration::from_secs(60)).await;
+        drop(one);
+        assert_eq!(dials_after(&dial, 5).await, [0, 1, 3, 7, 15]);
+    }
+
+    struct Fickle(Semaphore);
+
+    impl Dial for Fickle {
+        fn open(&self) -> Opening<'_> {
+            self.0.add_permits(1);
+            let (connection, peer) = pair();
+            peer.frames.try_send(READY.into()).unwrap();
+            Box::pin(std::future::ready(Ok(connection)))
+        }
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_host_that_accepts_and_drops_at_once_is_left_ever_longer_alone() {
+        let dial = Arc::new(Fickle(Semaphore::new(0)));
+        let _rig = start_dialling(Arc::clone(&dial) as Arc<dyn Dial>, FakeDaemon::shared());
+        tokio::time::sleep(Duration::from_millis(60_500)).await;
+        assert_eq!(dial.0.available_permits(), 6, "at 0, 1, 3, 7, 15 and 31 s");
     }
 }

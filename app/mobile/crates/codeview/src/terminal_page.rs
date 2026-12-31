@@ -135,4 +135,19 @@ mod tests {
         screen.session_told(ptysession::Report::Reattaching);
         assert!(daemon.sizes().is_empty(), "it is not shown");
     }
+    #[gpui::test]
+    fn what_is_typed_while_the_computer_is_away_is_never_sent(cx: &mut TestAppContext) {
+        let mut screen = Screen::open(cx);
+        screen.press("open terminal");
+        let daemon = screen.connect_terminal();
+        screen.press("terminal");
+        screen.type_text("a");
+        screen.go_offline();
+        screen.type_text("rm");
+        screen.press_keys(&["escape"]);
+        assert_eq!(daemon.typed(), "a");
+        screen.come_back();
+        screen.type_text("b");
+        assert_eq!(daemon.typed(), "b");
+    }
 }
