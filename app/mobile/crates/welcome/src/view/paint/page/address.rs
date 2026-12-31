@@ -2,12 +2,11 @@ use gpui::{
     AnyElement, Context, Div, Hsla, IntoElement as _, ParentElement as _,
     StatefulInteractiveElement as _, Styled as _, div, px,
 };
-use sheet::{Element, ElementRole};
+use ui::{PartRole, ReadPart};
 
 use crate::view::View;
 use crate::view::paint::drawing::Drawing;
 use crate::view::paint::page::scan::{CAMERA_OFF, NO_CAMERA};
-use crate::view::paint::part::sights::element;
 use crate::view::paint::part::weight::Weight;
 use crate::view::paint::part::wide_button::WideButton;
 
@@ -60,10 +59,8 @@ impl View {
             .border(px(ring))
             .border_color(color)
             .child(self.address.clone());
-        let told = Element {
-            value: Some(self.address.read(cx).text().to_owned()),
-            ..element("address", "Address", ElementRole::Field)
-        };
+        let told = ReadPart::new("address", "Address", PartRole::Field);
+        let told = told.valued(Some(self.address.read(cx).text().to_owned()));
         drawing.noted(field, told)
     }
 

@@ -4,13 +4,12 @@ use gpui::{
     Div, FontWeight, InteractiveElement as _, ParentElement as _, SharedString, Stateful,
     Styled as _, div, px,
 };
-use sheet::{Element, ElementRole, ElementState};
 use ui::TrackedText;
+use ui::{PartState, ReadPart};
 
 use crate::parts::space::Space;
 use crate::view::paint::drawing::Drawing;
 use crate::view::paint::look::Look;
-use crate::view::paint::part::sights::element;
 
 pub(crate) const HEIGHT: f32 = 240.0;
 const ON_PHONE: (f32, (f32, f32)) = (290.0, (78.0, 80.0));
@@ -45,12 +44,10 @@ pub(crate) fn place(
         .child(tile(&space.name, look))
         .child(name(space, letters, look))
         .child(threads);
-    let selected = from_picked.is_eq().then_some(ElementState::Selected);
-    let told = Element {
-        value: Some(space.threads.told()),
-        states: selected.into_iter().collect(),
-        ..element(id, space.name.clone(), ElementRole::Button)
-    };
+    let selected = from_picked.is_eq().then_some(PartState::Selected);
+    let told = ReadPart::button(id, space.name.clone())
+        .valued(Some(space.threads.told()))
+        .in_state(selected);
     drawing.noted(place, told)
 }
 
@@ -98,16 +95,14 @@ fn tile(
 #[cfg(test)]
 mod tests {
     use gpui::TestAppContext;
-    use sheet::ElementState;
+    use ui::PartState;
 
     use crate::view::test_support::opened::Opened;
 
     #[gpui::test]
     fn the_picked_space_says_so(cx: &mut TestAppContext) {
-        const CASES: [(&str, &[ElementState]); 2] = [
-            ("space Home", &[ElementState::Selected]),
-            ("space Work", &[]),
-        ];
+        const CASES: [(&str, &[PartState]); 2] =
+            [("space Home", &[PartState::Selected]), ("space Work", &[])];
         let mut opened = Opened::connected(&["Home", "Work"], cx);
         for (id, wanted) in CASES {
             let told = opened.elements();

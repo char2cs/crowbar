@@ -5,12 +5,13 @@ use std::time::Duration;
 
 use gpui::{
     AppContext as _, Context, Entity, IntoElement, Modifiers, ParentElement as _, Render,
-    Styled as _, TestAppContext, VisualTestContext, Window, div, point, px, size,
+    Styled as _, TestAppContext, VisualTestContext, Window, div, px, size,
 };
 use protocol::HostId;
-use sheet::{Answer, Element, ElementState, Frame, Phase, Point, Request};
+use sheet::{Answer, Frame, Phase, Point, Request};
 use tokio::runtime::Runtime;
 use transport::{HostRegistry, MemoryTokenStore, Transport};
+use ui::{PartState, ReadPart, Readout};
 
 use crate::event::Event;
 use crate::journey::step::Step;
@@ -181,7 +182,13 @@ impl<'a> Opened<'a> {
         &mut self,
         id: &str,
     ) -> Frame {
-        self.element(id).frame
+        let bounds = self.element(id).frame;
+        Frame {
+            x: bounds.origin.x.into(),
+            y: bounds.origin.y.into(),
+            width: bounds.size.width.into(),
+            height: bounds.size.height.into(),
+        }
     }
 
     pub(crate) fn pass(
@@ -200,8 +207,8 @@ impl<'a> Opened<'a> {
         }
     }
 
-    pub(crate) fn elements(&mut self) -> Vec<Element> {
-        self.view.read_with(self.cx, |view, _| view.elements())
+    pub(crate) fn elements(&mut self) -> Vec<ReadPart> {
+        self.cx.update(Readout::of)
     }
 
     pub(crate) fn shows(
@@ -214,7 +221,7 @@ impl<'a> Opened<'a> {
     fn element(
         &mut self,
         id: &str,
-    ) -> Element {
+    ) -> ReadPart {
         let shown = self.elements();
         let found = shown.iter().find(|element| element.id == id).cloned();
         found.unwrap_or_else(|| panic!("{id} is not among {shown:#?}"))
@@ -224,32 +231,28 @@ impl<'a> Opened<'a> {
         &mut self,
         id: &str,
     ) -> String {
-        self.element(id).label
+        self.element(id).label.into()
     }
 
     pub(crate) fn value_of(
         &mut self,
         id: &str,
     ) -> String {
-        self.element(id).value.unwrap_or_default()
+        self.element(id).value.unwrap_or_default().into()
     }
 
     pub(crate) fn is_enabled(
         &mut self,
         id: &str,
     ) -> bool {
-        !self.element(id).states.contains(&ElementState::Disabled)
+        !self.element(id).is(PartState::Disabled)
     }
 
     pub(crate) fn press(
         &mut self,
         id: &str,
     ) {
-        let frame = self.element(id).frame;
-        let middle = point(
-            px(frame.x + frame.width / 2.0),
-            px(frame.y + frame.height / 2.0),
-        );
+        let middle = self.element(id).frame.center();
         self.cx.simulate_click(middle, Modifiers::default());
         self.cx.run_until_parked();
     }

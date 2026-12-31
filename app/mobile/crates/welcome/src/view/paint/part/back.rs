@@ -2,15 +2,13 @@ use gpui::{
     AnyElement, Context, InteractiveElement as _, IntoElement as _, ParentElement as _,
     StatefulInteractiveElement as _, Styled as _, div, px,
 };
-use sheet::ElementRole;
-use ui::{Icon, IconName};
+use ui::{Icon, IconName, ReadPart, Readable as _};
 
 use crate::journey::pose::faded;
 use crate::journey::step::Step;
 use crate::view::View;
 use crate::view::paint::easel::Easel;
 use crate::view::paint::look::Look;
-use crate::view::paint::part::sights::element;
 
 const SIDE: f32 = 44.0;
 const CARET: f32 = 20.0;
@@ -46,8 +44,8 @@ impl View {
         if !self.can_go_back() {
             return button.into_any_element();
         }
-        let told = element("back", self.back_label(), ElementRole::Button);
-        let button = easel.sights.note(button, told);
+        let told = ReadPart::button("back", self.back_label());
+        let button = button.readable(told);
         button
             .on_click(cx.listener(|view, _, _, cx| view.go_back(cx)))
             .into_any_element()

@@ -4,7 +4,7 @@ use gpui::{
     StatefulInteractiveElement as _, Styled as _, Window, div, px,
 };
 use stage::{Page, Scene};
-use ui::{PartRole, Readable as _, Surface, Theme};
+use ui::{ReadPart, Readable as _, Surface, Theme};
 
 use crate::page::body::Body;
 use crate::page::part::part;
@@ -109,14 +109,13 @@ impl StageView {
             && self.stage().opened() == Page::Files
             && self.stage().shows_back(Page::Files);
         let open = cx.listener(|this, _, window, cx| this.open(Page::Code, window, cx));
-        let label = "Close the files sidebar".into();
-        let part = (CLOSE_FILES.into(), label, PartRole::Button);
+        let part = ReadPart::button(CLOSE_FILES, "Close the files sidebar");
         is_open_beneath.then(|| {
             over()
                 .id(CLOSE_FILES)
                 .debug_selector(|| CLOSE_FILES.into())
                 .occlude()
-                .readable(part, cx)
+                .readable(part)
                 .on_click(open)
                 .into_any_element()
         })

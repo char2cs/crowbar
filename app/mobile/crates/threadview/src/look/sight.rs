@@ -1,5 +1,6 @@
-use gpui::{Bounds, Pixels, Point, point, px, size};
-use sheet::{Element, ElementRole, ElementState, Frame};
+use gpui::{Bounds, Pixels, Point, SharedString};
+use sheet::Frame;
+use ui::{PartRole, PartState, ReadPart};
 
 use crate::look::thing::Thing;
 
@@ -7,79 +8,66 @@ use crate::look::thing::Thing;
 pub(crate) struct Sight {
     pub(crate) thing: Thing,
     pub(crate) bounds: Bounds<Pixels>,
-    pub(crate) element: Element,
+    pub(crate) part: ReadPart,
 }
 
 impl Sight {
     pub(crate) fn new(
-        label: impl Into<String>,
-        role: ElementRole,
+        label: impl Into<SharedString>,
+        role: PartRole,
         thing: Thing,
     ) -> Self {
-        let element = Element {
-            id: thing.id(),
-            frame: frame_of(Bounds::default()),
-            label: label.into(),
-            role,
-            value: None,
-            states: Vec::new(),
-        };
         Self {
+            part: ReadPart::new(thing.id(), label, role),
             thing,
             bounds: Bounds::default(),
-            element,
         }
     }
 
     pub(crate) fn button(
-        label: impl Into<String>,
+        label: impl Into<SharedString>,
         thing: Thing,
     ) -> Self {
-        Self::new(label, ElementRole::Button, thing)
+        Self::new(label, PartRole::Button, thing)
     }
 
     pub(crate) fn valued(
-        mut self,
+        self,
         value: Option<String>,
     ) -> Self {
-        self.element.value = value;
-        self
+        let part = self.part.valued(value);
+        Self { part, ..self }
     }
 
     pub(crate) fn in_state(
-        mut self,
-        state: Option<ElementState>,
+        self,
+        state: Option<PartState>,
     ) -> Self {
-        self.element.states.extend(state);
-        self
+        let part = self.part.in_state(state);
+        Self { part, ..self }
     }
 
-    pub(super) fn is_seen(&self) -> bool {
-        self.element.frame.width > 0.0 && self.element.frame.height > 0.0
+    pub(super) fn is_told(&self) -> bool {
+        self.thing != Thing::Lot
     }
 
     pub(super) fn is_under(
         &self,
         at: Point<Pixels>,
     ) -> bool {
-        let Frame {
-            x,
-            y,
-            width,
-            height,
-        } = self.element.frame;
-        let visible = Bounds::new(point(px(x), px(y)), size(px(width), px(height)));
-        visible.contains(&at)
+        self.part.frame.contains(&at)
     }
 
     pub(super) fn at(
-        mut self,
+        self,
         bounds: Bounds<Pixels>,
         visible: Bounds<Pixels>,
     ) -> Self {
-        self.bounds = bounds;
-        self.element.frame = frame_of(visible);
-        self
+        Self {
+            thing: self.thing,
+            part: self.part.at(visible),
+            bounds,
+        }
     }
 }
 
@@ -94,6 +82,8 @@ pub(crate) fn frame_of(bounds: Bounds<Pixels>) -> Frame {
 
 #[cfg(test)]
 mod tests {
+    use gpui::{point, px, size};
+
     use super::*;
 
     #[test]
@@ -102,13 +92,13 @@ mod tests {
         let shown = Bounds::new(point(px(8.0), px(0.0)), size(px(300.0), px(40.0)));
         let sight = Sight::button("Sync", Thing::Back)
             .valued(Some("Working".to_owned()))
-            .in_state(Some(ElementState::Selected))
+            .in_state(Some(PartState::Selected))
             .at(whole, shown);
         assert_eq!(sight.bounds, whole);
-        assert_eq!(sight.element.frame, frame_of(shown));
-        assert_eq!(sight.element.value.as_deref(), Some("Working"));
-        assert_eq!(sight.element.states, [ElementState::Selected]);
-        assert!(sight.is_seen() && sight.is_under(point(px(20.0), px(5.0))));
+        assert_eq!(frame_of(sight.part.frame), frame_of(shown));
+        assert_eq!(sight.part.value.as_deref(), Some("Working"));
+        assert_eq!(sight.part.states, [PartState::Selected]);
+        assert!(sight.is_told() && sight.is_under(point(px(20.0), px(5.0))));
         assert!(!sight.is_under(point(px(20.0), px(-5.0))));
     }
 }

@@ -2,13 +2,12 @@ use gpui::{
     AnyElement, Context, Div, IntoElement as _, ParentElement as _,
     StatefulInteractiveElement as _, Styled as _, div, px,
 };
-use sheet::ElementRole;
+use ui::{PartRole, ReadPart};
 
 use crate::journey::step::Step;
 use crate::meeting::computer::Computer;
 use crate::view::View;
 use crate::view::paint::drawing::Drawing;
-use crate::view::paint::part::sights::element;
 use crate::view::paint::part::weight::Weight;
 use crate::view::paint::part::wide_button::WideButton;
 
@@ -77,7 +76,7 @@ fn fingerprint(
         .text_size(px(size))
         .line_height(px(line))
         .children(groups.chunks(IN_A_ROW).map(row));
-    let told = element("fingerprint", groups.join(" "), ElementRole::Text);
+    let told = ReadPart::new("fingerprint", groups.join(" "), PartRole::Text);
     drawing.noted(shown, told)
 }
 

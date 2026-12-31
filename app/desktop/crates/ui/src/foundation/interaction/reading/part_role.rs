@@ -5,4 +5,5 @@ pub enum PartRole {
     Text,
     Field,
     Tab,
+    Image,
 }

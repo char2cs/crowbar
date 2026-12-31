@@ -178,7 +178,7 @@ impl View {
 
 #[cfg(test)]
 mod tests {
-    use gpui::TestAppContext;
+    use gpui::{TestAppContext, px};
 
     use super::*;
     use crate::test_support::screen::{Screen, WIDTH};
@@ -215,7 +215,7 @@ mod tests {
             ]
         );
         let under = screen.element("row home crowbar").frame;
-        assert!(under.x + under.width <= 200.0, "{under:?}");
-        assert!(screen.element("row home game").frame.x >= 200.0);
+        assert!(under.right() <= px(200.0), "{under:?}");
+        assert!(screen.element("row home game").frame.left() >= px(200.0));
     }
 }

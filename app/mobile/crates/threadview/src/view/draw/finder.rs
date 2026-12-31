@@ -4,7 +4,7 @@ use gpui::{
     AnyElement, Context, InteractiveElement, IntoElement, ParentElement,
     StatefulInteractiveElement, Styled, div, px,
 };
-use sheet::ElementRole;
+use ui::PartRole;
 use ui::{Icon, IconName, VirtualRows};
 
 use crate::look::Look;
@@ -65,7 +65,7 @@ impl View {
         let text = self.finder.field.read(cx).text().to_owned();
         let field_sight = Sight::new(
             "Search threads",
-            ElementRole::Field,
+            PartRole::Field,
             Thing::Other("search".to_owned()),
         )
         .valued(Some(text).filter(|text| !text.is_empty()));
@@ -193,7 +193,7 @@ mod tests {
         });
         screen.wait(Duration::from_secs(1));
         let last = screen.elements().into_iter().next_back();
-        let end = last.map(|element| element.frame.y + element.frame.height);
+        let end = last.map(|element| f32::from(element.frame.bottom()));
         assert!(end.is_some_and(|end| end <= 374.0), "{end:?}");
     }
 }

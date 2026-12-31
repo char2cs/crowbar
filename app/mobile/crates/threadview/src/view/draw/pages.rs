@@ -182,7 +182,7 @@ mod tests {
         let shown = screen.elements().into_iter();
         shown
             .filter(|element| element.id.starts_with("note "))
-            .map(|element| element.label)
+            .map(|element| element.label.into())
             .collect()
     }
 

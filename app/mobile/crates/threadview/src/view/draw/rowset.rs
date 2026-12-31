@@ -7,7 +7,7 @@ use std::ops::Range;
 use std::rc::Rc;
 
 use gpui::{AnyElement, App, Context, Div, IntoElement, ParentElement, Styled, WeakEntity, div};
-use sheet::ElementState;
+use ui::PartState;
 
 use crate::look::Look;
 use crate::look::sights::Sights;
@@ -101,9 +101,9 @@ impl Rowset {
     fn selection(
         &self,
         row: &sidebar::RowId,
-    ) -> Option<ElementState> {
+    ) -> Option<PartState> {
         let read = self.marks.as_ref()?.read.as_ref()?;
-        (&read.0 == row).then_some(ElementState::Selected)
+        (&read.0 == row).then_some(PartState::Selected)
     }
 }
 
@@ -132,7 +132,7 @@ mod tests {
         let mut screen = Screen::open(cx, shell);
         let frames = ["a", "b", "c"].map(|id| screen.element(&format!("row home {id}")).frame);
         for (above, below) in frames.iter().zip(frames.iter().skip(1)) {
-            let gap = below.y - above.y - above.height;
+            let gap = f32::from(below.top() - above.bottom());
             assert!((0.0..=4.0).contains(&gap), "{gap}");
         }
     }

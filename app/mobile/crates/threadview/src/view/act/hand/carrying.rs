@@ -268,7 +268,7 @@ mod tests {
         let mut screen = screen(cx);
         lift(&mut screen, "row home locks");
         let above = screen.element("row home crowbar").frame;
-        let gap = point(px(above.x + 1.0), px(above.y + above.height + 1.0));
+        let gap = above.bottom_left() + point(px(1.0), px(1.0));
         screen.carry("row home locks", gap, Phase::Ended);
         assert_eq!(
             *screen.shell.sent.borrow(),

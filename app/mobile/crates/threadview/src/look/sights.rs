@@ -1,8 +1,8 @@
 use std::cell::{Ref, RefCell};
 use std::rc::Rc;
 
-use gpui::{AnyElement, IntoElement, ParentElement, Pixels, Point, Styled, canvas};
-use sheet::Element;
+use gpui::{AnyElement, App, IntoElement, ParentElement, Pixels, Point, Styled, canvas};
+use ui::Readout;
 
 use crate::look::sight::Sight;
 use crate::look::thing::Thing;
@@ -26,9 +26,11 @@ impl Sights {
     ) -> E {
         let seen = Rc::clone(&self.0);
         let probe = canvas(
-            move |bounds, window, _| {
+            move |bounds, window, cx| {
                 let visible = bounds.intersect(&window.content_mask().bounds);
-                seen.borrow_mut().push(sight.at(bounds, visible));
+                let sight = sight.at(bounds, visible);
+                tell(&sight, cx);
+                seen.borrow_mut().push(sight);
             },
             |_, (), _, _| {},
         );
@@ -39,20 +41,12 @@ impl Sights {
         self.0.borrow()
     }
 
-    pub(crate) fn elements(&self) -> Vec<Element> {
-        let seen = self.built();
-        let told = seen
-            .iter()
-            .filter(|sight| sight.is_seen() && sight.thing != Thing::Lot);
-        told.map(|sight| sight.element.clone()).collect()
-    }
-
     pub(crate) fn under(
         &self,
         at: Point<Pixels>,
     ) -> Option<Sight> {
         let seen = self.built();
-        let holds = |sight: &&Sight| sight.is_under(at) && sight.thing != Thing::Lot;
+        let holds = |sight: &&Sight| sight.is_under(at) && sight.is_told();
         seen.iter().rev().find(holds).cloned()
     }
 
@@ -69,6 +63,15 @@ impl Sights {
         let is_row = |sight: &&Sight| matches!(sight.thing, Thing::Row(..));
         let last = seen.iter().rev().find(is_row)?;
         Some(last.bounds.bottom())
+    }
+}
+
+fn tell(
+    sight: &Sight,
+    cx: &mut App,
+) {
+    if sight.is_told() {
+        Readout::add(sight.part.clone(), cx);
     }
 }
 
@@ -105,7 +108,6 @@ mod tests {
         assert_eq!(under(75.0), Some(row("b")));
         assert_eq!(under(150.0), None);
         assert!(sights.of(&row("a")).is_some() && sights.of(&Thing::Back).is_none());
-        assert_eq!(sights.elements().len(), 2);
         assert_eq!(sights.rows_end(), Some(px(100.0)));
     }
 }

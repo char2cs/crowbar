@@ -5,7 +5,8 @@ use gpui::{
     AnyElement, Context, InteractiveElement as _, IntoElement as _, ParentElement as _,
     StatefulInteractiveElement as _, Styled as _, div, px,
 };
-use sheet::{Element, ElementRole, Frame};
+use sheet::Frame;
+use ui::{PartRole, ReadPart, Readable as _};
 
 use crate::journey::pose::Pose;
 use crate::journey::step::Step;
@@ -15,7 +16,6 @@ use crate::view::View;
 use crate::view::ending::Ending;
 use crate::view::paint::easel::Easel;
 use crate::view::paint::look::Look;
-use crate::view::paint::part::sights::element;
 
 const IN_THE_STRIP: (f32, f32) = (26.0, 8.0);
 const CONNECT: &str = "Connect your computer";
@@ -43,14 +43,14 @@ impl View {
             .toward(origin, 1.0 - pose.open)
     }
 
-    fn lens_told(&self) -> Option<Element> {
-        let button = |id, label| Some(element(id, label, ElementRole::Button));
+    fn lens_told(&self) -> Option<ReadPart> {
+        let button = |id: &'static str, label: &'static str| Some(ReadPart::button(id, label));
         if self.ending != Ending::Open {
             return None;
         }
         match self.journey.step() {
             Step::Welcome => button("connect", CONNECT),
-            Step::Scan => Some(element("camera", "Camera", ElementRole::Image)),
+            Step::Scan => Some(ReadPart::new("camera", "Camera", PartRole::Image)),
             Step::Address | Step::Print | Step::Code => button("scan", "Scan the code instead"),
             Step::Spaces => None,
         }
@@ -80,8 +80,8 @@ impl View {
         let Some(told) = self.lens_told() else {
             return lens.into_any_element();
         };
-        let is_button = told.role == ElementRole::Button;
-        let lens = easel.sights.note(lens, told);
+        let is_button = told.role == PartRole::Button;
+        let lens = lens.readable(told);
         if !is_button {
             return lens.into_any_element();
         }

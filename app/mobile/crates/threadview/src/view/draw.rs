@@ -7,11 +7,11 @@ pub(crate) mod rowset;
 pub(crate) mod working;
 
 use gpui::{
-    AnyElement, Context, InteractiveElement, IntoElement, ParentElement, Render, Styled, Window,
-    div,
+    AnyElement, App, Context, InteractiveElement, IntoElement, ParentElement, Render, SharedString,
+    Styled, Window, div,
 };
-use sheet::ElementRole;
 use ui::Motion;
+use ui::PartRole;
 
 use crate::look::Look;
 use crate::look::sight::Sight;
@@ -52,9 +52,10 @@ impl Render for View {
 }
 
 impl View {
-    fn is_moving(
+    #[must_use]
+    pub fn is_moving(
         &self,
-        cx: &Context<'_, Self>,
+        cx: &App,
     ) -> bool {
         let (now, motion) = (self.clock.now(), Motion::of(cx));
         let slides = self.spaces.is_moving(now) || self.finder.slide.is_moving(now);
@@ -77,17 +78,17 @@ impl View {
 }
 
 pub(crate) fn heading(
-    label: impl Into<String>,
+    label: impl Into<SharedString>,
     id: String,
 ) -> Sight {
-    Sight::new(label, ElementRole::Heading, Thing::Other(id))
+    Sight::new(label, PartRole::Heading, Thing::Other(id))
 }
 
 pub(crate) fn words(
-    label: impl Into<String>,
+    label: impl Into<SharedString>,
     id: String,
 ) -> Sight {
-    Sight::new(label, ElementRole::Text, Thing::Other(id))
+    Sight::new(label, PartRole::Text, Thing::Other(id))
 }
 
 pub(crate) fn nothing() -> AnyElement {
@@ -96,9 +97,9 @@ pub(crate) fn nothing() -> AnyElement {
 
 #[cfg(test)]
 mod tests {
-    use gpui::TestAppContext;
+    use gpui::{TestAppContext, px};
 
-    use sheet::ElementRole;
+    use ui::PartRole;
 
     use crate::test_support::screen::{Screen, WIDTH};
 
@@ -110,9 +111,9 @@ mod tests {
         for element in shown {
             assert!(!element.label.is_empty(), "{element:?}");
             let frame = element.frame;
-            let is_inside = frame.x >= 0.0 && frame.x + frame.width <= WIDTH;
+            let is_inside = frame.left() >= px(0.0) && frame.right() <= px(WIDTH);
             assert!(is_inside, "{element:?}");
-            let is_for_a_finger = element.role != ElementRole::Button || frame.height >= 44.0;
+            let is_for_a_finger = element.role != PartRole::Button || frame.size.height >= px(44.0);
             assert!(is_for_a_finger, "{element:?}");
         }
     }

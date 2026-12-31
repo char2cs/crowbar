@@ -12,7 +12,7 @@ use std::time::Instant;
 use gpui::{
     AppContext as _, Context, Entity, EventEmitter, IntoElement, Render, Subscription, Window,
 };
-use sheet::{Element, Frame};
+use sheet::Frame;
 use stage::{Slide, Spring};
 use transport::PairingLink;
 use ui::{CubicBezier, Glide, TextInput, TextInputStyle};
@@ -27,7 +27,6 @@ use crate::parts::start::Start;
 use crate::view::camera::filming::Filming;
 use crate::view::ending::Ending;
 use crate::view::paint::papers::Papers;
-use crate::view::paint::part::sights::Sights;
 
 const PLACEHOLDER: &str = "studio-mac.local";
 const KEYBOARD_CURVE: CubicBezier = CubicBezier::new(0.2, 0.8, 0.2, 1.0);
@@ -47,7 +46,6 @@ pub struct View {
     question: Option<PairingLink>,
     keyboard: Glide,
     papers: Papers,
-    sights: Sights,
     slot: Option<Frame>,
     born: Option<Instant>,
     ending: Ending,
@@ -97,17 +95,11 @@ impl View {
             question: None,
             keyboard: Glide::resting(0.0, KEYBOARD_MOVE, KEYBOARD_CURVE),
             papers: Papers::blank(cx),
-            sights: Sights::default(),
             slot: None,
             born: None,
             ending: Ending::Open,
             _heard: heard,
         }
-    }
-
-    #[must_use]
-    pub fn elements(&self) -> Vec<Element> {
-        self.sights.told()
     }
 
     pub fn set_slot(
@@ -143,7 +135,6 @@ impl Render for View {
         cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
         let now = self.keep_time(window, cx);
-        self.sights.clear();
         self.painted(now, window, cx)
     }
 }
@@ -165,7 +156,7 @@ mod tests {
         let told = opened.elements();
         assert_ne!(told, []);
         for element in told {
-            let frame = element.frame;
+            let frame = opened.frame_of(&element.id);
             let is_inside = frame.x >= 0.0 && frame.x + frame.width <= width;
             let is_seen = frame.y >= 0.0 && frame.y + frame.height <= height;
             let is_there = frame.width > 0.0 && frame.height > 0.0;
