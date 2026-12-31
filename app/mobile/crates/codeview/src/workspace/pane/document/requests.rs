@@ -133,6 +133,26 @@ mod tests {
     }
 
     #[gpui::test]
+    fn a_new_file_without_a_name_keeps_its_text_over_a_restart(cx: &mut TestAppContext) {
+        let mut screen = Screen::open(cx);
+        screen.press("open new-file");
+        screen.type_into_file("hello");
+        screen.leave();
+        let kept = (
+            Rc::<FakeDocuments>::clone(&screen.documents),
+            screen.saved(),
+        );
+        let mut again = Screen::started_again(cx, kept);
+        assert_eq!(again.shown_text(), "hello");
+        assert!(again.is_marked("Untitled"));
+        again.save();
+        again.answer_alert("Save", Some("src/new.rs"));
+        again.press("new tab");
+        again.press("open new-file");
+        assert_eq!(again.shown_text(), "", "its name is free again");
+    }
+
+    #[gpui::test]
     fn typing_marks_the_tab_until_the_text_is_as_saved(cx: &mut TestAppContext) {
         let mut screen = Screen::open(cx);
         screen.open_file("a.rs");

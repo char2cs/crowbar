@@ -108,7 +108,8 @@ impl EditorPanes {
             let keyboard = focused
                 .filter(|focused| **focused == pane && access == Access::Editable)
                 .map_or(Keyboard::Leave, |_| Keyboard::Take);
-            let followed = self.arriving(target, (keyboard, access), &panes);
+            let mut followed = self.arriving(target, (keyboard, access), &panes);
+            self.restore_unnamed((&pane, &mut followed));
             panes.insert(pane, followed);
         }
         drop(panes);
