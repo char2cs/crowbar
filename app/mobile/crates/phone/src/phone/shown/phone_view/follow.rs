@@ -113,14 +113,14 @@ impl PhoneView {
         let before = (self.route.page(), self.route.level());
         self.go(change);
         let (page, level) = (self.route.page(), self.route.level());
-        self.stage.update(cx, |stage, cx| {
-            if before.1 != level {
-                stage.open_level(level, window, cx);
-            }
-            if before.0 != page {
-                stage.open(page, window, cx);
-            }
-        });
+        if before.1 != level {
+            self.stage
+                .update(cx, |stage, cx| stage.open_level(level, window, cx));
+        }
+        if before.0 != page {
+            self.stage
+                .update(cx, |stage, cx| stage.open(page, window, cx));
+        }
     }
 
     fn lead_the_desk(
