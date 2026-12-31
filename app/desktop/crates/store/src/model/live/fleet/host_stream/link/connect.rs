@@ -22,11 +22,24 @@ impl HostStream {
             state.lose_snapshot(&self.host);
             state.link(&self.host, link);
         });
+        self.rest(&ended, backoff).await;
+        ended
+    }
+
+    async fn rest(
+        &self,
+        ended: &Ended,
+        backoff: &mut Backoff,
+    ) {
+        let called = self.redial.notified();
+        if matches!(ended, Ended::Unpaired) {
+            called.await;
+            return backoff.reset();
+        }
         tokio::select! {
             () = tokio::time::sleep(backoff.wait()) => {},
-            () = self.redial.notified() => backoff.reset(),
+            () = called => backoff.reset(),
         }
-        ended
     }
 
     async fn connect_once(
@@ -34,21 +47,21 @@ impl HostStream {
         controls: &mut mpsc::UnboundedReceiver<StreamControl>,
         backoff: &mut Backoff,
     ) -> Ended {
-        let error = match self.dial.open().await {
-            Ok(connection) => return self.session(connection, controls, backoff).await,
-            Err(error) => error,
-        };
+        match self.dial.open().await {
+            Ok(connection) => self.session(connection, controls, backoff).await,
+            Err(error) => self.unopened(&error),
+        }
+    }
+
+    pub(in super::super) fn unopened(
+        &self,
+        error: &daemonapi::Error,
+    ) -> Ended {
         emit(&HostStreamEvent::Unopened {
             host: &self.host,
-            error: &error,
+            error,
         });
-        if error.update_required() {
-            return Ended::UpdateRequired;
-        }
-        if error.pairing_ended() {
-            return Ended::Unpaired;
-        }
-        Ended::Dropped
+        Ended::by(error)
     }
 }
 
