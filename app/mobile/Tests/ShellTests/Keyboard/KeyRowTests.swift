@@ -7,7 +7,8 @@ final class KeyRowTests: XCTestCase {
   @MainActor
   func testEachKeyTellsRustItsIdAndAnEmptyRowHasNoHeight() throws {
     let rust = Rust()
-    let row = KeyRow(in: Stage.lit().view, say: rust.say)
+    let host = Stage.lit().view
+    let row = KeyRow(in: host, above: host.keyboardLayoutGuide, say: rust.say)
     let request: KeyRowRequest = try Contract.read("requests", "keys")
     XCTAssertEqual(row.height, 0)
     row.follow(request.items)

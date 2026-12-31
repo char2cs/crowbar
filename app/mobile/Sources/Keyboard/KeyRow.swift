@@ -11,6 +11,7 @@ final class KeyRow: UIScrollView {
 
   init(
     in host: UIView,
+    above guide: UILayoutGuide,
     say: @escaping Message.Say
   ) {
     self.say = say
@@ -26,7 +27,7 @@ final class KeyRow: UIScrollView {
     NSLayoutConstraint.activate([
       leadingAnchor.constraint(equalTo: host.leadingAnchor),
       trailingAnchor.constraint(equalTo: host.trailingAnchor),
-      bottomAnchor.constraint(equalTo: host.keyboardLayoutGuide.topAnchor),
+      bottomAnchor.constraint(equalTo: guide.topAnchor),
       heightAnchor.constraint(equalToConstant: Self.bar),
       keys.leadingAnchor.constraint(
         equalTo: contentLayoutGuide.leadingAnchor,
