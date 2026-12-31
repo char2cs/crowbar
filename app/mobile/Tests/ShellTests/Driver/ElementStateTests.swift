@@ -7,7 +7,7 @@ final class ElementStateTests: XCTestCase {
   private struct Case {
     let state: ElementState
     let trait: UIAccessibilityTraits
-    let expansion: UIAccessibilityExpandedStatus?
+    let expansion: UIAccessibility.ExpandedStatus?
   }
 
   func testTheStatesAreThoseOfTheContractAndEachHasItsTrait() throws {

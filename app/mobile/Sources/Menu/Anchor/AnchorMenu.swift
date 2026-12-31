@@ -32,4 +32,8 @@ final class AnchorMenu {
   func close(_ id: String) {
     open[id]?.close()
   }
+
+  func clear() {
+    for anchor in open.values { anchor.close() }
+  }
 }
