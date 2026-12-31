@@ -1,5 +1,5 @@
 use gpui::Context;
-use panehost::{HostEvent, IdeTab, PaneSpec, chat_of_pane, tab_context};
+use panehost::{HostEvent, IdeTab, PaneSpec, chat_of_pane, chat_type, tab_context};
 use protocol::{PaneId, PaneOpen, Params};
 use store::extensions::SlotAction;
 
@@ -20,6 +20,16 @@ impl Workspace {
         };
         let opened = tab.open_commands(self.layout(), &context, (extra, &self.serials));
         self.apply(opened.or_tell("opening a page").unwrap_or_default(), cx);
+    }
+
+    pub fn keep_a_chat_ready(
+        &mut self,
+        cx: &mut Context<'_, Self>,
+    ) {
+        if let Some(chat) = chat_type().or_tell("keeping a chat ready") {
+            self.pages.host.keep_ready(chat);
+            self.sync(cx);
+        }
     }
 
     pub(crate) fn page_opens(

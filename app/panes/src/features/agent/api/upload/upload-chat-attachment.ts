@@ -19,8 +19,8 @@ export async function uploadChatAttachment(
   const { wsId, chatId, input, id = nanoid(), ...options } = uploadOptions
   const base = chatBase(wsId)
   const path = `${base}/${encodeURIComponent(chatId)}/attachments`
-  const file = 'file' in input ? input.file : await fileForRemoteChat(base, input.path)
-  const filename = 'file' in input ? input.file.name : fileNameOf(input.path)
+  const file = 'file' in input ? input.file : await fileForRemoteChat(base, input)
+  const filename = 'file' in input ? input.file.name : (input.name ?? fileNameOf(input.path))
   const response = file
     ? await uploadInChunks(`${path}/uploads`, file, id, options)
     : await apiFetchRaw(path, {
@@ -41,7 +41,10 @@ const ATTACHMENT_LIMIT = {
   label: `${MAX_ATTACHMENT_MB} MB attachment`,
 }
 
-async function fileForRemoteChat(base: string, path: string): Promise<File | null> {
+async function fileForRemoteChat(
+  base: string,
+  { path, name = fileNameOf(path) }: { path: string; name?: string },
+): Promise<File | null> {
   if (splitHostPath(base).hostId === LOCAL_HOST.id) return null
-  return readDesktopFile(path, ATTACHMENT_LIMIT)
+  return readDesktopFile({ path, name }, ATTACHMENT_LIMIT)
 }

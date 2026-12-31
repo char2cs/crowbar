@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect } from 'react'
 import { markEnd } from '@/lib/perf/instrumentation'
-import { isCoarsePointer } from '@/lib/interaction/coarse-pointer'
+import { isPhone } from '@/lib/shell/platform'
 import { useOlderTurns } from '@/features/agent/hooks/use-older-turns'
 import type { useTranscriptFeed } from '@/features/agent/transcript/hooks/use-transcript-feed'
 import { useTranscriptVirtualizer } from '@/features/agent/transcript/hooks/use-transcript-virtualizer'
@@ -11,7 +11,7 @@ import { pinFloor } from '@/features/agent/transcript/lib/layout/scroll-observer
 const TOUCH_DOCK_ROOM_PX = 14
 const WIDE_DOCK_ROOM_PX = 32
 
-const dockRoom = () => (isCoarsePointer() ? TOUCH_DOCK_ROOM_PX : WIDE_DOCK_ROOM_PX)
+const dockRoom = () => (isPhone() ? TOUCH_DOCK_ROOM_PX : WIDE_DOCK_ROOM_PX)
 
 interface LayoutQuery {
   chatId: string

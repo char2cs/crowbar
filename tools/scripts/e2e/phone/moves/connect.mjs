@@ -45,6 +45,11 @@ export async function openSpace({ phone, computer, household }, space) {
   await phone.see(chosen)
 }
 
+export async function pairedPhones(computer) {
+  const devices = await computer.devices()
+  return devices.filter((device) => !device.revokedAt).length
+}
+
 export async function typeAddress(phone, address) {
   await phone.see(ADDRESS)
   await phone.see(KEYBOARD)

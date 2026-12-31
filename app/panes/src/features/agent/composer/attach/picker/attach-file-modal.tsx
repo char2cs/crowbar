@@ -13,7 +13,7 @@ import {
   LIMIT_MB,
   summarize,
 } from '@/features/agent/composer/attach/staged/attach-staged'
-import { useCoarsePointer } from '@/lib/interaction/coarse-pointer'
+import { isPhone } from '@/lib/shell/platform'
 
 const CLOSE_ICON_SIZE = 13
 const FILES_TYPE = 'Files'
@@ -198,7 +198,7 @@ function DesktopDrop({ ctl, onClose }: { ctl: Controller; onClose: () => void })
 
 function AttachFooter({ ctl }: { ctl: Controller }) {
   const { staging, summary, attach, cancel } = ctl
-  const touch = useCoarsePointer()
+  const touch = isPhone()
   return (
     <>
       <AttachFileList items={staging.items} onRemove={staging.remove} />
@@ -227,7 +227,7 @@ function AttachDialog({
   onClose,
   ctl,
 }: Pick<AttachFileModalProps, 'open' | 'onClose'> & { ctl: Controller }) {
-  const touch = useCoarsePointer()
+  const touch = isPhone()
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.key !== 'Enter' || event.target instanceof HTMLButtonElement) return
     event.preventDefault()

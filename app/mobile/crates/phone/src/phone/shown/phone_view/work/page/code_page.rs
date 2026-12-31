@@ -16,6 +16,15 @@ const FILES_SIDEBAR: &str = "Files sidebar";
 const SIDEBAR: &str = "SidebarToggleRight";
 
 impl PhoneView {
+    pub(crate) fn bring_the_pages(
+        &mut self,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let desk = &self.work.desk;
+        desk.update(cx, codeview::Workspace::keep_a_chat_ready);
+        self.show_the_thread(cx);
+    }
+
     pub(crate) fn show_the_code(
         &mut self,
         thread: Option<&Thread>,
@@ -151,7 +160,8 @@ mod tests {
 
     use super::*;
     use crate::phone::route::Route;
-    use crate::phone::shown::test_support::opened::{Opened, open};
+    use crate::phone::shown::test_support::opened::{Opened, begin, open};
+    use sidebar::DemoShell;
 
     fn in_a_thread(cx: &mut TestAppContext) -> Opened {
         let mut route = Route::default();
@@ -301,6 +311,29 @@ mod tests {
         opened.web.declare_no_tabs_on(&devbox);
         opened.show_host("devbox");
         opened.send(Outcome::ExtensionsChanged(devbox));
+        assert_eq!(opened.tabs(), 1);
+    }
+
+    #[gpui::test]
+    fn a_switch_before_the_first_rest_leaves_the_other_computer_its_tabs(cx: &mut TestAppContext) {
+        let mut route = Route::default();
+        route.enter_host("devbox");
+        route.open_thread(("site", "t9"));
+        route.stand_at(Page::Threads, 0);
+        route.enter_host("local");
+        route.open_thread(("inv", "chat"));
+        let mut opened = begin(cx, (route, px(402.0)), DemoShell::rich());
+        opened.send(Outcome::OpenIdeTab {
+            extension: "git".to_owned(),
+            tab: "review".to_owned(),
+            params: Vec::new(),
+        });
+        assert_eq!(opened.tabs(), 1);
+        opened
+            .web
+            .declare_no_tabs_on(&HostId::new("devbox").unwrap());
+        opened.show_host("devbox");
+        assert_eq!(opened.rested(), 0, "nothing came to rest yet");
         assert_eq!(opened.tabs(), 1);
     }
 }

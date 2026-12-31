@@ -187,6 +187,14 @@ impl Opened {
         self.open_again_with(cx, DemoShell::rich())
     }
 
+    pub(crate) fn begin_again_with(
+        &self,
+        cx: &mut TestAppContext,
+        demo: DemoShell,
+    ) -> Self {
+        begun_on_the_shelf(cx, (Rc::clone(&self.shelf), self.width), demo)
+    }
+
     pub(crate) fn open_again_with(
         &self,
         cx: &mut TestAppContext,

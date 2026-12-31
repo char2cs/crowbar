@@ -6,7 +6,7 @@ import {
 } from '@/features/settings/lib/chat-presentation'
 import { type LandingChatPresentation } from '@/features/settings/lib/landing-chat-presentation'
 import { chatStore, useChatStore } from '@/features/agent/stores/chat-store'
-import { useCoarsePointer } from '@/lib/interaction/coarse-pointer'
+import { isPhone } from '@/lib/shell/platform'
 import type { PaneViewPresentation } from '@/features/agent/hooks/pane/pane-view-presentation'
 
 const TERMINAL = 'terminal'
@@ -89,7 +89,7 @@ function useChosenPresentation(
   held: LandingChatPresentation | null,
   recorded: LandingChatPresentation | null,
 ) {
-  const touch = useCoarsePointer()
+  const touch = isPhone()
   const splitOffered = useSplitPresentationEnabled()
   const splitEnabled = splitOffered && !touch
   const stored = useChatStore((s) => s.presentations[shownChatId])

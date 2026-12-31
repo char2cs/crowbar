@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { join } from 'node:path'
 import { Agent } from './agent.mjs'
 import { HERE, computerOn } from './elsewhere/choice.mjs'
-import { BRANCHES, FOLDERS, Household, QUESTION, SPACES, THREADS } from './household.mjs'
+import { BRANCHES, FOLDERS, Household, QUESTION, SPACES, THREADS, threadOf } from './household.mjs'
 
 const LONG = 300_000
 let computer
@@ -53,6 +53,38 @@ describe('what the phone finds on the computer', () => {
     const answer = await Promise.race([household.answered, Promise.resolve(waiting)])
     expect(answer).toBe(waiting)
     expect(QUESTION).toBeTruthy()
+  })
+
+  test.each([
+    ['deep', FOLDERS.at(-1)],
+    ['resting', null],
+  ])('the place of the thread that is %s', async (name, folder) => {
+    const place = await agent.placeOf(household.threads[name])
+    expect(place).toBe(household.folders[folder] ?? '')
+  })
+
+  test('a thread that is carried into a folder and out of it', async () => {
+    const { resting } = household.threads
+    const path = `/v1/spaces/${resting.spaceId}/threads/${resting.id}/placement`
+    for (const folder of [household.folders[FOLDERS[0]], '']) {
+      const moved = agent.staysIn(resting, folder)
+      const body = { parentId: folder, index: 0, requestId: crypto.randomUUID() }
+      const answer = await computer.daemon.call('PATCH', path, body)
+      expect(answer.ok).toBe(true)
+      await moved
+      expect(await agent.placeOf(resting)).toBe(folder)
+    }
+  })
+
+  test.each(BRANCHES)('the thread of the branch %s, by its name', async (branch) => {
+    const spaceId = household.spaces[SPACES[0]]
+    const { id } = await household.folderFor(branch)
+    const [found, ...others] = (await threadsIn(SPACES[0])).filter(
+      (one) => one.title === threadOf(branch),
+    )
+    expect(others).toEqual([])
+    expect(await agent.placeOf({ spaceId, id: found.id })).toBe(id)
+    expect(found.working).toBe(false)
   })
 
   test('a message is counted as often as it was sent', async () => {

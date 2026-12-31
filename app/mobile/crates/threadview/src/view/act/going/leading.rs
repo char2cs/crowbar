@@ -1,5 +1,6 @@
 use gpui::Context;
 use sheet::{ElementState, Face};
+use ui::IconName;
 
 use crate::look::thing::Thing;
 use crate::view::View;
@@ -7,8 +8,6 @@ use crate::view::carry::door::Door;
 use crate::view::draw::header::{BACK, HOSTS};
 use crate::view::event::Event;
 
-const SIDEBAR: &str = "SidebarToggle";
-const CARET: &str = "CaretLeft";
 const HOME: u16 = 0;
 
 impl View {
@@ -19,12 +18,12 @@ impl View {
     ) -> Face {
         let share = self.share_of_the_header();
         if level == HOME {
-            return Face::new(HOSTS, SIDEBAR).seen_by(share);
+            return Face::new(HOSTS, &IconName::SidebarToggle.symbol()).seen_by(share);
         }
         let carried = self.carried.as_ref();
         let aim = carried.and_then(|carried| carried.aim.as_ref());
         let takes_the_row = aim.is_some_and(|aim| aim.door == Some(Door::Back));
-        Face::new((&Thing::Back.id(), BACK), CARET)
+        Face::new((&Thing::Back.id(), BACK), &IconName::CaretLeft.symbol())
             .in_state(takes_the_row.then_some(ElementState::Selected))
             .seen_by(share)
     }

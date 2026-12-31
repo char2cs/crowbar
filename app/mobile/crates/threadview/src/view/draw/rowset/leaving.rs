@@ -16,11 +16,13 @@ use crate::view::draw::rowset::tell;
 const FINGER: f32 = 44.0;
 const GONE: f32 = 0.6;
 const BAR: f32 = 2.0;
+pub(crate) const KEEP: &str = "keep";
 
 pub(crate) struct Leaving<'a> {
     pub(crate) look: &'a Look,
     pub(crate) sights: &'a Sights,
     pub(crate) view: &'a WeakEntity<View>,
+    pub(crate) keeps: &'static str,
 }
 
 impl Leaving<'_> {
@@ -71,7 +73,7 @@ impl Leaving<'_> {
             .child(Icon::new(IconName::ArrowUUpLeft).color(look.ink()));
         let named = Sight::button(
             format!("Keep {}", row.shown_label()),
-            Thing::Other(format!("keep {}", row.id.as_str())),
+            Thing::Other(format!("{} {}", self.keeps, row.id.as_str())),
         );
         self.sights.note(keep, named).into_any_element()
     }

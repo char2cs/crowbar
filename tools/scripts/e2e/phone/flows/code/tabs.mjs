@@ -3,7 +3,7 @@ import { id } from '../../driver/target.mjs'
 import { assert, assertEqual } from '../../../lib/wait.mjs'
 import { start } from '../../moves/connect.mjs'
 import { openCode } from '../../moves/code.mjs'
-import { openThread, openBranch } from '../../moves/walk.mjs'
+import { openBranch } from '../../moves/walk.mjs'
 
 const [LAMP] = BRANCHES
 const FILE = 'README.md'
@@ -20,7 +20,6 @@ export default {
     const { phone } = scene
     await start(scene)
     await openBranch(phone, LAMP)
-    await openThread(phone, `Mend the ${LAMP}`)
     await openCode(phone)
     await openTen(phone)
     const before = await tabsOn(phone)

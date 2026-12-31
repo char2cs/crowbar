@@ -21,6 +21,16 @@ type Told<T> = Result<T, Error>;
 type Hear<T> = fn(&mut View, Told<T>, &mut Context<'_, View>);
 
 impl View {
+    pub(in crate::view) fn try_again(
+        &mut self,
+        cx: &mut Context<'_, Self>,
+    ) {
+        match self.journey.step() {
+            Step::Address => self.ask_at_address(cx),
+            _ => self.join(cx),
+        }
+    }
+
     pub(in crate::view) fn join(
         &mut self,
         cx: &mut Context<'_, Self>,
@@ -161,7 +171,7 @@ async fn listen<T>(
 #[cfg(test)]
 mod tests {
     use gpui::TestAppContext;
-    use sheet::Answer;
+    use sheet::{Answer, Request};
 
     use super::*;
     use crate::meeting::computer::Computer;
@@ -205,6 +215,29 @@ mod tests {
         stumble(&mut opened, &network_closed());
         assert_eq!(opened.label_of("note"), format!("{title}. {NETWORK}"));
         assert_eq!(opened.label_of("continue"), "Try again");
+    }
+
+    #[gpui::test]
+    fn the_local_network_is_tried_again_when_the_app_comes_back(cx: &mut TestAppContext) {
+        let mut opened = Opened::first(cx);
+        for step in [Step::Scan, Step::Address] {
+            opened.stand_at(step);
+            stumble(&mut opened, &Error::HostUnreachable("asleep".to_owned()));
+            opened.answer(&Answer::Return);
+            let is_silent = !opened.shows("settings") && !opened.is_connecting();
+            assert!(
+                is_silent,
+                "{step:?}: no setting helps a computer that sleeps"
+            );
+            opened.write("studio-mac.local");
+            stumble(&mut opened, &network_closed());
+            opened.press("settings");
+            assert_eq!(opened.requests().last(), Some(&Request::OpenIosSettings));
+            assert!(!opened.is_connecting());
+            opened.answer(&Answer::Return);
+            assert!(opened.is_connecting(), "{step:?}");
+            opened.change(|view, _| view.meeting.part());
+        }
     }
 
     #[gpui::test]

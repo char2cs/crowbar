@@ -8,8 +8,16 @@ import codexOrder from './scenarios/codex-order.mjs'
 import workingLine from './scenarios/working-line.mjs'
 import permissionFrame from './scenarios/permission-frame.mjs'
 import threadSwitch from './scenarios/thread-switch.mjs'
+import narrowTable from './scenarios/narrow-table.mjs'
 
-const SCENARIOS = [subagent, codexOrder, workingLine, permissionFrame, threadSwitch]
+const SCENARIOS = [
+  subagent,
+  codexOrder,
+  workingLine,
+  permissionFrame,
+  threadSwitch,
+  narrowTable,
+]
 
 const flags = Object.fromEntries(
   process.argv.slice(2).map((arg) => {

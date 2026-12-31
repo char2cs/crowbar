@@ -108,4 +108,19 @@ mod tests {
             assert_eq!(kept_tabs(&*again.shelf).pane_count(), left, "{thread:?}");
         }
     }
+
+    #[gpui::test]
+    fn the_tabs_go_although_the_web_pages_come_late(cx: &mut TestAppContext) {
+        let mut closed = closed_with(cx, ("inv", "gone"));
+        closed.press("back-thread");
+        closed.tell(LEAVE);
+        let mut again = closed.begin_again_with(cx, DemoShell::rich());
+        assert_eq!((again.rested(), again.web.live()), (0, 0));
+        assert_eq!(kept_tabs(&*again.shelf).pane_count(), 0);
+        again.settle();
+        again.frame();
+        again.tell(LEAVE);
+        assert_eq!(kept_tabs(&*again.shelf).pane_count(), 0, "none came back");
+        assert_eq!((again.rested(), again.web.live()), (1, 1));
+    }
 }

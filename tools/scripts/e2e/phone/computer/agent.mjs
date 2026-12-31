@@ -56,8 +56,8 @@ export class Agent {
   }
 
   async placeOf({ spaceId, id }) {
-    const listed = await this.daemon.get(`/v1/spaces/${spaceId}/threads`)
-    return listed.find((thread) => thread.id === id)?.folderId ?? ''
+    const { threads } = await this.daemon.get(`/v1/spaces/${spaceId}/tree`)
+    return threads.find((one) => one.thread === id)?.folderId ?? ''
   }
 
   staysIn(thread, folderId) {

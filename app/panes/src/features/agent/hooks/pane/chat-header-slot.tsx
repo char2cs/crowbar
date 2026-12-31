@@ -1,11 +1,11 @@
 import { use } from 'react'
-import { useCoarsePointer } from '@/lib/interaction/coarse-pointer'
+import { isPhone } from '@/lib/shell/platform'
 import { cn } from '@/lib/styling/class-names'
 import { ChatHeaderSlotContext } from '@/features/agent/hooks/pane/chat-header-slot-context'
 
 export function ChatHeaderSlot() {
   const slot = use(ChatHeaderSlotContext)
-  const touch = useCoarsePointer()
+  const touch = isPhone()
   return (
     <div
       ref={slot?.setElement}

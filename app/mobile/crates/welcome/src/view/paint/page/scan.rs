@@ -3,7 +3,7 @@ use gpui::{AnyElement, Context, Div, StatefulInteractiveElement as _};
 use crate::view::View;
 use crate::view::paint::drawing::Drawing;
 use crate::view::paint::part::weight::Weight;
-use crate::view::paint::part::wide_button::WideButton;
+use crate::view::paint::part::wide_button::{WideButton, beside};
 use crate::view::paint::part::words::{note, with_command};
 
 pub(crate) const NO_CAMERA: &str = "Allow it for Crowbar in iOS Settings, or type the address.";
@@ -24,17 +24,16 @@ impl View {
         let place = drawing.easel.layout.at(|blocks| blocks.under_camera);
         let heading = drawing.heading(&self.scan_title());
         let texts = drawing.titled(heading, self.scan_words(drawing), place);
-        let again = self.can_retry().then(|| {
-            let again = WideButton::new("again", "Try again", Weight::Main);
-            let press = cx.listener(|view, _, _, cx| view.join(cx));
-            drawing.button(again).on_click(press)
-        });
-        let by_hand = (!self.meeting.is_busy()).then(|| {
+        let is_idle = !self.meeting.is_busy();
+        let settings = (is_idle && self.is_without_camera())
+            .then(|| beside([Self::settings(drawing, Weight::Main, cx)]));
+        let again = self.again(drawing, cx);
+        let by_hand = is_idle.then(|| {
             let by_hand = WideButton::new("type", "Type the address", Weight::Quiet);
             let press = cx.listener(|view, _, _, cx| view.type_address(cx));
-            drawing.button(by_hand).on_click(press)
+            beside([drawing.button(by_hand).on_click(press)])
         });
-        let buttons = again.into_iter().chain(by_hand);
+        let buttons = [settings, again, by_hand].into_iter().flatten();
         vec![texts, drawing.foot(2.0, buttons)]
     }
 
@@ -77,7 +76,10 @@ mod tests {
     use gpui::TestAppContext;
 
     use crate::journey::step::Step;
-    use crate::view::test_support::opened::{Opened, PHONE, UPRIGHT, WIDE};
+    use crate::meeting::computer::Computer;
+    use crate::meeting::introduction::Introduction;
+    use crate::meeting::trouble::Trouble;
+    use crate::view::test_support::opened::{Device, Opened, PHONE, UPRIGHT, WIDE};
 
     #[gpui::test]
     fn it_says_where_the_code_is_and_leaves_room_for_the_way_on(cx: &mut TestAppContext) {
@@ -89,6 +91,30 @@ mod tests {
         for device in [PHONE, WIDE, UPRIGHT] {
             opened.resize(device);
             opened.one_under_the_other(&["title", "note", "type"]);
+        }
+    }
+
+    #[gpui::test]
+    fn the_way_to_the_settings_fits_beside_the_others(cx: &mut TestAppContext) {
+        const CASES: [(Device, Option<Trouble>); 4] = [
+            (PHONE, None),
+            (WIDE, None),
+            (PHONE, Some(Trouble::NoLocalNetwork)),
+            (UPRIGHT, Some(Trouble::NoLocalNetwork)),
+        ];
+        let known = Introduction::Address {
+            endpoint: "mac:3737".to_owned(),
+            fingerprint: String::new(),
+        };
+        let mut opened = Opened::first(cx);
+        opened.stand_at(Step::Scan);
+        opened.change(|view, _| view.filming.refuse());
+        for (device, trouble) in CASES {
+            let met = trouble.map(|_| Computer::known_by(known.clone()));
+            opened.change(|view, _| view.meeting.computer = met);
+            opened.change(|view, _| view.meeting.trouble = trouble);
+            opened.resize(device);
+            opened.one_under_the_other(&["title", "note", "settings", "type"]);
         }
     }
 }

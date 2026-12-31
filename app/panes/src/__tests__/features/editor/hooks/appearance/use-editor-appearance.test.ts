@@ -1,5 +1,5 @@
 import { renderHook, waitFor } from '@testing-library/react'
-import { setPointer } from '@/__tests__/__fixtures__/shell/set-pointer'
+import { setDevice } from '@/__tests__/__fixtures__/shell/set-device'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type * as Monaco from 'monaco-editor'
 import { editor as monacoEditor } from 'monaco-editor/esm/vs/editor/editor.api.js'
@@ -24,15 +24,15 @@ const fakeEditor = () => {
 }
 
 afterEach(() => {
-  setPointer('fine')
+  setDevice('computer')
 })
 
 describe('useEditorOptions', () => {
   it.each([
-    { name: 'uses the settings font size', pointer: 'fine' as const, fontSize: 13 },
-    { name: 'never goes under 16px for fingers', pointer: 'coarse' as const, fontSize: 16 },
-  ])('$name', ({ pointer, fontSize }) => {
-    setPointer(pointer)
+    { name: 'uses the settings font size', device: 'computer' as const, fontSize: 13 },
+    { name: 'never goes under 16px for fingers', device: 'phone' as const, fontSize: 16 },
+  ])('$name', ({ device, fontSize }) => {
+    setDevice(device)
     useSettingsStore.setState((s) => {
       s.settings.fontSize = 13
     })

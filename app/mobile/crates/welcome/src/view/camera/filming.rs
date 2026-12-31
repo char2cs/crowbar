@@ -11,15 +11,19 @@ pub(crate) struct Filming {
 
 impl Filming {
     pub(crate) fn is_refused(&self) -> bool {
-        self.access == Access::Refused
+        matches!(self.access, Access::Refused | Access::Doubted)
     }
 
     pub(crate) fn was_asked(&self) -> bool {
-        self.access == Access::Asked
+        matches!(self.access, Access::Asked | Access::AskedAgain)
     }
 
     pub(crate) fn is_shut(&self) -> bool {
-        self.is_away || self.is_refused()
+        self.is_away || self.access == Access::Refused
+    }
+
+    pub(crate) fn was_asked_again(&self) -> bool {
+        self.access == Access::AskedAgain
     }
 
     pub(crate) fn refuse(&mut self) {
@@ -32,6 +36,9 @@ impl Filming {
 
     pub(crate) fn come_back(&mut self) {
         self.is_away = false;
+        if self.access == Access::Refused {
+            self.access = Access::Doubted;
+        }
     }
 
     pub(crate) fn turn_to(
@@ -42,7 +49,7 @@ impl Filming {
             return None;
         }
         if wanted.is_some() {
-            self.access = Access::Asked;
+            self.access = self.access.once_asked();
         }
         self.shown.clone_from(&wanted);
         Some(wanted.unwrap_or(Request::CloseCamera))

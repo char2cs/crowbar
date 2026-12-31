@@ -10,7 +10,7 @@ import { ComposerActionButton } from '@/features/agent/composer/field/composer-a
 import { useHostDotState } from '@/features/hosts/components/use-host-status'
 import { hostIsUnreachable } from '@/features/hosts/lib/probe/host-tone'
 import { formatChord } from '@/features/keymaps/lib/chord'
-import { useCoarsePointer } from '@/lib/interaction/coarse-pointer'
+import { isPhone } from '@/lib/shell/platform'
 import { useShellDraws } from '@/lib/shell/sheet/shell-sheets'
 import { useShellSheet } from '@/lib/shell/sheet/use-shell-sheet'
 import type { WishAnswer } from '@/sdk/wish/answer/wish-answer'
@@ -82,7 +82,7 @@ function AttachButton({ disabled, onAttach }: { disabled: boolean; onAttach: OnA
 }
 
 function useOfflineReason(hostId: string): string | undefined {
-  const touch = useCoarsePointer()
+  const touch = isPhone()
   const isOffline = hostIsUnreachable(useHostDotState(hostId))
   return touch && isOffline ? OFFLINE_SEND_REASON : undefined
 }

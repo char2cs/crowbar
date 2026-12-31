@@ -31,6 +31,10 @@ function detectPlatform(): Platform {
 
 export const currentPlatform: Platform = detectPlatform()
 
+export function isPhone(): boolean {
+  return detectPlatform() === IOS
+}
+
 export const IS_MAC: boolean = currentPlatform === MACOS
 export const IS_LINUX: boolean = currentPlatform === LINUX
 export const IS_WINDOWS: boolean = currentPlatform === WINDOWS

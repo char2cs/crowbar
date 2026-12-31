@@ -1,5 +1,5 @@
 use gpui::{Pixels, Point, Task};
-use sidebar::{ProjectId, Row};
+use sidebar::{DropMode, ProjectId, Row, RowId};
 
 use crate::view::carry::aim::Aim;
 use crate::view::carry::door::Door;
@@ -34,6 +34,10 @@ impl Carried {
         self.rest.as_ref().is_some_and(|(held, _)| held == door)
     }
 
+    pub(crate) fn gap(&self) -> Option<(RowId, DropMode)> {
+        self.aim.as_ref()?.gap.clone()
+    }
+
     pub(crate) fn is_refused(&self) -> bool {
         self.aim.as_ref().is_some_and(|aim| aim.refusal.is_some())
     }
@@ -42,7 +46,6 @@ impl Carried {
 #[cfg(test)]
 mod tests {
     use gpui::{point, px};
-    use sidebar::RowId;
 
     use super::*;
     use crate::test_support::rows::{home, thread};

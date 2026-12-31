@@ -1,10 +1,11 @@
-use gpui::{Bounds, Context, Pixels};
-use panehost::{LayoutSnapshot, PaneWindow, SidebarPanel, VisiblePane, chat_type};
+use gpui::{Bounds, Context, Pixels, WindowId};
+use panehost::{LayoutSnapshot, PaneWindow, SidebarPanel, VisiblePane};
 use protocol::PaneId;
 use sidebar::PanelEntry;
 use stage::Page;
 use webview::{Corners, Placement};
 
+use crate::look::page_look::look_of;
 use crate::workspace::Workspace;
 use crate::workspace::pane::page::kinds::Kinds;
 use crate::workspace::pane::page::pages::Place;
@@ -42,12 +43,14 @@ impl Workspace {
         };
     }
 
-    pub fn keep_a_chat_ready(
+    pub(crate) fn dress(
         &mut self,
+        window: WindowId,
         cx: &mut Context<'_, Self>,
     ) {
-        if let Some(chat) = chat_type().or_tell("keeping a chat ready") {
-            self.pages.host.keep_ready(chat);
+        let look = look_of(window, cx);
+        if self.pages.look != look {
+            self.pages.look = look;
             self.sync(cx);
         }
     }
@@ -72,6 +75,7 @@ impl Workspace {
         if let Some(error) = report.failure {
             tracing::warn!(%error, "a page did not follow the tabs");
         }
+        self.cover_again();
         self.pages_did(report.events, cx);
     }
 
