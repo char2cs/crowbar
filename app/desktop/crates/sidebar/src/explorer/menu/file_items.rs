@@ -164,7 +164,7 @@ mod tests {
 
     use super::*;
     use crate::explorer::{FileAction, ShellAnswers};
-    use crate::session::{Command as Cmd, Expansion, Source};
+    use crate::session::{Command as Cmd, Expansion};
     use crate::test_support::DemoShell;
 
     fn entry(
@@ -387,9 +387,8 @@ mod tests {
     }
 
     fn asked(data: DemoShell) -> MenuScope {
-        let data: Rc<dyn Source> = Rc::new(data);
         MenuScope {
-            answers: ShellAnswers::of(&data),
+            answers: ShellAnswers::of(Rc::new(data)),
             ..scope()
         }
     }
