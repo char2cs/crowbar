@@ -47,7 +47,6 @@ impl View {
             pose: self.journey.pose(now),
             layout: self.layout(window, now, cx),
             entrance: self.entrance(now, cx),
-            sights: self.sights.clone(),
             theme,
             now,
         };

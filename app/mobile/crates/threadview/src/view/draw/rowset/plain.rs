@@ -149,7 +149,7 @@ mod tests {
         let title = screen.element("title");
         assert_eq!(title.label, "Later");
         assert_eq!(title.value.as_deref(), Some("home/crowbar/main"));
-        assert!(title.frame.y < screen.element("row home dark").frame.y);
+        assert!(title.frame.top() < screen.element("row home dark").frame.top());
     }
 
     #[gpui::test]
@@ -157,7 +157,11 @@ mod tests {
         let mut screen = Screen::at_home(cx);
         screen.shell.reads(ScopeSync::Pending, &[]);
         screen.refresh();
-        let ids: Vec<String> = screen.elements().into_iter().map(|one| one.id).collect();
+        let ids: Vec<String> = screen
+            .elements()
+            .into_iter()
+            .map(|one| one.id.into())
+            .collect();
         assert_eq!(ids, ["hosts", "space home"]);
     }
 
@@ -190,8 +194,8 @@ mod tests {
             screen.cx.update(size);
             screen.refresh();
             let note = screen.element("note 2").frame;
-            let next = screen.element("press retry").frame.y;
-            assert!(note.y + note.height <= next, "{note:?} {next}");
+            let next = screen.element("press retry").frame.top();
+            assert!(note.bottom() <= next, "{note:?} {next}");
         }
     }
 

@@ -2,13 +2,12 @@ use gpui::{
     AnyElement, Context, Div, IntoElement as _, ParentElement as _,
     StatefulInteractiveElement as _, Styled as _, div, px,
 };
-use sheet::{Element, ElementRole};
+use ui::{PartRole, ReadPart};
 
 use crate::view::View;
 use crate::view::act::typing::DIGITS;
 use crate::view::paint::drawing::Drawing;
 use crate::view::paint::look::Look;
-use crate::view::paint::part::sights::element;
 use crate::view::paint::part::weight::Weight;
 use crate::view::paint::part::wide_button::WideButton;
 
@@ -79,10 +78,8 @@ impl View {
             .child(rule.bg(look.quiet))
             .children((HALF..DIGITS).map(slot))
             .child(typed.child(self.code.clone()));
-        let told = Element {
-            value: Some(self.handed_in.clone()),
-            ..element("code", "Pairing code", ElementRole::Field)
-        };
+        let told = ReadPart::new("code", "Pairing code", PartRole::Field);
+        let told = told.valued(Some(self.handed_in.clone()));
         drawing.noted(slots, told)
     }
 

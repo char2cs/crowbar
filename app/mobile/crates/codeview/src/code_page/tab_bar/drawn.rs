@@ -6,8 +6,8 @@ use gpui::{
 };
 use ideshell::TabLook;
 use ui::{
-    ClickTarget as _, Icon, IconName, PartRole, Pose, Readable as _, Surface, Theme, text_size,
-    touch_wash,
+    ClickTarget as _, Icon, IconName, PartRole, PartState, Pose, ReadPart, Readable as _, Surface,
+    Theme, text_size, touch_wash,
 };
 
 use crate::code_page::CodePage;
@@ -46,10 +46,11 @@ impl Drawn {
             Pose::Off => palette.muted_foreground(),
         };
         let is_shown = pose == Pose::On;
-        let part = (id_of("tab", &of.what), words_of(&of.look), PartRole::Tab);
+        let part = ReadPart::new(id_of("tab", &of.what), words_of(&of.look), PartRole::Tab);
+        let chosen = is_shown.then_some(PartState::Selected);
         let look = of.look.clone();
         div()
-            .id(part.0.clone())
+            .id(part.id.clone())
             .relative()
             .flex()
             .flex_grow(1.0)
@@ -71,7 +72,7 @@ impl Drawn {
             .children(look.dirty.then(|| mark(ink)))
             .children(is_shown.then(|| cross(&of, window, cx)))
             .child(framing(&of.what, frames))
-            .readable_as(part, pose, cx)
+            .readable(part.in_state(chosen))
             .on_click(cx.listener(move |page, _, _, cx| show(page, &of.what, cx)))
             .into_any_element()
     }
@@ -103,7 +104,7 @@ fn cross(
         .click_target()
         .child(touch_wash(palette.accent(), px(CROSS_REACH / 2.0)))
         .child(Icon::new(IconName::X).size(px(CROSS)))
-        .readable((id, words.into(), PartRole::Button), cx)
+        .readable(ReadPart::new(id, words, PartRole::Button))
         .on_click(cx.listener(move |page, _, _, cx| {
             cx.stop_propagation();
             close(page, &what, cx);

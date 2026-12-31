@@ -8,7 +8,7 @@ use ideshell::FileGlyph;
 use sidebar::{Expansion, FileKind, FileRow, FileTreeView};
 use slotview::{Badges, Tone};
 use ui::{
-    ClickTarget as _, Icon, IconName, MaterialTable, Palette, PartRole, Readable as _, Surface,
+    ClickTarget as _, Icon, IconName, MaterialTable, Palette, ReadPart, Readable as _, Surface,
     Theme, text_size, touch_wash,
 };
 
@@ -60,7 +60,7 @@ impl Drawing {
             .child(of_file(glyph, px(PICTURE), palette.muted_foreground()))
             .child(div().flex_1().min_w_0().truncate().child(name_of(row)))
             .child(letters(&badges, window, cx))
-            .readable((id, words_of(row), PartRole::Button), cx)
+            .readable(ReadPart::button(id, words_of(row)))
             .on_click(press)
             .into_any_element()
     }

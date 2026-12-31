@@ -5,7 +5,7 @@ use gpui::{
 };
 use sheet::{Answer, Frame, HeldRow, Phase};
 use stage::Reach;
-use ui::{PartRole, Pose, ReadPart, Readout};
+use ui::{PartRole, PartState, ReadPart, Readout};
 
 use crate::test_support::screen::Screen;
 
@@ -20,7 +20,7 @@ impl Screen<'_> {
         self.come_to_rest();
         let parts = self.parts();
         let mut tabs = parts.iter().filter(|part| part.role == PartRole::Tab);
-        let shown = tabs.find(|tab| tab.chosen == Pose::On)?;
+        let shown = tabs.find(|tab| tab.is(PartState::Selected))?;
         Some(name_in(&shown.label))
     }
 

@@ -85,6 +85,8 @@ fn open_the_window(
     let ports = Ports {
         places: Rc::new(connection.places()),
         sink: Rc::new(connection.commands()),
+        extensions: Rc::new(connection.extensions()),
+        folders: Rc::new(connection.folders(&inbox)),
         hosts: connection,
         keeper: Rc::new(DiskKeeper { path }),
         voice: Rc::new(voice(shell)),

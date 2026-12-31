@@ -4,7 +4,7 @@ use gpui::{
     Window, div, px,
 };
 use stage::{Page, Scene};
-use ui::{Fingertip, PartRole, Readable as _, Spinner, Surface, Theme};
+use ui::{Fingertip, PartRole, ReadPart, Readable as _, Spinner, Surface, Theme};
 
 use crate::stage_view::StageView;
 use crate::stage_view::moves::moment;
@@ -93,11 +93,7 @@ impl StageView {
         cx: &Context<'_, Self>,
     ) -> Option<AnyElement> {
         let shut = cx.listener(|this, _, window, cx| this.shut_strip(window, cx));
-        let part = (
-            SHUT_STRIP.into(),
-            "Close the hosts".into(),
-            PartRole::Button,
-        );
+        let part = ReadPart::button(SHUT_STRIP, "Close the hosts");
         self.stage.shows_strip().then(|| {
             div()
                 .id(SHUT_STRIP)
@@ -106,7 +102,7 @@ impl StageView {
                 .inset_0()
                 .left(px(push))
                 .occlude()
-                .readable(part, cx)
+                .readable(part)
                 .on_click(shut)
                 .into_any_element()
         })
@@ -118,7 +114,7 @@ impl StageView {
         cx: &Context<'_, Self>,
     ) -> Div {
         let palette = Theme::of(window, cx).palette(Surface::Window);
-        let part = ("notice".into(), text.clone(), PartRole::Text);
+        let part = ReadPart::new("notice", text.clone(), PartRole::Text);
         let line = div()
             .debug_selector(|| "notice".into())
             .relative()
@@ -131,7 +127,7 @@ impl StageView {
             .text_size(px(NOTICE.0 * Theme::of(window, cx).ui_scale()))
             .child(Spinner::new("notice-spinner").size(px(SPINNER)))
             .child(text)
-            .readable(part, cx);
+            .readable(part);
         div()
             .absolute()
             .left_0()

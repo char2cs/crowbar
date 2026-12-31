@@ -55,6 +55,7 @@ stage = { path = "mobile/crates/stage" }
 codeview = { path = "mobile/crates/codeview" }
 sheet = { path = "mobile/crates/sheet" }
 stageview = { path = "mobile/crates/stageview" }
+threadview = { path = "mobile/crates/threadview" }
 
 async-channel = "2"
 chrono = { version = "0.4", default-features = false, features = ["clock"] }

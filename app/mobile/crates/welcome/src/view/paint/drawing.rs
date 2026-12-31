@@ -1,15 +1,13 @@
 use gpui::{
     AnyElement, Div, FontWeight, IntoElement as _, ParentElement, Stateful, Styled as _, div, px,
 };
-use sheet::{Element, ElementRole};
-use ui::FlickerSpinner;
+use ui::{FlickerSpinner, PartRole, PartState, ReadPart, Readable as _};
 
 use crate::layout::block::Place;
 use crate::layout::foot::Foot;
 use crate::view::paint::easel::Easel;
 use crate::view::paint::look::Look;
 use crate::view::paint::part::scene::Scene;
-use crate::view::paint::part::sights::{disabled, element};
 use crate::view::paint::part::wide_button::WideButton;
 use crate::view::paint::part::words::{note, titled};
 
@@ -29,12 +27,12 @@ impl Drawing<'_> {
     pub(crate) fn noted<E: ParentElement>(
         &self,
         drawn: E,
-        told: Element,
+        told: ReadPart,
     ) -> E {
         if !self.scene.is_current {
             return drawn;
         }
-        self.easel.sights.note(drawn, told)
+        drawn.readable(told)
     }
 
     fn placed(
@@ -79,7 +77,7 @@ impl Drawing<'_> {
         &self,
         text: &str,
     ) -> Div {
-        let told = element("title", text, ElementRole::Heading);
+        let told = ReadPart::new("title", text.to_owned(), PartRole::Heading);
         self.noted(
             titled(text, self.easel.letters(self.scene.step), self.look),
             told,
@@ -131,7 +129,10 @@ impl Drawing<'_> {
         drawn: Div,
         text: &str,
     ) -> Div {
-        self.noted(drawn, element("note", text, ElementRole::Text))
+        self.noted(
+            drawn,
+            ReadPart::new("note", text.to_owned(), PartRole::Text),
+        )
     }
 
     pub(crate) fn waiting(
@@ -153,13 +154,13 @@ impl Drawing<'_> {
         &self,
         button: WideButton,
     ) -> Stateful<Div> {
-        let told = element(button.id, button.label.clone(), ElementRole::Button);
+        let told = ReadPart::button(button.id, button.label.clone());
         let takes_presses = button.weight.takes_presses();
         let drawn = button.drawn(self.look).font_weight(FontWeight::SEMIBOLD);
         if takes_presses {
             return self.noted(drawn, told);
         }
-        self.noted(drawn, disabled(told))
+        self.noted(drawn, told.in_state(Some(PartState::Disabled)))
     }
 }
 

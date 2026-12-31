@@ -4,20 +4,27 @@ use gradient::SpaceTheme;
 use keymap::Keymap;
 use settings::LookChoice;
 use sidebar::{
-    ActiveSpace, Command, DemoShell, Error, Host, HostChoice, HostId, HostSpaces, Project,
-    ProjectId, ProjectTree, ScopeSync, Sink,
+    ActiveSpace, Command, CurrentChat, DemoShell, Error, Focus, Host, HostChoice, HostId,
+    HostSpaces, MoveTarget, PaneFocus, Project, ProjectId, ProjectTree, RowActions, RowId,
+    ScopeSync, SearchSource, SearchSpace, Sink, SpaceActions, SpaceList,
 };
+use slotview::SpaceAction;
+use store::FolderListing;
+use store::extensions::RowOpening;
+use threadview::{Extensions, Folders};
 
 use crate::phone::shown::hosts::Hosts;
 
 pub(crate) struct Desk {
     demo: DemoShell,
-    shown: RefCell<Option<HostId>>,
+    pub(crate) shown: RefCell<Option<HostId>>,
+    pub(crate) read: RefCell<Option<String>>,
     pub(crate) paired: Cell<usize>,
     pub(crate) asked: RefCell<Vec<Command>>,
     pub(crate) woken: Cell<usize>,
     pub(crate) mode: Cell<Option<&'static str>>,
     pub(crate) chord: Cell<Option<&'static str>>,
+    pub(crate) browsed: RefCell<Vec<String>>,
 }
 
 impl Desk {
@@ -25,10 +32,12 @@ impl Desk {
         Self {
             shown: RefCell::new(demo.shown_host()),
             paired: Cell::new(usize::MAX),
+            read: RefCell::default(),
             asked: RefCell::default(),
             woken: Cell::default(),
             mode: Cell::default(),
             chord: Cell::default(),
+            browsed: RefCell::default(),
             demo,
         }
     }
@@ -61,17 +70,119 @@ impl HostSpaces for Desk {
     }
 }
 
+impl SpaceList for Desk {
+    fn projects(&self) -> Vec<Project> {
+        let shown = self.shown_host();
+        shown.map_or_default(|shown| self.demo.projects_on(&shown))
+    }
+}
+
+impl CurrentChat for Desk {
+    fn current_chat(&self) -> Option<RowId> {
+        self.read.borrow().as_deref().map(RowId::from)
+    }
+}
+
+impl PaneFocus for Desk {
+    fn focus(&self) -> Focus {
+        self.demo.focus()
+    }
+
+    fn can_start_terminal_thread(&self) -> bool {
+        self.demo.can_start_terminal_thread()
+    }
+}
+
+impl RowActions for Desk {
+    fn move_targets(
+        &self,
+        row: &RowId,
+    ) -> Vec<MoveTarget> {
+        self.demo.move_targets(row)
+    }
+
+    fn serves(
+        &self,
+        command: &Command,
+    ) -> bool {
+        self.demo.serves(command)
+    }
+
+    fn can_remove_folder(
+        &self,
+        path: &str,
+    ) -> bool {
+        self.demo.can_remove_folder(path)
+    }
+}
+
+impl SpaceActions for Desk {
+    fn space_actions(
+        &self,
+        project: &ProjectId,
+    ) -> Vec<SpaceAction> {
+        self.demo.space_actions(project)
+    }
+}
+
+impl SearchSource for Desk {
+    fn search_spaces(&self) -> Vec<SearchSpace> {
+        self.demo.search_spaces()
+    }
+}
+
+impl Extensions for Desk {
+    fn row_opening(
+        &self,
+        _: (&RowId, &str, &str),
+    ) -> Result<RowOpening, Error> {
+        Ok(RowOpening::Call)
+    }
+
+    fn dialog_gone(
+        &self,
+        _: (&str, &str),
+    ) -> Option<String> {
+        None
+    }
+}
+
+impl Folders for Desk {
+    fn listing(
+        &self,
+        _: &HostId,
+        _: &str,
+    ) -> Option<FolderListing> {
+        None
+    }
+
+    fn ask(
+        &self,
+        _: &HostId,
+        path: &str,
+    ) {
+        self.browsed.borrow_mut().push(path.to_owned());
+    }
+}
+
 impl ActiveSpace for Desk {
     fn active_project(&self) -> Option<ProjectId> {
-        let is_at_home = self.shown_host() == self.demo.shown_host();
-        self.demo.active_project().filter(|_| is_at_home)
+        let listed = self.projects();
+        let active = self.demo.active_project();
+        active.filter(|active| listed.iter().any(|project| &project.id == active))
     }
 
     fn tree(
         &self,
         project: &ProjectId,
     ) -> ProjectTree {
-        self.demo.tree(project)
+        if self.shown_host() == self.demo.shown_host() {
+            return self.demo.tree(project);
+        }
+        ProjectTree {
+            sync: ScopeSync::Pending,
+            ..ProjectTree::default()
+        }
     }
 }
 
@@ -106,6 +217,13 @@ impl Hosts for Desk {
     fn keymap(&self) -> Keymap {
         let own = self.chord.get().map(|chord| ("agent.newChat", chord));
         Keymap::with_overrides(own)
+    }
+
+    fn read(
+        &self,
+        thread: Option<&str>,
+    ) {
+        self.read.replace(thread.map(str::to_owned));
     }
 
     fn come_back(&self) {

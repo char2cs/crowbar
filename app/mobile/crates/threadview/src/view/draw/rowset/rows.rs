@@ -52,11 +52,7 @@ impl Rowset {
                     .text_size(Look::size(SMALL))
                     .child(row.shown_label().to_owned()),
             );
-        let sight = Sight::new(
-            row.shown_label(),
-            sheet::ElementRole::Heading,
-            self.thing(row),
-        );
+        let sight = Sight::new(row.shown_label(), ui::PartRole::Heading, self.thing(row));
         self.sights.note(head, sight).into_any_element()
     }
 
@@ -231,8 +227,8 @@ impl Rowset {
 mod tests {
     use gpui::TestAppContext;
 
-    use sheet::ElementState;
     use sidebar::{Attention, RowId};
+    use ui::PartState;
 
     use crate::test_support::rows::{home, working};
     use crate::test_support::screen::Screen;
@@ -261,11 +257,11 @@ mod tests {
         screen.refresh();
         assert_eq!(
             screen.element("row home locks").states,
-            [ElementState::Selected]
+            [PartState::Selected]
         );
         assert_eq!(screen.element("row home ideas").states, []);
         screen.press("row home crowbar");
         let role = screen.element("row home main").role;
-        assert_eq!(role, sheet::ElementRole::Heading);
+        assert_eq!(role, ui::PartRole::Heading);
     }
 }

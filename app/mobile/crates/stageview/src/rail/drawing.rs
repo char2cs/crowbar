@@ -1,10 +1,10 @@
 use gpui::{
     AnyElement, Context, Div, InteractiveElement as _, IntoElement as _, ParentElement as _,
-    SharedString, Stateful, StatefulInteractiveElement as _, Styled as _, Window, div, px,
+    Stateful, StatefulInteractiveElement as _, Styled as _, Window, div, px,
 };
 use sidebar::Host;
 use stage::STRIP_WIDTH;
-use ui::{PartRole, Pose, Readable as _, Surface, Theme, radius, touch_wash};
+use ui::{PartState, Pose, ReadPart, Readable as _, Surface, Theme, radius, touch_wash};
 
 use crate::rail::rail_button::RailButton;
 use crate::stage_view::StageView;
@@ -72,10 +72,11 @@ impl StageView {
         let chosen = Pose::from(self.hosts().chosen.as_ref() == Some(&host.id));
         let picked = host.id.clone();
         let pick = cx.listener(move |_, _, _, cx| cx.emit(StageEvent::Host(picked.clone())));
-        let id: SharedString = format!("host-{}", host.id.as_str()).into();
-        let part = (id, host.name.clone().into(), PartRole::Button);
+        let id = format!("host-{}", host.id.as_str());
+        let selected = (chosen == Pose::On).then_some(PartState::Selected);
+        let part = ReadPart::button(id, host.name.clone()).in_state(selected);
         pressable(self.faces().host(host, chosen, &palette), window, cx)
-            .readable_as(part, chosen, cx)
+            .readable(part)
             .on_click(pick)
             .into_any_element()
     }
@@ -88,10 +89,10 @@ impl StageView {
     ) -> AnyElement {
         let palette = Theme::of(window, cx).palette(Surface::Chrome);
         let face = self.faces().button(button.id(), button.face(), &palette);
-        let part = (button.id().into(), button.face().1.into(), PartRole::Button);
+        let part = ReadPart::button(button.id(), button.face().1);
         let press = cx.listener(move |_, _, _, cx| cx.emit(StageEvent::Rail(button)));
         pressable(face, window, cx)
-            .readable(part, cx)
+            .readable(part)
             .on_click(press)
             .into_any_element()
     }

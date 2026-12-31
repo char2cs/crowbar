@@ -6,9 +6,9 @@ use gpui::{
     AppContext as _, Entity, Modifiers, Pixels, Point, TestAppContext, VisualTestContext, point,
     px, size,
 };
-use sheet::{Alert, Answer, Element, Phase, Request};
+use sheet::{Alert, Answer, Phase, Request};
 use stage::{Gesture, LevelPlace};
-use ui::{ToastPlacement, ToastQueue};
+use ui::{ReadPart, Readout, ToastPlacement, ToastQueue};
 
 use crate::test_support::disk::Disk;
 use crate::test_support::rows::home;
@@ -133,8 +133,8 @@ impl<'a> Screen<'a> {
         self.draw();
     }
 
-    pub(crate) fn elements(&mut self) -> Vec<Element> {
-        self.view.update(self.cx, |view, _| view.elements())
+    pub(crate) fn elements(&mut self) -> Vec<ReadPart> {
+        self.cx.update(Readout::of)
     }
 
     pub(crate) fn ids(
@@ -152,7 +152,7 @@ impl<'a> Screen<'a> {
     pub(crate) fn element(
         &mut self,
         id: &str,
-    ) -> Element {
+    ) -> ReadPart {
         let shown = self.elements();
         let found = shown.iter().find(|element| element.id == id).cloned();
         found.unwrap_or_else(|| panic!("{id} is not among {shown:#?}"))
@@ -164,10 +164,7 @@ impl<'a> Screen<'a> {
         share: f32,
     ) -> Point<Pixels> {
         let frame = self.element(id).frame;
-        point(
-            px(frame.x + frame.width / 2.0),
-            px(frame.height.mul_add(share, frame.y)),
-        )
+        point(frame.center().x, frame.top() + frame.size.height * share)
     }
 
     pub(crate) fn press(

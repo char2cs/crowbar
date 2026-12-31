@@ -2,7 +2,7 @@ use gpui::{
     AnyElement, Context, Div, InteractiveElement, IntoElement, ParentElement, Pixels, SharedString,
     StatefulInteractiveElement, Styled, TextRun, Window, div, font, px,
 };
-use sheet::ElementState;
+use ui::PartState;
 use ui::shadow;
 
 use crate::look::Look;
@@ -103,7 +103,7 @@ impl View {
             .child(icon)
             .child(name);
         let sight = Sight::button(space.name.clone(), Thing::Space(space.id.clone()))
-            .in_state(is_chosen.then_some(ElementState::Selected));
+            .in_state(is_chosen.then_some(PartState::Selected));
         self.sights.note(chip, sight).into_any_element()
     }
 }
@@ -162,7 +162,7 @@ mod tests {
         let mut screen = Screen::open(cx, Shell::new(spaces.to_vec()));
         let wide = |screen: &mut Screen<'_>| {
             ["home", "work", "play"]
-                .map(|id| screen.element(&format!("space {id}")).frame.width > CHIP)
+                .map(|id| screen.element(&format!("space {id}")).frame.size.width > px(CHIP))
         };
         assert_eq!(wide(&mut screen), [true, false, false]);
         screen.view.update(screen.cx, |view, cx| {
@@ -174,6 +174,6 @@ mod tests {
         screen.draw();
         assert_eq!(wide(&mut screen), [true, true, false]);
         let states = screen.element("space home").states;
-        assert_eq!(states, [ElementState::Selected]);
+        assert_eq!(states, [PartState::Selected]);
     }
 }

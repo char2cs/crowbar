@@ -4,7 +4,8 @@ use gpui::{
     SharedString, StatefulInteractiveElement as _, Styled as _, Window, div, px,
 };
 use ui::{
-    ClickTarget as _, Icon, IconName, PartRole, Pose, Readable as _, Surface, Theme, touch_wash,
+    ClickTarget as _, Icon, IconName, PartRole, PartState, Pose, ReadPart, Readable as _, Surface,
+    Theme, touch_wash,
 };
 
 use crate::files_page::FilesPage;
@@ -40,6 +41,8 @@ impl Entry {
             Pose::On => filled,
             Pose::Off => plain,
         };
+        let is_shown = pose == Pose::On;
+        let chosen = is_shown.then_some(PartState::Selected);
         div()
             .id(id.clone())
             .relative()
@@ -49,7 +52,7 @@ impl Entry {
             .justify_center()
             .h(px(HEIGHT))
             .rounded(px(CORNERS))
-            .when(pose == Pose::On, |it| it.bg(palette.card()).shadow_sm())
+            .when(is_shown, |it| it.bg(palette.card()).shadow_sm())
             .click_target()
             .child(touch_wash(palette.accent(), px(CORNERS)))
             .child(
@@ -57,7 +60,7 @@ impl Entry {
                     .size(px(PICTURE))
                     .color(palette.foreground()),
             )
-            .readable_as((id, title, PartRole::Tab), pose, cx)
+            .readable(ReadPart::new(id, title, PartRole::Tab).in_state(chosen))
             .on_click(cx.listener(move |this, _, _, cx| {
                 let section = section.clone();
                 this.tell(cx, |workspace, cx| workspace.show_section(section, cx));

@@ -5,12 +5,13 @@ use std::time::Duration;
 use futures_util::{FutureExt as _, Stream, StreamExt as _};
 use gpui::{
     AppContext as _, Context, Entity, IntoElement, Modifiers, ParentElement as _, Render,
-    Styled as _, TestAppContext, VisualTestContext, Window, div, point, px, size,
+    Styled as _, TestAppContext, VisualTestContext, Window, div, px, size,
 };
 use protocol::HostId;
-use sheet::{Answer, Element, Frame, Phase, Point, Request};
+use sheet::{Answer, Frame, Phase, Point, Request};
 use tokio::runtime::Runtime;
 use transport::{HostRegistry, KnownHost, MemoryTokenStore, Transport};
+use ui::{ReadPart, Readout};
 use welcome::{Event, Parts, Start, View};
 
 use crate::http_daemon::Handler;
@@ -126,14 +127,14 @@ impl<'a> Walk<'a> {
         }
     }
 
-    pub(crate) fn elements(&mut self) -> Vec<Element> {
-        self.view.read_with(self.cx, |view, _| view.elements())
+    pub(crate) fn elements(&mut self) -> Vec<ReadPart> {
+        self.cx.update(Readout::of)
     }
 
     pub(crate) fn find(
         &mut self,
         id: &str,
-    ) -> Option<Element> {
+    ) -> Option<ReadPart> {
         self.elements().into_iter().find(|element| element.id == id)
     }
 
@@ -141,19 +142,20 @@ impl<'a> Walk<'a> {
         &mut self,
         id: &str,
     ) -> String {
-        self.find(id).map_or_else(String::new, |found| found.label)
+        self.find(id)
+            .map_or_else(String::new, |found| found.label.into())
     }
 
     pub(crate) fn value_of(
         &mut self,
         id: &str,
     ) -> Option<String> {
-        self.find(id)?.value
+        self.find(id)?.value.map(Into::into)
     }
 
     pub(crate) fn ids(&mut self) -> Vec<String> {
         let shown = self.elements().into_iter();
-        shown.map(|element| element.id).collect()
+        shown.map(|element| element.id.into()).collect()
     }
 
     pub(crate) async fn until_label(
@@ -174,11 +176,9 @@ impl<'a> Walk<'a> {
     ) {
         let ids = self.ids();
         assert!(ids.iter().any(|shown| shown == id), "{id} not in {ids:?}");
-        if let Some(Element { frame, .. }) = self.find(id) {
-            let across = px(frame.x + frame.width / 2.0);
-            let down = px(frame.y + frame.height / 2.0);
+        if let Some(ReadPart { frame, .. }) = self.find(id) {
             let press = Modifiers::default();
-            self.cx.simulate_click(point(across, down), press);
+            self.cx.simulate_click(frame.center(), press);
         }
         self.settle();
     }

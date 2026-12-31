@@ -4,7 +4,9 @@ use gpui::{
     SharedString, Stateful, StatefulInteractiveElement as _, Styled as _, Window, div, px,
 };
 use stage::Page;
-use ui::{ClickTarget as _, IconName, PartRole, Readable as _, Surface, Theme, touch_wash};
+use ui::{
+    ClickTarget as _, IconName, PartRole, ReadPart, Readable as _, Surface, Theme, touch_wash,
+};
 
 use crate::page::drawing::icon_button::icon_button;
 use crate::page::header::Header;
@@ -138,7 +140,7 @@ fn words(
             let place = line(PLACE, place).font_family(theme.mono_family());
             title.child(place.text_color(palette.muted_foreground()))
         })
-        .readable((id, name, PartRole::Heading), cx)
+        .readable(ReadPart::new(id, name, PartRole::Heading))
         .on_click(press)
 }
 

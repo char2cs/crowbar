@@ -2,7 +2,7 @@ use gpui::{
     App, Div, InteractiveElement as _, ParentElement as _, Stateful, Styled as _, Window, div, px,
 };
 use stage::Page;
-use ui::{ClickTarget as _, Icon, PartRole, Readable as _, Surface, Theme, touch_wash};
+use ui::{ClickTarget as _, Icon, ReadPart, Readable as _, Surface, Theme, touch_wash};
 
 use crate::page::header::header_button::HeaderButton;
 use crate::page::part::part;
@@ -32,7 +32,7 @@ pub(crate) fn icon_button(
         .click_target()
         .child(touch_wash(palette.accent(), px(REACH / 2.0)))
         .child(Icon::new(button.icon).size(px(GLYPH)))
-        .readable((id, button.label.clone(), PartRole::Button), cx)
+        .readable(ReadPart::button(id, button.label.clone()))
 }
 
 #[cfg(test)]

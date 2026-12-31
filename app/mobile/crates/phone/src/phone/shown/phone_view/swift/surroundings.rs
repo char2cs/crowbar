@@ -5,7 +5,7 @@ use crate::phone::shown::phone_view::PhoneView;
 use crate::phone::swift::heard::surroundings::Surroundings;
 
 impl PhoneView {
-    pub(super) fn follow_the_system(
+    pub(crate) fn follow_the_system(
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) -> Subscription {
@@ -15,7 +15,7 @@ impl PhoneView {
         })
     }
 
-    pub(super) fn wear_the_chosen_look(
+    pub(crate) fn wear_the_chosen_look(
         &mut self,
         window: &Window,
         cx: &mut Context<'_, Self>,
@@ -25,7 +25,7 @@ impl PhoneView {
         }
     }
 
-    pub(super) fn stand_in(
+    pub(crate) fn stand_in(
         &mut self,
         surroundings: Surroundings,
         window: &Window,

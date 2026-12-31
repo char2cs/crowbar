@@ -2,7 +2,9 @@ use gpui::{
     AnyElement, App, Div, FontWeight, InteractiveElement as _, IntoElement as _,
     ParentElement as _, SharedString, Stateful, Styled as _, Window, div, px,
 };
-use ui::{ClickTarget as _, PartRole, Readable as _, Surface, Theme, text_size, touch_wash};
+use ui::{
+    ClickTarget as _, PartRole, ReadPart, Readable as _, Surface, Theme, text_size, touch_wash,
+};
 
 pub(crate) const PICTURE: f32 = 20.0;
 const HEIGHT: f32 = 48.0;
@@ -43,7 +45,7 @@ impl Line {
             .child(touch_wash(palette.accent(), px(CORNERS)))
             .child(picture)
             .child(div().flex_1().min_w_0().truncate().child(label.clone()))
-            .readable((id, label, PartRole::Button), cx)
+            .readable(ReadPart::button(id, label))
     }
 }
 
@@ -61,10 +63,11 @@ pub(crate) fn heading(
         .font_weight(FontWeight::MEDIUM)
         .text_color(palette.muted_foreground())
         .child(text.clone())
-        .readable(
-            (format!("heading {text}").into(), text, PartRole::Heading),
-            cx,
-        )
+        .readable(ReadPart::new(
+            format!("heading {text}"),
+            text,
+            PartRole::Heading,
+        ))
         .into_any_element()
 }
 

@@ -5,7 +5,6 @@ use ui::Theme;
 use crate::journey::pose::Pose;
 use crate::journey::step::Step;
 use crate::layout::Layout;
-use crate::view::paint::part::sights::Sights;
 
 const PHONE_LETTERS: (f32, f32) = (38.0, 42.0);
 const COLUMN_LETTERS: (f32, f32) = (44.0, 52.0);
@@ -15,7 +14,6 @@ pub(crate) struct Easel {
     pub(crate) pose: Pose,
     pub(crate) layout: Layout,
     pub(crate) entrance: Option<Duration>,
-    pub(crate) sights: Sights,
     pub(crate) theme: Theme,
     pub(crate) now: Instant,
 }
@@ -48,7 +46,6 @@ mod tests {
             pose: Journey::begin(Step::Scan, 1.0).pose(now),
             layout: Layout::of(size(px(width), px(834.0)), 0.0),
             entrance: None,
-            sights: Sights::default(),
             theme: Theme::default(),
             now,
         }

@@ -4,9 +4,10 @@ use sidebar::{ProjectId, RowId};
 use crate::view::View;
 
 impl View {
-    pub fn path(&self) -> &[RowId] {
-        let level = usize::from(self.stand.level);
-        self.path.get(..level).unwrap_or(&self.path)
+    #[must_use]
+    pub fn path(&self) -> Option<(&ProjectId, &[RowId])> {
+        let space = self.path_in.as_ref()?;
+        Some((space, &self.path))
     }
 
     pub fn open_path(
@@ -70,9 +71,13 @@ mod tests {
         assert_eq!(screen.ids("row"), ["home dark"]);
         screen.press("back");
         assert_eq!(screen.element("title").label, "crowbar");
-        let path = |view: &View, _: &App| view.path().to_vec();
+        let path = |view: &View, _: &App| {
+            let (space, path) = view.path()?;
+            Some((space.clone(), path.to_vec()))
+        };
         let path = screen.view.read_with(screen.cx, path);
-        assert_eq!(path, [RowId::from("crowbar")]);
+        let whole = ["crowbar", "later"].map(RowId::from).to_vec();
+        assert_eq!(path, Some((ProjectId::from("home"), whole)));
     }
 
     #[gpui::test]

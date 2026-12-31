@@ -9,7 +9,9 @@ use gpui::{
     Styled as _, Subscription, Window, div, px,
 };
 use stage::Page;
-use ui::{IconName, PartRole, Readable as _, Surface, TextInput, TextInputEvent, TextInputStyle};
+use ui::{
+    IconName, PartRole, ReadPart, Readable as _, Surface, TextInput, TextInputEvent, TextInputStyle,
+};
 use ui::{Theme, text_size};
 
 use crate::files_page::listed::Listed;
@@ -103,10 +105,7 @@ impl FilesPage {
                     .text_color(palette.muted_foreground())
                     .child(route),
             )
-            .readable(
-                ("files heading".into(), title.into(), PartRole::Heading),
-                cx,
-            )
+            .readable(ReadPart::new("files heading", title, PartRole::Heading))
     }
 }
 
@@ -134,7 +133,7 @@ impl Render for FilesPage {
             .px(px(PADDING))
             .pb(px(PADDING))
             .child(self.filter.clone())
-            .readable(("filter".into(), FILTER.into(), PartRole::Field), cx);
+            .readable(ReadPart::new("filter", FILTER, PartRole::Field));
         page.child(self.heading(FILES.to_owned(), window, cx))
             .child(field)
             .child(div().flex_1().min_h_0().child(self.tree(window, cx)))

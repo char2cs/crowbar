@@ -5,7 +5,9 @@ use gpui::{
     Window, div, px,
 };
 use sidebar::FolderPhase;
-use ui::{Extents, PartRole, Readable as _, ScrollArea, Surface, Theme, VirtualRows, text_size};
+use ui::{
+    Extents, PartRole, ReadPart, Readable as _, ScrollArea, Surface, Theme, VirtualRows, text_size,
+};
 
 use crate::files_page::FilesPage;
 use crate::files_page::drawing::Drawing;
@@ -93,7 +95,7 @@ impl FilesPage {
             .text_size(text_size::of(TEXT))
             .text_color(palette.muted_foreground())
             .child(said.clone())
-            .readable(("files message".into(), said, PartRole::Text), cx)
+            .readable(ReadPart::new("files message", said, PartRole::Text))
             .into_any_element()
     }
 }

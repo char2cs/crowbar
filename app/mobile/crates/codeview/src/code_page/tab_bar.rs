@@ -8,7 +8,8 @@ use gpui::{
     Stateful, StatefulInteractiveElement as _, Styled as _, Window, div, px,
 };
 use ui::{
-    ClickTarget as _, Icon, IconName, PartRole, Pose, Readable as _, Surface, Theme, touch_wash,
+    ClickTarget as _, Icon, IconName, PartRole, Pose, ReadPart, Readable as _, Surface, Theme,
+    touch_wash,
 };
 
 use crate::code_page::CodePage;
@@ -78,7 +79,7 @@ fn plus(
         .child(touch_wash(palette.accent(), px(REACH / 2.0)))
         .child(Icon::new(IconName::Plus).size(px(PLUS)))
         .text_color(palette.foreground())
-        .readable((NEW.into(), NEW.into(), PartRole::Button), cx)
+        .readable(ReadPart::new(NEW, NEW, PartRole::Button))
         .on_click(cx.listener(|page, _, _, cx| page.tell(cx, Workspace::show_new_tab)))
 }
 

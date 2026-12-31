@@ -143,7 +143,7 @@ impl View {
 mod tests {
     use std::time::Duration;
 
-    use gpui::TestAppContext;
+    use gpui::{TestAppContext, px};
 
     use crate::test_support::rows::{home, working};
     use crate::test_support::screen::Screen;
@@ -160,8 +160,8 @@ mod tests {
         screen.cx.executor().advance_clock(DONE);
         screen.draw();
         assert_eq!(screen.ids("working"), ["home dark"]);
-        let whole = screen.element("working home dark").frame.height;
-        assert!(whole > 44.0, "{whole}");
+        let whole = screen.element("working home dark").frame.size.height;
+        assert!(whole > px(44.0), "{whole}");
         assert_eq!(
             screen.element("working home dark").value.as_deref(),
             Some("Working")
@@ -170,8 +170,8 @@ mod tests {
         screen.refresh();
         screen.cx.executor().advance_clock(HALFWAY);
         screen.draw();
-        let shrunk = screen.element("working home dark").frame.height;
-        assert!(shrunk < whole && shrunk > 0.0, "{shrunk}");
+        let shrunk = screen.element("working home dark").frame.size.height;
+        assert!(shrunk < whole && shrunk > px(0.0), "{shrunk}");
         screen.cx.executor().advance_clock(DONE);
         screen.draw();
         assert_eq!(screen.ids("working"), Vec::<String>::new());

@@ -8,7 +8,7 @@ use gpui::{
     Subscription, Window, div, px,
 };
 use terminalview::{HeldControl, TerminalView};
-use ui::{PartRole, Readable as _};
+use ui::{PartRole, ReadPart, Readable as _};
 
 use crate::terminal_page::said::Said;
 
@@ -82,7 +82,7 @@ impl Render for TerminalPage {
             }))
             .child(self.view.clone())
             .child(Self::held(cx))
-            .readable((NAME.into(), WORDS.into(), PartRole::Text), cx)
+            .readable(ReadPart::new(NAME, WORDS, PartRole::Text))
     }
 }
 

@@ -1,10 +1,10 @@
 use std::rc::Rc;
 
 use sidebar::{Command, Sink};
+use threadview::{Extensions, Folders, Source};
 
 use crate::phone::route::keeper::Keeper;
 use crate::phone::shown::hosts::Hosts;
-use crate::phone::shown::places::Places;
 use crate::phone::swift::said::problem::problem;
 use crate::phone::swift::voice::Voice;
 
@@ -12,8 +12,10 @@ const FAILED: &str = "That did not work";
 
 #[derive(Clone)]
 pub struct Ports {
-    pub places: Rc<dyn Places>,
+    pub places: Rc<dyn Source>,
     pub sink: Rc<dyn Sink>,
+    pub extensions: Rc<dyn Extensions>,
+    pub folders: Rc<dyn Folders>,
     pub hosts: Rc<dyn Hosts>,
     pub keeper: Rc<dyn Keeper>,
     pub voice: Rc<dyn Voice>,
@@ -64,6 +66,8 @@ mod tests {
         let ports = Ports {
             places: Rc::clone(&desk) as _,
             sink: Rc::clone(&desk) as _,
+            extensions: Rc::clone(&desk) as _,
+            folders: Rc::clone(&desk) as _,
             hosts: desk,
             keeper: Rc::new(Shelf::default()),
             voice: Rc::clone(&spoken) as _,

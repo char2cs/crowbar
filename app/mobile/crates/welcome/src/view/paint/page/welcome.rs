@@ -4,13 +4,12 @@ pub(crate) mod measures;
 use std::time::Duration;
 
 use gpui::{AnyElement, Div, IntoElement as _, ParentElement as _, Styled as _, div, px};
-use sheet::ElementRole;
 use ui::{LetterPose, Wordmark};
+use ui::{PartRole, ReadPart};
 
 use crate::view::paint::drawing::Drawing;
 use crate::view::paint::page::welcome::letters::{LINES, leaving, line, words_pose};
 use crate::view::paint::page::welcome::measures::Measures;
-use crate::view::paint::part::sights::element;
 
 const ON_PHONE: &str = "Crowbar runs on your computer. This phone connects to it.";
 const ON_PAD: &str = "Crowbar runs on your computer. This iPad connects to it.";
@@ -52,7 +51,7 @@ fn mark(
 ) -> Div {
     let mark = Wordmark::new(px(measures.mark)).color(drawing.look.mark);
     let mark = div().relative().w(px(measures.mark)).child(mark);
-    drawing.noted(mark, element("mark", "Crowbar", ElementRole::Image))
+    drawing.noted(mark, ReadPart::new("mark", "Crowbar", PartRole::Image))
 }
 
 fn heading(
@@ -72,7 +71,7 @@ fn heading(
         .text_size(px(size))
         .line_height(px(height))
         .children(lines);
-    let told = element("title", LINES.join(" "), ElementRole::Heading);
+    let told = ReadPart::new("title", LINES.join(" "), PartRole::Heading);
     drawing.noted(heading, told)
 }
 

@@ -20,11 +20,11 @@ impl Readout {
         cx.remove_global::<Self>().found
     }
 
-    pub(crate) fn is_asked(cx: &App) -> bool {
+    fn is_asked(cx: &App) -> bool {
         cx.has_global::<Self>()
     }
 
-    pub(crate) fn add(
+    pub fn add(
         part: ReadPart,
         cx: &mut App,
     ) {
@@ -39,15 +39,14 @@ mod tests {
     use gpui::{Styled as _, TestAppContext, div, px};
 
     use super::*;
-    use crate::foundation::interaction::reading::part_role::PartRole;
     use crate::foundation::interaction::reading::readable::Readable as _;
     use crate::testing::test_support::probe::open;
 
     #[gpui::test]
     fn what_stands_on_the_screen_is_read_only_when_someone_asks(cx: &mut TestAppContext) {
-        let cx = open(cx, |_, cx| {
-            let part = ("add".into(), "Add host".into(), PartRole::Button);
-            div().size(px(44.0)).readable(part, cx)
+        let cx = open(cx, |_, _| {
+            let part = ReadPart::button("add", "Add host");
+            div().size(px(44.0)).readable(part)
         });
         assert!(!cx.update(|_, cx| Readout::is_asked(cx)), "nobody asks");
         let found = cx.update(Readout::of);

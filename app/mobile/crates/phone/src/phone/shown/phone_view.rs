@@ -1,32 +1,37 @@
 mod follow;
-mod hear;
 mod lead;
 mod notice;
 mod pump;
-mod say;
-mod surroundings;
+mod swift;
+pub(crate) mod threads;
 
 use std::rc::Rc;
 
 use gpui::{
     AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render, Styled as _,
-    Subscription, Task, Window, div,
+    Subscription, Task, Window, div, px,
 };
 use sheet::Request;
-use stage::{Gesture, List, Stage, Touch};
+use stage::{Gesture, Stage};
 use stageview::StageView;
+use ui::{ToastPlacement, ToastQueue};
 
 use crate::phone::cover::Cover;
 use crate::phone::panel::chosen_look::ChosenLook;
 use crate::phone::route::Route;
 use crate::phone::shown::faces::Faces;
+use crate::phone::shown::phone_view::threads::{put_on, threads};
 use crate::phone::shown::ports::Ports;
 use crate::phone::shown::rest::Rest;
+
+const NEW_THREAD_ROOM: f32 = 60.0;
 
 #[derive(Debug)]
 pub struct PhoneView {
     stage: Entity<StageView>,
     cover: Entity<Cover>,
+    threads: Entity<threadview::View>,
+    toasts: Entity<ToastQueue>,
     route: Route,
     awaited: Option<String>,
     ports: Ports,
@@ -36,7 +41,7 @@ pub struct PhoneView {
     button: Option<Request>,
     shortcuts: Option<Request>,
     lost: Option<Task<()>>,
-    _heard: [Subscription; 2],
+    _heard: Vec<Subscription>,
 }
 
 impl PhoneView {
@@ -46,19 +51,30 @@ impl PhoneView {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) -> Self {
-        let route = Route::read(&*ports.keeper);
+        let mut route = Route::read(&*ports.keeper);
+        if let Some(shown) = ports.places.shown_host() {
+            route.enter_host(shown.as_str());
+        }
         let width = window.viewport_size().width.into();
         let stage = Stage::resting(route.page(), route.level(), width);
         let stage = cx.new(|cx| StageView::new(stage, Rc::new(Faces::Desktop), window, cx));
-        let heard = [
+        let toasts = cx.new(|_| ToastQueue::new(ToastPlacement::default()));
+        let threads = threads((&ports, &route), &toasts, cx);
+        stage.update(cx, |stage, cx| put_on(stage, &threads, cx));
+        let heard = vec![
             cx.subscribe_in(&stage, window, |view, _, event, window, cx| {
                 view.hear_stage(event, window, cx);
+            }),
+            cx.subscribe_in(&threads, window, |view, _, event, window, cx| {
+                view.hear_threads(event, window, cx);
             }),
             Self::follow_the_system(window, cx),
         ];
         let mut view = Self {
             stage,
             cover: cx.new(|_| Cover::default()),
+            threads,
+            toasts,
             route,
             awaited: None,
             ports,
@@ -71,6 +87,7 @@ impl PhoneView {
             _heard: heard,
         };
         view.say_look(cx);
+        view.ports.hosts.read(view.route.thread_id());
         view.follow(window, cx);
         view
     }
@@ -87,25 +104,14 @@ impl PhoneView {
         self.rest = rest;
     }
 
-    pub fn takes(
-        &mut self,
-        touch: Touch,
-        window: &Window,
-        cx: &Context<'_, Self>,
-    ) -> bool {
-        let stage = self.stage.read(cx);
-        let gesture = stage.gesture((touch, List::default()), window, cx);
-        self.chosen = gesture.filter(|gesture| self.leads_somewhere(*gesture));
-        self.chosen.is_some()
-    }
-
     fn come_to_rest(
         &mut self,
         drawings: u64,
         window: &Window,
         cx: &Context<'_, Self>,
     ) {
-        let is_moving = self.stage.read(cx).is_moving(window, cx);
+        let is_moving =
+            self.stage.read(cx).is_moving(window, cx) || self.threads.read(cx).is_moving(cx);
         let is_waiting = self.is_loading() || self.is_patient();
         let is_busy = is_moving || is_waiting;
         if !is_busy {
@@ -127,7 +133,13 @@ impl Render for PhoneView {
             let rested = view.update(cx, |view, cx| view.come_to_rest(drawings, window, cx));
             rested.unwrap_or_default();
         });
-        div().size_full().child(self.stage.clone())
+        let below = window.insets().safe_area.bottom + px(NEW_THREAD_ROOM);
+        let toasts = div().absolute().left_0().right_0().bottom(below);
+        div()
+            .relative()
+            .size_full()
+            .child(self.stage.clone())
+            .child(toasts.child(self.toasts.clone()))
     }
 }
 
@@ -135,7 +147,7 @@ impl Render for PhoneView {
 mod tests {
     use std::time::Duration;
 
-    use gpui::{TestAppContext, px};
+    use gpui::TestAppContext;
     use stage::Page;
 
     use super::*;
@@ -151,7 +163,7 @@ mod tests {
         let mut again = opened.open_again(cx);
         assert_eq!(again.standing(), (Page::Thread, 0));
         assert_eq!(again.route(), opened.route());
-        assert_eq!(again.route().thread(), Some("chat"));
+        assert_eq!(again.route().thread_id(), Some("chat"));
     }
 
     #[gpui::test]

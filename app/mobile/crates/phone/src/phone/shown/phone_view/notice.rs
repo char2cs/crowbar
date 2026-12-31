@@ -66,9 +66,7 @@ mod tests {
 
     #[gpui::test]
     fn a_host_that_stays_away_is_told_and_forgotten_with_the_next(cx: &mut TestAppContext) {
-        let mut route = Route::default();
-        route.enter_host("devbox");
-        let mut opened = open_with(cx, (route, px(402.0)), DemoShell::rich());
+        let mut opened = open_with(cx, (Route::default(), px(402.0)), DemoShell::on_down_host());
         assert!(
             opened.window.debug_bounds("notice").is_none(),
             "not at once"
@@ -84,9 +82,7 @@ mod tests {
     fn a_host_that_stays_away_is_waited_for_no_longer_than_it_takes_to_tell(
         cx: &mut TestAppContext
     ) {
-        let mut route = Route::default();
-        route.enter_host("devbox");
-        let mut opened = open_with(cx, (route, px(402.0)), DemoShell::rich());
+        let mut opened = open_with(cx, (Route::default(), px(402.0)), DemoShell::on_down_host());
         opened.frame();
         assert_eq!(opened.rested(), 0, "it may be back at once");
         opened.wait(PATIENCE);
