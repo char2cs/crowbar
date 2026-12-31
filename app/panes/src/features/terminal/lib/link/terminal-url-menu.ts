@@ -1,5 +1,5 @@
 import type { ContextMenuItem } from '@/lib/interaction/context-menu-item'
-import { copyItem, defaultBrowserItem } from '@/components/ui/link/link-menu'
+import { copyItem, crowbarBrowserItem, defaultBrowserItem } from '@/components/ui/link/link-menu'
 import { hasNativeMenu, showNativeMenu } from '@/components/ui/context-menu/native-menu'
 import type { TerminalView } from '../terminal-view'
 
@@ -13,7 +13,11 @@ export async function showTerminalUrlMenu(
     inDefaultBrowser.onClick()
     return
   }
-  const items: ContextMenuItem[] = [inDefaultBrowser, copyItem('copy-link', 'Copy Link', url)]
+  const items: ContextMenuItem[] = [
+    inDefaultBrowser,
+    { ...crowbarBrowserItem(url, view.workspaceId), disabled: view.paneId === undefined },
+    copyItem('copy-link', 'Copy Link', url),
+  ]
   try {
     await showNativeMenu(items, position)
   } catch (error) {

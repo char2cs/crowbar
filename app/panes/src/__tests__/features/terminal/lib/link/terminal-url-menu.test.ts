@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ContextMenuItem } from '@/lib/interaction/context-menu-item'
 import { installRemoteLoopbackNotice } from '@/features/hosts/lib/remote-loopback-notice'
 import { showTerminalUrlMenu } from '@/features/terminal/lib/link/terminal-url-menu'
+import { enterShell, leaveShell } from '@/__tests__/__fixtures__/shell/in-shell'
 import { toast } from '@/features/window/stores/notice/toast-store'
 import {
   loadProjects,
@@ -33,6 +34,7 @@ const at = { x: 12, y: 34 }
 const noPane = { workspaceId: 'ws-1' }
 
 afterEach(() => {
+  leaveShell()
   shown.desktop = true
   shown.items = []
   vi.restoreAllMocks()
@@ -50,7 +52,11 @@ describe('showTerminalUrlMenu', () => {
     await showTerminalUrlMenu(url, at, { workspaceId: 'ws-1', paneId: 'pane-1' })
 
     expect(shown.position).toEqual(at)
-    expect(shown.items.map((i) => i.label)).toEqual(['Open in Default Browser', 'Copy Link'])
+    expect(shown.items.map((i) => i.label)).toEqual([
+      'Open in Default Browser',
+      'Open in Crowbar Browser',
+      'Copy Link',
+    ])
   })
 
   it('outside the shell opens the link at once, without a menu', async () => {
@@ -64,6 +70,22 @@ describe('showTerminalUrlMenu', () => {
     await showTerminalUrlMenu(url, at, noPane)
     item('open-default-browser').onClick()
     expect(openExternalUrl).toHaveBeenCalledExactlyOnceWith(url)
+  })
+
+  it('opens a browser tab of the shell', async () => {
+    const post = vi.spyOn(enterShell(), 'post')
+    await showTerminalUrlMenu(url, at, { workspaceId: 'ws-1', paneId: 'pane-1' })
+    item('open-crowbar-browser').onClick()
+
+    expect(post.mock.calls.map(([frame]) => JSON.parse(frame) as unknown)).toEqual([
+      expect.objectContaining({ kind: 'pane.open', typeId: 'core.browser', url }),
+    ])
+    expect(openExternalUrl).not.toHaveBeenCalled()
+  })
+
+  it('disables the Crowbar browser item when the terminal is shown in no pane', async () => {
+    await showTerminalUrlMenu(url, at, noPane)
+    expect(item('open-crowbar-browser').disabled).toBe(true)
   })
 
   it('copies the link', async () => {
@@ -106,6 +128,15 @@ describe('a loopback link printed in a terminal', () => {
     item('open-default-browser').onClick()
     await vi.waitFor(() => expect(toast.info).toHaveBeenCalledExactlyOnceWith(ON_BUILD_BOX))
     expect(openExternalUrl).not.toHaveBeenCalled()
+  })
+
+  it('from a remote workspace opens no Crowbar browser tab either', async () => {
+    const post = vi.spyOn(enterShell(), 'post')
+    await showTerminalUrlMenu(local, at, { workspaceId: 'w-remote', paneId: 'pane-1' })
+    item('open-crowbar-browser').onClick()
+
+    expect(toast.info).toHaveBeenCalledExactlyOnceWith(ON_BUILD_BOX)
+    expect(post).not.toHaveBeenCalled()
   })
 
   it('from a Local workspace opens here', async () => {
