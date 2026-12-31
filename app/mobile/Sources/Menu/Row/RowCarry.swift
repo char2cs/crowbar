@@ -3,17 +3,17 @@ import UIKit
 @MainActor
 final class RowCarry: NSObject {
   private weak var host: UIView?
-  private let ask: Message.Ask
+  private let answers: Answers
   private let say: Message.Say
   private var row: HeldRow?
 
   init(
     in host: UIView,
-    ask: @escaping Message.Ask,
+    answers: Answers,
     say: @escaping Message.Say
   ) {
     self.host = host
-    self.ask = ask
+    self.answers = answers
     self.say = say
     super.init()
     let drag = UIDragInteraction(delegate: self)
@@ -37,7 +37,7 @@ extension RowCarry: UIDragInteractionDelegate {
     _ interaction: UIDragInteraction,
     itemsForBeginning session: any UIDragSession
   ) -> [UIDragItem] {
-    guard let host, let found = RowReply.row(at: session.location(in: host), ask: ask),
+    guard let host, let found = RowReply.row(at: session.location(in: host), from: answers),
       found.movable
     else { return [] }
     row = found
