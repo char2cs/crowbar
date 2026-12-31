@@ -5,18 +5,22 @@ import XCTest
 
 final class SlideTests: XCTestCase {
   final class HeldPan: UIPanGestureRecognizer {
+    var touches = 0
     private let held: UIGestureRecognizer.State
     private let now: CGPoint
     private let moved: CGPoint
+    private let speed: CGPoint
 
     init(
       _ held: UIGestureRecognizer.State,
       at now: CGPoint = .zero,
-      moved: CGPoint = .zero
+      moved: CGPoint = .zero,
+      speed: CGPoint = .zero
     ) {
       self.held = held
       self.now = now
       self.moved = moved
+      self.speed = speed
       super.init(target: nil, action: nil)
     }
 
@@ -25,9 +29,13 @@ final class SlideTests: XCTestCase {
       set {}
     }
 
+    override var numberOfTouches: Int { touches }
+
     override func location(in view: UIView?) -> CGPoint { now }
 
     override func translation(in view: UIView?) -> CGPoint { moved }
+
+    override func velocity(in view: UIView?) -> CGPoint { speed }
   }
 
   @MainActor
