@@ -1,6 +1,6 @@
 use gpui::{Hsla, Rgba};
 use sheet::{Color, Palette, Request, Scheme};
-use ui::{Appearance, Surface, Theme};
+use ui::{Appearance, Surface, Theme, ThemeMode};
 
 #[must_use]
 pub fn look(theme: &Theme) -> Request {
@@ -13,11 +13,18 @@ pub fn look(theme: &Theme) -> Request {
         accent: color(palette.primary()),
         danger: color(palette.destructive()),
     };
-    let scheme = match theme.appearance() {
+    let scheme = scheme(theme);
+    Request::Look { scheme, colors }
+}
+
+fn scheme(theme: &Theme) -> Scheme {
+    if theme.mode() == ThemeMode::System {
+        return Scheme::Auto;
+    }
+    match theme.appearance() {
         Appearance::Light => Scheme::Light,
         Appearance::Dark => Scheme::Dark,
-    };
-    Request::Look { scheme, colors }
+    }
 }
 
 fn color(color: Hsla) -> Color {
@@ -32,8 +39,6 @@ fn color(color: Hsla) -> Color {
 
 #[cfg(test)]
 mod tests {
-    use ui::ThemeMode;
-
     use super::*;
 
     #[test]
@@ -41,6 +46,7 @@ mod tests {
         for (mode, want) in [
             (ThemeMode::Light, Scheme::Light),
             (ThemeMode::Dark, Scheme::Dark),
+            (ThemeMode::System, Scheme::Auto),
         ] {
             let theme = Theme::default().with_mode(mode);
             let said = look(&theme);
