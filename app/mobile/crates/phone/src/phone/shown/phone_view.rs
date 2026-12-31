@@ -16,7 +16,7 @@ use gpui::{
 use sheet::Request;
 use stage::Gesture;
 use stageview::{StageParts, StageView};
-use ui::{Appearance, ReadPart, ToastQueue};
+use ui::{Appearance, ReadPart, Theme, ToastQueue};
 
 use crate::phone::panel::chosen_look::ChosenLook;
 use crate::phone::route::Route;
@@ -196,6 +196,7 @@ impl Render for PhoneView {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
+        window.set_rem_size(Theme::of(window, cx).rem_size());
         self.rest.draw();
         self.blend_the_spaces(cx);
         self.keep_the_keyboard_with_a_field(window, cx);
