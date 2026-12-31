@@ -25,9 +25,10 @@ final class RowHoldTests: XCTestCase {
       Case(answer: Data(bare.utf8), opens: false, told: nil),
       Case(answer: Data(#"{"kind":"row","row":null}"#.utf8), opens: false, told: nil),
     ]
+    let host = UIView()
     for item in cases {
       let rust = Rust(answering: item.answer)
-      let hold = hold(rust)
+      let hold = hold(rust, in: host)
       let interaction = UIContextMenuInteraction(delegate: hold)
       let menu = hold.contextMenuInteraction(interaction, configurationForMenuAtLocation: .zero)
       XCTAssertEqual(menu != nil, item.opens)
@@ -41,11 +42,31 @@ final class RowHoldTests: XCTestCase {
   }
 
   @MainActor
-  private func hold(_ rust: Rust) -> RowHold {
+  func testAMenuDoesNotDependOnThePictureOfItsRow() throws {
+    let stage = Stage.lit()
+    let rust = Rust(answering: try Contract.example("requests", "row"))
+    let hold = hold(rust, in: stage.view)
+    let interaction = UIContextMenuInteraction(delegate: hold)
+    let menu = try XCTUnwrap(
+      hold.contextMenuInteraction(interaction, configurationForMenuAtLocation: .zero)
+    )
+    let preview = hold.contextMenuInteraction(
+      interaction,
+      configuration: menu,
+      highlightPreviewForItemWithIdentifier: menu.identifier
+    )
+    XCTAssertIdentical(try XCTUnwrap(preview).view, stage.view)
+  }
+
+  @MainActor
+  private func hold(
+    _ rust: Rust,
+    in host: UIView
+  ) -> RowHold {
     RowHold(
-      in: UIView(),
+      in: host,
       symbols: SymbolShelf(.main),
-      pictures: RowPictures(),
+      pictures: RowPictures { _, _ in nil },
       wire: Wire(ask: rust.ask, say: rust.say)
     )
   }
