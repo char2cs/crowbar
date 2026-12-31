@@ -29,7 +29,7 @@ impl Spread {
         let tall = |line| Some((line, *page.heights.get(line)?));
         let rows: Vec<(usize, f32)> = held.clone().filter_map(tall).collect();
         let filled = opened.flat_map(|(at, room, share)| {
-            let returns = *room == Room::Home && parting.returns.is_some();
+            let returns = *room == Room::Home && parting.returns;
             let lines = rows.iter().filter(move |_| returns);
             let coming = lines.map(move |line| (at, Slot::Coming(line.0), line.1 * share));
             let gap = (!returns).then_some((at, Slot::Gap, height * share));
@@ -267,7 +267,7 @@ mod tests {
     fn only_a_returning_row_fills_the_place_that_opens_for_it() {
         let place = Place::Home;
         let page = page(&place);
-        let cases = [(None, "_"), (Some(("Move".into(), "No".into())), "+2")];
+        let cases = [(false, "_"), (true, "+2")];
         for (returns, wanted) in cases {
             let mut parting = parting("locks");
             parting.returns = returns;

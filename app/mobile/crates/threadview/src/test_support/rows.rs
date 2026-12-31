@@ -17,7 +17,7 @@ pub(crate) fn thread(
     Row::new(id, RowKind::Chat, depth, label)
 }
 
-fn branch(
+pub(crate) fn branch(
     id: &str,
     label: &str,
 ) -> Row {

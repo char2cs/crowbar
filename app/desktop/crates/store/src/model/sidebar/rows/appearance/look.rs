@@ -58,7 +58,7 @@ pub(crate) fn move_label(
     if !thread.is_moving() {
         return None;
     }
-    let to = thread.moving_to.as_deref();
+    let to = thread.moving_to.as_ref().map(|to| to.folder_id.as_str());
     let label = match to {
         Some("") => store
             .spaces
@@ -99,13 +99,9 @@ mod tests {
         store
             .spaces
             .put("s", 1, serde_json::from_value(space).unwrap());
-        let thread = ThreadRecord {
-            space_id: "s".into(),
-            pending_move: key.into(),
-            moving_to: to.map(str::to_owned),
-            ..ThreadRecord::default()
-        };
-        move_label(&store, &thread)
+        let to = to.map(|folder| serde_json::json!({"folderId": folder}));
+        let thread = serde_json::json!({"spaceId": "s", "pendingMove": key, "movingTo": to});
+        move_label(&store, &serde_json::from_value(thread).unwrap())
     }
 
     #[test]

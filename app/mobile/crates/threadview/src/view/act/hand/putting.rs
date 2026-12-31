@@ -14,7 +14,7 @@ impl View {
         &mut self,
         cx: &mut Context<'_, Self>,
     ) {
-        let landed = self.landing.take_if(|landing| landing.returns.is_none());
+        let landed = self.landing.take_if(|landing| !landing.returns);
         if let Some((title, reason)) = landed.and_then(|landing| landing.unsaid) {
             self.refuse(title, reason, cx);
         }

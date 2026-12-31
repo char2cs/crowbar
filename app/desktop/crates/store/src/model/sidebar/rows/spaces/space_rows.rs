@@ -21,9 +21,13 @@ pub(crate) fn of(
     let items = items_of(store, space, pending);
     let folded = forest::fold_owners(forest::build(&items), &owners);
     let gone = gone_folders(store, space);
-    let moved = placings.iter().fold(folded, |trees, placing| {
-        forest::placed(trees, (&owners, &gone), placing)
-    });
+    let waiting = waiting_moves(store, (space, &owners));
+    let moved = waiting
+        .iter()
+        .chain(placings.iter().copied())
+        .fold(folded, |trees, placing| {
+            forest::placed(trees, (&owners, &gone), placing)
+        });
     let trees = forest::spliced(moved, &gone);
     let emitter = Emitter {
         store,
@@ -52,6 +56,18 @@ fn gone_folders(
         .filter(|folder| folder.detached)
         .map(|folder| folder.id.clone())
         .collect()
+}
+
+fn waiting_moves(
+    store: &Entities,
+    (space, owners): (&str, &HashMap<String, String>),
+) -> Vec<Placing> {
+    let owns = |thread: &ThreadRecord| owners.values().any(|owner| owner == &thread.thread);
+    let threads = store.threads.values();
+    let here = threads.filter(|thread| thread.space_id == space && !owns(thread));
+    let mut waiting: Vec<Placing> = here.filter_map(ThreadRecord::destination).collect();
+    waiting.sort_by_key(|placing| placing.index);
+    waiting
 }
 
 fn owners_of(
@@ -244,6 +260,43 @@ mod tests {
         assert_eq!(rows[1].nesting, Nesting::Parent);
         assert_eq!(rows[1].activity, Activity::Working);
         assert_eq!(rows[4].titling, Titling::Provisional);
+    }
+
+    fn waiting(
+        thread: &str,
+        to: &Value,
+    ) -> Frame {
+        thread_row(json!({"thread": thread, "order": 9, "movingTo": to}))
+    }
+
+    #[test]
+    fn a_thread_that_waits_stands_where_it_goes_unless_that_is_not_drawn() {
+        const ORDER: [&str; 6] = ["main", "owner", "talk", "notes", "a", "b"];
+        let into = |folder: &str, order: usize| json!({"folderId": folder, "order": order});
+        let cases = [
+            ([into("notes", 0), into("notes", 1)], ORDER),
+            ([into("notes", 0), into("gone", 0)], ORDER),
+            (
+                [into("wt", 0), into("repo", 1)],
+                ["main", "owner", "a", "talk", "b", "notes"],
+            ),
+        ];
+        for (to, order) in cases {
+            let waits = [waiting("a", &to[0]), waiting("b", &to[1])];
+            let rows = drawn(&held(plus(waits)), "p", &[]);
+            let ids: Vec<&str> = rows.iter().map(|row| row.id.as_str()).collect();
+            let shown: Vec<&str> = ids.into_iter().filter(|id| *id != "loose").collect();
+            assert_eq!(shown, order, "{to:?}");
+        }
+    }
+
+    #[test]
+    fn a_thread_that_holds_its_folder_keeps_it_while_it_waits() {
+        let still = drawn(&held(worktree_and_threads()), "p", &[]);
+        let owner = json!({"thread": "owner", "folderId": "wt", "title": "Fix it",
+            "state": "running", "movingTo": {"folderId": "notes", "order": 0}});
+        let rows = drawn(&held(plus([thread_row(owner)])), "p", &[]);
+        assert_eq!(lines(&rows), lines(&still));
     }
 
     fn a_folder_without_its_thread_frames() -> Vec<Frame> {

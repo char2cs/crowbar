@@ -585,17 +585,25 @@ mod tests {
         let shown = hub.read(thread_line);
         sent.rig.daemon.release();
         sent.run.await.unwrap();
-        let queued = json!({"folderId": "b", "parentThreadId": "bo", "movingTo": "f"});
+        let old = json!({"folderId": "b", "parentThreadId": "bo"});
+        let mut queued = old.clone();
+        queued["movingTo"] = json!({"folderId": "f", "order": 0});
         hub.apply("local", thread_told(2, &queued));
         let waiting = shown.replace("None []", r#"Some("Stuff") []"#);
         assert_ne!(waiting, shown);
         assert_eq!(hub.read(thread_line), waiting, "it waits");
+        let (mut restarted, _) = state();
+        let before = thread_line(&restarted);
+        restarted.apply("local", thread_told(2, &queued));
+        assert_eq!(thread_line(&restarted), waiting, "after a restart");
+        restarted.apply("local", thread_told(3, &old));
+        assert_eq!(thread_line(&restarted), before, "called off");
         hub.apply("local", (case.confirms)(&sent.id));
         assert_eq!(hub.read(thread_line), shown, "it has moved");
     }
 
     #[tokio::test]
-    async fn a_queued_move_waits_where_it_was_put_until_it_is_done() {
+    async fn a_queued_move_waits_at_its_destination_until_it_is_done() {
         waits_where_it_was_put(TO_STUFF[0]).await;
         waits_where_it_was_put(TO_STUFF[1]).await;
     }

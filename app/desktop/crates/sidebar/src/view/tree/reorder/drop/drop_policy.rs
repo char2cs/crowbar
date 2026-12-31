@@ -1,7 +1,9 @@
 use crate::session::OperationPhase;
 use crate::session::Row;
-use crate::session::RowKind;
 use crate::view::tree::reorder::drop::drop_modes::DropModes;
+use crate::view::tree::reorder::drop::reach::{
+    holder_index, home_of, is_busy, is_free, is_inside, reaches,
+};
 
 impl DropModes {
     pub fn allowed(
@@ -17,20 +19,12 @@ impl DropModes {
         if blocked || stays {
             return DropModes::NONE;
         }
-        let from = holder_index(rows, subject);
-        let home = home_of(rows, from);
         let held_by = holder_index(rows, target);
-        let keeps_branch = rows.get(subject).is_some_and(is_user_folder);
-        let free = is_free(rows, subject);
-        let reaches = |into: Option<usize>| {
-            let leaves_branch = keeps_branch && branch_of(rows, into) != branch_of(rows, from);
-            free || (home_of(rows, into) == home && !leaves_branch)
-        };
         let mut modes = DropModes::NONE;
-        if !is_busy(over) && reaches(Some(target)) {
+        if !is_busy(over) && reaches(rows, subject, Some(target)) {
             modes = modes_while_on(Some(over), DropModes::INTO);
         }
-        if !reaches(held_by) {
+        if !reaches(rows, subject, held_by) {
             return modes;
         }
         let holder = held_by.and_then(|index| rows.get(index));
@@ -48,20 +42,6 @@ impl DropModes {
     }
 }
 
-fn is_free(
-    rows: &[Row],
-    index: usize,
-) -> bool {
-    let thread = rows.get(index).is_some_and(|row| row.kind == RowKind::Chat);
-    thread
-        && rows
-            .iter()
-            .enumerate()
-            .skip(index)
-            .take_while(|(at, _)| *at == index || is_inside(rows, index, *at))
-            .all(|(_, row)| row.owner.is_none())
-}
-
 fn modes_while_on(
     folder: Option<&Row>,
     modes: DropModes,
@@ -72,70 +52,16 @@ fn modes_while_on(
     modes
 }
 
-fn holder_index(
-    rows: &[Row],
-    index: usize,
-) -> Option<usize> {
-    let depth = rows.get(index)?.depth;
-    let above = rows.get(..index)?;
-    above.iter().rposition(|row| row.depth < depth)
-}
-
-fn home_of(
-    rows: &[Row],
-    index: Option<usize>,
-) -> Option<usize> {
-    let roots = chain_of(rows, index).filter(|at| rows.get(*at).is_some_and(|row| row.owned_root));
-    roots.last()
-}
-
-fn branch_of(
-    rows: &[Row],
-    index: Option<usize>,
-) -> Option<usize> {
-    chain_of(rows, index).find(|at| rows.get(*at).is_some_and(|row| row.owner.is_some()))
-}
-
-fn chain_of(
-    rows: &[Row],
-    index: Option<usize>,
-) -> impl Iterator<Item = usize> {
-    std::iter::successors(index, |at| holder_index(rows, *at))
-}
-
-fn is_user_folder(row: &Row) -> bool {
-    row.kind == RowKind::Folder && row.owner.is_none()
-}
-
-fn is_busy(row: &Row) -> bool {
-    row.operation.is_some()
-}
-
 fn is_running(row: &Row) -> bool {
     let phase = row.operation.as_ref().map(|operation| &operation.phase);
     matches!(phase, Some(OperationPhase::Running))
-}
-
-fn is_inside(
-    rows: &[Row],
-    ancestor: usize,
-    index: usize,
-) -> bool {
-    let Some(root) = rows.get(ancestor) else {
-        return false;
-    };
-    index > ancestor
-        && rows
-            .iter()
-            .skip(ancestor + 1)
-            .take(index - ancestor)
-            .all(|row| row.depth > root.depth)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::session::Operation;
+    use crate::session::RowKind;
 
     fn tree() -> Vec<Row> {
         vec![
