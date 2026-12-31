@@ -1,11 +1,10 @@
-use gpui::{Bounds, Context, Pixels, WindowId};
+use gpui::{Bounds, Context, Pixels};
 use panehost::{LayoutSnapshot, PaneWindow, SidebarPanel, VisiblePane, chat_type};
 use protocol::PaneId;
 use sidebar::PanelEntry;
 use stage::Page;
 use webview::{Corners, Placement};
 
-use crate::look::page_look::look_of;
 use crate::workspace::Workspace;
 use crate::workspace::pane::page::kinds::Kinds;
 use crate::workspace::pane::page::pages::Place;
@@ -41,18 +40,6 @@ impl Workspace {
             bottom_right: corners.bottom_right.into(),
             bottom_left: corners.bottom_left.into(),
         };
-    }
-
-    pub(crate) fn dress(
-        &mut self,
-        window: WindowId,
-        cx: &mut Context<'_, Self>,
-    ) {
-        let look = look_of(window, cx);
-        if self.pages.look != look {
-            self.pages.look = look;
-            self.sync(cx);
-        }
     }
 
     pub fn keep_a_chat_ready(

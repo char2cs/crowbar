@@ -3,6 +3,7 @@ use terminalview::TerminalPanes;
 use ui::{Theme, Themes};
 
 use crate::look::faces::wear_in_kit;
+use crate::look::page_look::look_of;
 use crate::workspace::Workspace;
 use crate::workspace::part::choices::Choices;
 
@@ -16,6 +17,18 @@ impl Workspace {
         self.terminals.apply(self.choices.terminal.clone(), cx);
         self.choices.editor.install(cx);
         cx.notify();
+    }
+
+    pub(crate) fn dress(
+        &mut self,
+        window: WindowId,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let look = look_of(window, cx);
+        if self.pages.look != look {
+            self.pages.look = look;
+            self.sync(cx);
+        }
     }
 
     pub(crate) fn dressed(

@@ -63,15 +63,6 @@ impl PhoneView {
         self.stand_on_the_page((&row.id, words), Some(&off), cx);
     }
 
-    pub(crate) fn bring_the_pages(
-        &mut self,
-        cx: &mut Context<'_, Self>,
-    ) {
-        let desk = &self.work.desk;
-        desk.update(cx, codeview::Workspace::keep_a_chat_ready);
-        self.show_the_thread(cx);
-    }
-
     pub(crate) fn slots(&self) -> Option<ThreadSlots> {
         let thread = self.route.thread_id()?;
         self.ports.pages.slots(thread)
