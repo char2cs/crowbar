@@ -1,5 +1,6 @@
 mod centring;
 mod drawn;
+mod fading;
 
 use std::rc::Rc;
 
@@ -14,10 +15,10 @@ use ui::{
 
 use crate::code_page::CodePage;
 use crate::code_page::tab_bar::drawn::Drawn;
+use crate::code_page::tab_bar::fading::{CORNERS, color_of, fades};
 use crate::workspace::Workspace;
 
 const HEIGHT: f32 = 52.0;
-const CORNERS: f32 = 26.0;
 const MARGIN: (f32, f32, f32) = (8.0, 12.0, 6.0);
 const PADDING: f32 = 4.0;
 const REACH: f32 = 44.0;
@@ -44,17 +45,23 @@ impl CodePage {
         let row = div()
             .id(NAME)
             .flex()
-            .flex_1()
-            .min_w_0()
-            .h_full()
+            .size_full()
             .p(px(PADDING))
             .pr_0()
             .rounded(px(CORNERS))
             .overflow_x_scroll()
             .track_scroll(&self.bar.scroll)
             .children(tabs.map(|tab| tab.draw(window, cx)));
-        framed(window, cx)
+        let bar = color_of(&Theme::of(window, cx).palette(Surface::Window));
+        let tabs = div()
+            .relative()
+            .flex_1()
+            .min_w_0()
+            .h_full()
             .child(row)
+            .child(fades(&self.bar.scroll, bar));
+        framed(window, cx)
+            .child(tabs)
             .child(plus(window, cx))
             .into_any_element()
     }

@@ -23,6 +23,12 @@ impl Screen<'_> {
         Daemon::new(peer)
     }
 
+    pub(crate) fn terminal_family(&mut self) -> String {
+        self.workspace.read_with(self.cx, |workspace, _| {
+            workspace.choices.terminal.font_family.clone()
+        })
+    }
+
     pub(crate) fn session_told(
         &mut self,
         report: Report,

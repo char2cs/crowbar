@@ -12,8 +12,10 @@ use ui::{
     Theme, text_size, touch_wash,
 };
 
+use crate::files_page::framing::{Frames, framing};
 use crate::look::glyph::of_file;
 use crate::workspace::Workspace;
+use crate::workspace::file::offering::row_id;
 
 const TEXT: f32 = 16.0;
 const BADGE: f32 = 12.0;
@@ -26,6 +28,7 @@ const UNREADABLE: &str = "Can't be read";
 pub(super) struct Drawing {
     pub(super) workspace: Entity<Workspace>,
     pub(super) view: FileTreeView,
+    pub(super) frames: Frames,
 }
 
 impl Drawing {
@@ -37,7 +40,7 @@ impl Drawing {
     ) -> AnyElement {
         let theme = Theme::of(window, cx);
         let palette = theme.palette(Surface::Window);
-        let id: SharedString = format!("file {}", row.path).into();
+        let id: SharedString = row_id(&row.path).into();
         let icons = cx.default_global::<MaterialTable>();
         let glyph = FileGlyph::of((self.view.icons, row.kind), &row.name, icons);
         let badges = Badges::new(&row.badges);
@@ -56,6 +59,7 @@ impl Drawing {
             .opacity(badges.opacity())
             .click_target()
             .child(touch_wash(palette.accent(), px(0.0)))
+            .child(framing((&row.path, row.kind), &self.frames))
             .child(turn(row.kind, &palette))
             .child(of_file(glyph, px(PICTURE), palette.muted_foreground()))
             .child(div().flex_1().min_w_0().truncate().child(name_of(row)))

@@ -9,10 +9,12 @@ pub(crate) use action::FileDragState;
 pub(crate) use search::FileSearch;
 pub(crate) use tree::FileList;
 
+use std::rc::Rc;
+
 use gpui::{
     AnyElement, App, Context, InteractiveElement, IntoElement, ParentElement, Styled, Window, div,
 };
-use sidebar::{ClipMode, FolderWrites, MenuScope, ShellAnswers};
+use sidebar::{ClipMode, FolderWrites, MenuScope, ShellAnswers, Source};
 
 use crate::panels::chats::{RowInput, Trailing};
 use crate::sidebar::Sidebar;
@@ -25,7 +27,7 @@ impl Sidebar {
             local: self.data.files_are_local(),
             writes: self.writes(),
             can_generate_image: self.data.can_generate_image(),
-            answers: ShellAnswers::of(&self.data),
+            answers: ShellAnswers::of(Rc::<dyn Source>::clone(&self.data)),
         }
     }
 

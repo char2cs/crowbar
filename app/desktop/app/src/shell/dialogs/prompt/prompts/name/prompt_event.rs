@@ -1,4 +1,4 @@
-use crate::shell::dialogs::prompt::prompts::file::pending_file::PendingFile;
+use sidebar::PendingFile;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum PromptEvent {

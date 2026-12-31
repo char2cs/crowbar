@@ -1,19 +1,16 @@
 use std::fmt;
 use std::rc::Rc;
 
-use crate::session::Command;
-use crate::session::Source;
+use crate::session::{Command, RowActions};
 
 #[derive(Clone, Default)]
 pub struct ShellAnswers {
-    data: Option<Rc<dyn Source>>,
+    data: Option<Rc<dyn RowActions>>,
 }
 
 impl ShellAnswers {
-    pub fn of(data: &Rc<dyn Source>) -> Self {
-        Self {
-            data: Some(Rc::clone(data)),
-        }
+    pub fn of(data: Rc<dyn RowActions>) -> Self {
+        Self { data: Some(data) }
     }
 
     pub fn serves(

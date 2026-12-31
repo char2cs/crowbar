@@ -3,15 +3,14 @@ use gpui::Context;
 use protocol::PaneId;
 use sheet::{Alert, Button, Field, Frame, Request, Role};
 
+use crate::look::button::{AGREE, CANCEL, button};
 use crate::workspace::Workspace;
 use crate::workspace::part::event::Event;
 use crate::workspace::question::inquiry::Inquiry;
 use crate::workspace::question::menu::plain_menu;
 use crate::workspace::question::page_menu::groups;
 
-pub(crate) const CANCEL: &str = "cancel";
 pub(crate) const DISCARD: &str = "discard";
-pub(crate) const AGREE: &str = "agree";
 pub(crate) const OPEN_OUTSIDE: &str = "open-outside";
 pub(crate) const OPEN_HERE: &str = "open-here";
 pub(crate) const COPY: &str = "copy";
@@ -49,6 +48,11 @@ impl Workspace {
                 file_alert(id, &FileQuestion::Recreate { name }, None)
             },
             Inquiry::Name(pane, taken) => self.name_alert(id, (pane, taken.as_ref())),
+            Inquiry::File(inquiry) => Request::Alert(inquiry.alert(id)),
+            Inquiry::Upload(upload) => {
+                let sheet = upload.sheet();
+                Request::Show { id, sheet }
+            },
             Inquiry::Link { at, .. } => plain_menu(id, spot(*at), LINKS.into_iter()),
             Inquiry::EditFile {
                 around, offered, ..
@@ -104,19 +108,6 @@ fn file_alert(
         field: None,
         buttons: buttons.into_iter().flatten().collect(),
     })
-}
-
-fn button(
-    id: &str,
-    title: &str,
-    role: Role,
-) -> Button {
-    Button {
-        id: id.to_owned(),
-        title: title.to_owned(),
-        role,
-        enabled: true,
-    }
 }
 
 fn spot(at: sheet::Point) -> Frame {

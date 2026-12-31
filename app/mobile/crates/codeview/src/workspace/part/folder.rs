@@ -1,25 +1,26 @@
-use sidebar::{ExtensionPanels, FileTreeViewSource, FilesSource, FolderSource, Sink};
+use sidebar::{
+    ExtensionPanels, FileAccess, FileTreeViewSource, FilesSource, FolderSource, RowActions,
+};
 
-pub trait Folder: FilesSource + FileTreeViewSource + FolderSource + ExtensionPanels + Sink {}
+pub trait Folder:
+    FilesSource + FileTreeViewSource + FolderSource + FileAccess + RowActions + ExtensionPanels
+{
+}
 
-impl<T: FilesSource + FileTreeViewSource + FolderSource + ExtensionPanels + Sink> Folder for T {}
+impl<T> Folder for T where
+    T: FilesSource + FileTreeViewSource + FolderSource + FileAccess + RowActions + ExtensionPanels
+{
+}
 
 #[cfg(test)]
 mod tests {
-    use std::rc::Rc;
-
-    use sidebar::Command;
-
     use super::*;
-    use crate::test_support::folder::{TestFolder, some_files};
 
     #[test]
-    fn a_folder_lists_its_files_and_takes_orders() {
-        let folder: Rc<dyn Folder> = Rc::new(TestFolder::new(some_files(), Vec::new()));
-        let open = folder.files().len();
-        folder
-            .dispatch(Command::ToggleDirectory("src".to_owned()))
-            .unwrap();
-        assert_eq!(folder.files().len(), open - 1);
+    fn what_the_store_shows_of_a_folder_is_a_folder() {
+        fn is_one<T: Folder>() -> &'static str {
+            std::any::type_name::<T>()
+        }
+        assert!(is_one::<store::SidebarView>().ends_with("SidebarView"));
     }
 }

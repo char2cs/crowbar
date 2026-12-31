@@ -1,8 +1,8 @@
 use gpui::{Context, EventEmitter, IntoElement, ParentElement, Render, Styled, Window, div};
 use ui::{Button, ButtonVariant, Dialog, DialogSize, Surface, Theme};
 
-use crate::shell::dialogs::prompt::prompts::file::pending_file::PendingFile;
 use crate::shell::dialogs::prompt::prompts::name::prompt_event::PromptEvent;
+use sidebar::PendingFile;
 
 const BUTTON_GAP: f32 = 8.0;
 

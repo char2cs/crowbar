@@ -1,5 +1,6 @@
 use std::collections::BTreeMap;
 
+use crate::workspace::file::upload::Upload;
 use crate::workspace::question::inquiry::Inquiry;
 
 const NAME: &str = "code-question";
@@ -29,6 +30,15 @@ impl Questions {
         id: &str,
     ) -> Option<Inquiry> {
         self.open.remove(id)
+    }
+
+    pub(crate) fn upload(&mut self) -> Option<(&String, &mut Upload)> {
+        self.open
+            .iter_mut()
+            .find_map(|(id, inquiry)| match inquiry {
+                Inquiry::Upload(upload) => Some((id, upload)),
+                _ => None,
+            })
     }
 
     pub(crate) fn offers_edits(&self) -> bool {

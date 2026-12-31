@@ -14,8 +14,8 @@ pub(crate) const SOURCES: [(&str, &str); 99] = [
         ),
     ),
     (
-        "app/src/shell/dialogs/prompt/prompts/file/file_prompt.rs",
-        include_str!("../../../../../shell/dialogs/prompt/prompts/file/file_prompt.rs"),
+        "app/src/shell/dialogs/prompt/prompts/file_prompt.rs",
+        include_str!("../../../../../shell/dialogs/prompt/prompts/file_prompt.rs"),
     ),
     (
         "app/src/shell/dialogs/prompt/prompts/name/name_prompt.rs",

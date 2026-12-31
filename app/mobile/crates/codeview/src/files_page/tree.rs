@@ -38,7 +38,12 @@ impl FilesPage {
         };
         let workspace = self.workspace.clone();
         let view = self.workspace.read(cx).folder.file_tree_view();
-        let drawing = Rc::new(Drawing { workspace, view });
+        let frames = Rc::clone(&self.frames);
+        let drawing = Rc::new(Drawing {
+            workspace,
+            view,
+            frames,
+        });
         let build = move |range: std::ops::Range<usize>, window: &mut Window, cx: &mut App| {
             let shown = rows.get(range).unwrap_or_default();
             let drawn = shown

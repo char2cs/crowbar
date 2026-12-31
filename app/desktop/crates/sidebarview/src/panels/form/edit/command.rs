@@ -1,30 +1,18 @@
-use sidebar::{Command, Editing, NewEntry, PathText, RowId};
-
-fn creation(
-    path: String,
-    entry: NewEntry,
-) -> Command {
-    match entry {
-        NewEntry::File => Command::CreateFile { path },
-        NewEntry::Folder => Command::CreateDirectory { path },
-    }
-}
+use sidebar::{Command, Editing, RowId};
 
 pub(super) fn command_for(
     editing: &Editing,
     row: &RowId,
     name: String,
 ) -> Command {
+    if let Some(command) = editing.file_command(&name) {
+        return command;
+    }
     match editing {
         Editing::RenamingProject(project) => Command::RenameProject {
             project: project.clone(),
             name,
         },
-        Editing::RenamingFile(path) => Command::RenameFile {
-            path: path.clone(),
-            new_path: PathText::new(PathText::new(path).parent()).join(&name),
-        },
-        Editing::Creating { dir, entry } => creation(PathText::new(dir).join(&name), *entry),
         _ => Command::Rename {
             row: row.clone(),
             name,

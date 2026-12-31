@@ -5,7 +5,6 @@ use protocol::PaneId;
 use ui::{ToastContent, ToastKind, ToastLifetime};
 
 use crate::workspace::Workspace;
-use crate::workspace::part::choices::Choices;
 use crate::workspace::part::event::Event;
 use crate::workspace::part::thread::Thread;
 use crate::workspace::part::trouble::Trouble as _;
@@ -49,16 +48,6 @@ impl Workspace {
         self.terminals.data_changed();
         self.save_waiting(cx);
         self.refresh(cx);
-    }
-
-    pub fn follow_choices(
-        &mut self,
-        choices: Choices,
-        cx: &mut Context<'_, Self>,
-    ) {
-        self.terminals.apply(choices.terminal.clone(), cx);
-        self.choices = choices;
-        cx.notify();
     }
 
     #[must_use]
