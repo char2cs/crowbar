@@ -1,8 +1,6 @@
 import SwiftUI
 
 struct SelectControl: View {
-  private static let height: CGFloat = 38
-
   let setting: ChoiceSetting
   let say: Message.Say
   @Environment(Look.self) private var look
@@ -29,7 +27,7 @@ struct SelectControl: View {
       SymbolView(.named("CaretDown"), side: SymbolSize.small)
     }
     .padding(.horizontal, Spacing.medium)
-    .frame(minHeight: Self.height)
+    .frame(minHeight: Metric.tapTarget)
     .background(look.surface, in: .capsule)
   }
 
