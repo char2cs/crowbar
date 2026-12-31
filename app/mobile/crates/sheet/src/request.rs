@@ -9,6 +9,7 @@ pub(crate) mod tick;
 use serde::{Deserialize, Serialize};
 
 use crate::part::button::Button;
+use crate::part::button::glass_button::GlassButton;
 use crate::part::element::Element;
 use crate::part::entry::Entry;
 use crate::part::group::Group;
@@ -80,6 +81,9 @@ pub enum Request {
         frame: Frame,
     },
     HideNewThread,
+    HeaderButtons {
+        buttons: Vec<GlassButton>,
+    },
     Tick {
         tick: Tick,
     },

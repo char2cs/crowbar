@@ -131,6 +131,9 @@ pub enum Answer {
         file: PickedFile,
     },
     NewThread,
+    PressHeaderButton {
+        id: String,
+    },
     Keyboard {
         height: f32,
         duration: f32,

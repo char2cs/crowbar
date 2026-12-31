@@ -7,7 +7,7 @@ final class DriverViewTests: XCTestCase {
   @MainActor
   func testRustIsAskedForTheElementsAndTheDriverSeesTheRestToo() throws {
     let rust = Rust(answering: try Contract.example("requests", "elements"))
-    let view = DriverView(over: UIView(), answers: Answers(ask: rust.ask))
+    let view = driver(over: UIView(), asking: rust)
     let read = view.accessibilityElements as? [UIAccessibilityElement]
     let driven = view.automationElements as? [UIAccessibilityElement]
     XCTAssertEqual(rust.told, [.findElements, .findElements])
@@ -15,5 +15,35 @@ final class DriverViewTests: XCTestCase {
     XCTAssertEqual(driven?.map(\.accessibilityIdentifier), ["thread-1", "crowbar.rest"])
     XCTAssertEqual(driven?.last?.accessibilityValue, "7")
     XCTAssertIdentical(read?.first, driven?.first)
+  }
+
+  @MainActor
+  func testAHeaderButtonIsReadWhereRustListsItAndOnlyThere() throws {
+    let rust = Rust(answering: try Contract.example("requests", "elements"))
+    let host = UIView()
+    let header = HeaderView(over: host, symbols: SymbolShelf(.main), say: rust.say)
+    let view = DriverView(over: host, answers: Answers(ask: rust.ask), header: header)
+    let item = HeaderItem(
+      spot: "leading",
+      frame: Frame(left: 12, top: 68, width: 44, height: 44),
+      id: "thread-1",
+      label: "Back",
+      marks: [],
+      states: []
+    )
+    header.follow([item])
+    let read = try XCTUnwrap(view.accessibilityElements)
+    XCTAssertEqual(read.count, 1)
+    XCTAssertIdentical(read.first as? UIButton, header.button("thread-1"))
+    XCTAssertEqual(header.accessibilityElements?.count, 0)
+  }
+
+  @MainActor
+  private func driver(
+    over host: UIView,
+    asking rust: Rust
+  ) -> DriverView {
+    let header = HeaderView(over: host, symbols: SymbolShelf(.main), say: rust.say)
+    return DriverView(over: host, answers: Answers(ask: rust.ask), header: header)
   }
 }

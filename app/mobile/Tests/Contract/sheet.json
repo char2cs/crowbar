@@ -259,6 +259,22 @@
       "frame": {"x": 328.0, "y": 780.0, "width": 50.0, "height": 50.0}
     },
     {"kind": "hideNewThread"},
+    {
+      "kind": "headerButtons",
+      "buttons": [
+        {
+          "spot": "leading",
+          "frame": {"x": 12.0, "y": 68.0, "width": 44.0, "height": 44.0},
+          "id": "back-thread",
+          "label": "Back",
+          "marks": [
+            {"symbol": "SidebarToggle", "share": 0.25},
+            {"symbol": "CaretLeft", "share": 0.75}
+          ],
+          "states": ["selected"]
+        }
+      ]
+    },
     {"kind": "tick", "tick": "selection"},
     {
       "kind": "shortcuts",
@@ -339,6 +355,7 @@
       "file": {"name": "mark.png", "path": "/tmp/mark.png", "mime": "image/png", "bytes": 20480}
     },
     {"kind": "newThread"},
+    {"kind": "pressHeaderButton", "id": "back-thread"},
     {"kind": "keyboard", "height": 336.0, "duration": 0.25, "curve": 7, "holder": "gpui"},
     {
       "kind": "surroundings",
