@@ -6,7 +6,7 @@ const PATIENCE = 20
 const SWIPE_SPEED = 900
 const EDGE = 2
 const MOVES = { settles: 'rest' }
-const LOOKS = { settles: 'still' }
+export const STILL = { settles: 'still' }
 const FAR = 0.8
 const NEAR = 0.2
 
@@ -16,10 +16,10 @@ export const middleOf = ({ area }) => ({
 })
 
 export class Phone {
-  constructor(link) {
+  constructor(link, warnings = new Set()) {
     this.link = link
     this.said = []
-    this.warnings = new Set()
+    this.warnings = warnings
   }
 
   async order(kind, name, fields, options, words) {
@@ -41,11 +41,11 @@ export class Phone {
   }
 
   terminate() {
-    return this.order('app', 'terminate', {}, LOOKS, 'end the app')
+    return this.order('app', 'terminate', {}, STILL, 'end the app')
   }
 
   leave() {
-    return this.order('app', 'leave', {}, LOOKS, 'go to the home screen')
+    return this.order('app', 'leave', {}, STILL, 'go to the home screen')
   }
 
   comeBack(options = MOVES) {
@@ -56,7 +56,7 @@ export class Phone {
     return this.order('app', 'turn', { way }, options, `turn the device ${way}`)
   }
 
-  answerAlert(label, options = LOOKS) {
+  answerAlert(label, options = STILL) {
     const words = `answer iOS with “${label}”`
     return this.order('app', 'answerAlert', { button: label }, options, words)
   }
@@ -93,16 +93,16 @@ export class Phone {
   }
 
   async list() {
-    return (await this.order('look', 'list', {}, LOOKS, 'look at the screen')).screen
+    return (await this.order('look', 'list', {}, STILL, 'look at the screen')).screen
   }
 
   async alerts() {
-    return (await this.order('look', 'alerts', {}, LOOKS, 'look for a question of iOS')).screen
+    return (await this.order('look', 'alerts', {}, STILL, 'look for a question of iOS')).screen
   }
 
   async read(target) {
     const fields = { target: targetOf(target) }
-    const answer = await this.order('look', 'read', fields, LOOKS, `read ${nameOf(target)}`)
+    const answer = await this.order('look', 'read', fields, STILL, `read ${nameOf(target)}`)
     return answer.screen.parts[0]
   }
 
@@ -117,7 +117,7 @@ export class Phone {
   expect(target, wish, patience) {
     const words = `wait until ${nameOf(target)} is ${wish}`
     const fields = { target: targetOf(target), wish }
-    return this.order('look', 'expect', fields, { ...LOOKS, patience }, words)
+    return this.order('look', 'expect', fields, { ...STILL, patience }, words)
   }
 
   async has(target) {
@@ -125,18 +125,22 @@ export class Phone {
   }
 
   async picture(file) {
-    const answer = await this.order('look', 'picture', {}, LOOKS, 'take a picture')
+    const answer = await this.order('look', 'picture', {}, STILL, 'take a picture')
     writeFileSync(file, Buffer.from(answer.picture, 'base64'))
   }
 
-  async slide(way, { from = 'middle', at = 0.5, share = 1, rests = 0, ...options } = {}) {
+  async slide(
+    way,
+    { from = 'middle', at = 0.5, share = 1, rests = 0, returns = false, ...options } = {},
+  ) {
     const { area } = await this.list()
     const y = area.y + area.height * at
     const point = (across) => ({ x: area.x + area.width * across, y })
     const near = from === 'edge' ? { x: area.x + EDGE, y } : point(NEAR)
     const [start, end] = way === 'right' ? [near, point(FAR)] : [point(FAR), point(NEAR)]
     const last = { x: start.x + (end.x - start.x) * share, y, rests }
-    return this.move([{ speed: SWIPE_SPEED, points: [start, last] }], { ...MOVES, ...options })
+    const points = returns ? [start, last, { ...start, rests }] : [start, last]
+    return this.move([{ speed: SWIPE_SPEED, points }], { ...MOVES, ...options })
   }
 
   async pull(way, { from, settles = 'rest' } = {}) {

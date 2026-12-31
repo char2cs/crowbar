@@ -22,8 +22,9 @@ DEVICE_TARGET := aarch64-apple-ios
 SIM_TARGET := aarch64-apple-ios-sim
 RUST := cd $(APP) && CARGO_INCREMENTAL=0 IPHONEOS_DEPLOYMENT_TARGET=26.0 cargo build --locked --release -p phone
 XCODEBUILD := xcodebuild -project $(XCODE)/Crowbar.xcodeproj -scheme Crowbar -derivedDataPath $(BUILT)
+FLOWS := xcodebuild -project $(XCODE)/Crowbar.xcodeproj -scheme Flows -derivedDataPath $(BUILT)
 
-.PHONY: sim device shell-test pages project booted
+.PHONY: sim device shell-test flows pages project booted
 
 sim: booted pages project
 	cd $(APP) && rustup target add $(SIM_TARGET)
@@ -36,6 +37,11 @@ shell-test: booted pages project
 	cd $(APP) && rustup target add $(SIM_TARGET)
 	$(RUST) --target $(SIM_TARGET)
 	$(XCODEBUILD) -destination "id=$(SIM)" test
+
+flows: pages project
+	cd $(APP) && rustup target add $(SIM_TARGET)
+	$(RUST) --target $(SIM_TARGET)
+	$(FLOWS) -destination "generic/platform=iOS Simulator" build-for-testing
 
 device: pages project
 	cd $(APP) && rustup target add $(DEVICE_TARGET)

@@ -17,10 +17,8 @@ export function nameOf(target) {
 }
 
 export const id = (name) => ({ id: name })
-export const says = (text) => ({ says: text })
 export const button = (label) => ({ label, role: 'button' })
-export const heading = (label) => ({ label, role: 'heading' })
+export const title = (label) => ({ id: 'title', label })
+export const field = (label) => ({ label, role: 'field' })
+export const words = (text) => ({ says: text, role: 'text' })
 export const row = (label) => ({ idStart: 'row ', label })
-export const working = (label) => ({ idStart: 'working ', label })
-export const space = (label) => ({ idStart: 'space ', label })
-export const host = (label) => ({ idStart: 'host-', label })

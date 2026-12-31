@@ -145,8 +145,12 @@ export class Instance {
   }
 
   startDaemonProcess() {
-    this.daemonProc = this.spawnLogged(
-      `daemon-${Date.now()}`,
+    this.daemonProc = this.spawnDaemon(`daemon-${Date.now()}`)
+  }
+
+  spawnDaemon(name) {
+    return this.spawnLogged(
+      name,
       this.daemonBin(),
       ['serve', '--host', `tcp://127.0.0.1:${this.apiPort}`],
       this.runDir,
