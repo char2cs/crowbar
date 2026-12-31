@@ -1,15 +1,8 @@
 use gpui::Context;
-use sidebar::{Command, Error, Hold, RowId, taken_title};
+use sidebar::{Command, Hold, RowId, taken_title};
 use ui::{ToastContent, ToastKind, ToastLifetime};
 
 use crate::sidebar::Sidebar;
-
-fn reason_of(error: Error) -> String {
-    match error {
-        Error::Refused { reason } => reason,
-        other => other.to_string(),
-    }
-}
 
 fn taken_toast(titles: &[String]) -> ToastContent {
     ToastContent::new(ToastKind::Info, titles.join(", ")).titled(taken_title(titles))
@@ -57,7 +50,7 @@ impl Sidebar {
             cx.notify();
             return;
         };
-        self.removal_refused(row, reason_of(error), cx);
+        self.removal_refused(row, error.into_reason(), cx);
     }
 }
 

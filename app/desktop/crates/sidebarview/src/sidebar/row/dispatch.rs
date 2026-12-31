@@ -161,10 +161,9 @@ impl Sidebar {
         &mut self,
         cx: &mut Context<'_, Self>,
     ) {
-        let Some(deadline) = self.tree.removals().tray().next_deadline() else {
+        let Some(wait) = self.tree.next_removal_in(self.clock.now()) else {
             return;
         };
-        let wait = deadline.saturating_duration_since(self.clock.now());
         cx.spawn(async move |this, cx| {
             cx.background_executor().timer(wait).await;
             this.update(cx, Self::send_due_removals)
@@ -176,14 +175,7 @@ impl Sidebar {
         &mut self,
         cx: &mut Context<'_, Self>,
     ) {
-        for row in self.tree.take_due_removals(self.clock.now()) {
-            let run = self
-                .tree
-                .removals()
-                .tray()
-                .get(&row)
-                .and_then(|hold| hold.run.clone())
-                .unwrap_or_else(|| Command::CommitRemoval(row.clone()));
+        for (row, run) in self.tree.take_due_removals(self.clock.now()) {
             self.send_removal((&row, run), cx);
         }
         self.schedule_removals(cx);

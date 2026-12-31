@@ -259,7 +259,8 @@ mod tests {
             "too early"
         );
         let due = state.removals.take_due(now + RemovalTray::DRAIN);
-        assert_eq!(due, vec![RowId::from("other")], "sent");
+        let sent: Vec<RowId> = due.into_iter().map(|(row, _)| row).collect();
+        assert_eq!(sent, [RowId::from("other")], "sent");
         assert_eq!(
             indices(&state, &rows),
             vec![0, 1, 2],
