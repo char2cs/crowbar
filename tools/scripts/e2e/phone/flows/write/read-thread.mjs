@@ -1,7 +1,7 @@
-import { ANSWER, THREADS } from '../computer/household.mjs'
-import { words } from '../driver/target.mjs'
-import { start } from '../moves/connect.mjs'
-import { openThread } from '../moves/walk.mjs'
+import { ANSWER, THREADS } from '../../computer/household.mjs'
+import { words } from '../../driver/target.mjs'
+import { start } from '../../moves/connect.mjs'
+import { openThread } from '../../moves/walk.mjs'
 
 const NEXT_ANSWER = 'And the rowing boat is Tern.'
 

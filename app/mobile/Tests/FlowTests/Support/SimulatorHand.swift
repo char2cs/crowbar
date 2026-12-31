@@ -51,7 +51,7 @@ final class SimulatorHand: Hand {
   private func does(_ order: Order) throws -> Answer {
     switch order.command {
     case .app(let command): try apps.follow(command, patience: order.patience)
-    case .touch(let command): try touch.follow(command)
+    case .touch(let command): try touch.follow(command, patience: order.patience)
     case .keys(let command): try touch.follow(command)
     case .look(let command): return try looks.follow(command, patience: order.patience)
     }

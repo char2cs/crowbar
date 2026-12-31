@@ -22,3 +22,7 @@ export const title = (label) => ({ id: 'title', label })
 export const field = (label) => ({ label, role: 'field' })
 export const words = (text) => ({ says: text, role: 'text' })
 export const row = (label) => ({ idStart: 'row ', label })
+export const says = (text) => ({ says: text })
+export const note = (text) => ({ idStart: 'note', says: text })
+export const found = (label) => ({ idStart: 'found ', label })
+export const KEYBOARD = { role: 'keyboard' }

@@ -12,11 +12,12 @@ export function edgeIn(pixels, { width, rows }) {
 export function trailsIn(ours, webs, { width, rows, scale }) {
   const size = width * rows
   const count = Math.min(ours.length, webs.length) / size
-  return Array.from({ length: Math.floor(count) }, (_, frame) => {
+  const trails = Array.from({ length: Math.floor(count) }, (_, frame) => {
     const part = (film) => film.subarray(frame * size, (frame + 1) * size)
     const edges = [ours, webs].map((film) => edgeIn(part(film), { width, rows }))
-    return apart(edges, width) / scale
+    return apart(edges, width, scale)
   })
+  return trails.filter((trail) => trail !== null)
 }
 
 function steadyStep(pixels, { x, width, rows }) {
@@ -31,8 +32,8 @@ function steadyStep(pixels, { x, width, rows }) {
   return least
 }
 
-function apart([ours, web], width) {
-  if (ours !== null && web !== null) return Math.abs(ours - web)
+function apart([ours, web], width, scale) {
+  if (ours !== null && web !== null) return Math.abs(ours - web) / scale
   const seen = ours ?? web
-  return seen === null ? 0 : Math.min(seen, width - seen)
+  return seen === null ? null : Math.min(seen, width - seen) / scale
 }

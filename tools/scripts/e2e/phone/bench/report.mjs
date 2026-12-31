@@ -7,6 +7,7 @@ export async function reportFailure({ folder, error, scene }) {
   mkdirSync(folder, { recursive: true })
   const { phone, simulator } = scene
   const steps = [...phone.said]
+  if (phone.link.gone) await sampleOf(simulator, folder)
   const screen = await seenBy(phone)
   await phone
     .picture(join(folder, 'screen.png'))
@@ -45,6 +46,12 @@ export function tableOf({ area, parts }) {
     return `${placeOf(part.area)}  ${said.filter(Boolean).join(' ')}`
   })
   return [`${placeOf(area)}  the screen`, ...lines].join('\n')
+}
+
+function sampleOf(simulator, folder) {
+  return simulator
+    .sample(join(folder, 'app-sample.txt'))
+    .catch((lost) => writeFileSync(join(folder, 'no-app-sample.txt'), lost.message))
 }
 
 async function seenBy(phone) {

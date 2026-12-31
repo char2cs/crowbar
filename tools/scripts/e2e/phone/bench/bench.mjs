@@ -35,9 +35,16 @@ export class Bench {
 
   async play(flow) {
     const folder = join(this.folder, flow.name)
-    const computer = this.makeComputer()
-    const scene = this.sceneWith(computer, folder)
+    const computers = []
+    const makeComputer = () => {
+      const made = this.makeComputer()
+      computers.push(made)
+      return made
+    }
+    const computer = makeComputer()
+    const scene = { ...this.sceneWith(computer, folder), makeComputer }
     try {
+      await this.renew(scene)
       await this.set(scene)
       await flow.run(scene)
       return { ok: true }
@@ -46,8 +53,8 @@ export class Bench {
       computer.keepLogs(join(folder, 'computer'))
       return { ok: false, story }
     } finally {
-      await computer.close({ keep: false })
-      await this.renew()
+      for (const made of computers)
+        await made.close({ keep: false }).catch((error) => this.warnings.add(error.message))
     }
   }
 
@@ -58,7 +65,14 @@ export class Bench {
       mkdirSync(folder, { recursive: true })
       return new Film(simulator.udid, join(folder, `${name}.mp4`))
     }
-    return { simulator, phone, computer, film, install: () => simulator.installAnew(built.app) }
+    return {
+      simulator,
+      phone,
+      computer,
+      folder,
+      film,
+      install: () => simulator.installAnew(built.app),
+    }
   }
 
   async set(scene) {
@@ -74,10 +88,12 @@ export class Bench {
     await install()
   }
 
-  async renew() {
+  async renew(scene) {
     if (!this.phone.link.gone) return
     await this.driver.finish()
+    await this.simulator.endApp().catch(() => {})
     await this.drive()
+    scene.phone = this.phone
   }
 
   async close() {

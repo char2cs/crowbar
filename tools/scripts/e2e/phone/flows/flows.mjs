@@ -1,5 +1,45 @@
-import connect from './connect.mjs'
-import newThread from './new-thread.mjs'
-import readThread from './read-thread.mjs'
+import connect from './arrive/connect.mjs'
+import secondComputer from './arrive/second-computer.mjs'
+import tabs from './code/tabs.mjs'
+import terminal from './code/terminal.mjs'
+import away from './endure/away.mjs'
+import computerAway from './endure/computer-away.mjs'
+import network from './endure/network.mjs'
+import crowd from './fit/crowd.mjs'
+import keyboard from './fit/keyboard.mjs'
+import settings from './fit/settings.mjs'
+import turning from './fit/turning.mjs'
+import wear from './fit/wear.mjs'
+import folders from './walk/folders.mjs'
+import hold from './walk/hold.mjs'
+import search from './walk/search.mjs'
+import slidesOnWeb from './walk/slides-on-web.mjs'
+import twoFingers from './walk/two-fingers.mjs'
+import answerAgent from './write/answer-agent.mjs'
+import newThread from './write/new-thread.mjs'
+import readThread from './write/read-thread.mjs'
+import typeAtOnce from './write/type-at-once.mjs'
 
-export const FLOWS = [connect, readThread, newThread]
+export const FLOWS = [
+  connect,
+  secondComputer,
+  readThread,
+  folders,
+  slidesOnWeb,
+  hold,
+  twoFingers,
+  search,
+  newThread,
+  typeAtOnce,
+  answerAgent,
+  terminal,
+  tabs,
+  away,
+  network,
+  computerAway,
+  turning,
+  keyboard,
+  wear,
+  settings,
+  crowd,
+]

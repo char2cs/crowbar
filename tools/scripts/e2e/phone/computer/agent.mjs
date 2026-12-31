@@ -38,7 +38,13 @@ export class Agent {
     const runnerId = await this.news.until(`run the thread “${prompt}”`, async () => {
       return (await this.thread(thread)).liveRunnerId || null
     })
-    const running = { ...thread, title: prompt, runnerId, session: `s-${runnerId}`, turn: 0 }
+    const running = {
+      ...thread,
+      title: prompt,
+      runnerId,
+      session: `s-${runnerId}`,
+      turn: 0,
+    }
     await this.tell(running, 'session_start', {})
     await this.tell(running, 'user_prompt', { prompt })
     return running
@@ -46,6 +52,16 @@ export class Agent {
 
   thread(thread) {
     return this.daemon.get(pathOf(thread))
+  }
+
+  async placeOf({ spaceId, id }) {
+    const listed = await this.daemon.get(`/v1/spaces/${spaceId}/threads`)
+    return listed.find((thread) => thread.id === id)?.folderId ?? ''
+  }
+
+  staysIn(thread, folderId) {
+    const isThere = async () => (await this.placeOf(thread)) === folderId
+    return this.news.until(`keep “${thread.title}” in the folder “${folderId}”`, isThere)
   }
 
   tell(thread, event, payload) {

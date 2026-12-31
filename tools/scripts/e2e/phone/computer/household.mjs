@@ -32,6 +32,7 @@ export class Household {
     this.spaces = {}
     this.threads = {}
     this.folders = {}
+    this.branches = {}
   }
 
   get daemon() {
@@ -40,7 +41,9 @@ export class Household {
 
   async moveIn() {
     for (const name of SPACES) this.spaces[name] = await this.space(name)
-    const [studio, garden] = SPACES.map((name) => ({ spaceId: this.spaces[name] }))
+    const [studio, garden] = SPACES.map((name) => ({
+      spaceId: this.spaces[name],
+    }))
     const deepest = await this.folderIn(studio, FOLDERS)
     this.threads.deep = await this.agent.rest(deepest, THREADS.deep)
     this.threads.resting = await this.agent.rest(studio, THREADS.resting)
@@ -91,12 +94,17 @@ export class Household {
 
   async branch(branch) {
     const { repository, daemon } = this
-    await addBranchThread(daemon, repository, { branch, prompt: `Mend the ${branch}` })
+    await addBranchThread(daemon, repository, {
+      branch,
+      prompt: `Mend the ${branch}`,
+    })
     const isReady = ({ state, style, path }) =>
       state.kind === 'ready' && style.label === branch && path
-    return this.computer.news.until(`have the branch ${branch}`, () =>
+    const folder = await this.computer.news.until(`have the branch ${branch}`, () =>
       folderOf(daemon, repository.spaceId, isReady),
     )
+    this.branches[branch] = folder.id
+    return folder
   }
 
   async crowd(count) {
