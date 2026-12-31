@@ -2,12 +2,19 @@
 pub(crate) enum Edit {
     Cut,
     Copy,
+    LookUp,
     Paste,
     SelectAll,
 }
 
 impl Edit {
-    const ALL: [Self; 4] = [Self::Cut, Self::Copy, Self::Paste, Self::SelectAll];
+    const ALL: [Self; 5] = [
+        Self::Cut,
+        Self::Copy,
+        Self::LookUp,
+        Self::Paste,
+        Self::SelectAll,
+    ];
 
     pub(crate) fn of_id(id: &str) -> Option<Self> {
         Self::ALL.into_iter().find(|edit| edit.words().0 == id)
@@ -17,6 +24,7 @@ impl Edit {
         match self {
             Self::Cut => ("cut", "Cut"),
             Self::Copy => ("copy", "Copy"),
+            Self::LookUp => ("look-up", "Look Up"),
             Self::Paste => ("paste", "Paste"),
             Self::SelectAll => ("select-all", "Select All"),
         }

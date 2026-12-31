@@ -5,6 +5,7 @@ use gpui::{
 
 use crate::terminal_page::TerminalPage;
 use crate::terminal_page::said::Said;
+use crate::workspace::pane::document::selecting::has_words;
 use crate::workspace::question::edit::Edit;
 
 type Place = (WeakEntity<TerminalPage>, Bounds<Pixels>);
@@ -39,6 +40,11 @@ impl TerminalPage {
         cx: &mut Context<'_, Self>,
     ) {
         let selected = self.view.read(cx).selected_text();
+        if how == Edit::LookUp {
+            return selected
+                .into_iter()
+                .for_each(|text| cx.emit(Said::LookUp(text)));
+        }
         let pasted = (how == Edit::Paste).then(|| cx.read_from_clipboard());
         let held = pasted.flatten().and_then(|item| item.text());
         self.view
@@ -58,9 +64,11 @@ impl TerminalPage {
         cx: &mut Context<'_, Self>,
     ) {
         self.view.update(cx, |view, cx| view.select_word_at(at, cx));
-        let has_text = self.view.read(cx).selected_text().is_some();
-        let copy = has_text.then_some(Edit::Copy);
-        let offered = [copy, Some(Edit::Paste), Some(Edit::SelectAll)];
+        let selected = self.view.read(cx).selected_text();
+        let copy = selected.as_ref().map(|_| Edit::Copy);
+        let words = selected.filter(|text| has_words(text));
+        let look_up = words.map(|_| Edit::LookUp);
+        let offered = [copy, look_up, Some(Edit::Paste), Some(Edit::SelectAll)];
         cx.emit(Said::Held {
             at: (at.x.into(), at.y.into()),
             offered: offered.into_iter().flatten().collect(),
@@ -106,7 +114,7 @@ mod tests {
     use crate::test_support::screen::Screen;
 
     #[gpui::test]
-    fn a_held_word_can_be_copied_and_text_pasted(cx: &mut TestAppContext) {
+    fn a_held_word_can_be_copied_and_looked_up_and_text_pasted(cx: &mut TestAppContext) {
         let mut screen = Screen::open(cx);
         screen.press("open terminal");
         let daemon = screen.connect_terminal();
@@ -116,6 +124,10 @@ mod tests {
         screen.pick("copy");
         assert_eq!(screen.clipboard().as_deref(), Some("hello"));
         screen.hold("terminal", (0.05, 0.02));
+        screen.pick("look-up");
+        assert_eq!(screen.looked_up().as_deref(), Some("hello"));
+        screen.hold("terminal", (0.9, 0.5));
+        assert_eq!(screen.offered(), ["paste", "select-all"]);
         screen.pick("paste");
         assert_eq!(daemon.typed(), "hello");
     }

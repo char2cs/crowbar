@@ -40,6 +40,18 @@ impl Screen<'_> {
         });
     }
 
+    pub(crate) fn offered(&self) -> Vec<String> {
+        let (_, entries) = self.menu();
+        entries.into_iter().map(|entry| entry.id).collect()
+    }
+
+    pub(crate) fn looked_up(&self) -> Option<String> {
+        self.asked(|request| match request {
+            Request::LookUp { term } => Some(term.clone()),
+            _ => None,
+        })
+    }
+
     pub(crate) fn menu_anchor(&self) -> sheet::Frame {
         let anchor = self.asked(|request| match request {
             Request::Menu { anchor, .. } => Some(*anchor),

@@ -73,6 +73,7 @@ impl Workspace {
                 cx.emit(Event::Ask(Box::new(Request::Keys { items: Vec::new() })));
             },
             Said::Left => {},
+            Said::LookUp(selected) => Self::look_up(&selected, cx),
             Said::Held { at, offered } => {
                 self.ask(Inquiry::EditTerminal { page, at, offered }, cx);
             },
