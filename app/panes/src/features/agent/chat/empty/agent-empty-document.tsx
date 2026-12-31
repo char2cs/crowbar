@@ -87,14 +87,17 @@ function useHandlePlacement({ docRef, headerClearancePx, isFixed }: HandlePlacem
   return handleRef
 }
 
-function useCaretAboveBar(docRef: RefObject<HTMLDivElement | null>, isFixed: boolean) {
+function watchCaret(doc: HTMLElement) {
+  const observer = new ResizeObserver(() => keepCaretInView(doc))
+  observer.observe(doc)
+  for (const content of doc.children) observer.observe(content)
+  return () => observer.disconnect()
+}
+
+function useCaretAboveBar({ docRef, isFixed }: Pick<HandlePlacement, 'docRef' | 'isFixed'>) {
   useEffect(() => {
     const doc = docRef.current
-    if (!isFixed || !doc) return
-    const observer = new ResizeObserver(() => keepCaretInView(doc))
-    const watched = [doc, ...doc.children]
-    watched.forEach((element) => observer.observe(element))
-    return () => observer.disconnect()
+    return isFixed && doc ? watchCaret(doc) : undefined
   }, [docRef, isFixed])
 }
 
@@ -136,7 +139,7 @@ export function AgentEmptyDocument(props: AgentEmptyDocumentProps) {
   const { docRef, headerClearancePx = 0, banner, ref } = props
   const touch = useCoarsePointer()
   const handleRef = useHandlePlacement({ docRef, headerClearancePx, isFixed: touch })
-  useCaretAboveBar(docRef, touch)
+  useCaretAboveBar({ docRef, isFixed: touch })
 
   useImperativeHandle(
     ref,
