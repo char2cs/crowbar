@@ -122,7 +122,9 @@ fn daemons(
 #[cfg(test)]
 mod tests {
     use std::io;
-    use std::net::{Ipv4Addr, TcpListener};
+    use std::result::Result as StdResult;
+    use std::sync::Mutex;
+    use std::sync::mpsc::{Receiver, channel};
     use std::time::Duration;
 
     use protocol::HostId;
@@ -145,13 +147,13 @@ mod tests {
         registry
     }
 
-    struct Taken(u16);
+    struct Unplaced;
 
-    impl Acceptor for Taken {
+    impl Acceptor for Unplaced {
         type Stream = Empty;
 
         fn local_port(&self) -> io::Result<u16> {
-            Ok(self.0)
+            Ok(0)
         }
 
         async fn accept(&mut self) -> io::Result<Self::Stream> {
@@ -159,52 +161,61 @@ mod tests {
         }
     }
 
-    fn listener() -> (TcpListener, u16) {
-        let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
-        let port = listener.local_addr().unwrap().port();
-        (listener, port)
-    }
+    struct SilentUntil(Mutex<Receiver<()>>);
 
-    fn with_a_silent_host(port: u16) -> Connection {
-        let registry = paired(&[]);
-        let tokens = MemoryTokenStore::default();
-        let pin = "00".repeat(32);
-        let credential = format!(r#"{{"token":"t","pin":"{pin}"}}"#);
-        tokens.set("off", &credential).unwrap();
-        let tokens: Arc<dyn TokenStore> = Arc::new(tokens);
-        let ends = (&registry, &tokens);
-        let started = Connection::start(Path::new(HOME), ends, &Inbox::default()).unwrap();
-        let endpoint = Endpoint::parse(&format!("127.0.0.1:{port}")).unwrap();
-        let insert = registry.insert(HostId::new("off").unwrap(), endpoint);
-        started.runtime.block_on(insert).unwrap();
-        started
+    impl TokenStore for SilentUntil {
+        fn load_entry(
+            &self,
+            _: &str,
+        ) -> StdResult<Option<String>, transport::Error> {
+            let _ended = self.0.lock().unwrap().recv();
+            Ok(None)
+        }
+
+        fn set(
+            &self,
+            _: &str,
+            _: &str,
+        ) -> StdResult<(), transport::Error> {
+            Ok(())
+        }
+
+        fn delete(
+            &self,
+            _: &str,
+        ) -> StdResult<(), transport::Error> {
+            Ok(())
+        }
     }
 
     #[test]
     fn the_pages_streams_open_again_before_a_host_that_is_off_answers() {
         const SOONER_THAN_A_CALL_ENDS: Duration = Duration::from_secs(5);
-        let (_off, silent) = listener();
-        let (_thief, taken) = listener();
-        let mut started = with_a_silent_host(silent);
+        let (end, ended) = channel();
+        let tokens: Arc<dyn TokenStore> = Arc::new(SilentUntil(Mutex::new(ended)));
+        let ends = (&paired(&["off"]), &tokens);
+        let mut started = Connection::start(Path::new(HOME), ends, &Inbox::default()).unwrap();
         let origins = Arc::new(ExactOrigins::new(vec![], CORE_ORIGIN));
         let transport = Arc::clone(&started.transport);
         let entered = started.runtime.enter();
-        let relay = Relay::start_on(Taken(taken), transport, origins, RelayConfig::default());
+        let relay = Relay::start_on(Unplaced, transport, origins, RelayConfig::default());
         drop(entered);
         started.relay = Arc::new(relay.unwrap());
         let mut ports = started.relay.port_changes();
         started.come_back();
-        let moved = started.runtime.block_on(async {
+        let placed = started.runtime.block_on(async {
             tokio::time::timeout(SOONER_THAN_A_CALL_ENDS, ports.changed()).await
         });
-        assert!(moved.is_ok(), "the relay waits for the host");
+        drop(end);
+        assert!(placed.is_ok(), "the relay waits for the host");
     }
 
     #[test]
     fn a_phone_knows_the_hosts_it_was_paired_with_and_no_other() {
-        for hosts in [vec![], vec!["studio"], vec!["laptop", "studio"]] {
+        const CASES: [&[&str]; 3] = [&[], &["studio"], &["laptop", "studio"]];
+        for hosts in CASES {
             let tokens: Arc<dyn TokenStore> = Arc::new(MemoryTokenStore::default());
-            let ends = (&paired(&hosts), &tokens);
+            let ends = (&paired(hosts), &tokens);
             let started = Connection::start(Path::new(HOME), ends, &Inbox::default()).unwrap();
             let listed = started.places().hosts();
             let listed: Vec<_> = listed.iter().map(|host| host.id.as_str()).collect();
