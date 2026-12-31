@@ -4,6 +4,12 @@ import XCTest
 @testable import Crowbar
 
 final class AlertsTests: XCTestCase {
+  private struct Case {
+    let close: @MainActor (Alerts, Covers) -> Void
+    let isShown: Bool
+    let told: [Message]
+  }
+
   @MainActor
   func testAnAlertComesOverWhatIsOpen() throws {
     let root = HandController()
@@ -18,10 +24,14 @@ final class AlertsTests: XCTestCase {
   @MainActor
   func testRustHearsThatAnAlertClosedUnlessItClosedItItself() throws {
     let request: AlertRequest = try Contract.read("requests", "alert")
-    let cases: [(close: @MainActor (Alerts, Covers) -> Void, isShown: Bool, told: [Message])] = [
-      ({ alerts, _ in alerts.close("another") }, true, []),
-      ({ alerts, _ in alerts.close(request.id) }, false, []),
-      ({ _, covers in covers.clear() }, false, [.closed(id: request.id)]),
+    let cases = [
+      Case(close: { alerts, _ in alerts.close("another") }, isShown: true, told: []),
+      Case(close: { alerts, _ in alerts.close(request.id) }, isShown: false, told: []),
+      Case(
+        close: { _, covers in covers.clear() },
+        isShown: false,
+        told: [.closed(id: request.id)]
+      ),
     ]
     for item in cases {
       let (root, rust) = (HandController(), Rust())

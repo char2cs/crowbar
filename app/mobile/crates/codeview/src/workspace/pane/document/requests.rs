@@ -80,11 +80,7 @@ impl Workspace {
         cx: &mut Context<'_, Self>,
     ) {
         let said = ToastContent::new(ToastKind::Error, failure.message()).titled(failure.title());
-        self.show_toast(&format!("refused:{pane}"), said, cx);
-        self.layout
-            .withdraw(pane)
-            .or_tell("taking back a refused tab");
-        self.refresh(cx);
+        self.withdraw(pane, said, cx);
     }
 
     fn paused(
@@ -120,6 +116,11 @@ mod tests {
         screen.open_path("gone.rs");
         assert_eq!(screen.tabs(), ["New tab"]);
         assert_eq!(screen.toasts().len(), 1, "and it is said why");
+        assert_eq!(
+            screen.saved(),
+            screen.read(|desk| desk.layout().clone()),
+            "nor after a restart"
+        );
     }
 
     #[gpui::test]

@@ -5,6 +5,7 @@ final class NoteWords: UIView {
   private static let side: CGFloat = 15
   private static let trailing: CGFloat = 20
   private static let edge: CGFloat = 12
+  private static let half: CGFloat = 0.5
   private static let lines = 6
 
   let mark: GlassMark
@@ -31,7 +32,7 @@ final class NoteWords: UIView {
     let width = bounds.width - leading - Self.trailing
     let left = isFromRight ? Self.trailing : leading
     let (above, below) = heights(in: width)
-    var top = (bounds.height - above - below) / 2
+    var top = (bounds.height - above - below) * Self.half
     for (part, height) in [(title, above), (text, below)] {
       part.frame = CGRect(x: left, y: top, width: width, height: height)
       top += height
@@ -39,7 +40,7 @@ final class NoteWords: UIView {
     let size = mark.intrinsicContentSize
     let firstLine = (above > 0 ? title : text).font.lineHeight
     let start = isFromRight ? bounds.width - Self.side - size.width : Self.side
-    let height = (bounds.height - above - below + firstLine - size.height) / 2
+    let height = (bounds.height - above - below + firstLine - size.height) * Self.half
     mark.frame = CGRect(origin: CGPoint(x: start, y: height), size: size)
   }
 
