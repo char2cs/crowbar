@@ -147,6 +147,23 @@ func TestSplit_LeavesATableItsOwnerAlreadyCreatedWithAnotherShape(t *testing.T) 
 	})
 }
 
+func TestSplit_CarriesRowsIntoATableItsOwnerCreatedWithOneMoreColumn(t *testing.T) {
+	h := testutil.FixtureHome(t)
+	seedLegacy(t, h)
+	WithDB(t, filepath.Join(h.Store(), location.ClientFile), func(db *gormdb.DB) {
+		require.NoError(t, db.AutoMigrate(&model.Client{}))
+		require.NoError(t, db.Exec("ALTER TABLE clients ADD COLUMN replaces TEXT").Error)
+	})
+
+	RunSplit(t, h)
+
+	WithDB(t, filepath.Join(h.Store(), location.ClientFile), func(db *gormdb.DB) {
+		var hashes []string
+		require.NoError(t, db.Table("clients").Where("replaces IS NULL").Pluck("token_hash", &hashes).Error)
+		assert.Equal(t, []string{"h1"}, hashes)
+	})
+}
+
 func TestPlanSplit_IsEmptyWithoutSources(t *testing.T) {
 	h := testutil.FixtureHome(t)
 
