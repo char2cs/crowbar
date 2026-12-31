@@ -1,6 +1,8 @@
 use std::cell::{Cell, RefCell};
 
 use gradient::SpaceTheme;
+use keymap::Keymap;
+use settings::LookChoice;
 use sidebar::{
     ActiveSpace, Command, DemoShell, Error, Host, HostChoice, HostId, HostSpaces, Project,
     ProjectId, ProjectTree, ScopeSync, Sink,
@@ -14,6 +16,8 @@ pub(crate) struct Desk {
     pub(crate) paired: Cell<usize>,
     pub(crate) asked: RefCell<Vec<Command>>,
     pub(crate) woken: Cell<usize>,
+    pub(crate) mode: Cell<Option<&'static str>>,
+    pub(crate) chord: Cell<Option<&'static str>>,
 }
 
 impl Desk {
@@ -23,6 +27,8 @@ impl Desk {
             paired: Cell::new(usize::MAX),
             asked: RefCell::default(),
             woken: Cell::default(),
+            mode: Cell::default(),
+            chord: Cell::default(),
             demo,
         }
     }
@@ -88,6 +94,18 @@ impl Hosts for Desk {
         _: Option<&str>,
     ) -> SpaceTheme {
         SpaceTheme::default()
+    }
+
+    fn look(&self) -> LookChoice {
+        LookChoice {
+            mode: self.mode.get().map(str::to_owned),
+            ..LookChoice::default()
+        }
+    }
+
+    fn keymap(&self) -> Keymap {
+        let own = self.chord.get().map(|chord| ("agent.newChat", chord));
+        Keymap::with_overrides(own)
     }
 
     fn come_back(&self) {

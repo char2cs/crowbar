@@ -57,7 +57,8 @@ mod tests {
         let registry = Arc::new(HostRegistry::in_memory());
         let tokens: Arc<dyn TokenStore> = Arc::new(MemoryTokenStore::default());
         let ends = (&registry, &tokens);
-        let connection = Connection::start(Path::new(HOME), ends, &Inbox::default()).unwrap();
+        let own = (&Inbox::default(), store::SystemFonts::default());
+        let connection = Connection::start(Path::new(HOME), ends, own).unwrap();
         let source = SettingsSource::new(connection.settings(), SvgRenderer::new(Arc::new(())));
         assert!((source.schema)().is_ok());
         let hosts = source.records.records(HOST_RECORDS);

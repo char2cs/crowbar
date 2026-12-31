@@ -18,6 +18,7 @@ impl PhoneView {
         self.leave_what_is_gone(window, cx);
         self.tell_of_a_lost_host(window, cx);
         self.say_shortcuts();
+        self.wear_the_chosen_look(window, cx);
         let theme = self.ports.hosts.theme(self.route.space());
         let cover = hosts.is_empty().then(|| self.cover.clone().into());
         let chosen = self.route.host().map(HostId::from);
