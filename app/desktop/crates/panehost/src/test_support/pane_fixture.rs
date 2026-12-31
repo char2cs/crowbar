@@ -10,30 +10,36 @@ use crate::Assignment;
 use crate::OriginTable;
 use crate::PaneProtocol;
 use crate::PaneTables;
-use crate::catalog::PaneBundles;
+use crate::catalog::{ExtensionBundles, PaneBundles};
 
 pub(crate) struct Fixture {
     pub(crate) protocol: PaneProtocol,
     pub(crate) transport: Arc<Recording>,
     pub(crate) core: webview::Id,
     pub(crate) ext: webview::Id,
+    pub(crate) paired: webview::Id,
 }
 
 pub(crate) fn fixture() -> Fixture {
+    fixture_with(super::no_extension_bundles())
+}
+
+pub(crate) fn fixture_with(extensions: ExtensionBundles) -> Fixture {
     let transport = Arc::new(Recording {
         seen: Mutex::new(Vec::new()),
         answer: Mutex::new(None),
     });
     let origins = OriginTable::default();
-    let ids = view_ids(2);
-    let page = |pane: &str, origin| Assignment {
+    let ids = view_ids(3);
+    let page = |pane: &str, (host, origin): (&str, PaneOrigin)| Assignment {
         pane: PaneId::new(pane).unwrap(),
         origin,
-        host: HostId::new("local").unwrap(),
+        host: HostId::new(host).unwrap(),
     };
-    origins.set(ids[0], page("p1", PaneOrigin::Core));
+    origins.set(ids[0], page("p1", ("local", PaneOrigin::Core)));
     let git = PaneOrigin::Extension(ExtensionId::new("git").unwrap());
-    origins.set(ids[1], page("p2", git));
+    origins.set(ids[1], page("p2", ("local", git.clone())));
+    origins.set(ids[2], page("p3", ("build-box", git)));
     let protocol = PaneProtocol::new(
         "crowbar",
         Arc::clone(&transport) as Arc<dyn DaemonTransport>,
@@ -41,7 +47,7 @@ pub(crate) fn fixture() -> Fixture {
             core: Arc::new(Files {
                 page: "chat/index.html",
             }),
-            extensions: super::no_extension_bundles(),
+            extensions,
         },
         PaneTables {
             origins,
@@ -53,6 +59,7 @@ pub(crate) fn fixture() -> Fixture {
         transport,
         core: ids[0],
         ext: ids[1],
+        paired: ids[2],
     }
 }
 
