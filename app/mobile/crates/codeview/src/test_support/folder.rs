@@ -12,7 +12,7 @@ const ROOT: &str = "/work/app";
 
 pub(crate) struct TestFolder {
     pub(crate) files: Vec<FileRow>,
-    pub(crate) panels: Vec<PanelEntry>,
+    pub(crate) panels: RefCell<Vec<PanelEntry>>,
     pub(crate) is_locked: bool,
     closed: RefCell<BTreeSet<String>>,
     stamp: Cell<u64>,
@@ -25,7 +25,7 @@ impl TestFolder {
     ) -> Self {
         Self {
             files,
-            panels,
+            panels: RefCell::new(panels),
             is_locked: false,
             closed: RefCell::default(),
             stamp: Cell::default(),
@@ -79,7 +79,7 @@ impl FolderSource for TestFolder {
 
 impl ExtensionPanels for TestFolder {
     fn extension_panels(&self) -> Vec<PanelEntry> {
-        self.panels.clone()
+        self.panels.borrow().clone()
     }
 
     fn panel_context(&self) -> PanelContext {

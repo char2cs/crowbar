@@ -41,6 +41,15 @@ impl Opened {
         parts.chain(glass).collect()
     }
 
+    pub(crate) fn notes(&self) -> Vec<String> {
+        let toasts = self
+            .ear
+            .view
+            .read_with(&self.window, |view, _| view.toasts.clone());
+        let shown = toasts.read_with(&self.window, |toasts, _| toasts.shown());
+        shown.into_iter().map(|(_, note)| note).collect()
+    }
+
     pub(crate) fn tabs(&self) -> usize {
         let tabs = |view: &PhoneView, cx: &App| {
             let layout = view.work.desk.read(cx).layout();
