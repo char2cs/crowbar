@@ -1,7 +1,7 @@
 use std::path::{Path, PathBuf};
 
 const STATE_DIR: &str = "Library/Application Support/Crowbar";
-const PAGES: &str = "dist";
+const PAGES: &str = "dist-panes";
 
 #[must_use]
 pub fn state_dir(home: &Path) -> PathBuf {
@@ -29,7 +29,7 @@ mod tests {
     fn the_pages_lie_beside_the_program_in_the_app() {
         assert_eq!(
             pages_dir(Path::new("/apps/Crowbar.app/Crowbar")),
-            Path::new("/apps/Crowbar.app/dist")
+            Path::new("/apps/Crowbar.app/dist-panes")
         );
     }
 }

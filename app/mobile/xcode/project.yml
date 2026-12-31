@@ -43,7 +43,7 @@ targets:
       - path: PrivacyInfo.xcprivacy
         buildPhase: resources
       - path: ../icons/crowbar.icon
-      - path: ../../panes/dist
+      - path: ../../panes/dist-panes
         type: folder
         buildPhase: resources
       - path: ../../desktop/crates/ui/assets/icons

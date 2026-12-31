@@ -73,7 +73,8 @@ booted:
 	@test -n "$(SIM)" || { echo "Name the simulator: make $(MAKECMDGOALS) SIM=<id>"; exit 1; }
 
 pages:
-	$(MAKE) -C $(APP)/panes install build
+	cd $(APP)/panes && bun install --frozen-lockfile && bun run build:panes
 
 project:
+	@bash scripts/check-pages.sh $(APP)/panes/dist-panes
 	cd $(XCODE) && xcodegen generate --quiet

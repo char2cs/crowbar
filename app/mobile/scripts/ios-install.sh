@@ -114,9 +114,8 @@ check_signing() {
 check_web() {
   [ "$MODE" = doctor ] && return
   echo "Web bundle"
-  if (cd "$ROOT/app/panes" && run bun install --frozen-lockfile >/dev/null && run bun run build >/dev/null); then
-    ok "app/panes/dist built"
-  else die "web build failed; run 'cd app/panes && bun run build' to see why"; fi
+  if run make -C "$MOBILE_DIR" pages >/dev/null; then ok "app/panes/dist-panes built"
+  else die "web build failed; run 'make -C app/mobile pages' to see why"; fi
 }
 
 build_app() {
