@@ -1,15 +1,19 @@
 use gpui::{
-    Div, InteractiveElement as _, ParentElement as _, Stateful, StatefulInteractiveElement as _,
-    Styled as _, div, px,
+    Div, Font, InteractiveElement as _, IntoElement, ParentElement as _, SharedString, Stateful,
+    StatefulInteractiveElement as _, Styled as _, div, px,
 };
 use ui::FlickerSpinner;
 
+use crate::journey::stop_of;
 use crate::view::paint::look::Look;
+use crate::view::paint::part::fitting::Fitting;
 use crate::view::paint::part::weight::Weight;
 
-pub(crate) const GAP: f32 = 10.0;
+const GAP: f32 = 10.0;
 const HEIGHT: f32 = 54.0;
-const TEXT: f32 = 17.0;
+pub(crate) const TEXT: f32 = 17.0;
+pub(crate) const LINE: f32 = 22.0;
+pub(crate) const PADDING: (f32, f32) = (16.0, 14.0);
 const SPINNER: f32 = 18.0;
 const PRESSED: f32 = 0.8;
 
@@ -48,29 +52,68 @@ impl WideButton {
             .flex()
             .items_center()
             .justify_center()
-            .h(px(HEIGHT))
+            .min_h(px(HEIGHT))
             .w_full()
             .rounded(px(HEIGHT / 2.0))
             .bg(ground)
             .text_color(ink)
-            .text_size(px(TEXT));
+            .text_size(px(TEXT * look.scale));
         match self.weight {
             Weight::Waiting => {
-                let spinner = FlickerSpinner::new(self.id).size(px(SPINNER));
+                let spinner = FlickerSpinner::new(self.id).size(px(SPINNER * look.scale));
                 button.child(spinner.color(ink))
             },
-            Weight::Off => button.child(self.label),
+            Weight::Off => button.child(worded(self.label, look)),
             Weight::Main | Weight::Quiet => {
-                let label = div().truncate().child(self.label);
+                let label = worded(self.label, look);
                 button.child(label).active(|style| style.opacity(PRESSED))
             },
         }
     }
 }
 
-pub(crate) fn beside(buttons: impl IntoIterator<Item = Stateful<Div>>) -> Div {
-    let part = |button| div().flex_1().min_w_0().child(button);
-    let parts = buttons.into_iter().map(part);
+pub(crate) fn below(buttons: impl IntoIterator<Item = impl IntoElement>) -> Div {
+    div().flex().flex_col().gap(px(GAP)).children(buttons)
+}
+
+pub(crate) fn growth(
+    label: &str,
+    font: &Font,
+    room: f32,
+    fitting: &Fitting,
+) -> f32 {
+    if fitting.scale <= 1.0 {
+        return 0.0;
+    }
+    let (along, down) = PADDING;
+    let size = TEXT * fitting.scale;
+    let lines = fitting.lines(label, (font, size), 2.0f32.mul_add(-along, room));
+    let text = stop_of(lines) * LINE * fitting.scale;
+    (2.0f32.mul_add(down, text) - HEIGHT).max(0.0)
+}
+
+pub(crate) fn worded(
+    label: impl Into<SharedString>,
+    look: &Look,
+) -> Div {
+    let label = div().child(label.into());
+    if !look.is_grown() {
+        return label.truncate();
+    }
+    let (along, down) = PADDING;
+    let label = label.px(px(along)).py(px(down)).min_w_0().text_center();
+    label.line_height(px(LINE * look.scale))
+}
+
+pub(crate) fn beside(
+    buttons: impl IntoIterator<Item = Stateful<Div>>,
+    look: &Look,
+) -> Div {
+    let buttons = buttons.into_iter();
+    if look.is_large() {
+        return below(buttons);
+    }
+    let parts = buttons.map(|button| div().flex_1().min_w_0().child(button));
     div().flex().gap(px(GAP)).children(parts)
 }
 

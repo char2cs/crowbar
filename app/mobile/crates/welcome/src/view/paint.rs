@@ -1,7 +1,7 @@
 mod drawing;
 mod easel;
 pub(crate) mod ground;
-mod lens;
+pub(crate) mod lens;
 mod look;
 mod page;
 pub(crate) mod part;
@@ -25,6 +25,7 @@ use crate::view::ending::Ending;
 use crate::view::paint::drawing::Drawing;
 use crate::view::paint::easel::Easel;
 use crate::view::paint::look::Look;
+use crate::view::paint::part::fitting::Fitting;
 use crate::view::paint::part::scene::Scene;
 
 const SCENES_GO: f32 = 2.4;
@@ -51,6 +52,8 @@ impl View {
             entrance: self.entrance(now, cx),
             theme,
             now,
+            fitting: Fitting::of(window, theme.ui_scale()),
+            typed: self.typed.clone(),
         };
         let space = self.theme_of(&spaces);
         let shares = Self::ground_shares(&easel.pose, &space);

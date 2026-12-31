@@ -1,6 +1,6 @@
 use gpui::{
-    AnyElement, Context, Div, Hsla, IntoElement as _, ParentElement as _,
-    StatefulInteractiveElement as _, Styled as _, div, px,
+    AnyElement, Context, Div, Hsla, ParentElement as _, StatefulInteractiveElement as _,
+    Styled as _, div, px,
 };
 use ui::{PartRole, ReadPart};
 
@@ -8,7 +8,7 @@ use crate::view::View;
 use crate::view::paint::drawing::Drawing;
 use crate::view::paint::page::scan::{CAMERA_OFF, NO_CAMERA};
 use crate::view::paint::part::weight::Weight;
-use crate::view::paint::part::wide_button::WideButton;
+use crate::view::paint::part::wide_button::{WideButton, below};
 
 const HINT: &str =
     "The address is shown with the code. Add a port, like :4000, only if yours is different.";
@@ -24,24 +24,18 @@ impl View {
         cx: &mut Context<'_, Self>,
     ) -> Vec<AnyElement> {
         let layout = drawing.easel.layout;
-        let field = drawing.at(layout.field(), 1.0);
-        let note = drawing.at(layout.typed_at(|blocks| blocks.address_note), 2.0);
+        let title = layout.typed_at(|blocks| blocks.heading);
+        let note = layout.typed_at(|blocks| blocks.address_note);
         let go = WideButton::new("continue", self.going(), self.weight_of_going(cx));
         let press = cx.listener(|view, _, _, cx| view.ask_at_address(cx));
         let go = drawing.button(go).on_click(press);
         let go = self.beside_settings(go, drawing, cx);
-        vec![
-            drawing.title(
-                "What\u{2019}s its address?",
-                layout.typed_at(|blocks| blocks.heading),
-            ),
-            field
-                .child(self.address_field(drawing, cx))
-                .into_any_element(),
-            note.child(self.said(&self.address_hint(), drawing))
-                .into_any_element(),
-            drawing.foot(LAST, [go]),
-        ]
+        let pieces = vec![
+            drawing.title("What\u{2019}s its address?", title),
+            (layout.field(), 1.0, self.address_field(drawing, cx)),
+            (note, 2.0, self.said(&self.address_hint(), drawing)),
+        ];
+        drawing.laid(pieces, Some((LAST, below([go]))))
     }
 
     fn address_field(
@@ -54,7 +48,7 @@ impl View {
             .relative()
             .flex()
             .items_center()
-            .h(px(HEIGHT))
+            .h(px(HEIGHT * drawing.look.scale.max(1.0)))
             .rounded(px(ROUND))
             .bg(drawing.look.palette.card())
             .border(px(ring))
@@ -103,19 +97,9 @@ fn ring(drawing: &Drawing<'_>) -> (f32, Hsla) {
 #[cfg(test)]
 mod tests {
     use gpui::TestAppContext;
-    use sheet::{Answer, KeyboardHolder};
 
     use crate::journey::step::Step;
     use crate::view::test_support::opened::{Device, Opened, PHONE, UPRIGHT, WIDE};
-
-    fn keyboard_of(height: f32) -> Answer {
-        Answer::Keyboard {
-            height,
-            duration: 0.25,
-            curve: 7,
-            holder: KeyboardHolder::Gpui,
-        }
-    }
 
     #[gpui::test]
     fn everything_stays_above_the_keyboard(cx: &mut TestAppContext) {
@@ -124,8 +108,7 @@ mod tests {
         opened.stand_at(Step::Address);
         for (device, keyboard) in CASES {
             opened.resize(device);
-            opened.answer(&keyboard_of(keyboard));
-            opened.settle();
+            opened.raise_keyboard(keyboard);
             let lowest = opened.one_under_the_other(&["address", "note", "continue"]);
             assert!(lowest < device.1 - keyboard, "{device:?}: {lowest}");
         }

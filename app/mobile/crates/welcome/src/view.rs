@@ -11,7 +11,8 @@ use std::collections::BTreeMap;
 use std::time::Instant;
 
 use gpui::{
-    AppContext as _, Context, Entity, EventEmitter, IntoElement, Render, Subscription, Window,
+    AppContext as _, Context, Entity, EventEmitter, IntoElement, Render, ScrollHandle,
+    Subscription, Window,
 };
 use sheet::Frame;
 use stage::{Slide, Spring};
@@ -47,6 +48,7 @@ pub struct View {
     questions: BTreeMap<String, PairingLink>,
     asked: u32,
     keyboard: Glide,
+    typed: ScrollHandle,
     ground: Ground,
     slot: Option<Frame>,
     born: Option<Instant>,
@@ -98,6 +100,7 @@ impl View {
             questions: BTreeMap::new(),
             asked: 0,
             keyboard: Glide::resting(0.0, KEYBOARD_MOVE, KEYBOARD_CURVE),
+            typed: ScrollHandle::new(),
             ground: Ground::blank(cx),
             slot: None,
             born: None,

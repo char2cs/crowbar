@@ -3,11 +3,11 @@ pub(crate) mod measures;
 
 use std::time::Duration;
 
-use gpui::{AnyElement, Div, IntoElement as _, ParentElement as _, Styled as _, div, px};
+use gpui::{Div, ParentElement as _, Styled as _, div, font, px};
 use ui::{LetterPose, Wordmark};
 use ui::{PartRole, ReadPart};
 
-use crate::view::paint::drawing::Drawing;
+use crate::view::paint::drawing::{Drawing, Piece};
 use crate::view::paint::page::welcome::letters::{LINES, leaving, line, words_pose};
 use crate::view::paint::page::welcome::measures::Measures;
 
@@ -15,7 +15,7 @@ const ON_PHONE: &str = "Crowbar runs on your computer. This phone connects to it
 const ON_PAD: &str = "Crowbar runs on your computer. This iPad connects to it.";
 const WORDS_WIDTH: f32 = 320.0;
 
-pub(crate) fn welcome(drawing: &Drawing<'_>) -> AnyElement {
+pub(crate) fn welcome(drawing: &Drawing<'_>) -> Piece {
     let easel = drawing.easel;
     let measures = Measures::of(easel.layout.shape);
     let posed = |content: Div, pose: fn(Duration) -> LetterPose, index: usize| {
@@ -24,18 +24,16 @@ pub(crate) fn welcome(drawing: &Drawing<'_>) -> AnyElement {
         let whole = div().relative().top(px(pose.offset_y));
         whole.opacity(pose.alpha).child(content)
     };
-    let words = drawing.words(runs_on(drawing)).max_w(px(WORDS_WIDTH));
+    let words = drawing.words(runs_on(drawing));
+    let words = words.max_w(px(WORDS_WIDTH * drawing.look.scale));
     let last = LINES.concat().len() + 1;
-    let (left, top, width) = easel.layout.at(|blocks| blocks.welcome);
-    div()
-        .absolute()
-        .left(px(left))
-        .top(px(top))
-        .w(px(width))
+    let place = easel.layout.at(|blocks| blocks.welcome);
+    let (_, _, width) = place;
+    let drawn = div()
         .child(posed(mark(measures, drawing), LetterPose::mark, 0))
-        .child(heading(measures, drawing))
-        .child(posed(words, words_pose, last))
-        .into_any_element()
+        .child(heading(measures, width, drawing))
+        .child(posed(words, words_pose, last));
+    (place, 0.0, drawn)
 }
 
 fn runs_on(drawing: &Drawing<'_>) -> &'static str {
@@ -56,9 +54,12 @@ fn mark(
 
 fn heading(
     measures: &Measures,
+    room: f32,
     drawing: &Drawing<'_>,
 ) -> Div {
-    let ((above, below), (size, height)) = (measures.margins, measures.letters);
+    let (above, below) = measures.margins;
+    let letters = (&font(drawing.look.heading), measures.letters);
+    let (size, height) = drawing.easel.fitting.fitted(LINES, letters, room);
     let entrance = drawing.easel.entrance;
     let lines = (0..LINES.len()).map(|at| line(at, drawing.scene.distance, entrance));
     let heading = div()

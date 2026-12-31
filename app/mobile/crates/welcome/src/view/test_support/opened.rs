@@ -5,10 +5,11 @@ use std::time::Duration;
 
 use gpui::{
     App, AppContext as _, Context, Edges, Entity, Hsla, IntoElement, Modifiers, ParentElement as _,
-    Pixels, Render, Styled as _, TestAppContext, VisualTestContext, Window, div, px, size,
+    Pixels, Render, ScrollDelta, ScrollEvent, Styled as _, TestAppContext, VisualTestContext,
+    Window, div, point, px, size,
 };
 use protocol::HostId;
-use sheet::{Answer, Frame, GlassButton, Phase, Point, Request};
+use sheet::{Answer, Frame, GlassButton, KeyboardHolder, Phase, Point, Request};
 use tokio::runtime::Runtime;
 use transport::{HostRegistry, MemoryTokenStore, Transport};
 use ui::{PartState, ReadPart, Readout, Surface, Theme};
@@ -188,6 +189,41 @@ impl<'a> Opened<'a> {
         for passed in way {
             self.change(|view, cx| view.go_to(*passed, cx));
         }
+    }
+
+    pub(crate) fn scale_text(
+        &mut self,
+        scale: f32,
+    ) {
+        self.cx
+            .update(|_, cx| Theme::app(cx).with_text_scale(scale).install(cx));
+        self.settle();
+    }
+
+    pub(crate) fn scroll(
+        &mut self,
+        way: f32,
+    ) {
+        let position = point(px(100.0), px(340.0));
+        self.cx.simulate_event(ScrollEvent {
+            position,
+            delta: ScrollDelta::Pixels(point(px(0.0), px(-way))),
+            ..ScrollEvent::default()
+        });
+        self.settle();
+    }
+
+    pub(crate) fn raise_keyboard(
+        &mut self,
+        height: f32,
+    ) {
+        self.answer(&Answer::Keyboard {
+            height,
+            duration: 0.25,
+            curve: 7,
+            holder: KeyboardHolder::Gpui,
+        });
+        self.settle();
     }
 
     pub(crate) fn stand_on(

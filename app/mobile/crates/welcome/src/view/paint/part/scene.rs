@@ -27,6 +27,16 @@ impl Scene {
     pub(crate) fn shown(self) -> f32 {
         self.distance.abs().mul_add(FADES, 1.0).max(0.0)
     }
+
+    pub(crate) fn turned(
+        self,
+        order: f32,
+    ) -> (f32, f32) {
+        if self.step == Step::Welcome {
+            return (0.0, 1.0);
+        }
+        (self.away(order), self.shown())
+    }
 }
 
 #[cfg(test)]
