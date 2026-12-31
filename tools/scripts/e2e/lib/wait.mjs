@@ -1,3 +1,5 @@
+import { isDeepStrictEqual } from 'node:util'
+
 const POLL_MS = 50
 
 export async function until(describe, condition, { timeout = 15_000 } = {}) {
@@ -23,7 +25,7 @@ export function assert(condition, message) {
 }
 
 export function assertEqual(actual, expected, message) {
-  const a = JSON.stringify(actual)
-  const e = JSON.stringify(expected)
-  if (a !== e) throw new Error(`assertion failed: ${message}\n  expected ${e}\n  actual   ${a}`)
+  if (isDeepStrictEqual(actual, expected)) return
+  const [a, e] = [actual, expected].map((value) => JSON.stringify(value))
+  throw new Error(`assertion failed: ${message}\n  expected ${e}\n  actual   ${a}`)
 }
