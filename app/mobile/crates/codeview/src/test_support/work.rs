@@ -8,12 +8,16 @@ use store::{FileDone, FileError, Overwrite, TemplateOutcome};
 use crate::FolderWork;
 use crate::test_support::folder::TestFolder;
 
+type Fetch = (String, FileDone<Vec<u8>>);
+
 pub(crate) struct TestWork {
     pub(crate) folder: Rc<TestFolder>,
     orders: RefCell<Vec<Command>>,
     listed: RefCell<Option<Vec<String>>>,
     made: RefCell<Vec<String>>,
     sent: RefCell<Vec<String>>,
+    fetched: RefCell<Vec<Fetch>>,
+    kept: RefCell<Vec<String>>,
     refusal: RefCell<Option<String>>,
 }
 
@@ -25,6 +29,8 @@ impl TestWork {
             listed: RefCell::default(),
             made: RefCell::default(),
             sent: RefCell::default(),
+            fetched: RefCell::default(),
+            kept: RefCell::default(),
             refusal: RefCell::default(),
         }
     }
@@ -53,6 +59,26 @@ impl TestWork {
 
     pub(crate) fn uploads(&self) -> Vec<String> {
         self.sent.borrow().clone()
+    }
+
+    pub(crate) fn brings(
+        &self,
+        path: &str,
+        content: Result<&[u8], &str>,
+    ) {
+        let mut asked = self.fetched.borrow_mut();
+        let at = asked.iter().position(|(wanted, _)| wanted == path);
+        let (_, done) = asked.remove(at.expect("it was asked for"));
+        let failed = |reason: &str| FileError::NoFileName(reason.into());
+        done(content.map(<[u8]>::to_vec).map_err(failed));
+    }
+
+    pub(crate) fn fetches(&self) -> usize {
+        self.fetched.borrow().len()
+    }
+
+    pub(crate) fn kept(&self) -> Vec<String> {
+        self.kept.borrow().clone()
     }
 
     fn allowed(&self) -> Result<(), Error> {
@@ -102,6 +128,26 @@ impl FolderWork for TestWork {
         self.made.borrow_mut().push(made);
         done(Ok(outcome));
         Ok(())
+    }
+
+    fn read_file(
+        &self,
+        path: &str,
+        done: FileDone<Vec<u8>>,
+    ) -> Result<(), Error> {
+        self.fetched.borrow_mut().push((path.to_owned(), done));
+        Ok(())
+    }
+
+    fn keep_alone(
+        &self,
+        copy: PathBuf,
+        bytes: Vec<u8>,
+        done: FileDone<PathBuf>,
+    ) {
+        let kept = format!("{} = {bytes:?}", copy.display());
+        self.kept.borrow_mut().push(kept);
+        done(Ok(copy));
     }
 
     fn upload_files(

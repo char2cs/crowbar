@@ -11,6 +11,7 @@ use crate::model::live::fleet::host_stream::scope::file_change::FileChange;
 use crate::model::live::fleet::host_stream::scope::scope_wire::{
     is_files, is_followed, listed_of, resubscribe, send, wanted_scopes,
 };
+use crate::model::live::fleet::host_stream::scope::shown_first::shown_first;
 use crate::model::live::load_all;
 use crate::model::live::state::Hub;
 use crate::model::live::{Outcome, OutcomeSink};
@@ -100,7 +101,8 @@ impl ScopeHold {
             send(outgoing, ("unsub", released));
             decorations::forget(&self.hub, (&self.host, released));
         }
-        for held in wanted.difference(&self.held) {
+        let fresh = wanted.difference(&self.held);
+        for held in self.hub.read(|state| shown_first(state, fresh)) {
             send(outgoing, ("sub", held));
             decorations::follow(&self.hub, (&self.host, held));
         }

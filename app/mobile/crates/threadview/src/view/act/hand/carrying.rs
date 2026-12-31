@@ -1,7 +1,7 @@
 use std::time::Duration;
 
 use gpui::{Context, Pixels, Point, Task, point, px};
-use sheet::{Phase, Request, Tick};
+use sheet::{Phase, Tick};
 use sidebar::{Command, DropMode, EdgeScroll, RowId};
 use ui::Motion;
 
@@ -53,7 +53,12 @@ impl View {
         let Some(carried) = &mut self.carried else {
             return;
         };
+        let gap = aim.as_ref().and_then(|aim| aim.gap.clone());
+        let is_new = gap.is_some() && gap != carried.gap();
         carried.aim = aim;
+        if is_new {
+            Self::feel(Tick::Selection, cx);
+        }
         let is_resting = door.as_ref().is_some_and(|door| carried.rests_on(door));
         if is_resting {
             return;
@@ -187,8 +192,7 @@ impl View {
             return;
         };
         if let Some(refusal) = aim.refusal {
-            let tick = Tick::Refusal;
-            Self::ask(Request::Tick { tick }, cx);
+            Self::feel(Tick::Refusal, cx);
             return self.refuse(refusal.title.map(str::to_owned), refusal.reason, cx);
         }
         let Some(hint) = aim.hint else {
@@ -334,8 +338,31 @@ mod tests {
             .toasts
             .read_with(screen.cx, |toasts, _| toasts.shown());
         assert_eq!(said, [("error", "Can't move Later there".to_owned())]);
-        let tick = Tick::Refusal;
-        assert_eq!(screen.asked(), Some(Request::Tick { tick }));
+        assert_eq!(screen.ticks().last(), Some(&Tick::Refusal));
+    }
+
+    #[gpui::test]
+    fn a_new_place_is_felt_once_and_a_landing_is_left_to_ios(cx: &mut TestAppContext) {
+        type Case = (&'static str, f32, usize);
+        const CASES: [Case; 6] = [
+            ("row home ideas", 0.5, 1),
+            ("row home ideas", 0.6, 1),
+            ("row home crowbar", 0.9, 2),
+            ("row home ideas", 0.1, 2),
+            ("row home locks", 0.5, 2),
+            ("row home ideas", 0.5, 3),
+        ];
+        let mut screen = screen(cx);
+        lift(&mut screen, "row home locks");
+        assert_eq!(screen.ticks(), [], "lifting is felt by itself");
+        for (row, ratio, felt) in CASES {
+            let at = screen.part_of(row, ratio);
+            screen.carry("row home locks", at, Phase::Moved);
+            assert_eq!(screen.ticks(), vec![Tick::Selection; felt], "{row} {ratio}");
+        }
+        let at = screen.part_of("row home ideas", 0.5);
+        screen.carry("row home locks", at, Phase::Ended);
+        assert_eq!(screen.ticks(), [Tick::Selection; 3]);
     }
 
     #[gpui::test]
@@ -350,6 +377,6 @@ mod tests {
         screen.draw();
         assert_eq!(*screen.shell.sent.borrow(), []);
         assert_eq!(screen.elements(), before);
-        assert_eq!(*screen.told.borrow(), []);
+        assert_eq!(screen.told.borrow().len(), screen.ticks().len());
     }
 }

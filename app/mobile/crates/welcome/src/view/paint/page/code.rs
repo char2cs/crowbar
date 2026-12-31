@@ -1,15 +1,10 @@
-use gpui::{
-    AnyElement, Context, Div, IntoElement as _, ParentElement as _,
-    StatefulInteractiveElement as _, Styled as _, div, px,
-};
+use gpui::{AnyElement, Context, Div, IntoElement as _, ParentElement as _, Styled as _, div, px};
 use ui::{PartRole, ReadPart};
 
 use crate::view::View;
 use crate::view::act::typing::DIGITS;
 use crate::view::paint::drawing::Drawing;
 use crate::view::paint::look::Look;
-use crate::view::paint::part::weight::Weight;
-use crate::view::paint::part::wide_button::WideButton;
 
 const HINT: &str = "Six digits, from the same place. A code works once.";
 const SLOT: (f32, f32) = (48.0, 60.0);
@@ -31,11 +26,7 @@ impl View {
         let layout = drawing.easel.layout;
         let slots = drawing.at(layout.field(), 1.0);
         let note = drawing.at(layout.typed_at(|blocks| blocks.code_note), 2.0);
-        let again = self.can_retry().then(|| {
-            let again = WideButton::new("again", "Try again", Weight::Main);
-            let press = cx.listener(|view, _, _, cx| view.join(cx));
-            drawing.button(again).on_click(press)
-        });
+        let again = self.again(drawing, cx);
         vec![
             drawing.title("Now the code", layout.typed_at(|blocks| blocks.heading)),
             slots.child(self.code_field(drawing)).into_any_element(),

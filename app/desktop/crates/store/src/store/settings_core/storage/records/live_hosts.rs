@@ -59,9 +59,16 @@ fn address_line(slot: &HostSlot) -> Line {
     Line::plain(text).mono().toned(tone)
 }
 
+fn whereabouts(slot: &HostSlot) -> String {
+    let name = slot.spec.name.as_str();
+    let address = slot.spec.endpoint.as_deref();
+    let address = address.filter(|address| *address != name);
+    address.map_or_else(|| name.to_owned(), |address| format!("{name} ({address})"))
+}
+
 fn revoke(slot: &HostSlot) -> RecordAction {
     let confirm = Confirm::new(
-        format!("Revoke {}?", slot.spec.name),
+        format!("Revoke {}?", whereabouts(slot)),
         "To use it again you’ll need to run crowbar pair on it.",
         "Revoke",
     );
@@ -75,7 +82,7 @@ fn remove_anyway(
     why: &str,
 ) -> RecordAction {
     let confirm = Confirm::new(
-        format!("Remove {} anyway?", slot.spec.name),
+        format!("Remove {} anyway?", whereabouts(slot)),
         format!("{why} This computer forgets its key now, so nothing here can use it."),
         "Remove anyway",
     );
@@ -157,6 +164,55 @@ mod tests {
                 want,
                 "{endpoint:?} {link:?}"
             );
+        }
+    }
+
+    type Asked = [&'static str; 3];
+    type AskedCase = (&'static str, Option<&'static str>, Asked);
+
+    const TO_REVOKE: [&str; 2] = [
+        "To use it again you’ll need to run crowbar pair on it.",
+        "Revoke",
+    ];
+    const TO_REMOVE: [&str; 2] = [
+        "Refused. This computer forgets its key now, so nothing here can use it.",
+        "Remove anyway",
+    ];
+
+    const ASKED: [AskedCase; 4] = [
+        (
+            "Mac",
+            None,
+            ["Revoke Mac (box:3737)?", TO_REVOKE[0], TO_REVOKE[1]],
+        ),
+        (
+            "Mac",
+            Some("Refused."),
+            ["Remove Mac (box:3737) anyway?", TO_REMOVE[0], TO_REMOVE[1]],
+        ),
+        (
+            "box:3737",
+            None,
+            ["Revoke box:3737?", TO_REVOKE[0], TO_REVOKE[1]],
+        ),
+        (
+            "box:3737",
+            Some("Refused."),
+            ["Remove box:3737 anyway?", TO_REMOVE[0], TO_REMOVE[1]],
+        ),
+    ];
+
+    #[test]
+    fn a_question_about_a_host_says_where_it_is() {
+        for (name, refused, [title, body, button]) in ASKED {
+            let (mut state, _) = state();
+            state.hosts[0].spec.endpoint = REMOTE.map(str::to_owned);
+            state.hosts[0].spec.name = name.to_owned();
+            let refused = refused.map(|why| ("local".to_owned(), why.to_owned()));
+            state.unrevoked.extend(refused);
+            let row = &hosts(&state)[0];
+            let asked = row.offered_action().and_then(RecordAction::confirmation);
+            assert_eq!(asked, Some(&Confirm::new(title, body, button)));
         }
     }
 

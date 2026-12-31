@@ -65,6 +65,9 @@ jobs:
       - name: Setup is complete
         id: ready
         run: df -h /
+      - name: The make that macOS ships reads what builds the git extension
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' && inputs.go }}
+        run: /usr/bin/make -n git-bundle dev-api e2e-phone
       - name: Build (macOS arm64, cgo)
         if: ${{ !cancelled() && steps.ready.outcome == 'success' && inputs.go }}
         run: |

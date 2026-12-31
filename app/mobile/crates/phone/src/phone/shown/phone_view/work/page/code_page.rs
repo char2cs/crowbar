@@ -146,10 +146,13 @@ fn header((words, buttons): Top) -> Header {
 #[cfg(test)]
 mod tests {
     use gpui::{Edges, Modifiers, TestAppContext, point, px};
+    use protocol::HostId;
+    use store::Outcome;
 
     use super::*;
     use crate::phone::route::Route;
-    use crate::phone::shown::test_support::opened::{Opened, open};
+    use crate::phone::shown::test_support::opened::{Opened, begin, open};
+    use sidebar::DemoShell;
 
     fn in_a_thread(cx: &mut TestAppContext) -> Opened {
         let mut route = Route::default();
@@ -266,5 +269,62 @@ mod tests {
             open_three(&mut opened);
             assert_eq!(opened.tabs(), stay);
         }
+    }
+
+    #[gpui::test]
+    fn a_tab_goes_with_its_extension(cx: &mut TestAppContext) {
+        let mut opened = in_a_thread(cx);
+        opened.send(Outcome::OpenIdeTab {
+            extension: "git".to_owned(),
+            tab: "review".to_owned(),
+            params: Vec::new(),
+        });
+        opened.at_the_desk(|desk, cx| desk.open_file("src/main.rs", cx));
+        opened.settle();
+        assert_eq!(opened.tabs(), 2);
+        let local = HostId::new("local").unwrap();
+        opened.web.declare_no_tabs_on(&local);
+        opened.change();
+        assert_eq!(opened.tabs(), 1);
+    }
+
+    #[gpui::test]
+    fn the_tabs_of_another_computer_stay_when_the_shown_one_has_no_such_tab(
+        cx: &mut TestAppContext
+    ) {
+        let mut opened = in_a_thread(cx);
+        opened.send(Outcome::OpenIdeTab {
+            extension: "git".to_owned(),
+            tab: "review".to_owned(),
+            params: Vec::new(),
+        });
+        let devbox = HostId::new("devbox").unwrap();
+        opened.web.declare_no_tabs_on(&devbox);
+        opened.show_host("devbox");
+        opened.send(Outcome::ExtensionsChanged(devbox));
+        assert_eq!(opened.tabs(), 1);
+    }
+
+    #[gpui::test]
+    fn a_switch_before_the_first_rest_leaves_the_other_computer_its_tabs(cx: &mut TestAppContext) {
+        let mut route = Route::default();
+        route.enter_host("devbox");
+        route.open_thread(("site", "t9"));
+        route.stand_at(Page::Threads, 0);
+        route.enter_host("local");
+        route.open_thread(("inv", "chat"));
+        let mut opened = begin(cx, (route, px(402.0)), DemoShell::rich());
+        opened.send(Outcome::OpenIdeTab {
+            extension: "git".to_owned(),
+            tab: "review".to_owned(),
+            params: Vec::new(),
+        });
+        assert_eq!(opened.tabs(), 1);
+        opened
+            .web
+            .declare_no_tabs_on(&HostId::new("devbox").unwrap());
+        opened.show_host("devbox");
+        assert_eq!(opened.rested(), 0, "nothing came to rest yet");
+        assert_eq!(opened.tabs(), 1);
     }
 }

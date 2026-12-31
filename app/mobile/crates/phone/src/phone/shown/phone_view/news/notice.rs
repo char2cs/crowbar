@@ -79,6 +79,16 @@ mod tests {
     }
 
     #[gpui::test]
+    fn a_host_that_took_the_key_away_is_not_said_to_come_back(cx: &mut TestAppContext) {
+        let mut opened = open_with(cx, (Route::default(), px(402.0)), DemoShell::on_down_host());
+        opened.wait(PATIENCE);
+        assert!(opened.window.debug_bounds("notice").is_some());
+        opened.all_are(HostState::NeedsRepair);
+        opened.wait(PATIENCE);
+        assert!(opened.window.debug_bounds("notice").is_none());
+    }
+
+    #[gpui::test]
     fn a_host_that_stays_away_is_waited_for_no_longer_than_it_takes_to_tell(
         cx: &mut TestAppContext
     ) {

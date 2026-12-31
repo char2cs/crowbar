@@ -2,14 +2,12 @@ use std::collections::BTreeMap;
 
 use browserbar::BrowserBar;
 use gpui::{Entity, Subscription};
-use panehost::{Keyboard, PaneHost, VisiblePane, WindowLook, chat_type};
+use panehost::{Keyboard, PaneHost, VisiblePane, WindowLook};
 use protocol::{PaneId, WishAnchor};
 use sheet::Frame;
 use stage::Page;
 use stageview::WebPlace;
 use webview::{Corners, ParentWindow};
-
-use crate::workspace::part::trouble::Trouble as _;
 
 pub(crate) struct Pages {
     pub(crate) host: PaneHost,
@@ -28,12 +26,9 @@ ui::opaque_debug!(Pages);
 
 impl Pages {
     pub(crate) fn new(
-        (mut host, parent): (PaneHost, ParentWindow),
+        (host, parent): (PaneHost, ParentWindow),
         look: WindowLook,
     ) -> Self {
-        if let Some(chat) = chat_type().or_tell("keeping a chat ready") {
-            host.keep_ready(chat);
-        }
         Self {
             host,
             parent,

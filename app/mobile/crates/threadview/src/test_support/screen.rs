@@ -6,7 +6,7 @@ use gpui::{
     AppContext as _, Entity, Modifiers, Pixels, Point, TestAppContext, VisualTestContext, point,
     px, size,
 };
-use sheet::{Alert, Answer, Frame, Insets, Phase, Request};
+use sheet::{Alert, Answer, Frame, Insets, Phase, Request, Tick};
 use stage::{Gesture, LevelPlace};
 use ui::{ReadPart, Readout, Surface, Theme, ToastPlacement, ToastQueue};
 
@@ -302,6 +302,19 @@ impl<'a> Screen<'a> {
             text: text.map(str::to_owned),
         };
         self.answer(&answer);
+    }
+
+    pub(crate) fn ticks(&self) -> Vec<Tick> {
+        let told = self.told.borrow();
+        let asked = told.iter().filter_map(|event| match event {
+            Event::Ask(request) => Some(&**request),
+            _ => None,
+        });
+        let ticks = asked.filter_map(|request| match request {
+            Request::Tick { tick } => Some(*tick),
+            _ => None,
+        });
+        ticks.collect()
     }
 
     pub(crate) fn asked(&self) -> Option<Request> {

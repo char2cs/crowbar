@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
+import { join } from 'node:path'
 import { Agent } from './agent.mjs'
-import { Computer } from './computer.mjs'
-import { DockerComputer } from './docker-computer.mjs'
+import { HERE, computerOn } from './elsewhere/choice.mjs'
 import { BRANCHES, FOLDERS, Household, QUESTION, SPACES, THREADS } from './household.mjs'
 
 const LONG = 300_000
@@ -13,7 +13,7 @@ const threadsIn = (name) => computer.daemon.get(`/v1/spaces/${household.spaces[n
 const treeOf = (name) => computer.daemon.get(`/v1/spaces/${household.spaces[name]}/tree`)
 
 beforeAll(async () => {
-  computer = process.env.CROWBAR_FLOW_DAEMON === 'docker' ? new DockerComputer() : new Computer()
+  computer = computerOn(process.env.CROWBAR_FLOW_DAEMON ?? HERE)
   await computer.start()
   agent = new Agent(computer)
   household = new Household(computer, agent)
@@ -68,6 +68,21 @@ describe('what the phone finds on the computer', () => {
     },
     LONG,
   )
+})
+
+describe('what a program on the computer writes', () => {
+  const ear = () => join(computer.root, 'ear')
+
+  test('is heard, once for each time', async () => {
+    await computer.machine.makeEar(ear())
+    for (const text of ['heron', 'tern']) {
+      const [heard] = await Promise.all([
+        computer.machine.hear(ear()),
+        computer.machine.write(ear(), text),
+      ])
+      expect(heard).toBe(text)
+    }
+  })
 })
 
 describe('the way to the computer', () => {

@@ -136,7 +136,7 @@ impl StageView {
         Touches::Taken
     }
 
-    fn is_open_beneath(
+    pub(crate) fn is_open_beneath(
         &self,
         page: Page,
     ) -> bool {

@@ -10,6 +10,7 @@ import (
 	"net/http/httptest"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/char2cs/crowbar/api/internal/api/middleware/paired"
 
@@ -33,6 +34,8 @@ type memoryClients struct {
 	mu      sync.Mutex
 	clients []domainclient.Client
 	err     error
+
+	revokeErr error
 }
 
 func (m *memoryClients) List(
@@ -44,6 +47,22 @@ func (m *memoryClients) List(
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	return append([]domainclient.Client(nil), m.clients...), m.err
+}
+
+func epoch() time.Time {
+	return time.Unix(0, 0)
+}
+
+func (m *memoryClients) Revoke(
+	_ context.Context,
+	id string,
+	_ time.Time,
+) error {
+	if m.revokeErr != nil {
+		return m.revokeErr
+	}
+	m.revoke(id)
+	return nil
 }
 
 func (m *memoryClients) revoke(
@@ -83,13 +102,13 @@ func (h *hijackRecorder) Hijack() (
 }
 
 func newRouter(
-	clients auth.ClientLister,
+	clients auth.ClientRoster,
 	conns *auth.Conns,
 	handler gin.HandlerFunc,
 ) *gin.Engine {
 	gin.SetMode(gin.TestMode)
 	r := gin.New()
-	r.Use(auth.Middleware(clients, conns))
+	r.Use(auth.Middleware(clients, conns, epoch))
 	r.GET(route, handler)
 	return r
 }

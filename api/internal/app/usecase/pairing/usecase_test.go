@@ -192,11 +192,11 @@ func checkLifecycle(
 	code := mintedCode(t, codes)
 	failWrongGuesses(t, codes, code, tc.guesses)
 	if tc.second {
-		_, _, _, err := codes.Redeem(context.Background(), code, "first", pairedAt())
+		_, _, _, err := codes.Redeem(context.Background(), pairing.Request{Code: code, Name: "first"}, pairedAt())
 		require.NoError(t, err)
 	}
 
-	_, _, _, err := codes.Redeem(context.Background(), code, "x", tc.useAt)
+	_, _, _, err := codes.Redeem(context.Background(), pairing.Request{Code: code, Name: "x"}, tc.useAt)
 	if tc.wantErr != nil {
 		require.ErrorIs(t, err, tc.wantErr)
 		return
@@ -212,7 +212,7 @@ func failWrongGuesses(
 ) {
 	t.Helper()
 	for range guesses {
-		_, _, _, err := codes.Redeem(context.Background(), wrongCodeFor(code), "x", pairedAt())
+		_, _, _, err := codes.Redeem(context.Background(), pairing.Request{Code: wrongCodeFor(code), Name: "x"}, pairedAt())
 		require.ErrorIs(t, err, pairingcode.ErrBadCode)
 	}
 }
@@ -269,7 +269,7 @@ func checkRacers(
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			_, _, _, err := codes.Redeem(context.Background(), code, "racer-"+strconv.Itoa(i), now)
+			_, _, _, err := codes.Redeem(context.Background(), pairing.Request{Code: code, Name: "racer-" + strconv.Itoa(i)}, now)
 			results <- err
 		}()
 	}
@@ -299,7 +299,7 @@ func TestRedeemIssuesHexTokensOfThirtyTwoBytes(t *testing.T) {
 	for range 16 {
 		code, err := codes.Mint(now)
 		require.NoError(t, err)
-		token, _, _, err := codes.Redeem(context.Background(), code, "x", now)
+		token, _, _, err := codes.Redeem(context.Background(), pairing.Request{Code: code, Name: "x"}, now)
 		require.NoError(t, err)
 
 		raw, err := hex.DecodeString(token)
@@ -378,7 +378,7 @@ func checkRedeemPersists(
 	code, err := codes.Mint(now)
 	require.NoError(t, err)
 
-	token, c, computer, err := codes.Redeem(context.Background(), code, clientName, now)
+	token, c, computer, err := codes.Redeem(context.Background(), pairing.Request{Code: code, Name: clientName}, now)
 	require.NoError(t, err)
 	assert.NotEmpty(t, token)
 	assert.Equal(t, clientName, c.Name)
@@ -387,6 +387,40 @@ func checkRedeemPersists(
 	require.Len(t, store.clients, 1)
 	assert.Equal(t, c.TokenHash, store.clients[0].TokenHash)
 	assert.NotEqual(t, token, store.clients[0].TokenHash)
+}
+
+func TestRedeemNamesThePairingWhoseKeyIsHeld(t *testing.T) {
+	t.Parallel()
+
+	revoked := pairedAt()
+	seeded := []domainclient.Client{
+		{ID: "phone", Name: "phone", TokenHash: domainclient.HashToken("phone-key")},
+		{ID: "tablet", Name: "phone", TokenHash: domainclient.HashToken("tablet-key")},
+		{ID: "gone", Name: "phone", TokenHash: domainclient.HashToken("gone-key"), RevokedAt: &revoked},
+	}
+	tests := []struct {
+		name string
+		held string
+		want string
+	}{
+		{name: "no key", held: ""},
+		{name: "a key that works", held: "phone-key", want: "phone"},
+		{name: "a key that was revoked", held: "gone-key"},
+		{name: "a key of nobody", held: "other"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			store := &fakeClients{clients: append([]domainclient.Client(nil), seeded...)}
+			codes, _ := pairing.New(store, store, studioMac)
+			request := pairing.Request{Code: mintedCode(t, codes), Name: "phone", Held: tc.held}
+			_, c, _, err := codes.Redeem(context.Background(), request, pairedAt())
+			require.NoError(t, err)
+			assert.Equal(t, tc.want, c.Replaces)
+			assert.Nil(t, store.clients[0].RevokedAt, "nothing is revoked before the new key is used")
+		})
+	}
 }
 
 func TestRedeemFailedPersistKeepsCodeForRetry(t *testing.T) {
@@ -398,11 +432,11 @@ func TestRedeemFailedPersistKeepsCodeForRetry(t *testing.T) {
 	code, err := codes.Mint(now)
 	require.NoError(t, err)
 
-	_, _, _, err = codes.Redeem(context.Background(), code, "laptop", now)
+	_, _, _, err = codes.Redeem(context.Background(), pairing.Request{Code: code, Name: "laptop"}, now)
 	require.ErrorContains(t, err, "pairing: persist client")
 
 	store.saveErr = nil
-	_, _, _, err = codes.Redeem(context.Background(), code, "laptop", now)
+	_, _, _, err = codes.Redeem(context.Background(), pairing.Request{Code: code, Name: "laptop"}, now)
 	require.NoError(t, err)
 }
 

@@ -7,6 +7,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"github.com/char2cs/crowbar/api/internal/api/middleware/auth"
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/pairing"
 )
@@ -33,7 +34,9 @@ func redeem(
 			writeBindFailure(c, err)
 			return
 		}
-		token, client, computer, err := codes.Redeem(c.Request.Context(), req.Code, req.Name, now())
+		held, _ := auth.Bearer(c)
+		request := pairing.Request{Code: req.Code, Name: req.Name, Held: held}
+		token, client, computer, err := codes.Redeem(c.Request.Context(), request, now())
 		if err != nil {
 			writeRedeemFailure(c, err)
 			return

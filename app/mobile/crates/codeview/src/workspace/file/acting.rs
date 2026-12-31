@@ -7,8 +7,10 @@ use store::Overwrite;
 use ui::{ToastContent, ToastKind};
 
 use crate::workspace::Workspace;
+use crate::workspace::file::carried::upload::Upload;
 use crate::workspace::file::file_inquiry::FileInquiry;
-use crate::workspace::file::upload::Upload;
+use crate::workspace::file::menu::SHARE;
+use crate::workspace::file::offering::path_of;
 use crate::workspace::question::inquiry::Inquiry;
 
 const COPIED: &str = "file-copied";
@@ -19,6 +21,9 @@ impl Workspace {
         (row, entry): (&str, &str),
         cx: &mut Context<'_, Self>,
     ) {
+        if let Some(path) = path_of(row).filter(|_| entry == SHARE) {
+            return self.share_file(path, cx);
+        }
         match self.file_action(row, entry) {
             Some(FileAction::CopyText(text, note)) => {
                 cx.write_to_clipboard(ClipboardItem::new_string(text));

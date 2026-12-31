@@ -76,11 +76,8 @@ final class MessageTests: XCTestCase {
     let host = UIView()
     let touch = FingerTouch(at: .zero, movement: .zero, in: host)
     let slide = try XCTUnwrap(Slide(SlideTests.HeldPan(.changed), after: .zero, in: host))
-    let note = Notification(
-      name: UIResponder.keyboardWillHideNotification,
-      userInfo: [UIResponder.keyboardFrameEndUserInfoKey: NSValue(cgRect: .zero)]
-    )
-    let move = try XCTUnwrap(KeyboardMove(note, over: host))
+    let note = Notification(name: UIResponder.keyboardWillHideNotification, userInfo: [:])
+    let move = KeyboardMove(try XCTUnwrap(KeyboardMotion(note)), to: 0, over: host)
     let cases: [Message] = [
       .findSwipe(touch), .slide(slide), .keyboard(move), .surroundings(Surroundings(around: host)),
     ]

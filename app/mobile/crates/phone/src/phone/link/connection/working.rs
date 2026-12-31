@@ -18,6 +18,7 @@ use tokio::runtime::Handle;
 use ui::ToastQueue;
 use webview::ParentWindow;
 
+use crate::phone::boot::places;
 use crate::phone::link::connection::Connection;
 use crate::phone::link::connection::page_host::THIS_PHONE;
 use crate::phone::link::error::Result;
@@ -63,6 +64,7 @@ pub(crate) fn parts(
         is_online: Rc::new(move |thread| is_online(&owner, thread)),
         toasts,
         choices: Choices::default(),
+        shared: places::shared_dir(&std::env::temp_dir()),
         saved: Layout::default(),
     })
 }

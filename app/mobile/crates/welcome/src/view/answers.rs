@@ -26,7 +26,7 @@ impl View {
                 self.decide((alert, Decision::of(button)), cx);
             },
             Answer::Leave => self.filming.leave(),
-            Answer::Return => self.filming.come_back(),
+            Answer::Return => self.come_back(cx),
             Answer::Keyboard { height, .. } => self.make_room(*height, cx),
             Answer::Slide { .. } => self.slide(Swipe::of(answer), window, cx),
             _ => return,

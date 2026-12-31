@@ -15,7 +15,7 @@ final class Sharing {
 
   func share(_ request: ShareRequest) {
     let sheet = UIActivityViewController(
-      activityItems: request.items,
+      activityItems: [request.file],
       applicationActivities: nil
     )
     sheet.popoverPresentationController?.sourceView = host

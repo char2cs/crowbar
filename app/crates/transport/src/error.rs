@@ -5,7 +5,8 @@ use protocol::HostId;
 use thiserror::Error;
 
 use crate::proxy::response::{
-    HOST_IDENTITY_CHANGED, HOST_UNREACHABLE, NO_CREDENTIAL, NO_HOST_NAMED, UNKNOWN_HOST,
+    HOST_IDENTITY_CHANGED, HOST_UNREACHABLE, KEY_REFUSED, NO_CREDENTIAL, NO_HOST_NAMED,
+    UNKNOWN_HOST,
 };
 
 type Cause = Box<dyn std::error::Error + Send + Sync>;
@@ -81,6 +82,8 @@ pub enum Error {
     NoHostNamed,
     #[error("no stored credential for this host \u{2014} pair it again")]
     NoCredential,
+    #[error("the host no longer accepts this key \u{2014} pair it again")]
+    KeyRefused,
     #[error("the stored credential is not a valid header value: {0}")]
     BadToken(#[source] http::header::InvalidHeaderValue),
     #[error("blocking task failed: {0}")]
@@ -176,6 +179,7 @@ impl Error {
             },
             Self::IdentityChanged(_) => Some(HOST_IDENTITY_CHANGED),
             Self::NoCredential => Some(NO_CREDENTIAL),
+            Self::KeyRefused => Some(KEY_REFUSED),
             Self::NoHostNamed => Some(NO_HOST_NAMED),
             Self::UnknownHost(_) => Some(UNKNOWN_HOST),
             _ => None,
@@ -187,7 +191,8 @@ impl Error {
 mod tests {
     use super::*;
     use crate::proxy::response::{
-        HOST_IDENTITY_CHANGED, HOST_UNREACHABLE, NO_CREDENTIAL, NO_HOST_NAMED, UNKNOWN_HOST,
+        HOST_IDENTITY_CHANGED, HOST_UNREACHABLE, KEY_REFUSED, NO_CREDENTIAL, NO_HOST_NAMED,
+        UNKNOWN_HOST,
     };
 
     #[test]
@@ -208,6 +213,7 @@ mod tests {
             ),
             (Error::UpgradeTimeout, Some(HOST_UNREACHABLE)),
             (Error::NoCredential, Some(NO_CREDENTIAL)),
+            (Error::KeyRefused, Some(KEY_REFUSED)),
             (Error::NoHostNamed, Some(NO_HOST_NAMED)),
             (Error::UnknownHost(host), Some(UNKNOWN_HOST)),
             (Error::Forbidden("x".into()), None),

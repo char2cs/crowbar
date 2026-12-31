@@ -3,7 +3,6 @@ pub(crate) mod field;
 pub(crate) mod held_row;
 pub(crate) mod palette;
 pub(crate) mod scheme;
-pub(crate) mod shared_file;
 pub(crate) mod tick;
 
 use serde::{Deserialize, Serialize};
@@ -18,7 +17,6 @@ use crate::request::alert::Alert;
 use crate::request::held_row::HeldRow;
 use crate::request::palette::Palette;
 use crate::request::scheme::Scheme;
-use crate::request::shared_file::SharedFile;
 use crate::request::tick::Tick;
 use crate::shape::color::Color;
 use crate::shape::frame::Frame;
@@ -59,9 +57,7 @@ pub enum Request {
     },
     Alert(Alert),
     Share {
-        text: Option<String>,
-        link: Option<String>,
-        file: Option<SharedFile>,
+        path: String,
         anchor: Frame,
     },
     Camera {

@@ -44,6 +44,15 @@ final class InterfaceTests: XCTestCase {
   }
 
   @MainActor
+  func testOnlyADockedKeyboardMakesRoomAndWithoutOneThereIsNone() {
+    let stage = Stage.lit()
+    let interface = interface(on: stage, HandCamera(access: .denied), Rust())
+    XCTAssertFalse(stage.view.keyboardLayoutGuide.followsUndockedKeyboard)
+    XCTAssertFalse(stage.view.keyboardLayoutGuide.usesBottomSafeArea)
+    XCTAssertTrue(interface.keyboard.pull.view === stage.view)
+  }
+
+  @MainActor
   func testTheCameraStandsUnderTheHeaderAndOverTheNewThreadButton() throws {
     let stage = Stage.lit()
     let interface = interface(on: stage, HandCamera(access: .denied), Rust())

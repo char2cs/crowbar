@@ -74,6 +74,11 @@ impl Workspace {
         self.pages_did(report.events, cx);
     }
 
+    pub(crate) fn shown_section(&self) -> Section {
+        let panel = self.shown_panel();
+        panel.map_or_default(|entry| Section::Panel(entry.panel))
+    }
+
     pub(crate) fn shown_panel(&self) -> Option<PanelEntry> {
         let Section::Panel(shown) = &self.section else {
             return None;

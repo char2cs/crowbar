@@ -13,7 +13,7 @@ import (
 type revocableWriter struct {
 	gin.ResponseWriter
 	request   *http.Request
-	clients   ClientLister
+	clients   ClientRoster
 	conns     *Conns
 	clientID  string
 	tokenHash string
@@ -29,7 +29,7 @@ func (w *revocableWriter) Hijack() (
 		return nil, nil, fmt.Errorf("auth: hijack: %w", err)
 	}
 	tracked := w.conns.track(w.clientID, conn)
-	client, err := lookup(w.request.Context(), w.clients, w.tokenHash)
+	client, _, err := lookup(w.request.Context(), w.clients, w.tokenHash)
 	if err == nil && client != nil {
 		return tracked, rw, nil
 	}

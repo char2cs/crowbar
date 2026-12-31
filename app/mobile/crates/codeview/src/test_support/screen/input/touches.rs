@@ -135,6 +135,11 @@ impl Screen<'_> {
         self.scroll(at, by);
     }
 
+    pub(crate) fn hold_in_code(&mut self) {
+        let at = self.middle_of_code();
+        self.long_press(at);
+    }
+
     pub(crate) fn tap_in_code(&mut self) {
         let at = self.middle_of_code();
         self.cx.simulate_click(at, Modifiers::default());

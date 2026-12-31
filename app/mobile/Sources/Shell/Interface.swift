@@ -42,7 +42,8 @@ final class Interface {
     newThread = NewThreadButton(in: view, symbols: symbols, say: say)
     header = HeaderView(over: view, symbols: symbols, say: say)
     driver = DriverView(over: view, answers: answers, header: header)
-    keyboard = Keyboard(under: view, say: say)
+    view.keyboardLayoutGuide.usesBottomSafeArea = false
+    keyboard = Keyboard(under: view, from: view.keyboardLayoutGuide, say: say)
     shortcuts = Shortcuts(on: host, say: say)
     alerts = Alerts(over: covers, say: say)
     sharing = Sharing(over: covers, in: view)

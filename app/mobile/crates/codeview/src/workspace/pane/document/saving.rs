@@ -94,6 +94,11 @@ impl Workspace {
         self.show_toast(&format!("save:{pane}"), said, cx);
     }
 
+    pub(crate) fn host(&self) -> &str {
+        let thread = self.thread.as_ref();
+        thread.map_or("The computer", |thread| &thread.host)
+    }
+
     fn wait_to_save(
         &mut self,
         pane: &PaneId,
@@ -102,8 +107,10 @@ impl Workspace {
         self.editors.keep_draft(pane, cx);
         self.waiting.insert(pane.clone());
         self.closing.remove(pane);
-        let host = self.thread.as_ref().map_or("The computer", |it| &it.host);
-        let text = format!("{host} is offline. This file is saved when it is back.");
+        let text = format!(
+            "{} is offline. This file is saved when it is back.",
+            self.host()
+        );
         let said = ToastContent::new(ToastKind::Info, text);
         self.show_toast(&format!("save:{pane}"), said, cx);
     }
