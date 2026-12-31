@@ -1,12 +1,18 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { IDBFactory } from 'fake-indexeddb'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { enterShell, leaveShell } from '@/__tests__/__fixtures__/shell/in-shell'
+import { setDevice } from '@/__tests__/__fixtures__/shell/set-device'
 import {
   changeDraftFiles,
   forgetDraftFiles,
+  forgetDraftFilesUnless,
+  moveDraftFiles,
   openDraftFiles,
+  storedDraftFiles,
   useDraftFiles,
 } from '@/features/agent/composer/draft/persist/draft-file'
+import { getDB } from '@/lib/persistence/idb/idb'
 import { toastManager } from '@/lib/interaction/toast-manager'
 
 const PICTURE = { path: '/tmp/shot.png', name: 'shot.png', size: 3 }
@@ -17,6 +23,7 @@ beforeEach(() => vi.stubGlobal('indexedDB', new IDBFactory()))
 
 afterEach(async () => {
   await forgetDraftFiles('d1')
+  leaveShell()
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
 })
@@ -69,5 +76,69 @@ describe('the files of a draft', () => {
       expect.objectContaining({ title: 'Could not attach that file' }),
     )
     expect(heldBy('d1').current).toBeUndefined()
+  })
+
+  it('move to the thread that was started from the draft', async () => {
+    await changeDraftFiles('d1', () => [notes()])
+    await moveDraftFiles('d1', 't1')
+    await moveDraftFiles('d1', 't2')
+
+    expect(heldBy('d1').current).toBeUndefined()
+    await expect(reopened('d1')).resolves.toBeUndefined()
+    await expect(storedDraftFiles('t1')).resolves.toEqual([notes()])
+    await expect(storedDraftFiles('t2')).resolves.toBeUndefined()
+  })
+
+  it('go when nothing they were attached to is there, unless they are being sent', async () => {
+    const all = ['alive', 'gone', 'sending']
+    for (const id of all) await changeDraftFiles(id, () => [notes()])
+    await navigator.locks.request('crowbar:draft-files:sending', () =>
+      forgetDraftFilesUnless((id) => id === 'alive'),
+    )
+    const left = await Promise.all(all.map(storedDraftFiles))
+    expect(left.map((files) => files?.length)).toEqual([1, undefined, 1])
+  })
+})
+
+describe('the files a phone picked for a draft', () => {
+  const bringing = (answer: () => Promise<Response>) => vi.stubGlobal('fetch', vi.fn(answer))
+
+  beforeEach(() => {
+    setDevice('phone')
+    enterShell()
+  })
+
+  it('are kept with what is in them, as the picked copy does not last', async () => {
+    bringing(async () => ({ ok: true, blob: async () => new Blob(['pixels']) }) as Response)
+    await changeDraftFiles('d1', () => [PICTURE])
+    bringing(async () => new Response(null, { status: 404 }))
+
+    const [picture] = (await reopened('d1')) ?? []
+
+    expect(picture?.name).toBe('shot.png')
+    await expect((picture as File).text()).resolves.toBe('pixels')
+  })
+
+  it.each([
+    ['attached', () => changeDraftFiles('d1', () => [PICTURE, notes()])],
+    [
+      'opened again',
+      async () => {
+        await (await getDB()).put('draft-files', [PICTURE], 'd1')
+        await openDraftFiles('d1')
+        await changeDraftFiles('d1', (held) => [...held, notes()])
+      },
+    ],
+  ])('are left out, and named, when they are gone as the draft is %s', async (_when, attach) => {
+    bringing(async () => new Response(null, { status: 404 }))
+    const said = vi.spyOn(toastManager, 'add')
+
+    await attach()
+
+    expect(heldBy('d1').current?.map(({ name }) => name)).toEqual(['a.txt'])
+    expect(said.mock.calls.map(([shown]) => shown?.description)).toEqual([
+      'shot.png can no longer be read. Attach it again.',
+    ])
+    await expect(storedDraftFiles('d1')).resolves.toHaveLength(1)
   })
 })

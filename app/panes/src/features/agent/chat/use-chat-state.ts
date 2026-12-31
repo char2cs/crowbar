@@ -1,5 +1,6 @@
 import type { ChatDraft } from '@/features/agent/chat/input/chat-draft'
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { finishUnsentFiles } from '@/components/layout/draft/draft-thread'
 import { useDraftSendingStore } from '@/features/agent/lib/chat/draft-chat'
 import { resolveChatProjectId } from '@/features/panes/lib/chat/chat-project'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
@@ -35,6 +36,10 @@ function useChatFeedState(chatId: string) {
   const telemetry = useChatTelemetry(chatId)
   const [initialScrollPosition] = useState(() => getScrollPosition(chatId))
   useChatOpenMark(facts.status)
+  const isLive = facts.status === 'live'
+  useEffect(() => {
+    if (isLive) void finishUnsentFiles(chatId)
+  }, [chatId, isLive])
   const unfollowed =
     facts.status === 'error'
       ? feedError || 'Couldn’t reach this chat. Crowbar keeps trying.'

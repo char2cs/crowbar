@@ -27,7 +27,7 @@ const DRAFT_ADD: AddWish = {
   attach: { id: 'attach', title: ATTACH, role: 'main', enabled: false },
 }
 
-type OnAttach = (files: DraftFile[]) => void
+type OnAttach = (files: DraftFile[]) => Promise<void>
 
 interface DraftActionsProps {
   hostId: string
@@ -39,9 +39,9 @@ interface DraftActionsProps {
 
 function DraftAddSheet({ onAttach, onClose }: { onAttach: OnAttach; onClose: () => void }) {
   const onAnswer = (answer: WishAnswer) => {
-    if (answer.kind === 'addFiles')
-      onAttach(answer.files.map(({ name, path, bytes }) => ({ name, path, size: bytes })))
-    onClose()
+    if (answer.kind !== 'addFiles') return onClose()
+    const picked = answer.files.map(({ name, path, bytes }) => ({ name, path, size: bytes }))
+    void onAttach(picked).finally(onClose)
   }
   useShellSheet(DRAFT_ADD, onAnswer)
   return null
@@ -52,7 +52,7 @@ function AttachButton({ disabled, onAttach }: { disabled: boolean; onAttach: OnA
   const isShellDrawn = useShellDraws('add')
   const [isSheetOpen, setSheetOpen] = useState(false)
   const chosen = (event: ChangeEvent<HTMLInputElement>) => {
-    onAttach(Array.from(event.target.files ?? []))
+    void onAttach(Array.from(event.target.files ?? []))
     event.target.value = ''
   }
   return (
