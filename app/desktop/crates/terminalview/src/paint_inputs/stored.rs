@@ -52,6 +52,7 @@ impl Settings {
                 number("terminalCursorWidth", CURSOR_WIDTH),
                 base.cursor_width,
             ),
+            typing: base.typing,
         }
     }
 }

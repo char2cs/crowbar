@@ -5,6 +5,7 @@ mod test_support;
 mod text_area;
 mod text_input;
 
+pub use field::{Keyboard, KeyboardNews, tell_when_done};
 pub(crate) use text_area::bindings as text_area_bindings;
 pub use text_area::{TextArea, TextAreaCondition, TextAreaSize};
 pub use text_input::TextInput;

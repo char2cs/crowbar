@@ -10,7 +10,8 @@ pub use button::{Button, ButtonSize, ButtonVariant};
 pub use divider::{Axis, Sash, SashDrag, Separator};
 pub use drag::{DraggedFile, DraggedRow, drag_window, window_drag_strip};
 pub use editor::{
-    TextArea, TextAreaCondition, TextAreaSize, TextInput, TextInputEvent, TextInputStyle,
+    Keyboard, KeyboardNews, TextArea, TextAreaCondition, TextAreaSize, TextInput, TextInputEvent,
+    TextInputStyle, tell_when_done,
 };
 pub(crate) use editor::{text_area_bindings, text_input_bindings};
 pub use tabs::{TabItem, Tabs, TabsStyle};

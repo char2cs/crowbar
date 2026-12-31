@@ -15,7 +15,7 @@ use gpui::{
 
 use crate::control::editor::document::buffer::Buffer;
 use crate::control::editor::document::history::History;
-use crate::control::editor::field::Blink;
+use crate::control::editor::field::{Blink, KeyboardNews};
 use crate::control::editor::text_area::handler::enter_key::EnterKey;
 use crate::control::editor::text_area::view::layout::Layout;
 use crate::control::editor::text_input::text_input_event::TextInputEvent;
@@ -118,7 +118,7 @@ impl TextArea {
     ) {
         self.history = History::default();
         self.buffer.set_text(text);
-        self.restart_blink(cx);
+        self.show(KeyboardNews::Text, cx);
     }
 
     pub fn focus(
@@ -131,22 +131,6 @@ impl TextArea {
 
     pub(crate) fn accepts_input(&self) -> bool {
         self.condition.accepts_input()
-    }
-
-    pub(crate) fn changed(
-        &mut self,
-        cx: &mut Context<'_, Self>,
-    ) {
-        cx.emit(TextInputEvent::Changed(self.buffer.text().to_owned()));
-        self.restart_blink(cx);
-    }
-
-    pub(crate) fn restart_blink(
-        &mut self,
-        cx: &mut Context<'_, Self>,
-    ) {
-        self.blink.restart();
-        cx.notify();
     }
 }
 

@@ -119,4 +119,19 @@ mod tests {
         screen.pick("paste");
         assert_eq!(daemon.typed(), "hello");
     }
+
+    #[gpui::test]
+    fn every_field_a_phone_can_show_tells_the_keyboard_its_length(cx: &mut TestAppContext) {
+        let mut screen = Screen::open(cx);
+        assert_eq!(screen.fields_say(), [Some(4); 3]);
+        screen.press("open terminal");
+        let daemon = screen.connect_terminal();
+        daemon.prints("$ 你好😀");
+        screen.settle();
+        let page = screen.terminal_page();
+        let view = page.read_with(screen.cx, |page, _| page.view.clone());
+        assert_eq!(screen.said_by(&view), Some(6));
+        screen.open_file("a.rs");
+        assert_eq!(screen.file_says(), Some("saved".len()));
+    }
 }

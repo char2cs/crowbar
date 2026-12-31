@@ -19,7 +19,7 @@ use gpui::{
 };
 
 use crate::control::editor::document::buffer::Buffer;
-use crate::control::editor::field::Blink;
+use crate::control::editor::field::{Blink, KeyboardNews};
 use crate::control::editor::text_input::text_input_event::TextInputEvent;
 use crate::control::editor::text_input::view::text_input_style::TextInputStyle;
 use crate::display::TrackedLine;
@@ -120,7 +120,7 @@ impl TextInput {
         cx: &mut Context<'_, Self>,
     ) {
         self.buffer.set_text(text);
-        self.restart_blink(cx);
+        self.show(KeyboardNews::Text, cx);
     }
 
     pub fn focus(
@@ -129,22 +129,6 @@ impl TextInput {
         cx: &mut App,
     ) {
         window.focus(&self.focus_handle, cx);
-    }
-
-    pub(crate) fn changed(
-        &mut self,
-        cx: &mut Context<'_, Self>,
-    ) {
-        cx.emit(TextInputEvent::Changed(self.buffer.text().to_owned()));
-        self.restart_blink(cx);
-    }
-
-    pub(crate) fn restart_blink(
-        &mut self,
-        cx: &mut Context<'_, Self>,
-    ) {
-        self.blink.restart();
-        cx.notify();
     }
 }
 

@@ -5,9 +5,10 @@ pub mod testing;
 mod ui;
 
 pub use control::{
-    Axis, Button, ButtonSize, ButtonVariant, Checkbox, DraggedFile, DraggedRow, IconButton, Sash,
-    SashDrag, Separator, Switch, TabItem, Tabs, TabsStyle, TextArea, TextAreaCondition,
-    TextAreaSize, TextInput, TextInputEvent, TextInputStyle, drag_window, window_drag_strip,
+    Axis, Button, ButtonSize, ButtonVariant, Checkbox, DraggedFile, DraggedRow, IconButton,
+    Keyboard, KeyboardNews, Sash, SashDrag, Separator, Switch, TabItem, Tabs, TabsStyle, TextArea,
+    TextAreaCondition, TextAreaSize, TextInput, TextInputEvent, TextInputStyle, drag_window,
+    tell_when_done, window_drag_strip,
 };
 pub use display::floating::{
     AlertButton, AlertRequest, AlertRole, AskAlert, ContextMenu, Cover, Dialog, DialogSize,

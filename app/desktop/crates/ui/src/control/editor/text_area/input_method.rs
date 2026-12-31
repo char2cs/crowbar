@@ -4,6 +4,7 @@ use gpui::{
     Bounds, Context, EntityInputHandler, Pixels, Point, UTF16Selection, Window, point, size,
 };
 
+use crate::control::editor::document::buffer::Buffer;
 use crate::control::editor::document::edit::Edit;
 use crate::control::editor::text_area::TextArea;
 use crate::control::editor::text_area::handler::editing::edit_kind;
@@ -78,7 +79,7 @@ impl EntityInputHandler for TextArea {
         cx: &mut Context<'_, Self>,
     ) {
         let range = range.map(|range| self.buffer.range_from_utf16(&range));
-        let selected = selected.map(|range| self.buffer.range_from_utf16(&range));
+        let selected = selected.map(|range| Buffer::with_text(text).range_from_utf16(&range));
         self.edit(Edit::Other, cx, |buffer| {
             buffer.replace_and_mark(range, text, selected);
         });
@@ -113,6 +114,37 @@ impl EntityInputHandler for TextArea {
         let local = point(local.x, local.y + self.scroll);
         let index = self.layout.index_for_point(local);
         Some(self.buffer.utf16_offset(index))
+    }
+
+    fn text_length_utf16(
+        &mut self,
+        _: &mut Window,
+        _: &mut Context<'_, Self>,
+    ) -> Option<usize> {
+        Some(self.buffer.utf16_offset(self.buffer.text().len()))
+    }
+
+    fn set_selected_text_range(
+        &mut self,
+        range: Range<usize>,
+        _: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) {
+        self.buffer.select_utf16(&range);
+        self.restart_blink(cx);
+    }
+
+    fn selection_bounds_for_range(
+        &mut self,
+        range: Range<usize>,
+        bounds: Bounds<Pixels>,
+        _: &mut Window,
+        _: &mut Context<'_, Self>,
+    ) -> Vec<Bounds<Pixels>> {
+        let range = self.buffer.range_from_utf16(&range);
+        let origin = point(bounds.left(), bounds.top() - self.scroll);
+        let bands = self.layout.selection_bounds(&range).into_iter();
+        bands.map(|band| band + origin).collect()
     }
 }
 
@@ -168,6 +200,33 @@ mod tests {
             first.zip(last).map(|(a, b)| f32::from(b.top() - a.top()))
         });
         assert_eq!(heights, Some(20.0));
+    }
+
+    #[gpui::test]
+    fn an_on_screen_keyboard_can_select_and_replace_across_lines(cx: &mut TestAppContext) {
+        let (area, cx) = area(cx);
+        area.update(cx, |area, cx| area.set_text("😀 one\n你好 teh", cx));
+        cx.run_until_parked();
+        let (length, bands) = area.update_in(cx, |area, window, cx| {
+            let bounds = area.bounds.unwrap_or_default();
+            area.set_selected_text_range(3..9, window, cx);
+            let bands = area.selection_bounds_for_range(3..9, bounds, window, cx);
+            area.replace_text_in_range(Some(10..13), "the", window, cx);
+            (area.text_length_utf16(window, cx), bands.len())
+        });
+        assert_eq!((length, bands), (Some(13), 2));
+        assert_eq!(area_text(&area, cx), "😀 one\n你好 the");
+    }
+
+    #[gpui::test]
+    fn a_selection_from_the_keyboard_is_typed_over(cx: &mut TestAppContext) {
+        let (area, cx) = area(cx);
+        area.update(cx, |area, cx| area.set_text("你好 teh", cx));
+        area.update_in(cx, |area, window, cx| {
+            area.set_selected_text_range(3..6, window, cx);
+            area.replace_text_in_range(None, "the", window, cx);
+        });
+        assert_eq!(area_text(&area, cx), "你好 the");
     }
 
     #[cfg(target_os = "linux")]

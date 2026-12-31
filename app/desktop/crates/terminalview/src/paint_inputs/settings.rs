@@ -1,6 +1,8 @@
 use terminal::CursorShape;
 use ui::font::MONO_FAMILY;
 
+use crate::paint_inputs::typing::Typing;
+
 const DEFAULT_FONT_SIZE: f32 = 14.0;
 const MIN_FONT_SIZE: f32 = 8.0;
 const MAX_FONT_SIZE: f32 = 32.0;
@@ -17,6 +19,7 @@ pub struct Settings {
     pub cursor_shape: CursorShape,
     pub cursor_blink: bool,
     pub cursor_width: f32,
+    pub typing: Typing,
 }
 
 impl Default for Settings {
@@ -30,6 +33,7 @@ impl Default for Settings {
             cursor_shape: CursorShape::Block,
             cursor_blink: true,
             cursor_width: DEFAULT_CURSOR_WIDTH,
+            typing: Typing::default(),
         }
     }
 }

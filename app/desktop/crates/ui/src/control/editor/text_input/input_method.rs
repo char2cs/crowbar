@@ -2,6 +2,7 @@ use std::ops::Range;
 
 use gpui::{Bounds, Context, EntityInputHandler, Pixels, Point, UTF16Selection, Window};
 
+use crate::control::editor::document::buffer::Buffer;
 use crate::control::editor::text_input::{TextInput, TextInputEvent};
 
 const RETURN: &str = "\n";
@@ -79,7 +80,7 @@ impl EntityInputHandler for TextInput {
         cx: &mut Context<'_, Self>,
     ) {
         let range = range.map(|range| self.buffer.range_from_utf16(&range));
-        let selected = selected.map(|range| self.buffer.range_from_utf16(&range));
+        let selected = selected.map(|range| Buffer::with_text(text).range_from_utf16(&range));
         self.buffer.replace_and_mark(range, text, selected);
         self.changed(cx);
     }
@@ -110,11 +111,40 @@ impl EntityInputHandler for TextInput {
         let index = line.index_for_x(local.x)?;
         Some(self.buffer.utf16_offset(index))
     }
+
+    fn text_length_utf16(
+        &mut self,
+        _: &mut Window,
+        _: &mut Context<'_, Self>,
+    ) -> Option<usize> {
+        Some(self.buffer.utf16_offset(self.buffer.text().len()))
+    }
+
+    fn set_selected_text_range(
+        &mut self,
+        range: Range<usize>,
+        _: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) {
+        self.buffer.select_utf16(&range);
+        self.restart_blink(cx);
+    }
+
+    fn selection_bounds_for_range(
+        &mut self,
+        range: Range<usize>,
+        bounds: Bounds<Pixels>,
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) -> Vec<Bounds<Pixels>> {
+        let band = self.bounds_for_range(range, bounds, window, cx);
+        band.into_iter().collect()
+    }
 }
 
 #[cfg(test)]
 mod tests {
-    use gpui::TestAppContext;
+    use gpui::{Entity, TestAppContext, VisualTestContext};
 
     use super::*;
     use crate::control::editor::test_support::field::{field, text_of};
@@ -164,6 +194,63 @@ mod tests {
             input.text_for_range(1..3, &mut None, window, cx)
         });
         assert_eq!(slice.as_deref(), Some("😀"));
+    }
+
+    fn replaced(
+        input: &Entity<TextInput>,
+        (wrong, right): (&Range<usize>, &str),
+        cx: &mut VisualTestContext,
+    ) -> (Option<usize>, Option<Range<usize>>) {
+        input.update_in(cx, |input, window, cx| {
+            let length = input.text_length_utf16(window, cx);
+            input.set_selected_text_range(wrong.clone(), window, cx);
+            let selected = input.selected_text_range(false, window, cx);
+            input.replace_text_in_range(Some(wrong.clone()), right, window, cx);
+            (length, selected.map(|selected| selected.range))
+        })
+    }
+
+    #[gpui::test]
+    fn an_on_screen_keyboard_can_select_and_replace_beyond_ascii(cx: &mut TestAppContext) {
+        let cases = [
+            ("teh", 0..3, "the", "the"),
+            ("😀 teh", 3..6, "the", "😀 the"),
+            ("你好 wrld", 3..7, "world", "你好 world"),
+            ("a👨‍👩‍👧b", 1..9, "", "ab"),
+        ];
+        for (typed, wrong, right, want) in cases {
+            let (input, cx) = field(cx);
+            cx.simulate_input(typed);
+            let seen = replaced(&input, (&wrong, right), cx);
+            let length = typed.encode_utf16().count();
+            assert_eq!(seen, (Some(length), Some(wrong)), "{typed}");
+            assert_eq!(text_of(&input, cx), want);
+        }
+    }
+
+    #[gpui::test]
+    fn a_composition_after_an_emoji_keeps_the_caret_it_was_given(cx: &mut TestAppContext) {
+        let (input, cx) = field(cx);
+        cx.simulate_input("😀");
+        let selected = input.update_in(cx, |input, window, cx| {
+            input.replace_and_mark_text_in_range(None, "你好", Some(1..2), window, cx);
+            input.selected_text_range(false, window, cx)
+        });
+        assert_eq!(selected.map(|selected| selected.range), Some(3..4));
+    }
+
+    #[gpui::test]
+    fn a_selection_is_drawn_where_its_text_is(cx: &mut TestAppContext) {
+        let (input, cx) = field(cx);
+        cx.simulate_input("hello");
+        cx.run_until_parked();
+        let (range, bands) = input.update_in(cx, |input, window, cx| {
+            let bounds = input.bounds.unwrap_or_default();
+            let range = input.bounds_for_range(1..3, bounds, window, cx);
+            let bands = input.selection_bounds_for_range(1..3, bounds, window, cx);
+            (range, bands)
+        });
+        assert_eq!(range.into_iter().collect::<Vec<_>>(), bands);
     }
 
     #[cfg(target_os = "linux")]

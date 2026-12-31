@@ -189,7 +189,7 @@ impl Screen<'_> {
         pane.unwrap_or_else(|| panic!("{name} has no tab"))
     }
 
-    fn state(&mut self) -> Entity<EditorState> {
+    pub(in crate::test_support::screen) fn state(&mut self) -> Entity<EditorState> {
         let pane = self.shown_pane();
         let view = self
             .workspace

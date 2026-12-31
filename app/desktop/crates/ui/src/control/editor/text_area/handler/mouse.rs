@@ -1,6 +1,6 @@
 use gpui::{Context, MouseDownEvent, MouseUpEvent, Pixels, Point, ScrollEvent, Window, point};
 
-use crate::control::editor::field::SelectionDrag;
+use crate::control::editor::field::{KeyboardNews, SelectionDrag, tell_keyboard};
 use crate::control::editor::text_area::TextArea;
 use crate::control::editor::text_area::wrapped_element::Viewport;
 use crate::control::editor::text_area::wrapped_element::clamp;
@@ -48,10 +48,11 @@ impl TextArea {
     pub(crate) fn on_mouse_down(
         &mut self,
         event: &MouseDownEvent,
-        _: &mut Window,
+        window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
         self.selecting = true;
+        tell_keyboard(KeyboardNews::Wanted, &self.focus_handle, window, cx);
         let offset = self.offset_at(event.position);
         self.buffer.press(
             offset,
@@ -147,11 +148,13 @@ impl TextArea {
 mod tests {
     use gpui::{Modifiers, TestAppContext, point, px};
 
+    use super::KeyboardNews;
     use crate::control::editor::test_support::{
         area::{area, area_text},
         clicks::press,
     };
     use crate::foundation::design::tokens::timing;
+    use crate::testing::keyboard_news;
 
     #[gpui::test]
     fn clicking_a_row_places_the_caret_on_it(cx: &mut TestAppContext) {
@@ -175,6 +178,15 @@ mod tests {
         cx.simulate_click(point(px(290.0), px(70.0)), Modifiers::none());
         cx.simulate_input("!");
         assert_eq!(area_text(&area, cx), "abc\ndef!");
+    }
+
+    #[gpui::test]
+    fn a_press_on_the_area_that_is_typed_in_brings_the_keyboard_back(cx: &mut TestAppContext) {
+        let (_, cx) = area(cx);
+        cx.run_until_parked();
+        assert!(!keyboard_news(cx).contains(&KeyboardNews::Wanted));
+        cx.simulate_click(point(px(13.0), px(18.0)), Modifiers::none());
+        assert!(keyboard_news(cx).contains(&KeyboardNews::Wanted));
     }
 
     #[gpui::test]

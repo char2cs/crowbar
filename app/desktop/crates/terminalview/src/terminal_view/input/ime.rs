@@ -7,6 +7,7 @@ use gpui::{
 
 use crate::terminal_view::TerminalView;
 use crate::terminal_view::paint::{Look, PreeditSite, cursor_bounds};
+use crate::terminal_view::typed_line::length;
 
 const COMPOSITION_UNDERLINE: f32 = 1.0;
 
@@ -75,7 +76,7 @@ impl EntityInputHandler for TerminalView {
         _: &mut Window,
         _: &mut Context<'_, Self>,
     ) -> Option<String> {
-        let text = self.preedit.as_ref()?;
+        let text = self.typed_text()?;
         let units: Vec<u16> = text.encode_utf16().collect();
         let start = range.start.min(units.len());
         let end = range.end.min(units.len());
@@ -89,10 +90,7 @@ impl EntityInputHandler for TerminalView {
         _: &mut Window,
         _: &mut Context<'_, Self>,
     ) -> Option<UTF16Selection> {
-        let end = self
-            .preedit
-            .as_ref()
-            .map_or(0, |text| text.encode_utf16().count());
+        let end = self.typed_text().map_or(0, |text| length(&text));
         Some(UTF16Selection {
             range: end..end,
             reversed: false,
@@ -104,8 +102,9 @@ impl EntityInputHandler for TerminalView {
         _: &mut Window,
         _: &mut Context<'_, Self>,
     ) -> Option<Range<usize>> {
-        let text = self.preedit.as_ref()?;
-        Some(0..text.encode_utf16().count())
+        let start = length(&self.line);
+        let composed = self.preedit.as_ref()?;
+        Some(start..start + length(composed))
     }
 
     fn unmark_text(
@@ -113,21 +112,20 @@ impl EntityInputHandler for TerminalView {
         _: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
-        self.preedit = None;
+        let composed = self.preedit.take();
+        self.keep_composed(composed, cx);
         cx.notify();
     }
 
     fn replace_text_in_range(
         &mut self,
-        _: Option<Range<usize>>,
+        range: Option<Range<usize>>,
         text: &str,
         _: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
         self.preedit = None;
-        if !text.is_empty() {
-            self.type_text(text, cx);
-        }
+        self.type_over(range, text, cx);
         cx.notify();
     }
 
@@ -141,6 +139,14 @@ impl EntityInputHandler for TerminalView {
     ) {
         self.preedit = (!text.is_empty()).then(|| text.to_owned());
         cx.notify();
+    }
+
+    fn text_length_utf16(
+        &mut self,
+        _: &mut Window,
+        _: &mut Context<'_, Self>,
+    ) -> Option<usize> {
+        Some(self.typed_text().map_or(0, |text| length(&text)))
     }
 
     fn bounds_for_range(
@@ -175,7 +181,7 @@ impl EntityInputHandler for TerminalView {
 mod tests {
     use gpui::{EntityInputHandler, TestAppContext};
 
-    use crate::test_support::{open, typed};
+    use crate::test_support::{feed, open, sent, typed};
 
     #[gpui::test]
     fn composition_is_held_until_committed_as_typed_text(cx: &mut TestAppContext) {
@@ -196,5 +202,21 @@ mod tests {
             .view
             .update_in(cx, |view, window, cx| view.marked_text_range(window, cx));
         assert_eq!(marked, None);
+    }
+
+    #[gpui::test]
+    fn keys_of_a_desktop_see_no_text_but_what_is_composed(cx: &mut TestAppContext) {
+        let (harness, cx) = open(cx);
+        feed(&harness, cx, "$ abc");
+        sent(&harness);
+        let (length, text, selected) = harness.view.update_in(cx, |view, window, cx| {
+            let length = view.text_length_utf16(window, cx);
+            let text = view.text_for_range(0..1, &mut None, window, cx);
+            let selected = view.selected_text_range(false, window, cx);
+            view.replace_text_in_range(Some(0..1), "é", window, cx);
+            (length, text, selected.map(|selected| selected.range))
+        });
+        assert_eq!((length, text, selected), (Some(0), None, Some(0..0)));
+        assert_eq!(typed(&harness), "é");
     }
 }
