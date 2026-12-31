@@ -48,13 +48,20 @@ impl StageView {
     pub(crate) fn trailing(
         &self,
         page: Page,
-    ) -> Option<Face> {
+    ) -> Vec<Face> {
         let are_files_open = self.stage().opened() == Page::Files;
         let chosen = are_files_open.then_some(ElementState::Selected);
-        let header = self.filling_of(page)?.header.as_ref()?;
-        let button = header.button.clone()?;
-        let id = part(&button.id, page).to_string();
-        Some(Face { id, ..button }.in_state(chosen.filter(|_| page == Page::Code)))
+        let header = self.filling_of(page).and_then(|it| it.header.as_ref());
+        let buttons = header.map_or_default(|header| header.buttons.clone());
+        let named = buttons.into_iter().map(|button| {
+            let id = part(&button.id, page).to_string();
+            Face { id, ..button }
+        });
+        let mut named: Vec<_> = named.collect();
+        let outermost = named.pop();
+        let chosen = chosen.filter(|_| page == Page::Code);
+        named.extend(outermost.map(|button| button.in_state(chosen)));
+        named
     }
 
     pub(crate) fn filling_of(
@@ -81,8 +88,8 @@ impl StageView {
         };
         let leading = levels.into_iter().chain(self.leading(page.page));
         let leading = leading.map(|face| place.leading(face.seen_by(share)));
-        let trailing = self.trailing(page.page);
-        let trailing = trailing.map(|face| place.trailing(face.seen_by(share)));
+        let trailing = self.trailing(page.page).into_iter().rev().enumerate();
+        let trailing = trailing.map(|(nth, face)| place.trailing((nth, face.seen_by(share))));
         let is_free = |button: &GlassButton| {
             is_on_screen(button) && (place.column.is_none() || is_seen(button, page, scene))
         };
@@ -185,7 +192,7 @@ mod tests {
     ) -> Filling {
         let header = Header {
             title: Title::Blank,
-            button: Some(Face::new((id, id), symbol)),
+            buttons: vec![Face::new((id, id), symbol)],
         };
         Filling {
             header: Some(header),
@@ -364,6 +371,34 @@ mod tests {
             let found = glass.iter().find(|button| button.face.id == id);
             let states = found.map(|button| button.face.states.as_slice());
             assert_eq!(states, Some(want), "{place:?}");
+        }
+    }
+
+    fn with_two_buttons() -> Filling {
+        let mut filling = with_a_button("files", FILES);
+        let header = filling.header.as_mut().expect("a header");
+        let save = Face::new(("save", "Save"), "FloppyDisk");
+        header.buttons.insert(0, save);
+        filling
+    }
+
+    #[gpui::test]
+    fn a_second_button_stands_inside_the_first_and_is_never_chosen(cx: &mut TestAppContext) {
+        type Case<'a> = ((Page, f32), &'a str, Option<(f32, bool)>);
+        const CASES: [Case<'_>; 5] = [
+            ((Page::Code, PHONE), "save-code", Some((292.0, false))),
+            ((Page::Code, PHONE), "files-code", Some((346.0, false))),
+            ((Page::Files, PHONE), "save-code", None),
+            ((Page::Files, PAD), "save-code", Some((690.0, false))),
+            ((Page::Files, PAD), "files-code", Some((744.0, true))),
+        ];
+        for (place, id, want) in CASES {
+            let mut opened = furnished(cx, place);
+            opened.change(|view, _, cx| view.fill(Page::Code, with_two_buttons(), cx));
+            let glass = opened.glass();
+            let found = glass.iter().find(|button| button.face.id == id);
+            let found = found.map(|it| (it.frame.x.round(), !it.face.states.is_empty()));
+            assert_eq!(found, want, "{id} at {place:?}");
         }
     }
 

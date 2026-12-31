@@ -112,9 +112,12 @@ mod tests {
             ],
             opens: opens.map(SharedString::from),
         });
-        let button = None;
+        let header = Header {
+            title,
+            buttons: Vec::new(),
+        };
         let filling = Filling {
-            header: Some(Header { title, button }),
+            header: Some(header),
             ..Filling::default()
         };
         let mut opened = open(cx, (Page::Thread, px(402.0)));

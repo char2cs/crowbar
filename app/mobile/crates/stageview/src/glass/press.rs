@@ -37,8 +37,9 @@ impl StageView {
             return self.go_back(window, cx);
         }
         let named = Page::ALL.into_iter().find_map(|page| {
-            let button = self.filling_of(page)?.header.as_ref()?.button.as_ref()?;
-            (part(&button.id, page) == id).then(|| (page, button.id.clone()))
+            let buttons = &self.filling_of(page)?.header.as_ref()?.buttons;
+            let pressed = buttons.iter().find(|button| part(&button.id, page) == id)?;
+            Some((page, pressed.id.clone()))
         });
         if let Some((page, button)) = named {
             return cx.emit(StageEvent::Button(page, button));
@@ -83,7 +84,7 @@ mod tests {
         let mut opened = open(cx, (Page::Code, px(PHONE)));
         let header = Header {
             title: Title::Blank,
-            button: Some(Face::new(("files", "Files"), "Folder")),
+            buttons: vec![Face::new(("files", "Files"), "Folder")],
         };
         let filling = Filling {
             header: Some(header),
