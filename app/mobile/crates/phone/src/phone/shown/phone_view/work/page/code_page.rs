@@ -3,7 +3,7 @@ use gpui::{App, Context, Window};
 use sheet::{Answer, Face};
 use slotview::{Segment, Tone};
 use stage::Page;
-use stageview::{Filling, Header, Title, Words};
+use stageview::{Filling, Foot, Header, Title, Words};
 
 use crate::phone::shown::phone_view::PhoneView;
 use crate::phone::shown::phone_view::work::page::beside::Top;
@@ -45,10 +45,12 @@ impl PhoneView {
         let code = Filling {
             header: Some(header(top)),
             body: code,
+            foot: Foot::AboveTheEdge,
         };
         let files = Filling {
             header: None,
             body: files,
+            ..Filling::default()
         };
         [code, files]
     }
@@ -143,7 +145,7 @@ fn header((words, buttons): Top) -> Header {
 
 #[cfg(test)]
 mod tests {
-    use gpui::{Modifiers, TestAppContext, point, px};
+    use gpui::{Edges, Modifiers, TestAppContext, point, px};
 
     use super::*;
     use crate::phone::route::Route;
@@ -196,6 +198,25 @@ mod tests {
         opened.press_part("close p2");
         opened.settle();
         assert_eq!(opened.tabs(), 0);
+    }
+
+    #[gpui::test]
+    fn the_tabs_stand_right_above_the_keyboard_or_the_edge(cx: &mut TestAppContext) {
+        let mut opened = in_a_thread(cx);
+        opened.sides.set(Edges {
+            bottom: px(34.0),
+            ..Edges::default()
+        });
+        opened.press("open-code-thread");
+        opened.settle();
+        for (height, room) in [(0, 34.0), (308, 308.0), (360, 360.0), (20, 34.0), (0, 34.0)] {
+            opened.tell(&format!(
+                r#"{{"kind":"keyboard","height":{height},"duration":0.25,"curve":7,"holder":"gpui"}}"#
+            ));
+            opened.settle();
+            let free = px(874.0 - room) - opened.part("New tab").bottom();
+            assert_eq!(free, px(10.0), "a keyboard of {height}");
+        }
     }
 
     fn in_the_header(opened: &mut Opened) -> Vec<String> {

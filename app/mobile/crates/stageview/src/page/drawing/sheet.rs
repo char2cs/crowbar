@@ -85,6 +85,7 @@ impl StageView {
                 return div().size_full().child(levels.stand(standing, cx));
             },
         };
+        let edge = self.safe_area(window).bottom;
         let bar = self.bar((seen, filling.header.as_ref()), window, cx);
         div()
             .relative()
@@ -92,7 +93,7 @@ impl StageView {
             .flex_col()
             .size_full()
             .pt(self.top(window))
-            .pb(self.keyboard())
+            .pb(filling.foot.room(self.keyboard(), edge))
             .children(bar)
             .child(div().relative().flex_1().min_h_0().child(cut(seen, body)))
     }

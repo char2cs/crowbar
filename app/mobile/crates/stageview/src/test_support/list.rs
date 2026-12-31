@@ -30,6 +30,7 @@ impl List {
         Filling {
             header: None,
             body: Body::Levels(Rc::new(self.clone())),
+            ..Filling::default()
         }
     }
 

@@ -133,6 +133,7 @@ mod tests {
         Filling {
             header: Some(header),
             body: Body::Empty,
+            ..Filling::default()
         }
     }
 
@@ -251,6 +252,7 @@ mod tests {
         let filling = Filling {
             header: Some(header),
             body: Body::Empty,
+            ..Filling::default()
         };
         opened.change(|view, _, cx| view.fill(Page::Thread, filling, cx));
     }
