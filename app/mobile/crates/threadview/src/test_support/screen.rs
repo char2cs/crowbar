@@ -8,7 +8,7 @@ use gpui::{
 };
 use sheet::{Alert, Answer, Phase, Request};
 use stage::{Gesture, LevelPlace};
-use ui::{ReadPart, Readout, ToastPlacement, ToastQueue};
+use ui::{ReadPart, Readout, Surface, Theme, ToastPlacement, ToastQueue};
 
 use crate::test_support::disk::Disk;
 use crate::test_support::rows::home;
@@ -131,6 +131,19 @@ impl<'a> Screen<'a> {
     pub(crate) fn refresh(&mut self) {
         self.view.update(self.cx, View::refresh);
         self.draw();
+    }
+
+    pub(crate) fn raised(&mut self) -> Vec<f32> {
+        self.cx.update(|window, cx| {
+            let card = Theme::of(window, cx).palette(Surface::Window).card();
+            let quads = window.painted_quads();
+            let cards = quads.iter().filter(|quad| quad.background == card.into());
+            let mut heights: Vec<f32> = cards
+                .map(|quad| quad.bounds.size.height.as_f32() / window.scale_factor())
+                .collect();
+            heights.dedup();
+            heights
+        })
     }
 
     pub(crate) fn elements(&mut self) -> Vec<ReadPart> {

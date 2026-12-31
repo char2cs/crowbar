@@ -100,6 +100,28 @@ mod tests {
     }
 
     #[gpui::test]
+    fn the_status_bar_is_told_once_what_it_stands_on(cx: &mut TestAppContext) {
+        use Appearance::{Dark, Light};
+        let mut opened = open(cx, (Route::default(), px(402.0)));
+        assert_eq!(opened.grounds(), [Light], "as it opens");
+        let cases: [(bool, &[Appearance]); 4] = [
+            (true, &[Light, Dark]),
+            (true, &[Light, Dark]),
+            (false, &[Light, Dark, Light]),
+            (false, &[Light, Dark, Light]),
+        ];
+        for (dark, told) in cases {
+            opened.tell(&surroundings(
+                &format!(r#""dark":{dark},"textScale":1"#),
+                "",
+            ));
+            assert_eq!(opened.grounds(), told, "the device");
+        }
+        opened.choose(None, Some("dark"));
+        assert_eq!(opened.grounds(), [Light, Dark, Light, Dark], "the settings");
+    }
+
+    #[gpui::test]
     fn with_less_motion_a_page_is_there_at_once(cx: &mut TestAppContext) {
         let mut opened = open(cx, (Route::default(), px(402.0)));
         opened.tell(&surroundings(

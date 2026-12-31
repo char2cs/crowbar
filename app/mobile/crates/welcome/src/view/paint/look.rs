@@ -29,7 +29,7 @@ impl Look {
         space: &SpaceTheme,
     ) -> Self {
         let tinted = theme.with_tint(solved(space, conditions_of(&theme)));
-        let ink = tinted.ink();
+        let ink = tinted.palette(Surface::Chrome).foreground();
         let palette = tinted.palette(Surface::Window);
         let moss = Wordmark::moss(Appearance::Light);
         let (accent, on_accent, quiet) = match space.color_count() {
@@ -85,7 +85,32 @@ pub(crate) fn whitened(
 
 #[cfg(test)]
 mod tests {
+    use gradient::Tint;
+    use ui::ThemeMode;
+    use ui::testing::contrast_ratio;
+
     use super::*;
+
+    const READS: f32 = 4.5;
+    const STRONG: f64 = 0.8;
+    const CASES: [ThemeMode; 2] = [ThemeMode::Light, ThemeMode::Dark];
+
+    #[test]
+    fn what_is_written_reads_on_the_colors_of_every_space() {
+        let presets = gradient::pages().iter().flatten();
+        let plain = presets.filter(|preset| preset.swatch().len() == 1);
+        for (preset, mode) in plain.flat_map(|it| CASES.map(|mode| (it, mode))) {
+            let theme = Theme::default().with_mode(mode);
+            let mut space = SpaceTheme::default();
+            space.field_mut().apply(preset);
+            space.set_opacity(STRONG);
+            let ground = Tint::of(&space, conditions_of(&theme)).solid().channels();
+            let [r, g, b] = ground.map(|channel| f32::from(channel) / 255.0);
+            let ground = Rgba { r, g, b, a: 1.0 };
+            let ratio = contrast_ratio(Look::of(theme, &space).ink, ground.into());
+            assert!(ratio >= READS, "{mode:?} {preset:?}: {ratio}");
+        }
+    }
 
     #[test]
     fn moss_is_light_enough_to_be_seen_in_the_dark() {

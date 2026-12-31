@@ -157,7 +157,7 @@ mod tests {
     use crate::foundation::Surface;
     use crate::foundation::Theme;
     use crate::foundation::ThemeMode;
-    use crate::testing::test_support::contrast_ratio;
+    use crate::testing::contrast_ratio;
 
     fn palette(mode: ThemeMode) -> (Palette, Appearance) {
         let theme = Theme::default().with_mode(mode);

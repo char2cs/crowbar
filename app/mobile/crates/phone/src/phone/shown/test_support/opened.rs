@@ -10,7 +10,7 @@ use sheet::{Alert, Answer, Request, Scheme};
 use sidebar::{Command, DemoShell, HostState, Sink as _};
 use stage::Page;
 use store::Outcome;
-use ui::{ReadPart, Readout, ToastPlacement, ToastQueue};
+use ui::{Appearance, ReadPart, Readout, ToastPlacement, ToastQueue};
 use webview::ParentWindow;
 
 use crate::phone::boot::look::dress;
@@ -504,6 +504,10 @@ impl Opened {
             Request::Look { scheme, .. } => Some(*scheme),
             _ => None,
         })
+    }
+
+    pub(crate) fn grounds(&self) -> Vec<Appearance> {
+        self.spoken.grounds()
     }
 
     pub(crate) fn problem(&self) -> Option<(String, String)> {

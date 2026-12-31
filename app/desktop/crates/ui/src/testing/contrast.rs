@@ -35,7 +35,7 @@ fn over(
     }
 }
 
-pub(crate) fn contrast_ratio(
+pub fn contrast_ratio(
     foreground: Hsla,
     background: Hsla,
 ) -> f32 {

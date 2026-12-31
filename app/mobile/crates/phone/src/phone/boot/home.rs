@@ -8,10 +8,10 @@ use panehost::PaneHost;
 use platform::Shell;
 use store::SystemFonts;
 use transport::{CachedTokenStore, HostRegistry, OsKeychain, TokenStore};
-use ui::{ToastPlacement, ToastQueue, font};
+use ui::{Theme, ToastPlacement, ToastQueue, font};
 use webview::ParentWindow;
 
-use crate::phone::boot::{places, repairs};
+use crate::phone::boot::{places, repairs, status_bar};
 use crate::phone::cover::Cover;
 use crate::phone::link::connection::Connection;
 use crate::phone::link::error::Result;
@@ -23,7 +23,7 @@ use crate::phone::shown::ports::Ports;
 use crate::phone::swift::ear::Ear;
 use crate::phone::swift::said::problem::problem;
 use crate::phone::swift::shell_voice::ShellVoice;
-use crate::phone::swift::voice::Voice as _;
+use crate::phone::swift::voice::Voice;
 
 const NOT_STARTED: &str = "Crowbar could not start";
 const HOSTS_FILE: &str = "hosts.json";
@@ -43,6 +43,7 @@ impl Home {
             repairs::repair(window);
             cx.new(|_| Cover::default())
         })?;
+        voice(&self.shell).put_the_bar_on(Theme::app(cx).appearance());
         if let Err(error) = self.furnish(window.into(), cx) {
             tracing::error!(%error, "the app has no hosts to show");
             voice(&self.shell).say(&problem((NOT_STARTED, &error.to_string())));
@@ -126,10 +127,11 @@ fn connect(
     Connection::start(directory, (&registry, &tokens), (inbox, fonts))
 }
 
-fn voice(shell: &Shell) -> ShellVoice<impl Fn(&str) + 'static> {
+fn voice(shell: &Shell) -> impl Voice + 'static {
     let shell = shell.clone();
     ShellVoice {
         show: move |message: &str| shell.show(message),
+        bar: status_bar::stand_on,
     }
 }
 

@@ -43,6 +43,20 @@ impl PhoneView {
         self.shortcuts = Some(shortcuts);
     }
 
+    pub(crate) fn say_the_ground(
+        &mut self,
+        cx: &App,
+    ) {
+        let arrival = self.arrival.as_ref();
+        let ground =
+            arrival.map_or_else(|| Theme::app(cx).appearance(), |arrival| arrival.ground(cx));
+        if self.ground == Some(ground) {
+            return;
+        }
+        self.ports.voice.put_the_bar_on(ground);
+        self.ground = Some(ground);
+    }
+
     pub(crate) fn say_look(
         &self,
         cx: &App,

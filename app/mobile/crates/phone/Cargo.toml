@@ -52,6 +52,7 @@ welcome.workspace = true
 [target.'cfg(target_os = "ios")'.dependencies]
 anyhow = "1"
 diagnostics.workspace = true
+gpui_ios = { package = "gpui-pre-ios", version = "=0.3.14" }
 gpui_platform.workspace = true
 objc2 = "0.6"
 transport = { workspace = true, features = ["os-keychain"] }
