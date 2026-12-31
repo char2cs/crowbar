@@ -1,6 +1,7 @@
-use sidebar::{Command, CopyNote, FileAction, Intent, ShellAnswers};
+use crate::explorer::{CopyNote, FileAction, ShellAnswers};
+use crate::session::{Command, Intent};
 
-pub(crate) type FileEntry = (&'static str, FileAction);
+pub type FileEntry = (&'static str, FileAction);
 
 #[derive(Debug, Default)]
 pub(crate) struct MenuLines(pub(crate) Vec<Option<FileEntry>>);

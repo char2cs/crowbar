@@ -1,18 +1,18 @@
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum PendingFile {
+pub enum PendingFile {
     OpenAll(Vec<String>),
     Overwrite { path: String, target: String },
 }
 
 impl PendingFile {
-    pub(super) fn title(&self) -> &'static str {
+    pub fn title(&self) -> &'static str {
         match self {
             Self::OpenAll(_) => "Open All Files",
             Self::Overwrite { .. } => "Overwrite Env File",
         }
     }
 
-    pub(super) fn message(&self) -> String {
+    pub fn message(&self) -> String {
         match self {
             Self::OpenAll(files) => {
                 format!("{} files will be opened in tabs. Continue?", files.len())
@@ -21,14 +21,14 @@ impl PendingFile {
         }
     }
 
-    pub(super) fn confirm_label(&self) -> &'static str {
+    pub fn confirm_label(&self) -> &'static str {
         match self {
             Self::OpenAll(_) => "Open",
             Self::Overwrite { .. } => "Overwrite",
         }
     }
 
-    pub(super) fn destroys(&self) -> bool {
+    pub fn destroys(&self) -> bool {
         matches!(self, Self::Overwrite { .. })
     }
 }

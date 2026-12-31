@@ -1,4 +1,5 @@
-use gpui::{point, px};
+use gpui::{Pixels, Point, point, px};
+use sheet::{Answer, HeldRow};
 
 use crate::test_support::screen::Screen;
 
@@ -16,5 +17,50 @@ impl Screen<'_> {
         by: f32,
     ) {
         self.scroll(point(px(200.0), px(500.0)), (0.0, by));
+    }
+
+    pub(crate) fn row_in_files(
+        &mut self,
+        at: Point<Pixels>,
+    ) -> Option<HeldRow> {
+        let files = self
+            .stand
+            .read_with(self.cx, |stand, _| stand.files.clone());
+        files.read_with(self.cx, |files, cx| files.row_at(at, cx))
+    }
+
+    pub(crate) fn held_in_files(
+        &mut self,
+        id: &str,
+    ) -> Option<HeldRow> {
+        let at = self.middle_of(id);
+        self.row_in_files(at)
+    }
+
+    pub(crate) fn offered_on(
+        &mut self,
+        id: &str,
+    ) -> Vec<String> {
+        let held = self.held_in_files(id).expect("a row can be held");
+        let titled = held.groups.iter().map(|group| {
+            let entries = group.entries.iter().map(|entry| entry.title.clone());
+            entries.collect::<Vec<_>>()
+        });
+        titled.collect::<Vec<_>>().join(&"|".to_owned())
+    }
+
+    pub(crate) fn pick_on(
+        &mut self,
+        id: &str,
+        title: &str,
+    ) {
+        let held = self.held_in_files(id).expect("a row can be held");
+        let mut entries = held.groups.iter().flat_map(|group| &group.entries);
+        let entry = entries.find(|entry| entry.title == title);
+        let entry = entry.expect("it is offered").id.clone();
+        self.answer(&Answer::PickEntry {
+            menu: held.id,
+            entry,
+        });
     }
 }

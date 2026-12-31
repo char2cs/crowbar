@@ -177,7 +177,7 @@ impl Screen<'_> {
             .write_to_clipboard(ClipboardItem::new_string(String::new()));
     }
 
-    pub(super) fn pane_named(
+    pub(in crate::test_support::screen) fn pane_named(
         &mut self,
         name: &str,
     ) -> PaneId {

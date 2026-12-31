@@ -162,8 +162,7 @@ impl Opened {
         source: &SettingsSource,
     ) {
         let backends = (source.settings.as_ref(), source.records.as_ref());
-        self.state
-            .follow(change, backends, || (source.schema)().ok());
+        self.state.follow(change, backends, || schema(source));
     }
 
     fn draw(
@@ -181,6 +180,12 @@ impl Opened {
         self.offers = drawing.offers;
         self.shown = Settings { pages };
     }
+}
+
+fn schema(source: &SettingsSource) -> Option<Schema> {
+    (source.schema)()
+        .inspect_err(|error| tracing::error!(%error, "the settings keep the pages they had"))
+        .ok()
 }
 
 #[cfg(test)]

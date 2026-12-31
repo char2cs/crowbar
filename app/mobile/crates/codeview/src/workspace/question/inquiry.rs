@@ -4,6 +4,8 @@ use protocol::{DocumentPath, PaneId};
 use sheet::Frame;
 
 use crate::terminal_page::TerminalPage;
+use crate::workspace::file::file_inquiry::FileInquiry;
+use crate::workspace::file::upload::Upload;
 use crate::workspace::question::edit::Edit;
 
 #[derive(Debug)]
@@ -11,6 +13,8 @@ pub(crate) enum Inquiry {
     Unsaved(PaneId),
     Recreate(PaneId),
     Name(PaneId, Option<DocumentPath>),
+    File(FileInquiry),
+    Upload(Upload),
     Link {
         pane: PaneId,
         url: String,

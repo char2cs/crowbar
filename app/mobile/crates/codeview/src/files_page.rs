@@ -1,5 +1,7 @@
 mod drawing;
 mod entry;
+mod framing;
+mod holding;
 mod listed;
 mod switch;
 mod tree;
@@ -14,9 +16,11 @@ use ui::{
 };
 use ui::{Theme, text_size};
 
+use crate::files_page::framing::{Frames, framing};
 use crate::files_page::listed::Listed;
 use crate::look::hole::hole;
 use crate::workspace::Workspace;
+use crate::workspace::file::offering::ROOT;
 use crate::workspace::part::section::Section;
 
 const FILTER: &str = "Find a file";
@@ -30,6 +34,7 @@ pub struct FilesPage {
     filter: Entity<TextInput>,
     listed: Option<Listed>,
     scroll: ScrollHandle,
+    frames: Frames,
     _heard: [Subscription; 2],
 }
 
@@ -55,6 +60,7 @@ impl FilesPage {
             filter,
             listed: None,
             scroll: ScrollHandle::new(),
+            frames: Frames::default(),
             _heard: heard,
         }
     }
@@ -117,6 +123,7 @@ impl Render for FilesPage {
     ) -> impl IntoElement {
         self.workspace
             .update(cx, |workspace, cx| workspace.dress(window, cx));
+        self.frames.borrow_mut().clear();
         let page = div().flex().flex_col().size_full();
         let page = page.children(self.switch(window, cx));
         let shown = self.workspace.read(cx).shown_panel();
@@ -134,7 +141,8 @@ impl Render for FilesPage {
             .pb(px(PADDING))
             .child(self.filter.clone())
             .readable(ReadPart::new("filter", FILTER, PartRole::Field));
-        page.child(self.heading(FILES.to_owned(), window, cx))
+        let heading = self.heading(FILES.to_owned(), window, cx);
+        page.child(heading.child(framing(ROOT, &self.frames)))
             .child(field)
             .child(div().flex_1().min_h_0().child(self.tree(window, cx)))
     }

@@ -1,10 +1,10 @@
 mod asking;
 mod files;
 mod frames;
+mod input;
 mod pages;
 mod terminals;
-mod touches;
-mod typing;
+mod uploads;
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -19,6 +19,7 @@ use ui::{ToastPlacement, ToastQueue};
 use crate::test_support::doubles::Doubles;
 use crate::test_support::folder::{TestFolder, some_files};
 use crate::test_support::stand::Stand;
+use crate::test_support::work::TestWork;
 use crate::workspace::Workspace;
 use crate::workspace::part::choices::Choices;
 use crate::workspace::part::event::Event;
@@ -30,6 +31,7 @@ const FRAMES: usize = 2;
 
 pub(crate) struct Screen<'a> {
     pub(crate) documents: Rc<FakeDocuments>,
+    pub(crate) work: Rc<TestWork>,
     pub(crate) cx: &'a mut VisualTestContext,
     workspace: Entity<Workspace>,
     stand: Entity<Stand>,
@@ -48,6 +50,12 @@ impl<'a> Screen<'a> {
         files: Vec<FileRow>,
     ) -> Self {
         Self::of(cx, TestFolder::new(files, Vec::new()))
+    }
+
+    pub(crate) fn with_locked_files(cx: &'a mut TestAppContext) -> Self {
+        let mut folder = TestFolder::new(some_files(), Vec::new());
+        folder.is_locked = true;
+        Self::of(cx, folder)
     }
 
     pub(crate) fn with_panel(cx: &'a mut TestAppContext) -> Self {
@@ -82,7 +90,8 @@ impl<'a> Screen<'a> {
         cx.update(editorview::init);
         let toasts = cx.new(|_| ToastQueue::new(ToastPlacement::default()));
         let doubles = Doubles::starting();
-        let parts = doubles.parts(folder, saved, toasts.clone());
+        let work = Rc::new(TestWork::within(Rc::new(folder)));
+        let parts = doubles.parts(Rc::clone(&work), saved, toasts.clone());
         let (stand, cx) = cx.add_window_view(move |window, cx| Stand::over(parts, window, cx));
         let workspace = stand.read_with(cx, |stand, _| stand.workspace.clone());
         let told = listening(&workspace, cx);
@@ -90,6 +99,7 @@ impl<'a> Screen<'a> {
         cx.simulate_resize(size(px(WIDTH), px(HEIGHT)));
         let mut screen = Self {
             documents: Rc::clone(&doubles.documents),
+            work,
             cx,
             workspace,
             stand,

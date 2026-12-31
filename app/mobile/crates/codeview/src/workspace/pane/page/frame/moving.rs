@@ -5,8 +5,8 @@ use stage::Page;
 use webview::{Handle, KeyboardMotion, Placement, Touches};
 
 use crate::workspace::Workspace;
-use crate::workspace::page::frame::placing::within;
-use crate::workspace::page::pages::Place;
+use crate::workspace::pane::page::frame::placing::within;
+use crate::workspace::pane::page::pages::Place;
 use crate::workspace::part::trouble::Trouble as _;
 
 const OPAQUE: f32 = 1.0;

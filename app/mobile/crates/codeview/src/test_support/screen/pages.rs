@@ -7,7 +7,7 @@ use stage::Page;
 use webview::{Call, Id, MenuEntry, Visibility};
 
 use crate::test_support::screen::Screen;
-use crate::workspace::page::pages::Place;
+use crate::workspace::pane::page::pages::Place;
 use crate::workspace::part::event::Event;
 use crate::workspace::part::section::Section;
 

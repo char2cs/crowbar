@@ -2,8 +2,9 @@ use std::cell::{Cell, RefCell};
 use std::collections::BTreeSet;
 
 use sidebar::{
-    Command, Error, Expansion, ExtensionPanels, FileKind, FileRow, FileTreeView,
-    FileTreeViewSource, FilesSource, FolderPhase, FolderSource, PanelContext, PanelEntry, Sink,
+    Expansion, ExtensionPanels, FileAccess, FileKind, FileRow, FileTreeView, FileTreeViewSource,
+    FilesSource, FolderPhase, FolderSource, MoveTarget, PanelContext, PanelEntry, RowActions,
+    RowId,
 };
 use slotview::{Badge, Tone};
 
@@ -12,6 +13,7 @@ const ROOT: &str = "/work/app";
 pub(crate) struct TestFolder {
     pub(crate) files: Vec<FileRow>,
     pub(crate) panels: Vec<PanelEntry>,
+    pub(crate) is_locked: bool,
     closed: RefCell<BTreeSet<String>>,
     stamp: Cell<u64>,
 }
@@ -24,9 +26,21 @@ impl TestFolder {
         Self {
             files,
             panels,
+            is_locked: false,
             closed: RefCell::default(),
             stamp: Cell::default(),
         }
+    }
+
+    pub(crate) fn toggle(
+        &self,
+        path: String,
+    ) {
+        let mut closed = self.closed.borrow_mut();
+        if !closed.remove(&path) {
+            closed.insert(path);
+        }
+        self.stamp.set(self.stamp.get() + 1);
     }
 }
 
@@ -76,20 +90,18 @@ impl ExtensionPanels for TestFolder {
     }
 }
 
-impl Sink for TestFolder {
-    fn dispatch(
+impl FileAccess for TestFolder {
+    fn files_locked(&self) -> bool {
+        self.is_locked
+    }
+}
+
+impl RowActions for TestFolder {
+    fn move_targets(
         &self,
-        command: Command,
-    ) -> Result<(), Error> {
-        let Command::ToggleDirectory(path) = command else {
-            return Ok(());
-        };
-        let mut closed = self.closed.borrow_mut();
-        if !closed.remove(&path) {
-            closed.insert(path);
-        }
-        self.stamp.set(self.stamp.get() + 1);
-        Ok(())
+        _: &RowId,
+    ) -> Vec<MoveTarget> {
+        Vec::new()
     }
 }
 
@@ -145,6 +157,10 @@ pub(crate) fn some_files() -> Vec<FileRow> {
         },
         file("README.md", FileKind::File),
     ]
+}
+
+pub(crate) fn env_file() -> FileRow {
+    file(".env", FileKind::File)
 }
 
 pub(crate) fn many_files(count: usize) -> Vec<FileRow> {

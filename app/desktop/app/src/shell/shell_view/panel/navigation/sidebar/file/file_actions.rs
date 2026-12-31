@@ -2,15 +2,13 @@ use std::path::PathBuf;
 
 use gpui::{Context, Window};
 use panehost::PaneSpec;
-use sidebar::Command;
+use sidebar::{Command, OpenAll, PendingFile};
 use ui::ToastKind;
 
-use crate::shell::dialogs::prompt::prompts::file::pending_file::PendingFile;
 use crate::shell::inbox::signal::logged::closed_view;
 use crate::shell::shell_state::seat::Seat;
 use crate::shell::shell_view::ShellView;
 use crate::shell::shell_view::panel::navigation::sidebar::file::file_reply::{self, Reply};
-use crate::shell::shell_view::panel::navigation::sidebar::file::open_all::{self, OpenAll};
 use crate::shell::window::notice::notice_key::NoticeKey;
 
 mod answers;
@@ -112,7 +110,7 @@ impl ShellView {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
-        match open_all::plan(files) {
+        match OpenAll::of(files) {
             OpenAll::Nothing => {},
             OpenAll::Now(files) => self.open_each((self.seat_of_window(window), &files), cx),
             OpenAll::Ask(files) => self.ask(PendingFile::OpenAll(files), window, cx),

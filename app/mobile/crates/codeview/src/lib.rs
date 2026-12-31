@@ -10,6 +10,7 @@ pub use code_page::CodePage;
 pub use files_page::FilesPage;
 pub use terminal_page::TerminalPage;
 pub use workspace::Workspace;
+pub use workspace::file::folder_work::FolderWork;
 pub use workspace::part::choices::Choices;
 pub use workspace::part::event::Event;
 pub use workspace::part::folder::Folder;

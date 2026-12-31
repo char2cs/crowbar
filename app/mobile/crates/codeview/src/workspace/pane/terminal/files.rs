@@ -7,7 +7,7 @@ use protocol::PaneId;
 use ui::{ToastContent, ToastKind};
 
 use crate::workspace::Workspace;
-use crate::workspace::terminal::requests::TERMINAL;
+use crate::workspace::pane::terminal::requests::TERMINAL;
 
 const DIRECTORY: &str = "directory";
 const CANNOT_OPEN: &str = "Cannot open file";

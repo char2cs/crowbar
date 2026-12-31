@@ -8,7 +8,7 @@ use gpui::{App, AppContext as _, Entity, Window, WindowOptions};
 use platform::Shell;
 use store::SystemFonts;
 use transport::{CachedTokenStore, HostRegistry, OsKeychain, TokenStore};
-use ui::InstalledFonts;
+use ui::font;
 
 use crate::phone::boot::{look, places, repairs};
 use crate::phone::cover::Cover;
@@ -72,10 +72,9 @@ fn open_the_window(
     directory: &Path,
     cx: &mut App,
 ) -> anyhow::Result<()> {
-    let fonts = InstalledFonts::read(cx);
     let fonts = SystemFonts {
-        all: fonts.all,
-        monospace: fonts.monospace,
+        all: font::CHOICES.map(str::to_owned).into(),
+        monospace: vec![font::MONO_CHOICE.to_owned()],
     };
     let connection = match connect(directory, (inbox, fonts)) {
         Ok(connection) => Rc::new(connection),

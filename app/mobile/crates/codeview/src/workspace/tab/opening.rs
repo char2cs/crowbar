@@ -30,11 +30,7 @@ impl Workspace {
         path: &str,
         cx: &mut Context<'_, Self>,
     ) {
-        let toggled = self
-            .sink
-            .dispatch(sidebar::Command::ToggleDirectory(path.to_owned()));
-        toggled.or_tell("opening a folder");
-        cx.notify();
+        self.order(sidebar::Command::ToggleDirectory(path.to_owned()), cx);
     }
 
     pub fn show_section(
@@ -66,7 +62,7 @@ impl Workspace {
                 cx.emit(Event::Turn(Page::Files));
             },
             IdeMenuAction::NewFile => self.open_untitled(cx),
-            IdeMenuAction::Terminal => self.open_terminal(cx),
+            IdeMenuAction::Terminal => self.open_terminal(None, cx),
             IdeMenuAction::Browser => self.open_browser(None, cx),
             IdeMenuAction::ReopenClosed => self.reopen(cx),
         }
@@ -113,15 +109,26 @@ impl Workspace {
         self.open(spec, cx);
     }
 
+    pub(crate) fn open_terminal_in(
+        &mut self,
+        folder: &str,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let folder = Some(folder).filter(|folder| !folder.is_empty());
+        self.open_terminal(folder, cx);
+        cx.emit(Event::Turn(Page::Code));
+    }
+
     fn open_terminal(
         &mut self,
+        folder: Option<&str>,
         cx: &mut Context<'_, Self>,
     ) {
         let Some(thread) = &self.thread else {
             return;
         };
         let id = format!("t{}", self.serials.next_pane());
-        let spec = PaneSpec::terminal(&id, &thread.id, None);
+        let spec = PaneSpec::terminal(&id, &thread.id, folder);
         self.open(spec, cx);
     }
 

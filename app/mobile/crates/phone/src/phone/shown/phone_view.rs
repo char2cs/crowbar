@@ -52,10 +52,7 @@ impl PhoneView {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) -> Self {
-        let mut route = Route::read(&*ports.keeper);
-        if let Some(shown) = ports.places.shown_host() {
-            route.enter_host(shown.as_str());
-        }
+        let route = kept_route(&ports);
         let width = window.viewport_size().width.into();
         let stage = Stage::resting(route.page(), route.level(), width);
         let stage = cx.new(|cx| StageView::new(stage, Rc::new(Faces::Desktop), window, cx));
@@ -76,7 +73,7 @@ impl PhoneView {
             ports,
             chosen: None,
             rest: Rest::default(),
-            look: ChosenLook::default(),
+            look: ChosenLook::among(&ui::font::FAMILIES),
             button: None,
             shortcuts: None,
             lost: None,
@@ -134,6 +131,14 @@ impl PhoneView {
             self.rest.arrive(drawings);
         }
     }
+}
+
+fn kept_route(ports: &Ports) -> Route {
+    let mut route = Route::read(&*ports.keeper);
+    if let Some(shown) = ports.places.shown_host() {
+        route.enter_host(shown.as_str());
+    }
+    route
 }
 
 impl Render for PhoneView {

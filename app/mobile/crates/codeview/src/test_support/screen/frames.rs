@@ -5,7 +5,7 @@ use stage::Page;
 use webview::{Call, KeyboardMotion};
 
 use crate::test_support::screen::Screen;
-use crate::workspace::page::pages::Place;
+use crate::workspace::pane::page::pages::Place;
 
 const HEADER: f32 = 56.0;
 const WIDTH: f32 = 402.0;

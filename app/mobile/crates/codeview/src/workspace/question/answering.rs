@@ -2,9 +2,10 @@ use gpui::{ClipboardItem, Context, Window};
 use protocol::PaneId;
 use sheet::Answer;
 
+use crate::look::button::AGREE;
 use crate::workspace::Workspace;
 use crate::workspace::part::event::Event;
-use crate::workspace::question::asking::{AGREE, COPY, DISCARD, OPEN_HERE, OPEN_OUTSIDE};
+use crate::workspace::question::asking::{COPY, DISCARD, OPEN_HERE, OPEN_OUTSIDE};
 use crate::workspace::question::edit::Edit;
 use crate::workspace::question::inquiry::Inquiry;
 use crate::workspace::question::page_menu::path_of;
@@ -30,6 +31,10 @@ impl Workspace {
                 self.alert_answered(said, window, cx);
             },
             Answer::PickEntry { menu, entry } => self.menu_answered((menu, entry), window, cx),
+            Answer::AddFiles { files } => self.change_upload(files.clone(), "", cx),
+            Answer::RemoveFile { file } => self.change_upload(Vec::new(), file, cx),
+            Answer::Attach => self.upload(cx),
+            Answer::Closed { id } => drop(self.questions.take(id)),
             Answer::MenuClosed { menu } => self.menu_closed(menu, cx),
             Answer::Press { id } => self.key_pressed(id, cx),
             _ => {},
@@ -65,6 +70,7 @@ impl Workspace {
                 self.editors.discard_draft(&pane);
                 self.close_at_once(pane, cx);
             },
+            (Inquiry::File(inquiry), AGREE) => self.file_agreed(inquiry, text, cx),
             (Inquiry::Recreate(pane), AGREE) => self.editors.recreate(&pane, cx),
             (Inquiry::Name(pane, _), AGREE) => self.name_file(&pane, text, cx),
             (Inquiry::Recreate(pane) | Inquiry::Name(pane, _), _) => {
@@ -91,7 +97,8 @@ impl Workspace {
                 chosen.for_each(|(page, edit)| page.update(cx, |page, cx| page.edit(edit, cx)));
             },
             Some(Inquiry::PageMenu(ask)) => ask.answer(path_of(entry)),
-            _ => {},
+            Some(_) => {},
+            None => self.file_picked((menu, entry), cx),
         }
     }
 

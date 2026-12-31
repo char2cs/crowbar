@@ -5,11 +5,11 @@ use gpui::Entity;
 use layout::Layout;
 use panehost::PaneHost;
 use ptysession::TerminalSessions;
-use sidebar::Sink;
 use terminalview::ChatHosts;
 use ui::ToastQueue;
 use webview::ParentWindow;
 
+use crate::workspace::file::folder_work::FolderWork;
 use crate::workspace::part::choices::Choices;
 use crate::workspace::part::folder::Folder;
 
@@ -17,7 +17,7 @@ pub type Reaches = Rc<dyn Fn(&str) -> bool>;
 
 pub struct Parts {
     pub folder: Rc<dyn Folder>,
-    pub sink: Rc<dyn Sink>,
+    pub work: Rc<dyn FolderWork>,
     pub documents: Rc<dyn DocumentSource>,
     pub reads: ChatReads,
     pub drafts: editor::Drafts,

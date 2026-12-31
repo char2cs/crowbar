@@ -9,8 +9,8 @@ use terminalview::{ChatHosts, telling_sessions};
 use ui::ToastQueue;
 use webview::{MockPlatform, ParentWindow};
 
-use crate::test_support::folder::TestFolder;
 use crate::test_support::host::host;
+use crate::test_support::work::TestWork;
 use crate::workspace::part::choices::Choices;
 use crate::workspace::part::parts::Parts;
 
@@ -37,16 +37,15 @@ impl Doubles {
 
     pub(crate) fn parts(
         &self,
-        folder: TestFolder,
+        work: Rc<TestWork>,
         saved: Layout,
         toasts: Entity<ToastQueue>,
     ) -> Parts {
         let nowhere = ChatHosts::new(Rc::new(|_| None), Rc::new(|_| None));
         let online = Rc::clone(&self.is_online);
-        let folder = Rc::new(folder);
         Parts {
-            folder: Rc::clone(&folder) as _,
-            sink: folder,
+            folder: Rc::clone(&work.folder) as _,
+            work,
             documents: Rc::<FakeDocuments>::clone(&self.documents) as _,
             reads: reads(&self.documents),
             drafts: memory_drafts(&self.documents.drafts()),
