@@ -306,11 +306,7 @@ function DraftBar({
           {draft.error}
         </p>
       )}
-      <div
-        ref={tellMessageBoxRoom}
-        className="thread-bar"
-        data-touch={touch || undefined}
-      >
+      <div ref={tellMessageBoxRoom} className="thread-bar" data-touch={touch || undefined}>
         <DraftSelection
           {...selection}
           sending={draft.sending}
