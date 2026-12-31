@@ -1,5 +1,6 @@
 use std::rc::Rc;
 
+use gpui::SvgRenderer;
 use settings::{Backend, RecordBackend, Schema, schema_with_extensions};
 use store::SettingsAdapter;
 
@@ -8,15 +9,20 @@ pub struct SettingsSource {
     pub settings: Rc<dyn Backend>,
     pub records: Rc<dyn RecordBackend>,
     pub schema: Rc<dyn Fn() -> Result<Schema, settings::Error>>,
+    pub renderer: SvgRenderer,
 }
 
-impl From<SettingsAdapter> for SettingsSource {
-    fn from(adapter: SettingsAdapter) -> Self {
+impl SettingsSource {
+    pub fn new(
+        adapter: SettingsAdapter,
+        renderer: SvgRenderer,
+    ) -> Self {
         let shared = Rc::new(adapter.clone());
         Self {
             settings: Rc::clone(&shared) as _,
             records: shared,
             schema: Rc::new(move || schema_with_extensions(&adapter.extension_specs())),
+            renderer,
         }
     }
 }
@@ -52,7 +58,7 @@ mod tests {
         let tokens: Arc<dyn TokenStore> = Arc::new(MemoryTokenStore::default());
         let ends = (&registry, &tokens);
         let connection = Connection::start(Path::new(HOME), ends, &Inbox::default()).unwrap();
-        let source = SettingsSource::from(connection.settings());
+        let source = SettingsSource::new(connection.settings(), SvgRenderer::new(Arc::new(())));
         assert!((source.schema)().is_ok());
         let hosts = source.records.records(HOST_RECORDS);
         assert!(matches!(hosts, Records::Ready(hosts) if hosts.is_empty()));

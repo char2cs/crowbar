@@ -54,7 +54,9 @@ fn hosts(drawing: &mut Drawing<'_>) -> Option<Section> {
     let title = current.as_ref().map(settings::Record::title);
     let row = Row {
         detail,
-        icon: current.as_ref().and_then(record::icon),
+        icon: current
+            .as_ref()
+            .and_then(|host| record::icon(drawing, host)),
         tone,
         controls: vec![Control::Open { id, text: None }],
         ..piece::row(HOST, title.unwrap_or(page.label()))

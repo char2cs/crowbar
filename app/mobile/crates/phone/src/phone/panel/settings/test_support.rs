@@ -81,6 +81,7 @@ impl Room {
             settings: Rc::clone(&shared) as _,
             records: shared,
             schema: Rc::new(|| schema_with_extensions(&[extension()])),
+            renderer: gpui::SvgRenderer::new(std::sync::Arc::new(())),
         };
         let mut panel = SettingsPanel::new(source, Rc::clone(&spoken) as _);
         panel.open(Opening {
