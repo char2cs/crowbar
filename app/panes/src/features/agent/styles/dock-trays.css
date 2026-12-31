@@ -15,7 +15,7 @@
   --tray-inset: 18px;
   --tray-radius: 16px;
   --tray-row-h: 44px;
-  max-height: calc(100dvh - 330px);
+  max-height: calc(var(--visible-height, 100dvh) - 330px);
   overflow: hidden auto;
 }
 .agent-chat .tray-top {

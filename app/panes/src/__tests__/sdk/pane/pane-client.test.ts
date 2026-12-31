@@ -583,4 +583,13 @@ describe('PaneClient around the page', () => {
     client.onVisibleHeight(heard)
     expect(heard.mock.calls).toEqual([[parts], [surroundings], [visible]])
   })
+
+  it('says once that it follows the visible height, and only when it does', () => {
+    const client = new PaneClient(pane.channel, 'core.chat')
+    client.onSurroundings(vi.fn())
+    expect(pane.posted).toEqual([])
+    client.onVisibleHeight(vi.fn())
+    client.onVisibleHeight(vi.fn())
+    expect(pane.posted).toEqual([{ sdk: 1, kind: 'visible.height.follow' }])
+  })
 })

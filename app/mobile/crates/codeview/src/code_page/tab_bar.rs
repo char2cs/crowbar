@@ -101,7 +101,7 @@ fn framed(
         .flex()
         .flex_none()
         .items_center()
-        .h(px(HEIGHT))
+        .h(px(HEIGHT) + drawn::grown(window))
         .mt(px(above))
         .mx(px(beside))
         .mb(px(below))

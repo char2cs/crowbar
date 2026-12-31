@@ -25,6 +25,7 @@ const SIDE: f32 = 12.0;
 const ROW: f32 = 50.0;
 const CORNER: f32 = 15.0;
 const FROM: f32 = 13.5;
+const FROM_SHARE: f32 = 0.5;
 
 pub(crate) struct Hit {
     pub(crate) look: Look,
@@ -65,6 +66,10 @@ impl Hit {
         let look = &self.look;
         let from = host.map(|host| {
             div()
+                .debug_selector(|| "found-from".into())
+                .min_w_0()
+                .max_w(gpui::relative(FROM_SHARE))
+                .truncate()
                 .text_size(Look::size(FROM))
                 .text_color(look.quiet())
                 .child(host.to_owned())
@@ -188,5 +193,26 @@ mod tests {
         let sent = screen.shell.sent.borrow().first().cloned();
         assert_eq!(sent, Some(Command::SelectHost(HostId::from("box"))));
         assert_eq!(*screen.shell.shown.borrow(), HostId::from("box"));
+    }
+
+    #[gpui::test]
+    fn the_name_of_a_computer_stays_within_its_line(cx: &mut TestAppContext) {
+        let spaces = [
+            ("here", "home"),
+            (
+                "the computer in the upstairs study behind the kitchen",
+                "work",
+            ),
+        ];
+        let spaces = spaces.map(|(host, name)| (project(host, name), Vec::new()));
+        let mut screen = Screen::open(cx, Shell::new(spaces.to_vec()));
+        screen.pull_search();
+        screen
+            .cx
+            .update(|window, _| window.set_rem_size(gpui::px(16.0 * 3.0)));
+        screen.refresh();
+        let line = screen.element("found work").frame;
+        let from = screen.cx.debug_bounds("found-from").expect("the computer");
+        assert!(from.right() <= line.right(), "{from:?} {line:?}");
     }
 }

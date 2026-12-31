@@ -30,6 +30,7 @@ use crate::workspace::part::thread::Thread;
 const WIDTH: f32 = 402.0;
 const HEIGHT: f32 = 874.0;
 const FRAMES: usize = 2;
+const REM: f32 = 16.0;
 
 pub(crate) struct Screen<'a> {
     pub(crate) documents: Rc<FakeDocuments>,
@@ -238,6 +239,15 @@ impl<'a> Screen<'a> {
             .workspace
             .read_with(self.cx, |workspace, _| workspace.save().unwrap());
         layout::load(&bytes).unwrap().into_parts().0
+    }
+
+    pub(crate) fn scale_text(
+        &mut self,
+        scale: f32,
+    ) {
+        self.cx
+            .update(|window, _| window.set_rem_size(px(REM * scale)));
+        self.settle();
     }
 
     pub(crate) fn settle(&mut self) {

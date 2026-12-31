@@ -103,7 +103,7 @@ impl StageView {
         window: &Window,
         cx: &App,
     ) -> HeaderPlace {
-        let middle = f32::from(self.top(window)) + middle_of_the_bar(page.page, window, cx);
+        let middle = f32::from(self.top(window)) + middle_of_the_bar(window, cx);
         let is_alone = self.stage().shows_one_page();
         let screen = scene.shift + f32::from(window.viewport_size().width);
         let is_the_code = page.page == Page::Code;

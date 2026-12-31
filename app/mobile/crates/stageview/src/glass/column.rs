@@ -29,7 +29,7 @@ impl StageView {
         let seen = Seen::from_bottom_to_top(&self.scene(window, cx), width);
         let seen = seen.into_iter().find(|seen| seen.page == page)?;
         let (from, to) = seen.body;
-        let middle = f32::from(self.top(window)) + middle_of_the_bar(page, window, cx);
+        let middle = f32::from(self.top(window)) + middle_of_the_bar(window, cx);
         let under = middle + SIDE / 2.0;
         let room = Frame {
             x: seen.x + seen.sides.left,

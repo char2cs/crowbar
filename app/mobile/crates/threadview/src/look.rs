@@ -27,6 +27,7 @@ pub(crate) struct Look {
     pub(crate) heading: &'static str,
     pub(crate) mono: &'static str,
     pub(crate) scale: f32,
+    pub(crate) height: f32,
     pub(crate) turns: Turns,
     letters: Rc<WindowTextSystem>,
 }
@@ -44,6 +45,7 @@ impl Look {
             heading: theme.heading_family(),
             mono: theme.mono_family(),
             scale: f32::from(window.rem_size()) / PLAIN_REM,
+            height: f32::from(window.viewport_size().height),
             turns,
             letters: Rc::clone(window.text_system()),
         }

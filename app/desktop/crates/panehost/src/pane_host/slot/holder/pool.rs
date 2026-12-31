@@ -79,6 +79,7 @@ mod tests {
             parent: ParentWindow::X11(1),
             handle,
             owner: owner.clone(),
+            follows_height: false,
         });
         pool.remove(id);
         assert_eq!(owner.current(), None, "a late message is nobody's");

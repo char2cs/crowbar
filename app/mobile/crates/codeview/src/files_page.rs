@@ -134,9 +134,15 @@ impl Render for FilesPage {
                 .child(self.heading(shown.title, window, cx))
                 .child(div().relative().flex_1().min_h_0().child(place));
         }
+        let line = text_size::LINE_HEIGHT.to_pixels(window.rem_size());
+        let line = line.max(TextInputStyle::Touch.height());
         let field = div()
             .relative()
+            .flex()
+            .flex_col()
+            .justify_center()
             .flex_none()
+            .min_h(line + px(PADDING))
             .px(px(PADDING))
             .pb(px(PADDING))
             .child(self.filter.clone())
@@ -175,5 +181,19 @@ mod tests {
         screen.keys("x");
         assert_eq!(screen.files(), [] as [String; 0]);
         assert_eq!(screen.words_of("files message"), "No matching files");
+    }
+
+    #[gpui::test]
+    fn the_filter_holds_the_line_that_is_typed(cx: &mut TestAppContext) {
+        let mut screen = Screen::open(cx);
+        screen.turn_to_files();
+        for (scale, height) in [(1.0, 56.0), (3.0, 72.0)] {
+            screen.scale_text(scale);
+            let filter = screen.frame_of("filter");
+            assert!(
+                (filter.height - height).abs() < 0.5,
+                "at {scale}: {filter:?}"
+            );
+        }
     }
 }

@@ -1,8 +1,11 @@
+import { renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { startDraftThread } from '@/components/layout/draft/draft-start'
 import { ApiError } from '@/lib/errors/problem/api-error'
 import { UnreachableError } from '@/lib/errors/unreachable-error'
 import { filesBaseForWorkspace } from '@/lib/workspace/capability-url'
+import { pickForDraft, useDraftPick } from '@/features/agent/composer/draft/persist/draft-pick'
+import { setFooterValue } from '@/features/agent/composer/new-thread-footer/feed/footer-values'
 import { readDraft, writeDraft } from '@/features/agent/composer/draft/persist/draft-persistence'
 import { chatStore } from '@/features/agent/stores/chat-store'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
@@ -231,7 +234,7 @@ describe('a first message sent again after it failed', () => {
     ['the host went away', new ApiError('gone', 503, 'host_unreachable'), {}, true],
     ['the daemon refused it', new ApiError('no', 400, 'invalid_argument'), {}, false],
     ['the answer got lost, but it says something else now', lost, { prompt: 'other' }, false],
-    ['the answer got lost, but it goes elsewhere now', lost, { footers: [] }, false],
+    ['the answer got lost, and the places came in only now', lost, { footers: [] }, true],
   ])('%s', async (_name, failure, over, isSameThread) => {
     calls.apiFetch.mockRejectedValueOnce(failure)
     await start()
@@ -240,6 +243,28 @@ describe('a first message sent again after it failed', () => {
 
     expect(idOf(1) === idOf(0)).toBe(isSameThread)
     expect(onCreated).toHaveBeenCalledExactlyOnceWith(idOf(1))
+  })
+
+  it.each([
+    ['is the same thread after a restart', () => {}, true],
+    [
+      'is another thread once another place is picked',
+      () => setFooterValue('draft-1', 'git', 'where', 'branch'),
+      false,
+    ],
+  ])('%s', async (_name, change, isSameThread) => {
+    pickForDraft('draft-1', { model: 'opus' })
+    setFooterValue('draft-1', 'git', 'where', 'worktree')
+    calls.apiFetch.mockImplementationOnce(() => new Promise(() => {}))
+    void start()
+    await vi.waitFor(() => expect(calls.apiFetch).toHaveBeenCalledOnce())
+    windowPaneStore.getState().paneActions.retargetPane('p1', 'draft-1', null)
+    expect(renderHook(() => useDraftPick('draft-1')).result.current.model).toBe('opus')
+    change()
+
+    await start()
+
+    expect(idOf(1) === idOf(0)).toBe(isSameThread)
   })
 
   it('starts another thread with the same words once the first one is there', async () => {

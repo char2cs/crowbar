@@ -31,6 +31,7 @@ export type PaneFrame =
   | { kind: 'modal.setTitle'; title: string }
   | { kind: 'modal.onDismissRequest' }
   | { kind: 'modal.dismissAnswer'; close: boolean }
+  | { kind: 'visible.height.follow' }
   | { kind: 'panel.context' }
   | {
       kind: 'slot.action'

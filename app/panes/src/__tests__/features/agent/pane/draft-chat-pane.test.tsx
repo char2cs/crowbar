@@ -16,8 +16,7 @@ import { readDraft } from '@/features/agent/composer/draft/persist/draft-persist
 import * as outbox from '@/features/agent/stores/outbox/chat-outbox'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { provider } from '@/__tests__/__fixtures__/chat/agent-chat'
-import { useDraftFilesStore } from '@/features/agent/composer/draft/persist/draft-file'
-import { useDraftPickStore } from '@/features/agent/composer/draft/persist/draft-pick'
+import { forgetDraftFiles } from '@/features/agent/composer/draft/persist/draft-file'
 import { formatChord } from '@/features/keymaps/lib/chord'
 import { useFooterFeed } from '@/features/agent/composer/new-thread-footer/feed/footer-feed'
 import {
@@ -74,12 +73,11 @@ async function sendThenPark() {
   return create
 }
 
-beforeEach(() => {
+beforeEach(async () => {
   setDevice('computer')
   catalog.providers = [agent]
   localStorage.clear()
-  useDraftFilesStore.setState({}, true)
-  useDraftPickStore.setState({}, true)
+  await forgetDraftFiles('draft-1')
   useDraftSendingStore.setState({}, true)
   resetWindowPaneStoreForTests()
   vi.restoreAllMocks()
@@ -343,7 +341,7 @@ describe('DraftChatPane', () => {
     expect(boxText()).toBe('# fix the bugand add a test')
   })
 
-  it('lists chosen files, removes one, and refuses one over 25 MB', () => {
+  it('lists chosen files, removes one, and refuses one over 25 MB', async () => {
     render(pane())
     const huge = new File(['x'], 'huge.bin')
     Object.defineProperty(huge, 'size', { value: 25 * 1024 * 1024 + 1 })
@@ -352,8 +350,8 @@ describe('DraftChatPane', () => {
 
     expect(screen.getByRole('alert')).toHaveTextContent('huge.bin is too large, the limit is 25 MB')
     expect(screen.queryByRole('button', { name: 'Remove huge.bin' })).not.toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Remove a.txt' }))
-    expect(screen.queryByText('a.txt')).not.toBeInTheDocument()
+    fireEvent.click(await screen.findByRole('button', { name: 'Remove a.txt' }))
+    await waitFor(() => expect(screen.queryByText('a.txt')).not.toBeInTheDocument())
     expect(screen.getByText('b.txt')).toBeInTheDocument()
   })
 
@@ -370,15 +368,15 @@ describe('DraftChatPane', () => {
     holdCreate()
     const spy = vi.spyOn(promote, 'promoteDraftThread')
     const first = render(pane())
-    const file = notes()
-    choose(file)
+    choose(notes())
     first.unmount()
     render(pane())
+    await screen.findByText('a.txt')
     await type('fix the bug')
 
     fireEvent.click(start())
 
-    expect(spy.mock.calls[0]![1].files).toEqual([file])
+    expect(spy.mock.calls[0]![1].files).toMatchObject([{ name: 'a.txt' }])
     expect(screen.getByText('a.txt')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Attach' })).toBeDisabled()
     fireEvent.click(screen.getByRole('button', { name: 'Remove a.txt' }))
@@ -401,7 +399,7 @@ describe('DraftChatPane', () => {
     fireEvent.dragOver(box(), { dataTransfer: { types: ['Files'], files: [] } })
     deliverShellFileDrop({ x: 0, y: 0 }, ['/Users/me/b.txt'])
 
-    expect(listed('image.png')).toHaveLength(2)
+    await waitFor(() => expect(listed('image.png')).toHaveLength(2))
     expect(await screen.findByRole('button', { name: 'Remove b.txt' })).toBeInTheDocument()
     expect(upload).not.toHaveBeenCalled()
     expect(start()).toBeEnabled()
@@ -422,8 +420,8 @@ describe('DraftChatPane', () => {
     fireEvent.drop(box(), { dataTransfer })
     await pasteEvent(undefined, 'x'.repeat(32 * 1024 + 1))
 
+    await waitFor(() => expect(listed('pasted.txt')).toHaveLength(1))
     expect(listed('a.txt')).toHaveLength(1)
-    expect(listed('pasted.txt')).toHaveLength(1)
     expect(boxText()).toBe('')
     await pasteEvent(undefined, 'x'.repeat(500))
     const handle = screen.getByRole('button', { name: 'Reorder this attachment' })
@@ -532,7 +530,7 @@ describe('DraftChatPane', () => {
     await type('and add a test')
 
     const [{ draft, sent, presentation }] = create.created.mock.calls[0]!
-    act(() => drafts.acceptDraftText(draft, 'c1', '# fix the bug', presentation))
+    act(() => drafts.acceptDraft(draft, 'c1', '# fix the bug', presentation))
     act(() => drafts.showSentThread(draft, 'c1', { text: sent, presentation }))
     await create.accept('c1')
 

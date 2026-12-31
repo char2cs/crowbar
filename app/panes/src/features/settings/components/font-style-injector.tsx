@@ -1,3 +1,4 @@
+import { atTextScale } from '@/features/settings/lib/appearance/text-scale'
 import { useEffect } from 'react'
 import {
   DEFAULT_HEADING_FONT_FAMILY,
@@ -66,10 +67,10 @@ function applyFontFamilies(settings: FontSettings): void {
 function applyFontScales(settings: FontSettings): void {
   const normalizedUiFontSize = normalizeUiFontSize(settings.uiFontSize)
   setRootProperty('--app-ui-font-size', `${normalizedUiFontSize}px`)
-  setRootProperty('--app-ui-scale', `${getUiFontScale(normalizedUiFontSize)}`)
+  setRootProperty('--app-ui-scale', atTextScale(`${getUiFontScale(normalizedUiFontSize)}`))
   setRootProperty(
     '--md-base-font-size',
-    `${normalizeMarkdownFontSize(settings.markdownFontSize)}px`,
+    atTextScale(`${normalizeMarkdownFontSize(settings.markdownFontSize)}px`),
   )
 }
 

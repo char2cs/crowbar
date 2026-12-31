@@ -2,10 +2,12 @@ use gpui::{
     AnyElement, Context, IntoElement as _, ParentElement as _, Styled as _, Window, div, px,
 };
 use protocol::PaneId;
+use ui::text_size;
 
 use crate::code_page::CodePage;
 
 const BAR: f32 = 60.0;
+const BAR_ROOM: f32 = 16.0;
 
 impl CodePage {
     pub(super) fn body(
@@ -18,7 +20,7 @@ impl CodePage {
             return self.around(menu);
         };
         if self.workspace.read(cx).is_browser(&pane) {
-            return self.browser(&pane, cx);
+            return self.browser(&pane, window, cx);
         }
         let terminal = self.workspace.update(cx, |workspace, cx| {
             workspace.terminal_page(&pane, window, cx)
@@ -54,8 +56,11 @@ impl CodePage {
     fn browser(
         &self,
         pane: &PaneId,
+        window: &Window,
         cx: &mut Context<'_, Self>,
     ) -> AnyElement {
+        let line = text_size::LINE_HEIGHT.to_pixels(window.rem_size());
+        let height = px(BAR).max(line + px(BAR_ROOM));
         let bar = self
             .workspace
             .update(cx, |workspace, cx| workspace.bar_of(pane, cx));
@@ -63,7 +68,7 @@ impl CodePage {
             .flex()
             .flex_col()
             .size_full()
-            .child(div().flex_none().h(px(BAR)).child(bar))
+            .child(div().flex_none().h(height).child(bar))
             .child(div().relative().flex_1().min_h_0().child(self.place()))
             .into_any_element()
     }
@@ -105,5 +110,20 @@ mod tests {
         let bar = screen.frame_of("new tab");
         assert!((place.width - 402.0).abs() < 0.5, "{place:?}");
         assert!(place.y + place.height <= bar.y, "above the tabs: {place:?}");
+    }
+
+    #[gpui::test]
+    fn the_address_has_room_for_its_line_in_large_text(cx: &mut TestAppContext) {
+        let mut screen = Screen::open(cx);
+        screen.press("open terminal");
+        let whole = screen.place_of_code();
+        screen.press("new tab");
+        screen.press("open browser");
+        for (scale, bar) in [(1.0, 60.0), (3.0, 76.0)] {
+            screen.scale_text(scale);
+            let below = screen.place_of_code();
+            let tall = below.y - whole.y;
+            assert!((tall - bar).abs() < 0.5, "at {scale}: {tall}");
+        }
     }
 }

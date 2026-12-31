@@ -1,6 +1,6 @@
 use codeview::Workspace;
-use gpui::{App, Bounds, Corners, Entity, Pixels};
-use stageview::WebFrame;
+use gpui::{App, Corners, Entity, Pixels};
+use stageview::{WebFrame, WebPlace};
 use webview::{KeyboardMotion, Touches};
 
 #[derive(Debug)]
@@ -9,7 +9,7 @@ pub(super) struct DialogFrame(pub(super) Entity<Workspace>);
 impl WebFrame for DialogFrame {
     fn place(
         &self,
-        place: (Bounds<Pixels>, Bounds<Pixels>),
+        place: WebPlace,
         cx: &mut App,
     ) {
         self.0
@@ -18,7 +18,7 @@ impl WebFrame for DialogFrame {
 
     fn place_with_keyboard(
         &self,
-        place: (Bounds<Pixels>, Bounds<Pixels>),
+        place: WebPlace,
         motion: KeyboardMotion,
         cx: &mut App,
     ) {

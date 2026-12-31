@@ -246,13 +246,13 @@
 }
 
 .agent-chat {
-  --touch-line: 20px;
+  --touch-line: calc(20px * var(--text-scale, 1));
   --touch-pad-y: 16px;
   --touch-pad-x: 16px;
   --touch-circle: 34px;
   --touch-inset: 9px;
   --touch-gap: 10px;
-  --touch-text: 16px;
+  --touch-text: calc(16px * var(--text-scale, 1));
 }
 .agent-chat .pill[data-touch] {
   --pill-line: var(--touch-line);

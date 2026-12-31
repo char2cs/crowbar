@@ -23,6 +23,7 @@ const GAP: f32 = 12.0;
 const ROW: f32 = 50.0;
 const PITCH: f32 = 52.0;
 const LOT: f32 = 236.0;
+const LOT_SHARE: f32 = 0.4;
 const CORNER: f32 = 15.0;
 const RULE: f32 = 0.14;
 const WORKING: &str = "Working";
@@ -62,7 +63,7 @@ impl View {
         let lot = div()
             .id("lot")
             .relative()
-            .max_h(look.points(LOT))
+            .max_h(look.points(LOT).min(px(LOT.max(look.height * LOT_SHARE))))
             .overflow_y_scroll()
             .track_scroll(scroll)
             .children(slips);
@@ -203,6 +204,22 @@ mod tests {
         assert_eq!(screen.ids("working"), Vec::<String>::new());
         let is_heading = |id: &str| id == "working";
         assert!(!screen.elements().iter().any(|one| is_heading(&one.id)));
+    }
+
+    #[gpui::test]
+    fn the_section_leaves_the_header_free_in_large_text(cx: &mut TestAppContext) {
+        let mut screen = Screen::at_home(cx);
+        let busy = ["dark", "map", "locks"];
+        screen.shell.put("home", &working(home(), &busy));
+        screen.cx.simulate_resize(gpui::size(px(402.0), px(700.0)));
+        screen
+            .cx
+            .update(|window, _| window.set_rem_size(px(16.0 * 3.0)));
+        screen.refresh();
+        screen.cx.executor().advance_clock(DONE);
+        screen.draw();
+        let heading = screen.element("working").frame;
+        assert!(heading.top() >= px(168.0), "{heading:?}");
     }
 
     fn removing(cx: &mut TestAppContext) -> Screen<'_> {

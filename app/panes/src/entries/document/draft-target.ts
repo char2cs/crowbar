@@ -12,6 +12,10 @@ const IMPORT = 'import'
 
 export const NO_DRAFT: DraftTarget = { spaceId: '', folderId: '', parentThreadId: '', mode: NEW }
 
+export function paramsOf(target: DraftTarget): PaneParams {
+  return Object.fromEntries(Object.entries(target).filter(([, value]) => value !== ''))
+}
+
 export function draftOf(params: PaneParams): DraftTarget {
   return {
     spaceId: params.spaceId ?? '',

@@ -131,6 +131,8 @@ pub enum PaneFrame {
     ModalDismissAnswer {
         close: bool,
     },
+    #[serde(rename = "visible.height.follow")]
+    FollowVisibleHeight,
     #[serde(rename = "panel.context")]
     PanelContext,
     #[serde(rename = "slot.action")]

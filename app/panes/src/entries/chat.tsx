@@ -3,9 +3,11 @@ import { holdShownChatFeeds } from '@/features/panes/lib/chat/shown-chat-feeds'
 import { bootPane } from './pane/pane-boot'
 import { ChatPaneMount } from './chat-pane/chat-pane-mount'
 import { followChatHosts } from './chat-pane/follow-chat-hosts'
+import { followVisibleHeight } from './surface/follow-visible-height'
 import { followWindowHeader } from './window/follow-window-header'
 
 const { client, container } = bootPane('core.chat')
+followVisibleHeight(client)
 followWindowHeader(client)
 followChatLifecycle()
 await followChatHosts()

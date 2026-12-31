@@ -2,6 +2,7 @@ import { act, renderHook } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { askItem } from '@/__tests__/__fixtures__/transcript/ledger-rows'
 import * as commands from '@/features/agent/api/chat/agent-chat-commands'
+import { refusal } from '@/features/agent/stores/outbox/outbox'
 import type { AskItem } from '@/features/agent/stores/item/work/ask-item'
 import type { AgentChatViewProps } from '@/features/agent/chat/view/agent-chat-view-props'
 import type { ChatState } from '@/features/agent/chat/chat-state'
@@ -181,11 +182,23 @@ describe('useChatInput send while the agent asks for permission', () => {
     expect(t.composer.setError).toHaveBeenCalledWith(expect.stringMatching(/./))
   })
 
-  it('refuses nothing while the host is offline', () => {
-    const answer = vi.spyOn(commands, 'answerChoice')
-    const t = setup({ offline: true }, { ok: true }, [permission('k1')])
-    t.send()
+  it.each([
+    { name: 'the host is offline', over: { offline: true }, words: 'hello', said: OFFLINE },
+    { name: 'there is no agent', over: { provider: '' }, words: 'hello', said: /No agent/ },
+    { name: 'the words are too long', over: {}, words: 'x'.repeat(70_000), said: /too large/ },
+    {
+      name: 'a photo is still uploading',
+      over: {},
+      words: '![p](blob:x)',
+      said: /finish uploading/,
+    },
+  ])('refuses nothing while $name', async ({ over, words, said }) => {
+    const answer = vi.spyOn(commands, 'answerChoice').mockResolvedValue()
+    const t = setup(over, { ok: false, error: refusal(words) ?? '' }, [permission('k1')])
+
+    await act(async () => t.send(words))
+
     expect(answer).not.toHaveBeenCalled()
-    expect(t.composer.setError).toHaveBeenCalledWith(OFFLINE)
+    expect(t.composer.setError).toHaveBeenCalledWith(expect.stringMatching(said))
   })
 })

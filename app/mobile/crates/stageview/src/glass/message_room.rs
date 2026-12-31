@@ -16,24 +16,23 @@ impl StageView {
     ) -> (Option<Page>, Frame) {
         let opened = self.stage().opened();
         if self.is_covered() {
-            return (None, self.whole(opened, window, cx));
+            return (None, self.whole(window, cx));
         }
         if self.stage().shows_one_page() {
-            return (Some(opened), self.whole(opened, window, cx));
+            return (Some(opened), self.whole(window, cx));
         }
         let of = |page| Some((Some(page), self.column(page, window, cx)?.room));
         let room = of(about).or_else(|| of(opened));
-        room.unwrap_or_else(|| (Some(opened), self.whole(opened, window, cx)))
+        room.unwrap_or_else(|| (Some(opened), self.whole(window, cx)))
     }
 
     fn whole(
         &self,
-        page: Page,
         window: &Window,
         cx: &App,
     ) -> Frame {
         let (screen, safe) = (window.viewport_size(), self.safe_area(window));
-        let middle = f32::from(self.top(window)) + middle_of_the_bar(page, window, cx);
+        let middle = f32::from(self.top(window)) + middle_of_the_bar(window, cx);
         let under = middle + SIDE / 2.0;
         Frame {
             x: safe.left.into(),

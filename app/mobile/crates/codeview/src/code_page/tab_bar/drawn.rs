@@ -1,8 +1,8 @@
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, Context, Div, FontWeight, Hsla, InteractiveElement as _, IntoElement as _,
-    ParentElement as _, SharedString, StatefulInteractiveElement as _, Styled as _, Window, canvas,
-    div, px,
+    ParentElement as _, Pixels, SharedString, StatefulInteractiveElement as _, Styled as _, Window,
+    canvas, div, px,
 };
 use ideshell::TabLook;
 use ui::{
@@ -13,6 +13,7 @@ use ui::{
 use crate::code_page::CodePage;
 use crate::code_page::bar::Frames;
 use crate::look::glyph::of_tab;
+use crate::look::line::tall_enough;
 use crate::workspace::tab::bar_tab::BarTab;
 use crate::workspace::tab::shown::Shown;
 
@@ -58,7 +59,7 @@ impl Drawn {
             .items_center()
             .justify_center()
             .gap(px(GAP))
-            .h(px(HEIGHT))
+            .h(height(window))
             .px(px(PADDING))
             .rounded(px(CORNERS))
             .text_size(text_size::of(TEXT))
@@ -76,6 +77,14 @@ impl Drawn {
             .on_click(cx.listener(move |page, _, _, cx| show(page, &of.what, cx)))
             .into_any_element()
     }
+}
+
+pub(super) fn height(window: &Window) -> Pixels {
+    tall_enough((HEIGHT, TEXT), window)
+}
+
+pub(super) fn grown(window: &Window) -> Pixels {
+    height(window) - px(HEIGHT)
 }
 
 fn mark(ink: Hsla) -> Div {
@@ -182,5 +191,21 @@ mod tests {
         assert!(!screen.is_seen("close a.rs"));
         screen.type_into_file("x");
         assert_eq!(screen.words_of("tab b.rs"), "b.rs, not saved");
+    }
+
+    #[gpui::test]
+    fn a_tab_grows_with_the_text_and_stays_within_its_bar(cx: &mut TestAppContext) {
+        let mut screen = Screen::open(cx);
+        screen.open_file("a.rs");
+        for (scale, height) in [(1.0, 44.0), (3.0, 73.0)] {
+            screen.scale_text(scale);
+            let tab = screen.frame_of("tab a.rs");
+            let plus = screen.frame_of("new tab");
+            assert!((tab.height - height).abs() < 1.0, "at {scale}: {tab:?}");
+            let middles = tab.y + tab.height / 2.0 - plus.y - plus.height / 2.0;
+            assert!(middles.abs() < 1.0, "at {scale}: {tab:?} {plus:?}");
+            let place = screen.place_of_code();
+            assert!(place.y + place.height <= tab.y, "at {scale}: {place:?}");
+        }
     }
 }

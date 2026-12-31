@@ -19,12 +19,13 @@ impl Foot {
         }
     }
 
-    pub(crate) fn rise(
+    #[must_use]
+    pub fn covered(
         self,
-        (from, to): (Pixels, Pixels),
+        keyboard: Pixels,
         edge: Pixels,
     ) -> Pixels {
-        self.room(to, edge) - self.room(from, edge)
+        self.room(keyboard, edge) - self.room(Pixels::ZERO, edge)
     }
 }
 
@@ -51,15 +52,16 @@ mod tests {
     }
 
     #[test]
-    fn a_page_moves_only_by_what_its_room_changes() {
+    fn a_keyboard_covers_only_what_was_not_kept_free_anyway() {
         let cases = [
-            (Foot::AtTheEdge, (0.0, 308.0), 308.0),
-            (Foot::AboveTheEdge, (0.0, 308.0), 274.0),
-            (Foot::AboveTheEdge, (308.0, 360.0), 52.0),
-            (Foot::AboveTheEdge, (308.0, 0.0), -274.0),
+            (Foot::AtTheEdge, 0.0, 0.0),
+            (Foot::AtTheEdge, 308.0, 308.0),
+            (Foot::AboveTheEdge, 0.0, 0.0),
+            (Foot::AboveTheEdge, 20.0, 0.0),
+            (Foot::AboveTheEdge, 308.0, 274.0),
         ];
-        for (foot, (from, to), by) in cases {
-            assert_eq!(foot.rise((px(from), px(to)), EDGE), px(by), "{foot:?}");
+        for (foot, keyboard, covered) in cases {
+            assert_eq!(foot.covered(px(keyboard), EDGE), px(covered), "{foot:?}");
         }
     }
 }

@@ -11,12 +11,13 @@ import type { ChatPlacement } from '@/features/panes/types/chat-placement'
 import type { FieldValue } from '@/features/agent/composer/new-thread-footer/chip/field-value'
 import type { DraftPrompt } from './draft-prompt'
 import type { DraftSpec } from './draft-spec'
-import { acceptDraftText, showSentThread, takeBackSentThread } from './draft-thread'
+import { acceptDraft, showSentThread, takeBackSentThread } from './draft-thread'
 import {
   attemptDraft,
   forgetDraftAttempt,
 } from '@/features/agent/composer/draft/persist/draft-attempt'
 import { readDraft } from '@/features/agent/composer/draft/persist/draft-persistence'
+import { heldFooterValues } from '@/features/agent/composer/new-thread-footer/feed/footer-values'
 import { enabledProvider, readUnreadHostProviders } from '../action/thread-create'
 import type { LandingChatPresentation } from '@/features/settings/lib/landing-chat-presentation'
 
@@ -113,10 +114,17 @@ async function posted(start: DraftStart, id: string): Promise<boolean> {
   }
 }
 
+function chosenIn({ draft, prompt, providerId, choice }: DraftStart, pressed: string): string {
+  const { draftId, folderId, parentThreadId } = draft
+  const words = [pressed, prompt]
+  const place = [folderId, parentThreadId]
+  return JSON.stringify([words, place, providerId, choice, heldFooterValues(draftId)])
+}
+
 export async function startDraftThread(start: DraftStart): Promise<void> {
   const { draftId } = start.draft
   const pressed = readDraft(draftId)
-  const id = attemptDraft(draftId, JSON.stringify([pressed, start.providerId, bodyOf(start)]))
+  const id = attemptDraft(draftId, chosenIn(start, pressed))
   const local = creating(start, id)
   putLocalOperation(local)
   const { sent, presentation, placement } = start
@@ -125,7 +133,7 @@ export async function startDraftThread(start: DraftStart): Promise<void> {
   if (!opensWindow) show()
   if (!(await posted(start, id))) return takeBack(start, id)
   forgetDraftAttempt(draftId)
-  acceptDraftText(start.draft, id, pressed, presentation)
+  acceptDraft(start.draft, id, pressed, presentation)
   if (opensWindow) show()
   putLocalOperation({ ...local, state: 'succeeded' })
   await start.onCreated(id)

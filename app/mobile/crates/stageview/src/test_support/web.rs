@@ -9,7 +9,8 @@ use crate::page::filling::Filling;
 use crate::test_support::opened::named;
 use crate::test_support::said::Said;
 use crate::web::web_frame::WebFrame;
-use crate::web::web_page::{Place, WebPage};
+use crate::web::web_page::WebPage;
+use crate::web::web_place::WebPlace;
 
 #[derive(Default)]
 pub(crate) struct Web(RefCell<Vec<Said>>);
@@ -21,19 +22,19 @@ pub(crate) fn web() -> Rc<Web> {
 impl WebFrame for Web {
     fn place(
         &self,
-        (page, seen): (Bounds<Pixels>, Bounds<Pixels>),
+        place: WebPlace,
         _: &mut App,
     ) {
-        self.0.borrow_mut().push(Said::Place(page, seen));
+        self.0.borrow_mut().push(Said::Place(place));
     }
 
     fn place_with_keyboard(
         &self,
-        (page, seen): (Bounds<Pixels>, Bounds<Pixels>),
+        place: WebPlace,
         _: KeyboardMotion,
         _: &mut App,
     ) {
-        self.0.borrow_mut().push(Said::Rise(page, seen));
+        self.0.borrow_mut().push(Said::Rise(place));
     }
 
     fn darken(
@@ -85,16 +86,16 @@ impl Web {
         self.0.borrow().clone()
     }
 
-    pub(crate) fn places(&self) -> Vec<Place> {
+    pub(crate) fn places(&self) -> Vec<WebPlace> {
         self.all(|said| match said {
-            Said::Place(page, seen) | Said::Rise(page, seen) => Some((page, seen)),
+            Said::Place(place) | Said::Rise(place) => Some(place),
             _ => None,
         })
     }
 
     pub(crate) fn risen(&self) -> Option<Bounds<Pixels>> {
         match self.said().pop() {
-            Some(Said::Rise(page, _)) => Some(page),
+            Some(Said::Rise(place)) => Some(place.page),
             _ => None,
         }
     }

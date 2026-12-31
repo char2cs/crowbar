@@ -1,11 +1,10 @@
 use gpui::Context;
 use panehost::{Keyboard, PaneDisplay, VisiblePane};
 use protocol::{PaneId, ShellFrame};
+use stageview::WebPlace;
 
 use crate::workspace::Workspace;
-use crate::workspace::pane::page::frame::placing::{placement, within};
-use crate::workspace::pane::page::pages::Place;
-use crate::workspace::part::trouble::Trouble as _;
+use crate::workspace::pane::page::frame::placing::placed;
 use webview::KeyboardMotion;
 
 impl Workspace {
@@ -20,7 +19,7 @@ impl Workspace {
 
     pub fn place_dialog(
         &mut self,
-        place: Option<Place>,
+        place: Option<WebPlace>,
         cx: &mut Context<'_, Self>,
     ) {
         let Some((_, held)) = &mut self.pages.dialog else {
@@ -34,17 +33,13 @@ impl Workspace {
 
     pub fn place_dialog_with_keyboard(
         &mut self,
-        place: Place,
+        place: WebPlace,
         motion: KeyboardMotion,
     ) {
-        let Some((page, held)) = &mut self.pages.dialog else {
-            return;
-        };
-        *held = Some(place);
-        if let Ok(handle) = self.pages.host.handle(&page.pane) {
-            let moved = handle.place_with_keyboard(placement(place), motion);
-            moved.or_tell("making room in a dialog");
+        if let Some((_, held)) = &mut self.pages.dialog {
+            *held = Some(place);
         }
+        self.move_with_keyboard(self.dialog_place(), motion);
     }
 
     pub fn close_dialog(
@@ -79,12 +74,7 @@ impl Workspace {
 
     pub(super) fn dialog_place(&self) -> Option<VisiblePane> {
         let (page, place) = self.pages.dialog.as_ref()?;
-        let (whole, seen) = (*place)?;
-        Some(VisiblePane {
-            bounds: within(seen),
-            page: within(whole),
-            ..page.clone()
-        })
+        Some(placed(page.clone(), (*place)?))
     }
 }
 

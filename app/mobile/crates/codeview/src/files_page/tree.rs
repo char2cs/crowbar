@@ -10,8 +10,9 @@ use ui::{
 };
 
 use crate::files_page::FilesPage;
-use crate::files_page::drawing::Drawing;
+use crate::files_page::drawing::{Drawing, ROW_TEXT};
 use crate::files_page::listed::{Listed, Rows};
+use crate::look::line::tall_enough;
 
 const PITCH: f32 = 44.0;
 const TEXT: f32 = 15.0;
@@ -32,9 +33,10 @@ impl FilesPage {
         if rows.is_empty() {
             return self.message(window, cx);
         }
+        let pitch = f32::from(tall_enough((PITCH, ROW_TEXT), window));
         let extents = Extents::Uniform {
             count: rows.len(),
-            pitch: PITCH,
+            pitch,
         };
         let workspace = self.workspace.clone();
         let view = self.workspace.read(cx).folder.file_tree_view();
@@ -48,7 +50,7 @@ impl FilesPage {
             let shown = rows.get(range).unwrap_or_default();
             let drawn = shown
                 .iter()
-                .map(|row| drawing.row((row, PITCH), window, cx));
+                .map(|row| drawing.row((row, pitch), window, cx));
             drawn.collect()
         };
         let list = VirtualRows::new(extents, build);

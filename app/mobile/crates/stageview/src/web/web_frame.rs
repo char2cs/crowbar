@@ -1,16 +1,18 @@
-use gpui::{App, Bounds, Corners, Pixels};
+use gpui::{App, Corners, Pixels};
 use webview::{KeyboardMotion, Touches};
+
+use crate::web::web_place::WebPlace;
 
 pub trait WebFrame {
     fn place(
         &self,
-        place: (Bounds<Pixels>, Bounds<Pixels>),
+        place: WebPlace,
         cx: &mut App,
     );
 
     fn place_with_keyboard(
         &self,
-        place: (Bounds<Pixels>, Bounds<Pixels>),
+        place: WebPlace,
         motion: KeyboardMotion,
         cx: &mut App,
     );
