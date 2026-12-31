@@ -1,4 +1,4 @@
-import { askHook, hook } from '../../lib/fixture.mjs'
+import { accepted, postHook, tokenFile } from '../../lib/fixture.mjs'
 import { STUB_PROVIDER_ID } from '../../lib/stub-provider.mjs'
 
 const GONE = 404
@@ -6,10 +6,11 @@ const GONE = 404
 const pathOf = ({ spaceId, id }) => `/v1/spaces/${spaceId}/threads/${id}`
 
 export class Agent {
-  constructor({ daemon, home, news }) {
+  constructor({ daemon, home, news, machine }) {
     this.daemon = daemon
     this.home = home
     this.news = news
+    this.machine = machine
   }
 
   async start(place, prompt) {
@@ -46,7 +47,7 @@ export class Agent {
       turn: 0,
     }
     await this.tell(running, 'session_start', {})
-    await this.tell(running, 'user_prompt', { prompt })
+    await this.hear(running, prompt)
     return running
   }
 
@@ -64,9 +65,18 @@ export class Agent {
     return this.news.until(`keep “${thread.title}” in the folder “${folderId}”`, isThere)
   }
 
-  tell(thread, event, payload) {
+  async post(thread, event, payload) {
+    const token = await this.machine.read(tokenFile(this.home, thread))
     const told = { session_id: thread.session, ...payload }
-    return hook(this.daemon, this.home, thread, event, told)
+    return postHook(this.daemon, token, thread, event, told)
+  }
+
+  async tell(thread, event, payload) {
+    return accepted(event, await this.post(thread, event, payload))
+  }
+
+  hear(thread, prompt) {
+    return this.tell(thread, 'user_prompt', { prompt })
   }
 
   write(thread, text, index = 0) {
@@ -90,12 +100,14 @@ export class Agent {
 
   ask(thread, command) {
     const question = {
-      session_id: thread.session,
       prompt_id: crypto.randomUUID(),
       tool_name: 'Bash',
       tool_input: { command },
     }
-    return askHook(this.daemon, this.home, thread, 'permission', question)
+    return this.post(thread, 'permission', question).catch((error) => ({
+      status: 0,
+      text: String(error),
+    }))
   }
 
   async messages(thread) {

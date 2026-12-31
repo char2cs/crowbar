@@ -2,13 +2,13 @@ import { BRANCHES, FOLDERS, SPACES } from '../../computer/household.mjs'
 import { id, says, words } from '../../driver/target.mjs'
 import { assertEqual } from '../../../lib/wait.mjs'
 import { start } from '../../moves/connect.mjs'
-import { THREAD_BACK, inFolder, openFolder, openThreadsIn } from '../../moves/walk.mjs'
+import { THREAD_BACK, inFolder, openFolder, openBranch } from '../../moves/walk.mjs'
 import { openNewThread, sendFirst } from '../../moves/write.mjs'
 
 const MODEL = 'opus'
 const [PLANS] = FOLDERS
 const [LAMP] = BRANCHES
-const PICKER = { says: 'Agent: E2E Stub', role: 'button' }
+const PICKER = says('Agent: E2E Stub')
 
 export default {
   name: 'new-thread',
@@ -26,7 +26,7 @@ export default {
     assertEqual(planted.launchModel ?? planted.model, MODEL, 'the thread runs the chosen model')
     await goHome(phone, PLANS)
     phone.step('the same on a branch')
-    await openThreadsIn(phone, LAMP)
+    await openBranch(phone, LAMP)
     await openNewThread(phone)
     const oil = {
       message: 'Fill the lamp with oil',

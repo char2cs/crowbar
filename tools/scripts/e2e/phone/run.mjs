@@ -4,8 +4,8 @@ import { join } from 'node:path'
 import { REPO_ROOT } from '../lib/instance.mjs'
 import { Bench } from './bench/bench.mjs'
 import { flowsFor, optionsFrom } from './bench/options.mjs'
-import { Computer } from './computer/computer.mjs'
-import { DockerComputer, buildImage } from './computer/docker-computer.mjs'
+import { DOCKER, computerOn } from './computer/elsewhere/choice.mjs'
+import { buildImage } from './computer/elsewhere/docker-computer.mjs'
 import { FLOWS } from './flows/flows.mjs'
 import { buildApp, takeApp } from './simulator/app-build.mjs'
 import { findSimulator } from './simulator/simulator.mjs'
@@ -15,7 +15,7 @@ const stamp = new Date().toISOString().replace(/[:.]/g, '-')
 const artifacts = join(REPO_ROOT, 'tools/scripts/e2e/artifacts', `phone-${stamp}`)
 const results = []
 
-const makeComputer = () => (options.daemon === 'docker' ? new DockerComputer() : new Computer())
+const makeComputer = () => computerOn(options.daemon)
 
 async function playOn(simulator, built) {
   const { family } = simulator
@@ -57,7 +57,7 @@ async function simulators() {
 for (const family of options.families) flowsFor(FLOWS, { ...options, family })
 mkdirSync(artifacts, { recursive: true })
 const chosen = await simulators()
-if (options.daemon === 'docker') await buildImage()
+if (options.daemon === DOCKER) await buildImage()
 const built = options.built ? takeApp(options.built) : await buildApp()
 for (const simulator of chosen)
   await playOn(simulator, built).catch((error) => {

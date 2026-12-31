@@ -5,6 +5,7 @@ import { Instance, freePort } from '../../lib/instance.mjs'
 import { Detour } from './detour.mjs'
 import { News } from './news.mjs'
 import { Signal } from './signal.mjs'
+import { ThisMachine } from './this-machine.mjs'
 
 const LISTENING = 'daemon: listening'
 const THIS_MACHINE = 'LOCALHOST'
@@ -15,6 +16,8 @@ export class Computer extends Instance {
     this.devicePort = freePort()
     this.detour = new Detour(this.devicePort)
     this.output = new Signal()
+    this.machine = new ThisMachine()
+    this.root = this.runDir
   }
 
   daemonTags() {
@@ -22,15 +25,15 @@ export class Computer extends Instance {
   }
 
   async start() {
-    this.startDaemon()
+    await this.startDaemon()
     await this.ready()
     await this.letDevicesIn()
     await enableStubProviderAlone(this.daemon)
     await this.detour.open()
   }
 
-  letDevicesIn() {
-    const address = `${THIS_MACHINE}:${this.devicePort}`
+  letDevicesIn(port = this.devicePort) {
+    const address = `${THIS_MACHINE}:${port}`
     return this.daemon.put('/v1/access', { enabled: true, address })
   }
 
@@ -66,8 +69,12 @@ export class Computer extends Instance {
     const { daemonProc } = this
     if (!daemonProc || daemonProc.exitCode !== null) return
     const ended = new Promise((resolve) => daemonProc.once('exit', resolve))
-    daemonProc.kill('SIGTERM')
+    this.askToEnd()
     await ended
+  }
+
+  askToEnd() {
+    this.daemonProc.kill('SIGTERM')
   }
 
   keepLogs(folder) {
@@ -105,7 +112,7 @@ export class Computer extends Instance {
   }
 
   get folder() {
-    return join(this.runDir, 'projects')
+    return join(this.root, 'projects')
   }
 }
 

@@ -2,7 +2,7 @@ import { FOLDERS, THREADS } from '../../computer/household.mjs'
 import { row } from '../../driver/target.mjs'
 import { start } from '../../moves/connect.mjs'
 import {
-  PAPER,
+  EMPTY_PAPER,
   THREAD_BACK,
   inFolder,
   inThread,
@@ -47,5 +47,5 @@ async function leaveAndReturn(phone, what, meanwhile) {
 
 async function isWhereIWas(phone) {
   await phone.see(inThread(THREADS.deep))
-  await phone.see({ ...PAPER, value: DRAFT })
+  await phone.see({ ...EMPTY_PAPER, value: DRAFT })
 }
