@@ -9,6 +9,7 @@ use crate::macos::apple::on_next_turn;
 pub(crate) struct Ear {
     listener: RefCell<Option<Rc<dyn Listener>>>,
     answer: RefCell<String>,
+    early: RefCell<Vec<String>>,
 }
 
 impl std::fmt::Debug for Ear {
@@ -26,6 +27,9 @@ impl Ear {
         listener: Rc<dyn Listener>,
     ) {
         self.listener.replace(Some(listener));
+        for message in self.early.take() {
+            self.told(message);
+        }
     }
 
     fn asked(
@@ -45,6 +49,7 @@ impl Ear {
         message: String,
     ) {
         let Some(listener) = self.listener.borrow().clone() else {
+            self.early.borrow_mut().push(message);
             return;
         };
         on_next_turn(move || listener.hear(&message));
@@ -109,7 +114,7 @@ mod tests {
     }
 
     #[test]
-    fn a_message_waits_for_the_next_turn_and_keeps_its_place() {
+    fn a_message_waits_for_a_listener_and_the_next_turn_and_keeps_its_place() {
         let (ear, heard) = (Ear::default(), Rc::new(Heard::default()));
         let tell = |bytes: &[u8]| tell(&ear, bytes.as_ptr(), bytes.len());
         tell(b"too early");
@@ -119,7 +124,7 @@ mod tests {
         }
         assert!(heard.0.borrow().is_empty(), "still in the same turn");
         take_a_turn();
-        assert_eq!(*heard.0.borrow(), ["first", "second"]);
+        assert_eq!(*heard.0.borrow(), ["too early", "first", "second"]);
     }
 
     #[test]
