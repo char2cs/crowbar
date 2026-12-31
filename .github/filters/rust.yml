@@ -8,7 +8,7 @@ rust:
   - '.github/workflows/macos.yml'
 package:
   - 'app/desktop/packaging/**'
-  - 'app/mobile/src-tauri/icons/**'
+  - 'app/mobile/icons/**'
   - 'app/mobile/icons-compiler/**'
   - 'app/Cargo.toml'
   - 'app/Cargo.lock'

@@ -12,6 +12,8 @@ settings:
     SWIFT_VERSION: "6.0"
     ARCHS: arm64
     CODE_SIGN_STYLE: Automatic
+    MARKETING_VERSION: 0.0.0
+    CURRENT_PROJECT_VERSION: 0.0.0
 targets:
   Crowbar:
     type: application
@@ -40,7 +42,7 @@ targets:
       - path: Assets.xcassets
       - path: PrivacyInfo.xcprivacy
         buildPhase: resources
-      - path: ../src-tauri/icons/crowbar.icon
+      - path: ../icons/crowbar.icon
       - path: ../../panes/dist
         type: folder
         buildPhase: resources

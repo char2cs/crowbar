@@ -1,5 +1,0 @@
-[toolchain]
-channel = "1.100.0"
-components = ["clippy", "rustfmt"]
-targets = ["aarch64-apple-ios", "aarch64-apple-ios-sim"]
-profile = "minimal"

@@ -15,8 +15,8 @@ func TestAllowed(t *testing.T) {
 		want   bool
 	}{
 		{"empty origin (non-browser client)", "", reqHost, true},
-		{"tauri scheme macOS webview", "tauri://localhost", reqHost, true},
-		{"tauri.localhost http webview", "http://tauri.localhost", reqHost, true},
+		{"named localhost subdomain", "http://app.localhost", reqHost, true},
+		{"app scheme on localhost", "app://localhost", reqHost, true},
 		{"vite dev server localhost", "http://localhost:5173", reqHost, true},
 		{"loopback ipv4 any port", "http://127.0.0.1:9000", reqHost, true},
 		{"loopback ipv4 block", "http://127.0.0.2:8080", reqHost, true},
@@ -26,6 +26,7 @@ func TestAllowed(t *testing.T) {
 		{"malicious external site", "http://evil.com", reqHost, false},
 		{"https external site", "https://evil.example.org", reqHost, false},
 		{"lookalike subdomain of evil", "http://localhost.evil.com", reqHost, false},
+		{"app scheme with a foreign host", "app://evil.example", reqHost, false},
 		{"non-loopback lan ip", "http://192.168.1.50:3737", reqHost, false},
 	}
 	for _, tc := range cases {

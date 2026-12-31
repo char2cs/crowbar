@@ -17,7 +17,6 @@ type originCase struct {
 func TestUpgrade_AdmitsOnlyLocalOrigins(t *testing.T) {
 	cases := []originCase{
 		{name: "no origin header", origin: "", allowed: true},
-		{name: "tauri shell", origin: "tauri://localhost", allowed: true},
 		{name: "localhost page", origin: "http://localhost:3000", allowed: true},
 		{name: "loopback page", origin: "http://127.0.0.1:5173", allowed: true},
 		{name: "foreign page", origin: "https://evil.example", allowed: false},

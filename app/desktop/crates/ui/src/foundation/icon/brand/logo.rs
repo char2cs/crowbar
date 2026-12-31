@@ -84,7 +84,7 @@ mod tests {
 
     const ICON: &str = concat!(
         env!("CARGO_MANIFEST_DIR"),
-        "/../../../mobile/src-tauri/icons/32x32.png"
+        "/../../../mobile/icons/32x32.png"
     );
 
     fn tiles(cx: &mut VisualTestContext) -> Vec<gpui::Size<DevicePixels>> {

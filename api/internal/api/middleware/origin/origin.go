@@ -11,7 +11,6 @@ import (
 const (
 	EnvAllowedOrigins = "CROWBAR_ALLOWED_ORIGINS"
 
-	tauriScheme     = "tauri"
 	localhostName   = "localhost"
 	localhostSuffix = ".localhost"
 	listSeparator   = ","
@@ -28,8 +27,7 @@ func Allowed(
 	if err != nil || isHostless(u) {
 		return false
 	}
-	return u.Scheme == tauriScheme ||
-		isLocal(u.Hostname()) ||
+	return isLocal(u.Hostname()) ||
 		isSameHost(u, requestHost) ||
 		slices.Contains(parseList(os.Getenv(EnvAllowedOrigins)), origin)
 }

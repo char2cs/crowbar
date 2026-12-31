@@ -227,19 +227,20 @@ func TestNew_AHaltedDaemonAnswersTheWebview(t *testing.T) {
 	testutil.WriteFile(t, h, "LAYOUT", "9\n")
 	d, err := bootDaemon(t.Context(), t, h)
 	require.NoError(t, err)
-	webview := http.Header{"Origin": {"tauri://localhost"}}
+	const webviewOrigin = "app://localhost"
+	webview := http.Header{"Origin": {webviewOrigin}}
 
 	health := call(t, d.client, http.MethodGet, "/v1/health", webview)
 	refused := call(t, d.client, http.MethodPost, "/v1/spaces", webview)
 	preflight := call(t, d.client, http.MethodOptions, "/v1/spaces",
-		http.Header{"Origin": {"tauri://localhost"}, "Access-Control-Request-Method": {"POST"}})
+		http.Header{"Origin": {webviewOrigin}, "Access-Control-Request-Method": {"POST"}})
 
 	assert.Equal(t, http.StatusOK, health.status)
-	assert.Equal(t, "tauri://localhost", health.header.Get("Access-Control-Allow-Origin"))
+	assert.Equal(t, webviewOrigin, health.header.Get("Access-Control-Allow-Origin"))
 	assert.Equal(t, http.StatusServiceUnavailable, refused.status)
-	assert.Equal(t, "tauri://localhost", refused.header.Get("Access-Control-Allow-Origin"))
+	assert.Equal(t, webviewOrigin, refused.header.Get("Access-Control-Allow-Origin"))
 	assert.Equal(t, http.StatusNoContent, preflight.status)
-	assert.Equal(t, "tauri://localhost", preflight.header.Get("Access-Control-Allow-Origin"))
+	assert.Equal(t, webviewOrigin, preflight.header.Get("Access-Control-Allow-Origin"))
 	assert.Contains(t, preflight.header.Get("Access-Control-Allow-Methods"), "POST")
 }
 
