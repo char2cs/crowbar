@@ -4,7 +4,7 @@ import XCTest
 @testable import Crowbar
 
 final class TableTests: XCTestCase {
-  private static let answers: Set<String> = ["row", "swipe"]
+  private static let answers: Set<String> = ["drop", "row", "swipe"]
 
   @MainActor
   func testEachRequestOfTheContractHasOneThatDrawsIt() throws {
