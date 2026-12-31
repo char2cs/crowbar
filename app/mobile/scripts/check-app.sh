@@ -28,6 +28,7 @@ expect CFBundleShortVersionString "$version"
 expect CFBundleVersion "$build"
 expect_loads '{"NSAllowsArbitraryLoadsInWebContent":true}'
 bash "$(dirname "$0")/check-pages.sh" "$app/dist-panes"
+bash "$(dirname "$0")/check-privacy.sh" "$app"
 [[ ! -e $app/dist ]] || die "$app still packs the old single page (dist)"
 
 catalog=$(xcrun assetutil --info "$app/Assets.car")
