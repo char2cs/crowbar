@@ -15,6 +15,7 @@ final class Interface {
   let sharing: Sharing
   let ticks = Ticks()
   private let look = Look()
+  private let pictures = RowPictures()
   private let watchers: [AnyObject]
   private weak var window: UIWindow?
 
@@ -47,7 +48,6 @@ final class Interface {
     shortcuts = Shortcuts(on: host, say: say)
     alerts = Alerts(over: covers, say: say)
     sharing = Sharing(over: covers, in: view)
-    let pictures = RowPictures()
     watchers = [
       Fingers(on: view, answers: answers, tell: say),
       RowHold(in: view, symbols: symbols, pictures: pictures, wire: wire),

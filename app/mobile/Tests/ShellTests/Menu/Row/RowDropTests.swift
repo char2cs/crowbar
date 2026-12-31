@@ -11,16 +11,16 @@ final class RowDropTests: XCTestCase {
 
   @MainActor
   func testWhatRustSaysIsProposedAndSilenceCancels() throws {
-    let cases: [(Data, UIDropOperation, Bool)] = [
-      (try Contract.example("requests", "drop"), .move, true),
-      (Data(#"{"kind":"drop","operation":"forbidden","frame":null}"#.utf8), .forbidden, false),
-      (Data(), .cancel, false),
+    let forbidden = Data(#"{"kind":"drop","operation":"forbidden","frame":null}"#.utf8)
+    let moved = try Contract.example("requests", "drop")
+    let cases: [(Data, UIDropOperation)] = [
+      (moved, .move), (forbidden, .forbidden), (Data(), .cancel),
     ]
-    for (answer, proposed, isFramed) in cases {
+    for (answer, proposed) in cases {
       let rust = Rust(answering: answer)
       let drop = RowDrop.answer(to: .findElements, from: Answers(ask: rust.ask, log: { _, _ in }))
       XCTAssertEqual(drop.proposed, proposed)
-      XCTAssertEqual(drop.frame != nil, isFramed)
+      XCTAssertEqual(drop.frame != nil, proposed == .move)
     }
   }
 }
