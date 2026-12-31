@@ -28,12 +28,23 @@ final class RowCarryTests: XCTestCase {
       (Self.row.replacing("true", with: "false"), 0),
       (#"{"kind":"row","row":null}"#, 0),
     ]
+    let host = UIView()
     for (answer, lifted) in cases {
-      let carry = carry(in: UIView(), rust: Rust(answering: Data(answer.utf8)))
+      let carry = carry(in: host, rust: Rust(answering: Data(answer.utf8)))
       let drag = UIDragInteraction(delegate: carry)
       let items = carry.dragInteraction(drag, itemsForBeginning: HandDrag())
       XCTAssertEqual(items.count, lifted)
     }
+  }
+
+  @MainActor
+  func testARowWithoutAPictureIsLiftedAllTheSame() throws {
+    let stage = Stage.lit()
+    let carry = lifted(in: stage.view, rust: lifting("move"))
+    let drag = UIDragInteraction(delegate: carry)
+    let item = UIDragItem(itemProvider: NSItemProvider())
+    let preview = carry.dragInteraction(drag, previewForLifting: item, session: HandDrag())
+    XCTAssertIdentical(try XCTUnwrap(preview).view, stage.view)
   }
 
   @MainActor
@@ -74,9 +85,10 @@ final class RowCarryTests: XCTestCase {
 
   @MainActor
   func testADragThatEndsWithoutADropIsCalledOff() {
+    let host = UIView()
     for operation in [UIDropOperation.cancel, .forbidden] {
       let rust = lifting("cancel")
-      let carry = lifted(in: UIView(), rust: rust)
+      let carry = lifted(in: host, rust: rust)
       let drag = UIDragInteraction(delegate: carry)
       carry.dragInteraction(drag, session: HandDrag(), didEndWith: operation)
       XCTAssertEqual(rust.told.dropFirst(), [question(.cancelled, at: .zero), .landed])
@@ -88,7 +100,12 @@ final class RowCarryTests: XCTestCase {
     in host: UIView,
     rust: Rust
   ) -> RowCarry {
-    RowCarry(in: host, pictures: RowPictures(), answers: Answers(ask: rust.ask), say: rust.say)
+    RowCarry(
+      in: host,
+      pictures: RowPictures { _, _ in nil },
+      answers: Answers(ask: rust.ask),
+      say: rust.say
+    )
   }
 
   @MainActor

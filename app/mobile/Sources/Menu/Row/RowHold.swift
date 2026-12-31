@@ -28,8 +28,8 @@ final class RowHold: NSObject, UIContextMenuInteractionDelegate {
     _ interaction: UIContextMenuInteraction,
     configurationForMenuAtLocation location: CGPoint
   ) -> UIContextMenuConfiguration? {
-    guard let host, let found = RowReply.row(at: location, from: answers) else { return nil }
-    pictures.draw(found, in: host)
+    guard let found = RowReply.row(at: location, from: answers) else { return nil }
+    if let host { pictures.draw(found, in: host) }
     guard !found.groups.isEmpty else { return nil }
     row = found
     let maker = MenuMaker(menu: found.id, symbols: symbols, say: say)
@@ -63,6 +63,6 @@ final class RowHold: NSObject, UIContextMenuInteractionDelegate {
 
   private var picture: UITargetedPreview? {
     guard let row, let host else { return nil }
-    return pictures.picture(of: row, in: host)?.preview(in: host)
+    return pictures.picture(of: row, in: host).preview(in: host)
   }
 }

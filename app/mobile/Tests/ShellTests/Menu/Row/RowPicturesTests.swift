@@ -6,14 +6,14 @@ import XCTest
 final class RowPicturesTests: XCTestCase {
   @MainActor
   func testTheMenuAndTheCarryShareOnePictureUntilTheRowIsHeldAgain() throws {
-    let stage = Stage.lit()
-    stage.window.isHidden = false
     let reply: RowReply = try Contract.read("requests", "row")
     let row = try XCTUnwrap(reply.row)
-    let pictures = RowPictures()
-    let lifted = try XCTUnwrap(pictures.picture(of: row, in: stage.view))
-    XCTAssertIdentical(pictures.picture(of: row, in: stage.view)?.image, lifted.image)
-    pictures.draw(row, in: stage.view)
-    XCTAssertNotIdentical(pictures.picture(of: row, in: stage.view)?.image, lifted.image)
+    let pictures = RowPictures { _, _ in UIImage() }
+    let host = UIView()
+    let lifted = try XCTUnwrap(pictures.picture(of: row, in: host).image)
+    XCTAssertIdentical(pictures.picture(of: row, in: host).image, lifted)
+    let again = try XCTUnwrap(pictures.draw(row, in: host).image)
+    XCTAssertNotIdentical(again, lifted)
+    XCTAssertIdentical(pictures.picture(of: row, in: host).image, again)
   }
 }
