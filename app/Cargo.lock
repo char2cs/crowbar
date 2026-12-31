@@ -8332,6 +8332,7 @@ dependencies = [
  "tokio",
  "tracing",
  "ui",
+ "unicode-segmentation",
 ]
 
 [[package]]

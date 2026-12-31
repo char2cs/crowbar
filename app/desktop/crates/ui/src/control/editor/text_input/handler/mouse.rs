@@ -1,6 +1,6 @@
 use gpui::{Context, MouseDownEvent, MouseUpEvent, Pixels, Point, Window};
 
-use crate::control::editor::field::SelectionDrag;
+use crate::control::editor::field::{KeyboardNews, SelectionDrag, tell_keyboard};
 use crate::foundation::Pose;
 
 use crate::control::editor::text_input::TextInput;
@@ -43,10 +43,11 @@ impl TextInput {
     pub(crate) fn on_mouse_down(
         &mut self,
         event: &MouseDownEvent,
-        _: &mut Window,
+        window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
         self.selecting = true;
+        tell_keyboard(KeyboardNews::Wanted, &self.focus_handle, window, cx);
         let offset = self.offset_at(event.position);
         self.buffer.press(
             offset,
@@ -69,10 +70,12 @@ impl TextInput {
 mod tests {
     use gpui::{Modifiers, TestAppContext, point, px};
 
+    use super::KeyboardNews;
     use crate::control::editor::test_support::{
         clicks::press,
         field::{field, text_of},
     };
+    use crate::testing::keyboard_news;
 
     #[gpui::test]
     fn clicking_past_the_text_puts_the_caret_at_its_end(cx: &mut TestAppContext) {
@@ -91,6 +94,15 @@ mod tests {
         cx.simulate_click(point(px(11.0), px(16.0)), Modifiers::none());
         cx.simulate_input("!");
         assert_eq!(text_of(&input, cx), "!abc");
+    }
+
+    #[gpui::test]
+    fn a_press_on_the_field_that_is_typed_in_brings_the_keyboard_back(cx: &mut TestAppContext) {
+        let (_, cx) = field(cx);
+        cx.run_until_parked();
+        assert!(!keyboard_news(cx).contains(&KeyboardNews::Wanted));
+        cx.simulate_click(point(px(11.0), px(16.0)), Modifiers::none());
+        assert!(keyboard_news(cx).contains(&KeyboardNews::Wanted));
     }
 
     #[gpui::test]

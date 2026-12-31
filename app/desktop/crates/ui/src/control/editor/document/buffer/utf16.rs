@@ -40,6 +40,15 @@ impl Buffer {
     ) -> Range<usize> {
         self.utf8_offset(range.start)..self.utf8_offset(range.end)
     }
+
+    pub(crate) fn select_utf16(
+        &mut self,
+        range: &Range<usize>,
+    ) {
+        let range = self.range_from_utf16(range);
+        self.move_to(range.start);
+        self.select_to(range.end);
+    }
 }
 
 #[cfg(test)]

@@ -7,7 +7,7 @@ mod terminal_view;
 mod test_support;
 
 pub use daemon::{Link, Peer};
-pub use paint_inputs::Settings;
+pub use paint_inputs::{Settings, Typing};
 pub use panes::chat_hosts::ChatHosts;
 #[cfg(feature = "fake")]
 pub use panes::idle_terminals::{

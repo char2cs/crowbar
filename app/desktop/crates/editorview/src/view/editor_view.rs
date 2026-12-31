@@ -1,3 +1,5 @@
+use std::ops::Range;
+
 use gpui::{
     App, AppContext as _, Context, Entity, EventEmitter, FocusHandle, Focusable,
     InteractiveElement as _, IntoElement, ParentElement as _, Render, Styled as _, Subscription,
@@ -5,6 +7,7 @@ use gpui::{
 };
 use gpui_kit::base::input::{InputEditsEvent, Rope};
 use gpui_kit::component::input::{EditorState, RangeDecorationCollection};
+use ui::{KeyboardNews, tell_when_done};
 
 use crate::document::Document;
 use crate::look::chrome::goto_line::GotoLine;
@@ -35,6 +38,7 @@ pub struct EditorView {
     word_marks: RangeDecorationCollection,
     goto: Entity<GotoLine>,
     scrolled: PresentedScroll,
+    told: Range<usize>,
     _caret_moves: Subscription,
     _typed: Subscription,
     _replayed: Subscription,
@@ -51,10 +55,9 @@ impl EditorView {
     ) -> Self {
         let Opening { line, access } = opening;
         let toolbar = Toolbar::of(document.read(cx));
-        let language = toolbar.language();
         let shared = document.read(cx).shared_text().clone();
         let text = shared.read(cx).text().to_string();
-        let state = cx.new(|cx| editor_state(language, text, (window, cx)));
+        let state = cx.new(|cx| editor_state(toolbar.language(), text, (window, cx)));
         if let Some(line) = line {
             action::goto_action::reveal_line(&state, line, (window, cx));
         }
@@ -78,6 +81,7 @@ impl EditorView {
             word_marks,
             goto,
             scrolled,
+            told: 0..0,
             _caret_moves: caret_moves,
             _typed: typed,
             _replayed: replayed,
@@ -134,6 +138,7 @@ impl EditorView {
         shared.update(cx, |shared, cx| {
             shared.set(text, cx);
         });
+        tell_when_done(KeyboardNews::Text, self, cx);
     }
 
     fn replay(

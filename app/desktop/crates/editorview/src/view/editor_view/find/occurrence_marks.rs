@@ -26,6 +26,7 @@ impl EditorView {
         _: Entity<EditorState>,
         cx: &mut Context<'_, Self>,
     ) {
+        self.tell_the_selection(cx);
         self.mark_occurrences(cx);
         cx.notify();
     }

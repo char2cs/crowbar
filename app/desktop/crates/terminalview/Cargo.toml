@@ -15,6 +15,7 @@ fake = ["dep:daemonapi", "daemonapi/fake", "dep:tokio"]
 async-channel.workspace = true
 daemonapi = { workspace = true, optional = true }
 gpui.workspace = true
+unicode-segmentation.workspace = true
 layout.workspace = true
 panehost.workspace = true
 protocol.workspace = true
@@ -31,6 +32,7 @@ serde_json.workspace = true
 panehost = { workspace = true, features = ["fake"] }
 terminalview = { workspace = true, features = ["fake"] }
 gpui = { workspace = true, features = ["test-support"] }
+ui = { workspace = true, features = ["test-support"] }
 
 [lints]
 workspace = true

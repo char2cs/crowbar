@@ -2,7 +2,7 @@ use gpui::{AppContext as _, Entity};
 use protocol::PaneId;
 use ptysession::Report;
 use stage::Page;
-use terminalview::{Event, Link, Settings, TerminalRequest, TerminalView};
+use terminalview::{Event, Link, TerminalRequest, TerminalView};
 
 use crate::terminal_page::TerminalPage;
 use crate::test_support::doubles::daemon::Daemon;
@@ -14,7 +14,8 @@ impl Screen<'_> {
         let pane = self.shown_pane();
         let (link, peer) = Link::open();
         self.workspace.update_in(self.cx, |workspace, window, cx| {
-            let view = cx.new(|cx| TerminalView::new(link, Settings::default(), cx));
+            let settings = workspace.choices.terminal.clone();
+            let view = cx.new(|cx| TerminalView::new(link, settings, cx));
             let page = Workspace::page_over(view, window, cx);
             workspace.terminal_pages.insert(pane, page);
             cx.notify();

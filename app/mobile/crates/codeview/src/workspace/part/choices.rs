@@ -46,6 +46,7 @@ impl Choices {
     ) -> Self {
         let terminal = terminalview::Settings {
             font_family: theme.mono_family().to_owned(),
+            typing: terminalview::Typing::OnScreen,
             ..self.terminal
         };
         Self { terminal, ..self }

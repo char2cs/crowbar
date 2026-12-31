@@ -70,6 +70,7 @@ impl TerminalView {
         }
         self.layout = Some(layout);
         self.fit_grid(&layout, cx);
+        self.follow_the_line(cx);
         let snapshot = self.terminal.snapshot();
         self.cursor_cell = snapshot.cursor;
         let shaping = self.shaping(cell.0);

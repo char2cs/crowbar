@@ -3,6 +3,7 @@ mod event;
 mod input;
 mod paint;
 mod session_facts;
+mod typed_line;
 mod window_follow;
 
 pub use event::Event;
@@ -54,6 +55,7 @@ pub struct TerminalView {
     pub(crate) blink: Blink,
     pub(crate) search: Option<Session>,
     pub(crate) preedit: Option<String>,
+    pub(crate) line: String,
     pub(crate) unread: Option<Receiver<DaemonFrame>>,
     pub(crate) pending_command: Option<String>,
     pub(crate) notice: Option<SharedString>,
@@ -116,6 +118,7 @@ impl TerminalView {
             blink: Blink::default(),
             search: None,
             preedit: None,
+            line: String::new(),
             unread: Some(link.frames),
             pending_command: None,
             notice: None,

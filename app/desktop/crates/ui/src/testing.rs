@@ -1,11 +1,13 @@
 #![cfg(any(test, feature = "test-support"))]
 
 mod contrast;
+mod keyboard_log;
 mod menu_answers;
 #[cfg(test)]
 pub(crate) mod test_support;
 
 pub use contrast::contrast_ratio;
+pub use keyboard_log::keyboard_news;
 pub use menu_answers::{Popped, answer_menus, entry_labelled};
 
 use gpui::{App, Bounds, Pixels, VisualTestContext};
