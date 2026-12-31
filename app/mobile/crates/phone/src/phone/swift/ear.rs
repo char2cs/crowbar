@@ -79,6 +79,7 @@ impl Ear {
         let read = self.window.update(&mut self.app.clone(), |_, window, cx| {
             let rest = self.view.read(cx).rest();
             let parts = Readout::of(window, cx);
+            let parts = self.view.read(cx).in_reading_order(parts, window, cx);
             self.view.update(cx, |view, _| view.rest_as_before(rest));
             elements(rest.times(), parts)
         });
@@ -125,7 +126,7 @@ mod tests {
     use std::io;
     use std::sync::mpsc::{Sender, channel};
 
-    use gpui::{TestAppContext, px};
+    use gpui::{Edges, TestAppContext, px};
     use sheet::ElementRole;
     use tracing::Dispatch;
 
@@ -239,5 +240,87 @@ mod tests {
             let lines: String = lines.iter().collect();
             assert!(lines.contains("findUnicorn"), "{lines}");
         }
+    }
+
+    fn read(opened: &Opened) -> Vec<String> {
+        let list = opened.ear.asked(r#"{"kind":"findElements"}"#);
+        let Some(Request::Elements { items, .. }) = list else {
+            panic!("a list: {list:?}");
+        };
+        items.into_iter().map(|item| item.id).collect()
+    }
+
+    fn in_a_thread(
+        cx: &mut TestAppContext,
+        width: f32,
+    ) -> Opened {
+        let mut route = Route::default();
+        route.enter_host("local");
+        route.open_thread(("inv", "chat"));
+        open(cx, (route, px(width)))
+    }
+
+    fn beside_the_files(
+        cx: &mut TestAppContext,
+        (width, right): (f32, f32),
+    ) -> Opened {
+        let mut opened = in_a_thread(cx, width);
+        opened.sides.set(Edges {
+            right: px(right),
+            ..Edges::default()
+        });
+        opened.press("open-code-thread");
+        opened.settle();
+        opened.press_part("open new-file");
+        opened.press("open-files-code");
+        opened.settle();
+        opened
+    }
+
+    const FILES: [&str; 3] = ["files heading", "filter", "files message"];
+    const THREAD: [&str; 3] = ["back-thread", "title-thread", "open-code-thread"];
+    const FILE: [&str; 5] = [
+        "title-code",
+        "open-files-code",
+        "tab p2",
+        "close p2",
+        "New tab",
+    ];
+
+    #[gpui::test]
+    fn the_strip_beside_the_files_reads_only_its_button(cx: &mut TestAppContext) {
+        for screen in [(402.0, 0.0), (466.0, 84.0)] {
+            let opened = beside_the_files(cx, screen);
+            let want = [&["open-files-code"][..], &FILES].concat();
+            assert_eq!(read(&opened), want, "{screen:?}");
+        }
+    }
+
+    #[gpui::test]
+    fn pages_side_by_side_are_read_from_left_to_right(cx: &mut TestAppContext) {
+        let opened = beside_the_files(cx, (1210.0, 0.0));
+        assert_eq!(read(&opened), [&THREAD[..], &FILE, &FILES].concat());
+    }
+
+    #[gpui::test]
+    fn a_page_is_read_from_its_header_down_and_the_open_hosts_alone(cx: &mut TestAppContext) {
+        let mut opened = open(cx, (Route::default(), PHONE));
+        let page = read(&opened);
+        let (header, rows) = page.split_at(4);
+        let want = ["hosts", "space inv", "space website", "space api"];
+        assert_eq!(header, want);
+        assert_eq!(rows.first().map(String::as_str), Some("row inv demo"));
+        opened.open_the_hosts();
+        let hosts = read(&opened);
+        let want = [
+            "host-local",
+            "host-devbox",
+            "rail-add-host",
+            "rail-theme",
+            "rail-settings",
+            "hosts",
+            "shut-strip",
+        ];
+        assert_eq!(hosts, want);
     }
 }

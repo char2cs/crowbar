@@ -10,13 +10,13 @@ use std::rc::Rc;
 
 use codeview::Parts;
 use gpui::{
-    AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render, Styled as _,
+    App, AppContext as _, Context, Entity, IntoElement, ParentElement as _, Render, Styled as _,
     Subscription, Task, Window, div, px,
 };
 use sheet::Request;
 use stage::Gesture;
 use stageview::{StageParts, StageView};
-use ui::{Appearance, ToastQueue};
+use ui::{Appearance, ReadPart, ToastQueue};
 
 use crate::phone::panel::chosen_look::ChosenLook;
 use crate::phone::route::Route;
@@ -124,6 +124,15 @@ impl PhoneView {
             }),
             Self::follow_the_system(window, cx),
         ]
+    }
+
+    pub(crate) fn in_reading_order(
+        &self,
+        parts: Vec<ReadPart>,
+        window: &Window,
+        cx: &App,
+    ) -> Vec<ReadPart> {
+        self.stage.read(cx).reading(parts, window, cx)
     }
 
     #[must_use]
