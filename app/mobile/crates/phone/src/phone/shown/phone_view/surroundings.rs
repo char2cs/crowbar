@@ -61,22 +61,12 @@ mod tests {
     #[gpui::test]
     fn dark_and_the_size_of_text_change_everything_at_once(cx: &mut TestAppContext) {
         let mut opened = open(cx, (Route::default(), px(402.0)));
-        for (look, scale, scheme, system) in [
-            (
-                r#""dark":true,"textScale":1.2"#,
-                1.2,
-                Scheme::Dark,
-                Appearance::Dark,
-            ),
-            (
-                r#""dark":false,"textScale":1"#,
-                1.0,
-                Scheme::Light,
-                Appearance::Light,
-            ),
+        for (look, scale, system) in [
+            (r#""dark":true,"textScale":1.2"#, 1.2, Appearance::Dark),
+            (r#""dark":false,"textScale":1"#, 1.0, Appearance::Light),
         ] {
             opened.tell(&surroundings(look, ""));
-            assert_eq!(opened.scheme(), Some(scheme));
+            assert_eq!(opened.scheme(), Some(Scheme::Auto), "iOS leads");
             let theme = opened.window.update(|window, cx| Theme::of(window, cx));
             assert_eq!(theme.appearance(), system);
             assert!((theme.ui_scale() - scale).abs() < 0.01, "{scale}");
