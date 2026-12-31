@@ -22,6 +22,7 @@ daemonapi = { path = "desktop/crates/daemonapi" }
 protocol = { path = "crates/protocol" }
 layout = { path = "crates/layout" }
 webview = { path = "desktop/crates/webview" }
+pagefeed = { path = "desktop/crates/pagefeed" }
 panehost = { path = "desktop/crates/panehost" }
 ui = { path = "desktop/crates/ui" }
 sidebar = { path = "desktop/crates/sidebar" }

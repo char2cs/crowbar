@@ -1,12 +1,10 @@
+use pagefeed::{follows, setting_of, setting_values};
 use settings::{Change, Follow as _, Read as _};
 
 use crate::shell::inbox::request::shell_request::ShellRequest;
 use crate::shell::inbox::signal::logged::emit;
 use crate::shell::shell_view::ShellView;
 use crate::shell::shell_view::panel::settings::pane::change_unseen_event::ChangeUnseenEvent;
-use crate::shell::shell_view::panel::settings::pane::pane_settings::{
-    follows, value_of, values_of,
-};
 
 use super::pane_setting_event::PaneSettingEvent;
 
@@ -32,7 +30,7 @@ fn store_one(
     key: &protocol::SettingKey,
     json: &serde_json::Value,
 ) {
-    let Some(value) = value_of(json) else {
+    let Some(value) = setting_of(json) else {
         return emit(&PaneSettingEvent::UnknownShape { key });
     };
     if let Err(error) = backend.set(&settings::Key::new(key.as_str()), value) {
@@ -80,7 +78,7 @@ impl ShellView {
             .get(&settings::Key::new(MAX_OPEN_TABS))
             .and_then(|value| value.as_number());
         self.state.set_open_limit(limit);
-        match values_of(|key| backend.get(key)) {
+        match setting_values(|key| backend.get(key)) {
             Ok(values) => self.state.set_pane_settings(values),
             Err(error) => tracing::warn!(%error, "the settings could not be described to panes"),
         }

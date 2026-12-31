@@ -15,7 +15,6 @@ use panehost::{PaneHost, PaneTables};
 use store::extensions::HostExtensionSet;
 
 use crate::daemon::daemon_link::DaemonLink;
-use crate::panes::surface::kinds::extension::extension_digests::ExtensionDigests;
 use crate::panes::surface::kinds::host::desktop_reports::DesktopReports;
 use crate::panes::surface::kinds::host::host_builder::build_host;
 use crate::panes::surface::kinds::host::host_inputs::HostInputs;
@@ -41,6 +40,7 @@ use crate::system::adapters::storage::instance_lock::InstanceLock;
 use crate::system::app_options::AppOptions;
 #[cfg(feature = "automation")]
 use crate::system::automation::DrivenClock;
+use pagefeed::ExtensionDigests;
 
 fn quit_after(
     cx: &mut App,

@@ -45,4 +45,5 @@ stageview      L3     gpui
 threadview     L3     gpui
 welcome        L3     gpui
 codeview       L4     gpui
+pagefeed       L3     logic
 phone          L5     binary
