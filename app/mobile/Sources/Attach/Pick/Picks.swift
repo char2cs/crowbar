@@ -36,6 +36,7 @@ final class Picks {
   }
 
   func open(_ request: PictureRequest) {
+    let closed = Message.closed(id: request.id)
     var wish = PHPickerConfiguration()
     wish.filter = .images
     let pictures = PictureBox(
@@ -45,9 +46,12 @@ final class Picks {
     )
     let pick = PhotoPick(wish, keep: pictures.keep) { [weak self] outcome in
       self?.finish(outcome)
-      if let file = outcome.files.first { self?.say(.picture(id: request.id, file: file)) }
+      self?.say(outcome.files.first.map { .picture(id: request.id, file: $0) } ?? closed)
     }
-    show(pick.controller, for: pick) { [weak pick] in pick?.stop() }
+    show(pick.controller, for: pick) { [weak pick, say] in
+      pick?.stop()
+      say(closed)
+    }
   }
 
   private func openPhotos() {

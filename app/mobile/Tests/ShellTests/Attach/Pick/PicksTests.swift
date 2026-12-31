@@ -52,7 +52,7 @@ final class PicksTests: XCTestCase {
     picks.open(request)
     XCTAssertEqual(opened.count, 2)
     XCTAssertTrue(opened.last is PHPickerViewController)
-    XCTAssertEqual(rust.told, [])
+    XCTAssertEqual(rust.told, [.closed(id: "space")])
   }
 
   @MainActor
@@ -73,7 +73,7 @@ final class PicksTests: XCTestCase {
     let second = try XCTUnwrap(root.shown as? PHPickerViewController)
     XCTAssertNotIdentical(second, first)
     XCTAssertNotNil(second.delegate)
-    XCTAssertEqual(rust.told, [])
+    XCTAssertEqual(rust.told, [.closed(id: "space")])
   }
 
   @MainActor

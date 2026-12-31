@@ -16,6 +16,11 @@ final class MenuAnchor: UIButton {
   @available(*, unavailable)
   required init?(coder: NSCoder) { nil }
 
+  func close() {
+    isEnabled = false
+    contextMenuInteraction?.dismissMenu()
+  }
+
   override func contextMenuInteraction(
     _ interaction: UIContextMenuInteraction,
     willEndFor configuration: UIContextMenuConfiguration,

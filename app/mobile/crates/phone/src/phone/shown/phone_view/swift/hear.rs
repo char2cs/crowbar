@@ -29,7 +29,7 @@ impl PhoneView {
                 self.tell_threads(answer, cx);
             },
             Answer::Surroundings { .. } => self.follow_the_device(answer, window, cx),
-            Answer::NewThread => self.tell_threads(answer, cx),
+            Answer::NewThread | Answer::Picture { .. } => self.tell_threads(answer, cx),
             Answer::Escape => self.stage.update(cx, |stage, cx| stage.escape(window, cx)),
             Answer::PressHeaderButton { id } => self.press_in_a_header(id, window, cx),
             Answer::PickEntry { .. }
@@ -130,6 +130,7 @@ mod tests {
     use std::time::Duration;
 
     use gpui::{TestAppContext, px};
+    use sidebar::Command;
     use stage::Page;
 
     use crate::phone::route::Route;
@@ -177,5 +178,16 @@ mod tests {
         assert_eq!(opened.woken(), 0);
         opened.tell(r#"{"kind":"return"}"#);
         assert_eq!(opened.woken(), 1);
+    }
+
+    #[gpui::test]
+    fn a_picked_picture_reaches_the_space_that_asked_for_it(cx: &mut TestAppContext) {
+        const PICTURE: &str = r#"{"kind":"picture","id":"picture","file":{"name":"a.png","path":"/tmp/a.png","mime":"image/png","bytes":3}}"#;
+        let mut opened = open(cx, (Route::default(), px(402.0)));
+        opened.pick("space website", "Change icon…");
+        opened.press_alert("Choose a picture…", None);
+        opened.tell(PICTURE);
+        let sets_it = |command: &Command| matches!(command, Command::SetSpaceIcon { .. });
+        assert!(opened.asked_any(sets_it));
     }
 }
