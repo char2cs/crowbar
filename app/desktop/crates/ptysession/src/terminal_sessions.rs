@@ -173,9 +173,6 @@ impl TerminalSessions {
             report(reports, Report::Gone).await;
             return Ok(());
         }
-        if binding.outlives_its_view() {
-            return Ok(());
-        }
         let released = self.rest.kill(base, &session).await;
         if let (End::ViewGone, Err(error)) = (end, released) {
             report(reports, Report::StopFailed(error.words())).await;
@@ -248,13 +245,6 @@ mod tests {
                 "GET /v1/threads/c1/terminals",
                 "DELETE /v1/threads/c1/terminals/s1",
             ],
-            first_report: None,
-        },
-        Case {
-            name: "a borrowed session is attached and left running",
-            relay: Relay::Output,
-            binding: || Binding::Borrowed("s1".into()),
-            rest_calls: &["GET /v1/threads/c1/terminals"],
             first_report: None,
         },
     ];

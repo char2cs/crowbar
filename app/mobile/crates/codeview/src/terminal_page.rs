@@ -16,7 +16,7 @@ const NAME: &str = "terminal";
 const WORDS: &str = "Terminal";
 const MARGIN: (f32, f32) = (16.0, 10.0);
 
-pub struct TerminalPage {
+pub(crate) struct TerminalPage {
     view: Entity<TerminalView>,
     control: HeldControl,
     _heard: Vec<Subscription>,

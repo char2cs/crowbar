@@ -3,6 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { AgentTerminalSurface } from '@/features/agent/terminal/agent-terminal-surface'
 import * as lazyTerminal from '@/features/terminal/components/lazy-xterm-terminal'
+import * as coarsePointer from '@/lib/interaction/coarse-pointer'
 import { provider } from '@/__tests__/__fixtures__/chat/agent-chat'
 
 vi.spyOn(lazyTerminal, 'LazyXtermTerminal').mockImplementation(
@@ -117,6 +118,18 @@ describe('AgentTerminalSurface', () => {
   ])('offers the view switch for $name', ({ hasTerminal, tabs }) => {
     surface({ providers: [provider('claude', 'Claude', { hasTerminal })] })
     expect(screen.queryByRole('tablist', { name: 'View' }) !== null).toBe(tabs)
+  })
+
+  it.each([
+    { name: 'the terminal alone', over: { presentation: 'terminal' }, keys: true },
+    { name: 'the side of a split in use', over: { splitting: true, focused: true }, keys: true },
+    { name: 'the side of a split not in use', over: { splitting: true }, keys: false },
+    { name: 'the chat', over: { presentation: 'chat' }, keys: false },
+  ] as const)('gives a finger the keys it lacks for $name', ({ over, keys }) => {
+    vi.spyOn(coarsePointer, 'useCoarsePointer').mockReturnValue(true)
+    const attachment = { state: 'attached', sessionId: 'pty1' } as const
+    surface({ attachment, presentation: 'split', ...over })
+    expect(screen.queryByRole('button', { name: 'Escape' }) !== null).toBe(keys)
   })
 
   it('takes focus on a split surface, and only then', () => {
