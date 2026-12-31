@@ -340,14 +340,13 @@ async fn a_link_pairs_with_the_right_computer_wherever_it_answers() -> TestResul
 
 #[ignore = "real-infra: writes a hosts file to a temporary folder"]
 fn hosts_file(
-    street: &Street,
-    addresses: [Address; 2],
+    addresses: [String; 2]
 ) -> Result<tempfile::NamedTempFile, Box<dyn std::error::Error>> {
     let [first, other] = addresses;
     let hosts = serde_json::json!({ "version": 1, "hosts": [{
         "id": "host-1",
-        "endpoint": street.endpoint(first)?,
-        "otherAddresses": [street.endpoint(other)?],
+        "endpoint": first,
+        "otherAddresses": [other],
         "name": "Studio Mac",
     }] });
     let file = tempfile::NamedTempFile::new()?;
@@ -364,7 +363,7 @@ async fn the_address_that_answered_is_kept_first_in_the_hosts_file() -> TestResu
         before
             .pair(&street.link(&[Address::Right], "482913")?)
             .await?;
-        let file = hosts_file(&street, [elsewhere, Address::Right])?;
+        let file = hosts_file([street.endpoint(elsewhere)?, street.right.endpoint()])?;
         let phone = Phone::knowing(HostRegistry::open(file.path())?, before.tokens).await?;
         let mut journal = Journal::listen();
         assert_eq!(phone.ask("GET", "/v1/threads").await?.status(), 200);
@@ -389,7 +388,8 @@ async fn a_first_address_that_is_only_slower_stays_first() -> TestResult {
     before
         .pair(&street.link(&[Address::Right], "482913")?)
         .await?;
-    let file = hosts_file(&street, [Address::Slow, Address::Right])?;
+    let slow = tokio::net::TcpListener::bind(("127.0.0.1", 0)).await?;
+    let file = hosts_file([slow.local_addr()?.to_string(), street.right.endpoint()])?;
     let written = std::fs::read(file.path())?;
     let phone = Phone::knowing(HostRegistry::open(file.path())?, before.tokens).await?;
     for _ in 0..REQUESTS_WHILE_SLOW {
@@ -403,7 +403,8 @@ async fn a_first_address_that_is_only_slower_stays_first() -> TestResult {
 #[ignore = "real-infra: fake computers on loopback TLS sockets and a hosts file"]
 async fn a_host_that_lost_its_key_is_paired_again_under_its_name() -> TestResult {
     let street = Street::open(computer()).await?;
-    let file = hosts_file(&street, [Address::Nobody, Address::Nobody])?;
+    let nobody = street.endpoint(Address::Nobody)?;
+    let file = hosts_file([nobody.clone(), nobody])?;
     let named = std::fs::read_to_string(file.path())?.replace("Studio Mac", "My Mac");
     let marked = named.replace("\"id\":", "\"colour\":\"red\",\"id\":");
     std::fs::write(file.path(), marked)?;
