@@ -7,6 +7,7 @@ use ui::Motion;
 
 use crate::look::thing::Thing;
 use crate::view::View;
+use crate::view::act::hand::refused::standing;
 use crate::view::carry::aim::Aim;
 use crate::view::carry::carried::Carried;
 use crate::view::carry::door::Door;
@@ -47,7 +48,7 @@ impl View {
         &mut self,
         cx: &mut Context<'_, Self>,
     ) {
-        self.landed(cx);
+        self.put_away(cx);
         if let Some(carried) = self.carried.take() {
             self.say_no(DropRefusal::unnamed(&carried.row), cx);
         }
@@ -140,8 +141,9 @@ impl View {
             return;
         };
         let heights = self.heights_of(&row.id);
-        let parting = Parting::new(space, row.id.clone(), heights);
-        self.landed(cx);
+        let mut parting = Parting::new(space.clone(), row.id.clone(), heights);
+        parting.from = standing(&self.shelf.tree(&space).rows, &row.id);
+        self.put_away(cx);
         self.carried = Some(Carried::new(parting, row, at));
         self.aim(cx);
     }

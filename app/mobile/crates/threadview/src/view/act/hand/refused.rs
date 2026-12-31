@@ -1,0 +1,209 @@
+use gpui::Context;
+use sidebar::{Command, Row, RowId};
+use ui::Motion;
+
+use crate::view::View;
+use crate::view::act::send::words;
+use crate::view::carry::parting::{Parting, Standing};
+use crate::view::event::Event;
+
+impl View {
+    pub fn turned_down(
+        &mut self,
+        (title, reason): (String, String),
+        cx: &mut Context<'_, Self>,
+    ) -> bool {
+        self.refresh(cx);
+        let Some(mut dropped) = self.dropped.take() else {
+            return false;
+        };
+        let tree = self.shelf.tree(&dropped.space);
+        let is_back = standing(&tree.rows, &dropped.row) == dropped.from;
+        if is_back {
+            dropped.returns = Some((title, reason));
+        }
+        self.dropped = Some(dropped);
+        if is_back && self.landing.is_none() {
+            self.turn_around(cx);
+        }
+        is_back
+    }
+
+    pub(crate) fn hand_over(
+        &mut self,
+        command: Command,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let sent = self.commands.dispatch(command);
+        self.dropped = self.landing.clone().filter(|_| sent.is_ok());
+        if let (Err(error), Some(landing)) = (sent, self.landing.as_mut()) {
+            landing.unsaid = Some(words(error));
+        }
+        self.refresh(cx);
+    }
+
+    pub(crate) fn turn_around(
+        &mut self,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let refused = self.dropped.take_if(|dropped| dropped.returns.is_some());
+        let Some(mut parting) = refused else {
+            return;
+        };
+        parting.turn_around(self.clock.now(), Motion::of(cx));
+        self.landing = Some(parting);
+        cx.notify();
+    }
+
+    pub(crate) fn finish_return(
+        &mut self,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let (now, motion) = (self.clock.now(), Motion::of(cx));
+        let is_back =
+            |parting: &mut Parting| parting.returns.is_some() && !parting.is_moving(now, motion);
+        if let Some(parting) = self.landing.take_if(is_back) {
+            self.say_what_is_left(parting, cx);
+            cx.notify();
+        }
+    }
+
+    pub(crate) fn put_away(
+        &mut self,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let left = [self.landing.take(), self.dropped.take()];
+        for parting in left.into_iter().flatten() {
+            self.say_what_is_left(parting, cx);
+        }
+    }
+
+    fn say_what_is_left(
+        &mut self,
+        parting: Parting,
+        cx: &mut Context<'_, Self>,
+    ) {
+        if let Some((title, reason)) = parting.unsaid {
+            self.refuse(title, reason, cx);
+        }
+        if let Some((title, reason)) = parting.returns {
+            cx.emit(Event::Problem { title, reason });
+        }
+    }
+}
+
+pub(crate) fn standing(
+    rows: &[Row],
+    id: &RowId,
+) -> Standing {
+    let Some(at) = rows.iter().position(|row| &row.id == id) else {
+        return Standing::default();
+    };
+    let depth = rows.get(at).map_or(0, |row| row.depth);
+    let above = || rows.iter().take(at).rev();
+    let holder = above().find(|row| row.depth < depth);
+    let before = above().take_while(|row| row.depth >= depth);
+    let beside = before.filter(|row| row.depth == depth).map(|row| &row.id);
+    let beside = beside.take(1).last();
+    (holder.map(|row| row.id.clone()), beside.cloned())
+}
+
+#[cfg(test)]
+mod tests {
+    use std::time::Duration;
+
+    use gpui::TestAppContext;
+    use sheet::{Answer, Phase};
+
+    use super::*;
+    use crate::test_support::rows::home;
+    use crate::test_support::screen::Screen;
+
+    const SETTLE: Duration = Duration::from_millis(400);
+
+    fn dropped_above_ideas(cx: &mut TestAppContext) -> Screen<'_> {
+        let mut screen = Screen::at_home(cx);
+        let own = screen.part_of("row home locks", 0.5);
+        let above = screen.part_of("row home ideas", 0.05);
+        screen.carry("row home locks", own, Phase::Began);
+        screen.carry("row home locks", above, Phase::Ended);
+        screen
+    }
+
+    fn moved() -> Vec<Row> {
+        let mut rows = home();
+        let at = rows.iter().position(|row| row.id.as_str() == "locks");
+        let row = rows.remove(at.expect("the thread"));
+        let before = rows.iter().position(|row| row.id.as_str() == "ideas");
+        rows.insert(before.expect("the folder"), row);
+        rows
+    }
+
+    fn refuse(screen: &mut Screen<'_>) -> bool {
+        let words = ("Move".to_owned(), "It is working".to_owned());
+        screen
+            .view
+            .update(screen.cx, |view, cx| view.turned_down(words, cx))
+    }
+
+    fn told(screen: &Screen<'_>) -> usize {
+        let told = screen.told.borrow();
+        let problems = told
+            .iter()
+            .filter(|event| matches!(event, Event::Problem { .. }));
+        problems.count()
+    }
+
+    #[gpui::test]
+    fn refused_while_it_flies_it_goes_back_once_it_has_landed(cx: &mut TestAppContext) {
+        let mut screen = dropped_above_ideas(cx);
+        assert!(refuse(&mut screen));
+        screen.wait(SETTLE);
+        assert_eq!(told(&screen), 0);
+        assert_eq!(screen.ids("row"), ["home crowbar", "home ideas"]);
+        screen.answer(&Answer::Landed);
+        assert_eq!(told(&screen), 0, "the row is on its way");
+        screen.wait(SETTLE);
+        assert_eq!(told(&screen), 1);
+        assert_eq!(screen.ids("row").len(), 3);
+    }
+
+    #[gpui::test]
+    fn refused_after_it_has_landed_it_leaves_its_new_place_first(cx: &mut TestAppContext) {
+        let mut screen = dropped_above_ideas(cx);
+        screen.shell.put("home", &moved());
+        screen.refresh();
+        screen.answer(&Answer::Landed);
+        screen.shell.put("home", &home());
+        assert!(refuse(&mut screen));
+        assert_eq!(told(&screen), 0);
+        screen.wait(SETTLE);
+        screen.wait(SETTLE);
+        assert_eq!(told(&screen), 1);
+        assert_eq!(screen.ids("row").len(), 3);
+    }
+
+    #[gpui::test]
+    fn what_is_refused_while_the_row_stays_moved_is_not_about_it(cx: &mut TestAppContext) {
+        let mut screen = dropped_above_ideas(cx);
+        screen.shell.put("home", &moved());
+        screen.answer(&Answer::Landed);
+        assert!(!refuse(&mut screen));
+        screen.wait(SETTLE);
+        assert_eq!(told(&screen), 0);
+    }
+
+    #[test]
+    fn a_row_stands_after_its_neighbour_inside_what_holds_it() {
+        let cases = [
+            ("crowbar", (None, None)),
+            ("locks", (None, Some("ideas"))),
+            ("game", (Some("ideas"), None)),
+            ("map", (Some("ideas"), Some("game"))),
+        ];
+        for (row, (holder, beside)) in cases {
+            let wanted = (holder.map(RowId::from), beside.map(RowId::from));
+            assert_eq!(standing(&home(), &RowId::from(row)), wanted, "{row}");
+        }
+    }
+}
