@@ -13,7 +13,7 @@ pub use schema::catalog::{
     ADD_HOST, AGENT_ENABLED, AGENT_RECORDS, AGENT_TOOLS, DEVICE_ADDRESS, DEVICE_CONNECTIONS,
     DEVICE_CONNECTIONS_ERROR, DEVICE_LISTENING, DEVICE_RECORDS, EXTENSION_RECORDS,
     EXTENSION_SAFE_MODE, ExtensionSection, ExtensionSpec, HOST_RECORDS, KEYBINDING_OVERRIDES,
-    KEYBINDING_PRESET, SESSION_RECORDS, SettingKind, SettingSpec, default_schema, preset_overrides,
+    KEYBINDING_PRESET, SESSION_RECORDS, SettingKind, SettingSpec, chosen_chords, default_schema,
     schema_with_extensions,
 };
 pub use schema::{Action, Block, ButtonSpec, Client};
@@ -33,6 +33,6 @@ pub use state::records::{
 };
 pub use state::{Prompt, RailMove, State};
 pub use values::{
-    Backend, Follow, Key, Listener, Read, Snapshot, Subscription, Value, Values, Write,
+    Backend, Follow, Key, Listener, LookChoice, Read, Snapshot, Subscription, Value, Values, Write,
 };
 pub use values::{Change, Choice, EngineHost, Error};

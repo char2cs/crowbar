@@ -10,6 +10,8 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
+const localOrigin = "http://localhost:5173"
+
 func TestCORS_PreflightShortCircuits(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	r := gin.New()
@@ -20,12 +22,12 @@ func TestCORS_PreflightShortCircuits(t *testing.T) {
 
 	w := httptest.NewRecorder()
 	req, _ := http.NewRequestWithContext(t.Context(), http.MethodOptions, "/x", nil)
-	req.Header.Set("Origin", "http://localhost:5173")
+	req.Header.Set("Origin", localOrigin)
 	req.Header.Set("Access-Control-Request-Headers", "X-Requested-With")
 	r.ServeHTTP(w, req)
 
 	assert.Equal(t, http.StatusNoContent, w.Code)
-	assert.Equal(t, "http://localhost:5173", w.Header().Get("Access-Control-Allow-Origin"))
+	assert.Equal(t, localOrigin, w.Header().Get("Access-Control-Allow-Origin"))
 	assert.Equal(t, "true", w.Header().Get("Access-Control-Allow-Credentials"))
 	assert.Contains(t, w.Header().Get("Access-Control-Allow-Methods"), "PATCH")
 	assert.Equal(t, "X-Requested-With", w.Header().Get("Access-Control-Allow-Headers"))
@@ -41,11 +43,11 @@ func TestCORS_ActualRequestReflectsOrigin(t *testing.T) {
 
 	w := httptest.NewRecorder()
 	req, _ := http.NewRequestWithContext(t.Context(), http.MethodGet, "/x", nil)
-	req.Header.Set("Origin", "http://localhost:5173")
+	req.Header.Set("Origin", localOrigin)
 	r.ServeHTTP(w, req)
 
 	assert.Equal(t, http.StatusOK, w.Code)
-	assert.Equal(t, "http://localhost:5173", w.Header().Get("Access-Control-Allow-Origin"))
+	assert.Equal(t, localOrigin, w.Header().Get("Access-Control-Allow-Origin"))
 	assert.Equal(t, "Origin", w.Header().Get("Vary"))
 }
 
@@ -60,7 +62,7 @@ func TestCORS_ExposesDiffTruncatedHeader(t *testing.T) {
 
 	w := httptest.NewRecorder()
 	req, _ := http.NewRequestWithContext(t.Context(), http.MethodGet, "/x", nil)
-	req.Header.Set("Origin", "tauri://localhost")
+	req.Header.Set("Origin", localOrigin)
 	r.ServeHTTP(w, req)
 
 	assert.Contains(t, w.Header().Get("Access-Control-Expose-Headers"), "X-Crowbar-Diff-Truncated")
@@ -92,7 +94,7 @@ func TestCORS_PreflightWithoutRequestHeadersFallsBack(t *testing.T) {
 
 	w := httptest.NewRecorder()
 	req, _ := http.NewRequestWithContext(t.Context(), http.MethodOptions, "/x", nil)
-	req.Header.Set("Origin", "http://localhost:5173")
+	req.Header.Set("Origin", localOrigin)
 	r.ServeHTTP(w, req)
 
 	assert.Equal(t, http.StatusNoContent, w.Code)
@@ -119,13 +121,13 @@ func TestCORSHandler_GrantsWhatTheRouterGrants(t *testing.T) {
 		return w
 	}
 
-	allowed := serve(http.MethodGet, "tauri://localhost")
-	preflight := serve(http.MethodOptions, "tauri://localhost")
+	allowed := serve(http.MethodGet, localOrigin)
+	preflight := serve(http.MethodOptions, localOrigin)
 	foreign := serve(http.MethodOptions, "https://evil.example")
 	plain := serve(http.MethodGet, "")
 
 	assert.Equal(t, http.StatusServiceUnavailable, allowed.Code)
-	assert.Equal(t, "tauri://localhost", allowed.Header().Get("Access-Control-Allow-Origin"))
+	assert.Equal(t, localOrigin, allowed.Header().Get("Access-Control-Allow-Origin"))
 	assert.Equal(t, http.StatusNoContent, preflight.Code)
 	assert.Contains(t, preflight.Header().Get("Access-Control-Allow-Methods"), "POST")
 	assert.Equal(t, http.StatusForbidden, foreign.Code)
@@ -199,7 +201,7 @@ func assertReaches(
 }
 
 func TestCORS_AllowedAndOriginlessRequestsReachTheHandler(t *testing.T) {
-	for _, reqOrigin := range []string{"", "tauri://localhost", "http://localhost:5173", "https://daemon.example:3737"} {
+	for _, reqOrigin := range []string{"", localOrigin, "https://daemon.example:3737"} {
 		t.Run("origin "+reqOrigin, func(t *testing.T) {
 			assertReaches(t, reqOrigin)
 		})
@@ -214,10 +216,10 @@ func TestCORS_DisallowedPreflightRejected(t *testing.T) {
 	assert.Empty(t, header.Get("Access-Control-Allow-Origin"))
 }
 
-func TestCORS_AllowedTauriOriginEchoed(t *testing.T) {
-	_, _, header := serveCORS(t, http.MethodGet, "/x", "tauri://localhost", "")
+func TestCORS_AllowedOriginEchoed(t *testing.T) {
+	_, _, header := serveCORS(t, http.MethodGet, "/x", localOrigin, "")
 
-	assert.Equal(t, "tauri://localhost", header.Get("Access-Control-Allow-Origin"))
+	assert.Equal(t, localOrigin, header.Get("Access-Control-Allow-Origin"))
 	assert.Equal(t, "true", header.Get("Access-Control-Allow-Credentials"))
 }
 

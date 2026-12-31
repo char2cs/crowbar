@@ -1,39 +1,31 @@
 #!/bin/bash
 set -euo pipefail
 export DISPLAY=${DISPLAY:-:1}
-RIG_W=${RIG_W:-1280} RIG_H=${RIG_H:-800} RIG_GAP=${RIG_GAP:-20}
+RIG_W=${RIG_W:-1280} RIG_H=${RIG_H:-800}
 RIG_DIR=$HOME/.rig
 SHOTS=${RIG_SHOTS:-$HOME/shots}
 RIGX=/opt/rig/bin/rigx.py
 PROFILES=/opt/rig/profiles
+SHELL_CMD=/opt/crowbar/crowbar
 HTTP_PORT=${RIG_HTTP_PORT:-8088}
 REMOTE_PORT=${RIG_REMOTE_PORT:-4747}
 KEYRING_PASSWORD=rig
 KEYRINGS=$HOME/.local/share/keyrings
-TAURI_DB=$HOME/.local/share/software.rabbyte.crowbar/localstorage/tauri_localhost_0.localstorage
 source /opt/rig/points.conf
 [[ -f $RIG_DIR/points.conf ]] && source "$RIG_DIR/points.conf"
 
 die() { echo "rig: $*" >&2; exit 1; }
 apps_of() {
   case ${1:-all} in
-    all) echo tauri rust ;;
-    tauri | rust) echo "$1" ;;
-    *) die "unknown app '$1' (tauri, rust or all)" ;;
+    all | rust) echo rust ;;
+    *) die "unknown app '$1' (rust or all)" ;;
   esac
 }
-one_app() { [[ ${1:-} == tauri || ${1:-} == rust ]] || die "name one app: tauri or rust"; }
-cmd_of() {
-  case $1 in
-    tauri) echo /usr/bin/crowbar-desktop ;;
-    rust) echo /opt/crowbar/crowbar ;;
-  esac
-}
-slot_x() { [[ $1 == tauri ]] && echo 0 || echo $((RIG_W + RIG_GAP)); }
+one_app() { [[ ${1:-} == rust ]] || die "name the app: rust"; }
 pid_of() {
   local pid
   pid=$(cat "$RIG_DIR/$1/pid" 2>/dev/null) || return 1
-  [[ -d /proc/$pid ]] && grep -qF "$(cmd_of "$1")" "/proc/$pid/cmdline" 2>/dev/null && echo "$pid"
+  [[ -d /proc/$pid ]] && grep -qF "$SHELL_CMD" "/proc/$pid/cmdline" 2>/dev/null && echo "$pid"
 }
 running() { pid_of "$1" >/dev/null; }
 socket() { /opt/crowbar/crowbar-api.real paths | python3 -c 'import json,sys; print(json.load(sys.stdin)["socket"])'; }
@@ -88,7 +80,7 @@ wait_window() {
 place() {
   local w
   w=$(winid "$1") || die "$1 has no window"
-  xdotool windowmove "$w" "$(slot_x "$1")" 0 windowsize "$w" "$2" "$3"
+  xdotool windowmove "$w" 0 0 windowsize "$w" "$2" "$3"
   local i g
   for i in $(seq 50); do
     g=$(xdotool getwindowgeometry "$w" | awk '/Geometry/ {print $2}')
@@ -102,13 +94,12 @@ place() {
 }
 
 start_app() {
-  local app=$1 cmd
+  local app=$1
   running "$app" && { echo "$app is already running (pid $(pid_of "$app"))"; return; }
   mkdir -p "$RIG_DIR/$app"
-  cmd=$(cmd_of "$app")
   (
     cd "$HOME"
-    exec setsid env $(app_env) CROWBAR_HOME="$(app_home "$app")" RIG_APP="$app" "$cmd" >>"$RIG_DIR/$app/app.log" 2>&1 </dev/null
+    exec setsid env $(app_env) CROWBAR_HOME="$(app_home "$app")" RIG_APP="$app" "$SHELL_CMD" >>"$RIG_DIR/$app/app.log" 2>&1 </dev/null
   ) &
   echo $! >"$RIG_DIR/$app/pid"
   if [[ ${RIG_NO_PLACE:-} == 1 ]]; then return; fi
@@ -174,25 +165,9 @@ with_stopped() {
   for app in "${was[@]}"; do start_app "$app"; done
 }
 
-tauri_db_ready() {
-  [[ -f $TAURI_DB ]] && return
-  start_app tauri >/dev/null
-  for _ in $(seq 300); do [[ -f $TAURI_DB ]] && break; sleep 0.1; done
-  sleep 2
-  stop_app tauri >/dev/null
-  [[ -f $TAURI_DB ]] || die "Tauri did not create its localStorage at $TAURI_DB"
-}
-
 set_setting() {
-  local key=$1 value=$2 app
-  shift 2
-  for app; do
-    case $app in
-      tauri) tauri_db_ready && python3 "$RIGX" tauri-set "$TAURI_DB" "$key" "$value" ;;
-      rust) python3 "$RIGX" rust-set "$(app_home rust)/shell/settings.json" "$key" "$value" ;;
-    esac
-    echo "$app: $key = $value"
-  done
+  python3 "$RIGX" rust-set "$(app_home rust)/shell/settings.json" "$1" "$2"
+  echo "rust: $1 = $2"
 }
 
 shot() {
@@ -226,19 +201,16 @@ click_point() {
 }
 
 initial_settings() {
-  set_setting themeMode "${RIG_THEME:-dark}" tauri rust
-  set_setting sidebarPosition left tauri rust
+  set_setting themeMode "${RIG_THEME:-dark}"
+  set_setting sidebarPosition left
 }
 init() {
-  local app
-  with_stopped tauri rust -- initial_settings
-  for app in tauri rust; do running "$app" || start_app "$app"; done
+  with_stopped rust -- initial_settings
+  running rust || start_app rust
   if [[ $(profile) == baseline || $(profile) == noproviders || $(profile) == extras ]]; then
-    for app in tauri rust; do
-      click_point "$app" perf_chat; sleep 3
-      click_point "$app" untitled_chat; sleep 3
-      click_point "$app" switch_a; sleep 1
-    done
+    click_point rust perf_chat; sleep 3
+    click_point rust untitled_chat; sleep 3
+    click_point rust switch_a; sleep 1
   fi
   touch "$RIG_DIR/initialised"
 }
@@ -255,7 +227,6 @@ extract_profile() {
 }
 
 seed_profile() {
-  stop_app tauri
   stop_app rust
   rm -f "$RIG_DIR/daemon.own" "$RIG_DIR"/*/daemon.crashloop
   chmod -R u+rwX "$HOME"/.crowbar-rig-* 2>/dev/null || true
@@ -277,22 +248,20 @@ feature_worktree() {
     awk '/^worktree /{w=$2} /^branch refs\/heads\/feature\/pricing-rounding$/{print w}'
 }
 case_cmd() {
-  local name=${1:-} verb=${2:-status} tauri_idb=$HOME/.local/share/software.rabbyte.crowbar/databases/indexeddb
+  local name=${1:-} verb=${2:-status}
   local rust_layout=$CROWBAR_HOME/shell/layout.json
   case $name:$verb in
     restore-fails:on)
-      stop_app tauri; stop_app rust
-      [[ -d $tauri_idb ]] && chmod 000 "$tauri_idb"
+      stop_app rust
       [[ -f $rust_layout.rig ]] || cp "$rust_layout" "$rust_layout.rig"
       head -c 40 "$rust_layout.rig" >"$rust_layout"
-      start_app tauri; start_app rust
-      echo "restore-fails on: Tauri's IndexedDB unreadable, the Rust shell's layout.json truncated"
+      start_app rust
+      echo "restore-fails on: the shell's layout.json truncated"
       ;;
     restore-fails:off)
-      stop_app tauri; stop_app rust
-      [[ -d $tauri_idb ]] && chmod 755 "$tauri_idb"
+      stop_app rust
       [[ -f $rust_layout.rig ]] && mv "$rust_layout.rig" "$rust_layout"
-      start_app tauri; start_app rust
+      start_app rust
       echo "restore-fails off"
       ;;
     restore-fails:status)
@@ -302,10 +271,10 @@ case_cmd() {
       local wt file=${3:-README.md}
       wt=$(feature_worktree)
       [[ -e $wt/$file ]] || die "case missing-file: no $file in $wt"
-      stop_app tauri; stop_app rust
+      stop_app rust
       mkdir -p "$RIG_DIR/missing"
       mv "$wt/$file" "$RIG_DIR/missing/" && echo "$wt/$file" >"$RIG_DIR/missing/from"
-      start_app tauri; start_app rust
+      start_app rust
       echo "missing-file on: $wt/$file moved to ~/.rig/missing"
       ;;
     missing-file:off)
@@ -423,26 +392,22 @@ daemon_start() {
   echo "daemon starting"
 }
 own_on() {
-  local app
-  stop_app tauri >/dev/null; stop_app rust >/dev/null
+  stop_app rust >/dev/null
   daemon_stop >/dev/null
-  for app in tauri rust; do
-    chmod -R u+rwX "$HOME/.crowbar-rig-$app" 2>/dev/null || true
-    rm -rf "$HOME/.crowbar-rig-$app" "$RIG_DIR/$app/daemon.crashloop"
-    cp -a "$CROWBAR_HOME" "$HOME/.crowbar-rig-$app" 2>/dev/null || true
-  done
+  own_wipe
+  cp -a "$CROWBAR_HOME" "$HOME/.crowbar-rig-rust" 2>/dev/null || true
   touch "$RIG_DIR/daemon.own"
-  for app in tauri rust; do start_app "$app"; done
+  start_app rust
+}
+own_wipe() {
+  chmod -R u+rwX "$HOME/.crowbar-rig-rust" 2>/dev/null || true
+  rm -rf "$HOME/.crowbar-rig-rust" "$RIG_DIR/rust/daemon.crashloop"
 }
 own_off() {
   own_mode || return 0
-  local app
-  stop_app tauri >/dev/null; stop_app rust >/dev/null
+  stop_app rust >/dev/null
   rm -f "$RIG_DIR/daemon.own"
-  for app in tauri rust; do
-    chmod -R u+rwX "$HOME/.crowbar-rig-$app" 2>/dev/null || true
-    rm -rf "$HOME/.crowbar-rig-$app" "$RIG_DIR/$app/daemon.crashloop"
-  done
+  own_wipe
   daemon_start >/dev/null
   "$0" _wait-daemon
 }
@@ -534,15 +499,12 @@ print(json.dumps({"method": "*" if m in ("*", "ANY") else m, "path": path, "acti
 }
 
 perf_one() {
-  local metric=$1 app=$2 other
+  local metric=$1 app=$2
   shift 2
-  other=$([[ $app == tauri ]] && echo rust || echo tauri)
-  local other_was=0
-  if [[ ${RIG_KEEP_OTHER:-0} != 1 ]] && running "$other"; then other_was=1; stop_app "$other" >/dev/null; fi
   case $metric in
     startup)
       stop_app "$app" >/dev/null
-      rect=$(cat "$RIG_DIR/$app/rect" 2>/dev/null || echo "$(slot_x "$app"),0,$RIG_W,$RIG_H")
+      rect=$(cat "$RIG_DIR/$app/rect" 2>/dev/null || echo "0,0,$RIG_W,$RIG_H")
       python3 "$RIGX" startup "$app" --slot "$rect" "$@"
       ;;
     input)
@@ -573,8 +535,6 @@ perf_one() {
       ;;
     *) die "unknown metric '$metric'" ;;
   esac
-  ((other_was)) && start_app "$other" >/dev/null
-  return 0
 }
 
 usage() {
@@ -585,15 +545,13 @@ sub=${1:-help}
 shift || true
 case $sub in
   status)
-    for app in tauri rust; do
-      if running "$app"; then
-        w=$(winid "$app" 2>/dev/null || echo none)
-        printf '%-6s running pid %s window %s %s\n' "$app" "$(pid_of "$app")" "$w" \
-          "$([[ $w != none ]] && xdotool getwindowgeometry "$w" | awk '/Position|Geometry/ {printf "%s ", $2}')"
-      else
-        printf '%-6s stopped\n' "$app"
-      fi
-    done
+    if running rust; then
+      w=$(winid rust 2>/dev/null || echo none)
+      printf 'rust   running pid %s window %s %s\n' "$(pid_of rust)" "$w" \
+        "$([[ $w != none ]] && xdotool getwindowgeometry "$w" | awk '/Position|Geometry/ {printf "%s ", $2}')"
+    else
+      printf 'rust   stopped\n'
+    fi
     if own_mode; then own_daemon status | sed 's/^/daemon /'; else printf 'daemon %s\n' "$(python3 "$RIGX" health "$(socket)" 2>&1)"; fi
     ;;
   start) for app in $(apps_of "${1:-all}"); do start_app "$app"; done ;;
@@ -606,7 +564,7 @@ case $sub in
     for app in $(apps_of "${1:-all}"); do
       case ${2:-standard} in
         standard) place "$app" "$RIG_W" "$RIG_H" ;;
-        default) [[ $app == tauri ]] && place "$app" 1200 800 || place "$app" 1280 800 ;;
+        default) place "$app" 1280 800 ;;
         min) m=$(min_size "$app") && place "$app" "${m%x*}" "${m#*x}" ;;
         *x*) place "$app" "${2%x*}" "${2#*x}" ;;
         *) die "size: standard, default, min or WxH" ;;
@@ -614,14 +572,12 @@ case $sub in
     done
     ;;
   theme)
-    [[ ${1:-} == light || ${1:-} == dark || ${1:-} == system ]] || die "theme light|dark|system [app|all]"
-    read -ra targets <<<"$(apps_of "${2:-all}")"
-    with_stopped "${targets[@]}" -- set_setting themeMode "$1" "${targets[@]}"
+    [[ ${1:-} == light || ${1:-} == dark || ${1:-} == system ]] || die "theme light|dark|system"
+    with_stopped rust -- set_setting themeMode "$1"
     ;;
   sidebar)
-    [[ ${1:-} == left || ${1:-} == right ]] || die "sidebar left|right [app|all]"
-    read -ra targets <<<"$(apps_of "${2:-all}")"
-    with_stopped "${targets[@]}" -- set_setting sidebarPosition "$1" "${targets[@]}"
+    [[ ${1:-} == left || ${1:-} == right ]] || die "sidebar left|right"
+    with_stopped rust -- set_setting sidebarPosition "$1"
     ;;
   key)
     one_app "${1:-}"
@@ -649,15 +605,6 @@ case $sub in
     one_app "${1:-}"
     mkdir -p "$SHOTS"
     shot "$1" "${2:-$SHOTS/$1-$(date +%H%M%S).png}"
-    ;;
-  pair)
-    row=${1:?pair <row-id>}
-    mkdir -p "$SHOTS/$row"
-    shot tauri "$SHOTS/$row/tauri.png" >/dev/null
-    shot rust "$SHOTS/$row/rust.png" >/dev/null
-    python3 "$RIGX" compose "$SHOTS/$row/tauri.png" "$SHOTS/$row/rust.png" \
-      "Tauri (develop)" "Rust shell (branch)" "$SHOTS/$row/side-by-side.png" >/dev/null
-    ls "$SHOTS/$row"/*.png
     ;;
   perf)
     metric=${1:?perf <startup|input|switch|scroll|idle|memory|all> <app|all> [options]}
@@ -748,7 +695,7 @@ case $sub in
     src=""
     for _ in $(seq 100); do src=$(xdotool search --onlyvisible --name '^rig drag source$' 2>/dev/null | head -1) && [[ -n $src ]] && break; sleep 0.1; done
     [[ -n $src ]] || die "the drag source did not open; see $log"
-    xdotool windowmove "$src" $(($(slot_x "$app") + 40)) $((RIG_H + 20))
+    xdotool windowmove "$src" 40 $((RIG_H + 20))
     sleep 0.5
     eval "$(xdotool getwindowgeometry --shell "$src")"
     python3 "$RIGX" drag "$app" "$w" 0 0 "$x" "$y" --src-x $((X + WIDTH / 2)) --src-y $((Y + HEIGHT / 2)) \

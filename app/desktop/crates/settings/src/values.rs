@@ -1,6 +1,7 @@
 mod access;
 mod entry;
 mod error;
+mod look_choice;
 
 pub use access::Backend;
 pub use access::Change;
@@ -14,6 +15,7 @@ pub use entry::Key;
 pub use entry::Snapshot;
 pub use entry::Value;
 pub use error::Error;
+pub use look_choice::LookChoice;
 
 use std::collections::BTreeMap;
 

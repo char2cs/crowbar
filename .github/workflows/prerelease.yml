@@ -26,7 +26,7 @@ jobs:
       - name: Compute beta tag
         id: tag
         run: |
-          VERSION=$(grep -m1 '^version' app/mobile/src-tauri/Cargo.toml | grep -oP '[\d.]+')
+          VERSION=$(grep -m1 '^version' app/Cargo.toml | grep -oP '[\d.]+')
           BETA_NUM=$(( $(git tag -l "v${VERSION}-beta.*" | wc -l | tr -d ' ') + 1 ))
           TAG="v${VERSION}-beta.${BETA_NUM}"
           echo "tag=${TAG}" >> $GITHUB_OUTPUT

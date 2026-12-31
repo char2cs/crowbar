@@ -27,13 +27,13 @@ impl ThemePicker {
         }
         self.knob.swallows_click = true;
         let from_centre = event.position - self.knob.bounds.center();
-        let mut texture = self.theme.texture();
+        let mut texture = self.edit.theme().texture();
         texture.turn_to(f64::from(from_centre.x), f64::from(from_centre.y));
-        if texture == self.theme.texture() {
+        if texture == self.edit.theme().texture() {
             return;
         }
         cx.emit(PickerEvent::Tick);
-        self.edit(|theme| *theme.texture_mut() = texture, cx);
+        self.change(|theme| *theme.texture_mut() = texture, cx);
     }
 
     pub(in super::super) fn release_knob(
@@ -42,7 +42,10 @@ impl ThemePicker {
         cx: &mut Context<'_, Self>,
     ) {
         let inside = self.knob.bounds.contains(&at);
-        let handle = grab_box(self.knob.bounds, narrow(self.theme.texture().value()));
+        let handle = grab_box(
+            self.knob.bounds,
+            narrow(self.edit.theme().texture().value()),
+        );
         match std::mem::take(&mut self.knob.gesture) {
             KnobGesture::Pressed if inside => self.click_knob(cx),
             KnobGesture::Turning if inside || handle.contains(&at) => {
@@ -82,7 +85,7 @@ impl ThemePicker {
         cx: &mut Context<'_, Self>,
     ) {
         cx.emit(PickerEvent::Tick);
-        self.edit(|theme| theme.texture_mut().cycle(turn), cx);
+        self.change(|theme| theme.texture_mut().cycle(turn), cx);
     }
 }
 

@@ -4,12 +4,11 @@ use gpui::{
     BoxShadow, Context, Div, InteractiveElement as _, IntoElement, ParentElement as _, RenderImage,
     Stateful, StatefulInteractiveElement as _, Styled as _, Window, canvas, div, point, px,
 };
-use gradient::{Preset, pages};
+use gradient::{PageTurn, Preset, pages};
 use ui::{ClickTarget as _, IconName, Motion};
 
 use crate::knob::knob_button::PickerButton;
 use crate::palette::look::{CARET_SIDE, FIELD_SIDE, Look, SWATCH_SHADOW, blit, color_of};
-use crate::palette::swatches::page_turn::PageTurn;
 use crate::theme_picker::ThemePicker;
 
 const SWATCH: f32 = 26.0;
@@ -104,7 +103,7 @@ fn swatch(
         .click_target()
         .debug_selector(move || format!("theme-swatch-{page}-{index}"))
         .on_click(cx.listener(move |picker, _, _, cx| {
-            picker.edit(|theme| theme.field_mut().apply(preset), cx);
+            picker.change(|theme| theme.field_mut().apply(preset), cx);
         }));
     let face = flat
         .into_iter()

@@ -2,7 +2,6 @@ use gpui::{Context, Keystroke};
 use gradient::Backing;
 
 use crate::knob::knob_button::unchorded;
-use crate::knob::opacity_wave::{STEP, nudged};
 use crate::theme_picker::ThemePicker;
 
 const UP: f64 = 1.0;
@@ -15,8 +14,8 @@ impl ThemePicker {
         stroke: &Keystroke,
         cx: &mut Context<'_, Self>,
     ) {
-        let keyed =
-            unchorded(stroke).and_then(|key| keyed_value(key, self.strength(), self.backing));
+        let keyed = unchorded(stroke)
+            .and_then(|key| keyed_value(key, self.edit.strength(), self.edit.backing()));
         let Some(value) = keyed else {
             return;
         };
@@ -31,7 +30,9 @@ fn keyed_value(
     backing: Backing,
 ) -> Option<f64> {
     let (floor, ceiling) = (backing.opacity_floor(), backing.opacity_ceiling());
-    let page = ((ceiling - floor) / PAGES / STEP).round().max(1.0);
+    let page = ((ceiling - floor) / PAGES / Backing::OPACITY_STEP)
+        .round()
+        .max(1.0);
     let steps = match key {
         "right" | "up" => UP,
         "left" | "down" => DOWN,
@@ -41,7 +42,7 @@ fn keyed_value(
         "end" => return Some(ceiling),
         _ => return None,
     };
-    Some(nudged(value, steps, backing))
+    Some(backing.nudged(value, steps))
 }
 
 #[cfg(test)]

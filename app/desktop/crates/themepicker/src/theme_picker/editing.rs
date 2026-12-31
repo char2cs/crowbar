@@ -1,28 +1,30 @@
 use gpui::Context;
-use gradient::SpaceTheme;
+use gradient::{SpaceTheme, Touch};
 
 use crate::picker_event::PickerEvent;
 use crate::theme_picker::{ThemePicker, clock};
 
 impl ThemePicker {
     pub fn unsaved(&self) -> Option<&SpaceTheme> {
-        self.unsaved.then_some(&self.theme)
+        self.edit.unsaved()
     }
 
-    pub(crate) fn edit(
+    pub(crate) fn change(
         &mut self,
         change: impl FnOnce(&mut SpaceTheme),
         cx: &mut Context<'_, Self>,
     ) {
-        let before = self.theme.clone();
-        change(&mut self.theme);
-        if self.theme == before {
+        let touch = self.touch();
+        if !self.edit.change(touch, change) {
             return;
         }
-        self.field.follow(self.theme.field().dots(), clock(cx));
-        self.knob.follow(self.theme.texture(), clock(cx));
-        self.unsaved = self.is_held();
-        cx.emit(self.edited());
+        let theme = self.edit.theme().clone();
+        self.field.follow(theme.field().dots(), clock(cx));
+        self.knob.follow(theme.texture(), clock(cx));
+        cx.emit(match touch {
+            Touch::Held => PickerEvent::Previewed(theme),
+            Touch::LetGo => PickerEvent::Changed(theme),
+        });
         cx.notify();
     }
 
@@ -30,21 +32,21 @@ impl ThemePicker {
         &mut self,
         cx: &mut Context<'_, Self>,
     ) {
-        if std::mem::take(&mut self.unsaved) {
-            cx.emit(self.edited());
+        if let Some(theme) = self.edit.settle() {
+            cx.emit(PickerEvent::Changed(theme.clone()));
         }
     }
 
-    fn is_held(&self) -> bool {
-        self.field.is_held() || self.wave.is_held() || self.knob.is_held()
-    }
-
-    fn edited(&self) -> PickerEvent {
-        let theme = self.theme.clone();
-        if self.unsaved {
-            return PickerEvent::Previewed(theme);
+    fn touch(&self) -> Touch {
+        let is_held = [
+            self.field.is_held(),
+            self.wave.is_held(),
+            self.knob.is_held(),
+        ];
+        if is_held.contains(&true) {
+            return Touch::Held;
         }
-        PickerEvent::Changed(theme)
+        Touch::LetGo
     }
 }
 

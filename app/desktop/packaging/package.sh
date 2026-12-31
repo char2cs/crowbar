@@ -4,7 +4,7 @@ set -euo pipefail
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 app=$(cd "$here/../.." && pwd)
 repo=$(dirname "$app")
-icons=$app/mobile/src-tauri/icons
+icons=$app/mobile/icons
 work=$app/target/package
 stage=$work/stage
 out=$work/out

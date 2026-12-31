@@ -4,11 +4,11 @@ use daemonapi::Call;
 use protocol::HostId;
 use tokio::runtime::Handle;
 
-use crate::error::Error;
+use crate::error::{Error, Result};
 use crate::journal_sink::emit;
 use crate::model::live::fleet::Fleet;
-use crate::model::live::fleet::host_desk::HostDesk;
 use crate::model::live::fleet::host_desk::roster_event::RosterEvent;
+use crate::model::live::fleet::host_desk::{HostDesk, Note};
 use crate::model::live::results::outcome::{Outcome, OutcomeSink};
 use crate::model::live::state::ChangeSignal;
 
@@ -57,6 +57,33 @@ impl Roster {
         handle.spawn(async move { roster.forget(&host).await });
     }
 
+    pub(crate) fn rename(
+        &self,
+        host: &str,
+        name: &str,
+    ) -> Result<()> {
+        let note = self.desk.notes.get(host).unwrap_or_default();
+        let name = name.to_owned();
+        let named = Note {
+            name: name.clone(),
+            ..note
+        };
+        self.desk.notes.put(host, named)?;
+        self.fleet.hub().edit(|state| {
+            let slot = state.hosts.iter_mut().find(|slot| slot.spec.id == host);
+            slot.map(|slot| slot.spec.name = name)
+        });
+        (self.signal)();
+        Ok(())
+    }
+
+    pub(crate) fn reconnect(
+        &self,
+        host: &str,
+    ) {
+        self.fleet.redial(host);
+    }
+
     fn client_of(
         &self,
         host: &str,
@@ -74,7 +101,9 @@ impl Roster {
         &self,
         host: &str,
     ) {
-        let (Some(client), Some(note)) = (self.client_of(host), self.desk.notes.get(host)) else {
+        let note = self.desk.notes.get(host);
+        let note = note.filter(|note| !note.client_id.is_empty());
+        let (Some(client), Some(note)) = (self.client_of(host), note) else {
             return self.keep(host, NO_CLIENT_ID);
         };
         let path = format!("/v1/clients/{}", note.client_id);
@@ -125,7 +154,6 @@ mod tests {
 
     use super::*;
     use crate::extensions::HostExtensionSet;
-    use crate::model::live::fleet::host_desk::note::Note;
     use crate::model::live::held::HostSpec;
     use crate::model::live::state::Hub;
     use crate::test_support::{CLIENT, FakeBook, FakeDaemon, notes, state};
@@ -231,11 +259,30 @@ mod tests {
         assert!(rig.hub.read(|state| state.unrevoked.is_empty()));
     }
 
+    async fn a_new_name_is_kept_and_shown_and_a_key_stays_revocable() {
+        let rig = rig();
+        rig.roster.rename("lab", "Garage").unwrap();
+        let note = rig.roster.desk.notes.get("lab").unwrap();
+        assert_eq!(
+            (note.name.as_str(), note.client_id.as_str()),
+            ("Garage", CLIENT)
+        );
+        let shown = rig.hub.read(|state| state.hosts[1].spec.name.clone());
+        assert_eq!(shown, "Garage");
+        rig.roster.desk.notes.remove("lab").unwrap();
+        rig.roster.rename("lab", "Attic").unwrap();
+        rig.roster.revoke_now("lab").await;
+        assert!(
+            matches!(&rig.told.lock().unwrap()[..], [Outcome::Failed(text)] if text.contains("no record"))
+        );
+    }
+
     type Case = fn() -> std::pin::Pin<Box<dyn Future<Output = ()>>>;
 
-    const CASES: [Case; 3] = [
+    const CASES: [Case; 4] = [
         || Box::pin(a_host_that_revokes_is_forgotten_everywhere()),
         || Box::pin(a_host_that_refuses_this_client_holds_nothing_to_revoke()),
+        || Box::pin(a_new_name_is_kept_and_shown_and_a_key_stays_revocable()),
         || Box::pin(a_failed_revoke_keeps_the_host_until_it_is_removed_anyway()),
     ];
 

@@ -3,7 +3,7 @@ use gpui::{App, Context, Window};
 use keymap::{ContextualCommand, ExtensionCommand, Keymap};
 use settings::{
     Change, Follow as _, KEYBINDING_OVERRIDES, KEYBINDING_PRESET, Key, Read as _, Value,
-    preset_overrides,
+    chosen_chords,
 };
 
 use crate::shell::inbox::request::shell_request::ShellRequest;
@@ -14,11 +14,7 @@ fn keymap_for(
     (stored, preset): (Option<&Value>, Option<&Value>),
     commands: &[ExtensionCommand],
 ) -> Keymap {
-    let mut bound = preset_overrides(preset.and_then(Value::as_text).unwrap_or_default());
-    if let Some(Value::Map(overrides)) = stored {
-        bound.extend(overrides.clone());
-    }
-    Keymap::with_extensions(bound.iter(), commands)
+    Keymap::with_extensions(chosen_chords(stored, preset).iter(), commands)
 }
 
 fn notify_when_overrides_move(

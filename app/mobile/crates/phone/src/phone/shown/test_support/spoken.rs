@@ -24,6 +24,10 @@ impl Spoken {
         self.0.borrow().iter().rev().find_map(find)
     }
 
+    pub(crate) fn count(&self) -> usize {
+        self.0.borrow().len()
+    }
+
     pub(crate) fn problem(&self) -> Option<(String, String)> {
         self.last(|said| match said {
             Request::Alert(alert) => Some((alert.title.clone(), alert.message.clone()?)),
