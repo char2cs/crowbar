@@ -23,14 +23,14 @@ function idsOf(s: EntityState, ...kinds: StoredKind[]): Set<string> {
   return new Set(keys.map((key) => splitHostKey(key).id))
 }
 
-function sweep(s: EntityState, held: string[]): Promise<void> {
+function sweep(s: EntityState, held: Set<string>): Promise<void> {
   const spaces = idsOf(s, 'space')
   const folders = idsOf(s, 'folder').add('')
   const threads = idsOf(s, 'thread', 'chat')
   const parents = new Set(threads).add('')
   return forgetDraftFilesUnless((id) => {
     if (!isDraftChatId(id)) return threads.has(id)
-    if (held.includes(id)) return true
+    if (held.has(id)) return true
     const places = placesOfDraft(id)
     if (!places) return false
     return spaces.has(places.space) && folders.has(places.folder) && parents.has(places.thread)
@@ -38,7 +38,7 @@ function sweep(s: EntityState, held: string[]): Promise<void> {
 }
 
 export function sweepDraftFiles(client: Pick<PaneClient, 'onChatsHeld'>): void {
-  let held: string[] | undefined
+  let held: Set<string> | undefined
   const sweepOnce = () => {
     const s = entityStore.getState()
     if (!held || !isEveryHostRead(s)) return
@@ -50,7 +50,7 @@ export function sweepDraftFiles(client: Pick<PaneClient, 'onChatsHeld'>): void {
   const stopFollowing = [
     entityStore.subscribe(sweepOnce),
     client.onChatsHeld((chats) => {
-      held = chats
+      held = new Set(chats)
       sweepOnce()
     }),
   ]

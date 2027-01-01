@@ -11,9 +11,9 @@ import {
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import type { ViewState } from '@/features/panes/types/view/view-state'
 
-function shownDrafts(panes: ViewState['panes']): string[] {
+function shownDrafts(panes: ViewState['panes']): Set<string> {
   const shown = Object.values(panes).flatMap(({ chatId }) => chatId ?? [])
-  return shown.filter((id) => isDraftChatId(id) && !placesOfDraft(id))
+  return new Set(shown.filter((id) => isDraftChatId(id) && !placesOfDraft(id)))
 }
 
 function forgetDraft(draftId: string): void {
@@ -29,7 +29,7 @@ export function followClosedDrafts(): () => void {
     if (panes === before) return
     const shown = shownDrafts(panes)
     const sending = useDraftSendingStore.getState()
-    const closed = shownDrafts(before).filter((id) => !shown.includes(id) && !sending[id])
+    const closed = [...shownDrafts(before)].filter((id) => !shown.has(id) && !sending[id])
     closed.forEach(forgetDraft)
   })
 }
