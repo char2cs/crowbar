@@ -1,8 +1,3 @@
-import { forgetDraftAttempt } from '@/features/agent/composer/draft/persist/draft-attempt'
-import { forgetDraftFiles } from '@/features/agent/composer/draft/persist/draft-file'
-import { writeDraft } from '@/features/agent/composer/draft/persist/draft-persistence'
-import { forgetDraftPick } from '@/features/agent/composer/draft/persist/draft-pick'
-import { forgetFooterValues } from '@/features/agent/composer/new-thread-footer/feed/footer-values'
 import {
   isDraftChatId,
   placesOfDraft,
@@ -16,12 +11,9 @@ function shownDrafts(panes: ViewState['panes']): Set<string> {
   return new Set(shown.filter((id) => isDraftChatId(id) && !placesOfDraft(id)))
 }
 
-function forgetDraft(draftId: string): void {
-  writeDraft(draftId, '')
-  forgetDraftPick(draftId)
-  forgetFooterValues(draftId)
-  forgetDraftAttempt(draftId)
-  void forgetDraftFiles(draftId)
+async function forgetDrafts(draftIds: string[]): Promise<void> {
+  const { forgetDraft } = await import('@/components/layout/draft/draft-thread')
+  draftIds.forEach(forgetDraft)
 }
 
 export function followClosedDrafts(): () => void {
@@ -30,6 +22,6 @@ export function followClosedDrafts(): () => void {
     const shown = shownDrafts(panes)
     const sending = useDraftSendingStore.getState()
     const closed = [...shownDrafts(before)].filter((id) => !shown.has(id) && !sending[id])
-    closed.forEach(forgetDraft)
+    if (closed.length > 0) void forgetDrafts(closed)
   })
 }
