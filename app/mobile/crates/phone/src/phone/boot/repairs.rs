@@ -25,6 +25,7 @@ pub(super) fn repair(window: &Window) {
     platform::draw_at_full_rate();
     platform::allow_foreign_gestures(&parent);
     platform::draw_in_step(&parent);
+    platform::log_touches(&parent);
     platform::let_fields_choose_the_keyboard();
 }
 

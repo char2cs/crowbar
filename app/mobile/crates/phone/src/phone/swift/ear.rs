@@ -31,6 +31,7 @@ impl Ear {
         &self,
         question: &str,
     ) -> Option<Request> {
+        tracing::info!("TOUCHLOG asked {question}");
         match understood(question)? {
             Answer::FindElements => self.elements(),
             Answer::FindRow { at } => self.row(at),
@@ -43,6 +44,7 @@ impl Ear {
         &self,
         message: &str,
     ) {
+        tracing::info!("TOUCHLOG told {message}");
         if let Some(answer) = understood(message) {
             self.pass_on(&answer);
         }

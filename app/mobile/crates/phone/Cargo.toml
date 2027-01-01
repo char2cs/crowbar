@@ -55,6 +55,7 @@ anyhow = "1"
 diagnostics.workspace = true
 gpui_ios = { package = "gpui-pre-ios", version = "=0.3.14" }
 gpui_platform.workspace = true
+log = "0.4"
 objc2 = "0.6"
 transport = { workspace = true, features = ["os-keychain"] }
 

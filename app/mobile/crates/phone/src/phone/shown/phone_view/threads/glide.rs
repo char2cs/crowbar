@@ -1,6 +1,7 @@
 use gpui::{
-    AnyElement, App, Context, DispatchPhase, IntoElement as _, Pixels, PlatformInput, Point,
-    ScrollEvent, Styled as _, TouchEvent, TouchId, TouchPhase, Window, canvas,
+    AnyElement, App, Context, DispatchPhase, IntoElement as _, MouseDownEvent, Pixels,
+    PlatformInput, Point, ScrollEvent, Styled as _, TouchDragEvent, TouchEvent, TouchId,
+    TouchPhase, Window, canvas,
 };
 use stage::{Page, Reach};
 
@@ -17,9 +18,11 @@ fn stop(
         phase,
         ..TouchEvent::default()
     };
+    tracing::info!("TOUCHLOG stop in");
     for phase in [TouchPhase::Started, TouchPhase::Cancelled] {
         window.dispatch_event(PlatformInput::Touch(touch(phase)), cx);
     }
+    tracing::info!("TOUCHLOG stop out");
 }
 
 impl PhoneView {
@@ -28,7 +31,19 @@ impl PhoneView {
         let feel = move |event: &ScrollEvent, phase, window: &mut Window, cx: &mut App| {
             view.update(cx, |view, cx| view.feel((event, phase), window, cx));
         };
-        let paint = move |_, (), window: &mut Window, _: &mut App| window.on_mouse_event(feel);
+        let paint = move |_, (), window: &mut Window, _: &mut App| {
+            window.on_mouse_event(feel);
+            window.on_mouse_event(|event: &TouchDragEvent, phase, _, _| {
+                if phase == DispatchPhase::Capture {
+                    tracing::info!("TOUCHLOG gpui drag {:?} {:?}", event.phase, event.position);
+                }
+            });
+            window.on_mouse_event(|event: &MouseDownEvent, phase, _, _| {
+                if phase == DispatchPhase::Capture {
+                    tracing::info!("TOUCHLOG gpui tap {:?}", event.position);
+                }
+            });
+        };
         let ground = canvas(|_, _, _| {}, paint);
         ground.absolute().size_0().into_any_element()
     }
@@ -40,6 +55,13 @@ impl PhoneView {
         cx: &mut Context<'_, Self>,
     ) {
         let is_new = phase == DispatchPhase::Capture;
+        if is_new {
+            tracing::info!(
+                "TOUCHLOG gpui scroll {:?} {:?}",
+                event.touch_phase,
+                event.delta
+            );
+        }
         if is_new && !self.glides_on(event, window, cx) {
             window.defer(cx, stop);
         }

@@ -6100,6 +6100,7 @@ dependencies = [
  "gradient",
  "keymap",
  "layout",
+ "log",
  "objc2 0.6.5",
  "pagefeed",
  "panehost",
