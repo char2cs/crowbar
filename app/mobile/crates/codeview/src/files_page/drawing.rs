@@ -55,7 +55,7 @@ impl Drawing {
             .flex()
             .items_center()
             .gap(px(GAP))
-            .max_w_full()
+            .w_full()
             .h(px(height))
             .pl(px(EDGE + f32::from(row.depth) * self.view.indent))
             .pr(px(EDGE))
@@ -67,7 +67,7 @@ impl Drawing {
             .child(framing((&row.path, row.kind), &self.frames))
             .child(turn(row.kind, &palette))
             .child(of_file(glyph, px(PICTURE), palette.muted_foreground()))
-            .child(div().flex_1().min_w_0().truncate().child(name_of(row)))
+            .child(div().min_w_0().truncate().child(name_of(row)))
             .child(letters(&badges, window, cx))
             .readable(told_of(row, id))
             .on_click(press)
@@ -201,6 +201,33 @@ mod tests {
             );
             assert!(folder.y + folder.height <= inner.y + 0.5, "at {scale}");
         }
+    }
+
+    #[gpui::test]
+    fn a_tap_at_either_edge_of_a_row_is_a_tap_on_it(cx: &mut TestAppContext) {
+        let mut screen = Screen::open(cx);
+        screen.turn_to_files();
+        let page = screen.frame_of("files heading").width;
+        for (across, shown) in [(page - EDGE / 2.0, 2), (EDGE / 2.0, 3)] {
+            let row = screen.frame_of("file src");
+            assert_eq!((row.x, row.width), (0.0, page), "what is read is the row");
+            screen.tap((across, row.y + 1.0));
+            assert_eq!(screen.files().len(), shown, "the folder at {across}");
+        }
+        screen.press("filter");
+        screen.keys("l i b");
+        let row = screen.frame_of("file src/lib.rs");
+        screen.tap((page - EDGE / 2.0, row.y + row.height - 1.0));
+        assert_eq!(screen.turned(), Some(stage::Page::Code));
+    }
+
+    #[gpui::test]
+    fn the_letter_of_a_file_follows_its_name(cx: &mut TestAppContext) {
+        let changed = some_files().remove(1);
+        let mut screen = Screen::with_files(cx, vec![changed]);
+        screen.turn_to_files();
+        let letters = screen.cx.debug_bounds(LETTERS).unwrap();
+        assert!(letters.left() < px(200.0), "{letters:?}");
     }
 
     #[gpui::test]
