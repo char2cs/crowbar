@@ -51,12 +51,18 @@ export class Film {
     const size = await sizeOf(this.file)
     const scale = size.width / points
     const rows = Math.round(BAND_POINTS * scale)
-    const bands = [ours, web].map((middle) => ({
-      rows,
-      top: Math.round(middle * scale - rows / 2),
+    const places = [ours, web]
+    const films = await Promise.all(
+      places.map(({ y, height }) => {
+        const top = Math.round((y + height / 2) * scale - rows / 2)
+        return bandOf(this.file, { rows, top })
+      }),
+    )
+    const spans = places.map(({ x, width }) => ({
+      from: Math.round(x * scale),
+      to: Math.round((x + width) * scale),
     }))
-    const films = await Promise.all(bands.map((band) => bandOf(this.file, band)))
-    return trailsIn(...films, { width: size.width, rows, scale })
+    return trailsIn(films, { width: size.width, rows, scale, spans })
   }
 
   async picture(frame) {

@@ -1,5 +1,5 @@
 use sheet::{Entry, Group, Icon, Role};
-use sidebar::{Check, Command, Intent, MenuEntry, Stakes};
+use sidebar::{Check, Intent, MenuEntry};
 use ui::IconName;
 
 pub(crate) fn groups(entries: &[MenuEntry]) -> Vec<Group<Entry>> {
@@ -58,6 +58,8 @@ fn shown(
     entry: &MenuEntry,
     path: &str,
 ) -> Option<Entry> {
+    let danger = entry.is_destructive().then_some(Role::Dangerous);
+    let role = danger.unwrap_or(Role::Plain);
     let base = |label: &str| Entry {
         id: id_of(path, label),
         title: label.to_owned(),
@@ -68,17 +70,13 @@ fn shown(
         groups: Vec::new(),
     };
     match entry {
-        MenuEntry::Action {
-            label,
-            intent,
-            checked,
-            ..
-        } => Some(Entry {
+        MenuEntry::Action { label, checked, .. } => Some(Entry {
             icon: mark_of(*checked),
-            role: role_of(intent),
+            role,
             ..base(label)
         }),
-        MenuEntry::Unavailable { label, tooltip } => Some(Entry {
+        MenuEntry::Unavailable { label, tooltip, .. } => Some(Entry {
+            role,
             detail: tooltip.clone(),
             enabled: false,
             ..base(label)
@@ -91,20 +89,9 @@ fn shown(
     }
 }
 
-fn role_of(intent: &Intent) -> Role {
-    match intent {
-        Intent::RequestRemoval(_)
-        | Intent::RequestProjectRemoval(_)
-        | Intent::Send(Command::KillAgent(_)) => Role::Dangerous,
-        Intent::Ask(question) if question.stakes == Stakes::Destructive => Role::Dangerous,
-        Intent::SendOnceConfirmed(asked) if asked.0.destructive => Role::Dangerous,
-        _ => Role::Plain,
-    }
-}
-
 #[cfg(test)]
 mod tests {
-    use sidebar::{MenuContext, MoveTarget, RowId, RowKind, row_menu};
+    use sidebar::{Command, MenuContext, MoveTarget, RowId, RowKind, row_menu};
 
     use super::*;
     use crate::test_support::rows::thread;
@@ -154,6 +141,7 @@ mod tests {
             intent: Intent::StartCreateSpace,
             checked,
             tooltip: None,
+            destructive: false,
         };
         let cases = [
             (None, None),

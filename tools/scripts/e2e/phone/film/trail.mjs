@@ -1,60 +1,62 @@
-const LEAST_STEP = 5
+import { isSeenAt, pieceOf, shiftOf, stepsIn } from './piece.mjs'
+
 const FRAMES_TOLD = 12
 
-export function edgeIn(pixels, { width, rows }) {
-  const found = { x: null, step: LEAST_STEP }
-  for (let x = 1; x < width; x += 1) {
-    const step = steadyStep(pixels, { x, width, rows })
-    if (step > found.step) Object.assign(found, { x, step })
+export function trailsIn(films, { width, rows, scale, spans }) {
+  const size = { width, rows }
+  const count = Math.floor(Math.min(...films.map((film) => film.length)) / (width * rows))
+  const pieces = films.map((film, at) =>
+    pieceOf(stepsIn(frameOf(film, 0, size), size), { width, ...spans[at] }),
+  )
+  const moved = films.map((film, at) => shiftsIn(film, pieces[at], { ...size, count }))
+  const trails = Array.from({ length: count }, (_, frame) =>
+    trailOf({ frame, shifts: moved.map((shifts) => shifts[frame]), pieces, scale }),
+  )
+  return trails.filter(Boolean)
+}
+
+const frameOf = (film, at, { width, rows }) =>
+  film.subarray(at * width * rows, (at + 1) * width * rows)
+
+function shiftsIn(film, piece, { count, ...size }) {
+  const shifts = []
+  for (let at = 0; at < count; at += 1) {
+    const pixels = frameOf(film, at, size)
+    const isStill = at > 0 && pixels.equals(frameOf(film, at - 1, size))
+    shifts.push(isStill ? shifts.at(-1) : shiftOf(piece, stepsIn(pixels, size)))
   }
-  return found.x
+  return shifts
 }
 
-export function trailsIn(ours, webs, { width, rows, scale }) {
-  const size = width * rows
-  const count = Math.min(ours.length, webs.length) / size
-  const trails = Array.from({ length: Math.floor(count) }, (_, frame) => {
-    const part = (film) => film.subarray(frame * size, (frame + 1) * size)
-    const edges = [ours, webs].map((film) => edgeIn(part(film), { width, rows }))
-    const [our, web] = edges.map((edge) => (edge === null ? null : edge / scale))
-    return { frame, ours: our, web, apart: apart(edges, width, scale) }
-  })
-  return trails.filter((trail) => trail.apart !== null)
+function trailOf({ frame, shifts, pieces, scale }) {
+  const known = shifts.find((shift) => shift !== null)
+  if (known === undefined || !pieces.every((piece) => isSeenAt(piece, known))) return null
+  const [ours, web] = shifts.map((shift) => (shift === null ? null : shift / scale))
+  const isMeasured = ours !== null && web !== null
+  return { frame, ours, web, apart: isMeasured ? Math.abs(ours - web) : null }
 }
 
-const isWhole = ({ ours, web }) => ours !== null && web !== null
+const isMeasured = (trail) => trail.apart !== null
+
+export const movingIn = (trails) => trails.filter((trail) => isMeasured(trail) && trail.ours !== 0)
+
+export function wrongIn(trails, most) {
+  return trails.filter((trail) => !isMeasured(trail) || trail.apart > most)
+}
 
 export function worstOf(trails) {
-  const whole = trails.filter(isWhole)
-  const told = whole.length ? whole : trails
+  const measured = trails.filter(isMeasured)
+  const told = measured.length ? measured : trails
   return told.reduce((worst, trail) => (trail.apart > worst.apart ? trail : worst))
 }
 
 export function tellTrails(trails, most) {
-  const late = trails.filter((trail) => trail.apart > most)
-  const lines = late.slice(0, FRAMES_TOLD).map(({ frame, ours, web }) => {
-    const [our, theirs] = [ours, web].map((edge) => edge?.toFixed(1) ?? 'not seen')
-    return `  frame ${frame}: our edge at ${our}, the web page’s at ${theirs}`
+  const wrong = wrongIn(trails, most)
+  const lost = wrong.filter((trail) => !isMeasured(trail)).length
+  const lines = wrong.slice(0, FRAMES_TOLD).map(({ frame, ours, web }) => {
+    const [our, theirs] = [ours, web].map((moved) => moved?.toFixed(1) ?? 'not measured')
+    return `  frame ${frame}: our title moved ${our}, the web page’s words ${theirs}`
   })
-  const half = late.filter((trail) => !isWhole(trail)).length
-  const count = `${late.length} of ${trails.length} frames are apart, in ${half} one edge was not seen`
+  const count = `of ${trails.length} frames ${wrong.length - lost} are apart and ${lost} are not measured`
   return [count, ...lines].join('\n')
-}
-
-function steadyStep(pixels, { x, width, rows }) {
-  let least = Infinity
-  let sign = 0
-  for (let row = 0; row < rows; row += 1) {
-    const at = row * width + x
-    const step = pixels[at] - pixels[at - 1]
-    sign ||= Math.sign(step)
-    least = Math.min(least, step * sign)
-  }
-  return least
-}
-
-function apart([ours, web], width, scale) {
-  if (ours !== null && web !== null) return Math.abs(ours - web) / scale
-  const seen = ours ?? web
-  return seen === null ? null : Math.min(seen, width - seen) / scale
 }

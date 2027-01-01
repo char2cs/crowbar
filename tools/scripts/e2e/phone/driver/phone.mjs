@@ -3,7 +3,7 @@ import { fits } from './fits.mjs'
 import { nameOf, targetOf } from './target.mjs'
 
 const PATIENCE = 20
-const SWIPE_SPEED = 900
+const SWIPE_SPEED = 450
 const EDGE = 2
 export const REST = { settles: 'rest' }
 export const STILL = { settles: 'still' }

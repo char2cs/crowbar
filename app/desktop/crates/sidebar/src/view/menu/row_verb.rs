@@ -1,14 +1,21 @@
+mod failure;
+mod tooltip;
+
+pub use failure::owner_discards_failure;
+pub use tooltip::off_tooltip;
+
 use slotview::Hover;
 
-use crate::session::{Command, Intent, OperationPhase, Row, RowKind};
-
-const CROSSES: [&str; 2] = ["x", "x-bold"];
+use crate::session::{Command, Intent, Row, RowKind};
+use crate::view::menu::row_verb::failure::is_failed;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RowVerb {
     RepoMenu,
     Remove,
     Thread,
+    Retry,
+    Dismiss,
 }
 
 impl RowVerb {
@@ -25,6 +32,32 @@ impl RowVerb {
         )
     }
 
+    pub fn offered(row: &Row) -> Vec<Hover<Self>> {
+        if !row.draws_as_operation() {
+            return Self::hover_items(row);
+        }
+        if !is_failed(row) {
+            return Vec::new();
+        }
+        let retry = Self::retry_of(row);
+        let own = Self::hover_items(row)
+            .into_iter()
+            .filter(|item| retry.is_none() && matches!(item, Hover::Action(_)));
+        let dismiss = Self::dismissal_of(row).map(Hover::Core);
+        let retry = retry.map(Hover::Core);
+        retry.into_iter().chain(own).chain(dismiss).collect()
+    }
+
+    pub fn retry_of(row: &Row) -> Option<Self> {
+        let operation = row.operation.as_ref().filter(|_| is_failed(row))?;
+        operation.id.as_ref().map(|_| Self::Retry)
+    }
+
+    pub fn dismissal_of(row: &Row) -> Option<Self> {
+        let operation = row.operation.as_ref().filter(|_| is_failed(row))?;
+        (operation.dismissible && !owner_discards_failure(row)).then_some(Self::Dismiss)
+    }
+
     pub fn removal_of(row: &Row) -> Option<Self> {
         (!row.greyed && row.owner.is_none() && matches!(row.kind, RowKind::Chat | RowKind::Folder))
             .then_some(Self::Remove)
@@ -32,18 +65,6 @@ impl RowVerb {
 
     pub fn thread_of(row: &Row) -> Option<Self> {
         (!(row.greyed || is_failed(row) || is_pathless(row))).then_some(Self::Thread)
-    }
-
-    pub fn tooltip(
-        self,
-        row: &Row,
-    ) -> String {
-        let name = row.shown_label();
-        match self {
-            Self::RepoMenu => format!("More actions for {name}"),
-            Self::Remove => format!("Remove {name}"),
-            Self::Thread => format!("Thread {name}"),
-        }
     }
 
     pub fn intent(
@@ -55,42 +76,17 @@ impl RowVerb {
             Self::RepoMenu => None,
             Self::Remove => Some(Intent::RequestRemoval(id)),
             Self::Thread => Some(Intent::Send(Command::Thread(id))),
+            Self::Dismiss => Some(Intent::Send(Command::Dismiss(id))),
+            Self::Retry => {
+                let operation = row.operation.as_ref()?.id.clone()?;
+                Some(Intent::Send(Command::RetryOperation(operation)))
+            },
         }
     }
 }
 
-pub fn off_tooltip(row: &Row) -> Option<String> {
-    row.owner_off
-        .as_ref()
-        .map(|extension| format!("{extension} is off"))
-}
-
 fn is_repo_menu_row(row: &Row) -> bool {
     row.owned_root
-}
-
-fn is_failed(row: &Row) -> bool {
-    row.operation
-        .as_ref()
-        .is_some_and(|operation| matches!(operation.phase, OperationPhase::Failed { .. }))
-}
-
-pub fn owner_discards_failure(row: &Row) -> bool {
-    let unnamed = row
-        .operation
-        .as_ref()
-        .is_some_and(|operation| operation.id.is_none());
-    is_failed(row) && unnamed && RowVerb::hover_items(row).iter().any(draws_x)
-}
-
-fn draws_x(item: &Hover<RowVerb>) -> bool {
-    let Hover::Action(action) = item else {
-        return false;
-    };
-    action
-        .icon
-        .as_deref()
-        .is_some_and(|icon| CROSSES.contains(&icon))
 }
 
 fn is_pathless(row: &Row) -> bool {
@@ -100,7 +96,7 @@ fn is_pathless(row: &Row) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::session::Operation;
+    use crate::session::{Operation, OperationPhase};
     use slotview::Action;
 
     const MANIFEST: &str = r#"[
@@ -245,12 +241,6 @@ mod tests {
         }
     }
 
-    #[test]
-    fn an_off_owner_names_itself_in_the_tooltip() {
-        assert_eq!(off_tooltip(&off_repo()).as_deref(), Some("Git is off"));
-        assert_eq!(off_tooltip(&repo()), None);
-    }
-
     fn discardable() -> Row {
         let mut row = failed();
         row.actions = shown(&["git.retry", "git.discard"]);
@@ -268,31 +258,57 @@ mod tests {
         row
     }
 
-    type Built = (fn() -> Row, bool);
-
-    #[test]
-    fn only_a_failed_row_its_owner_can_x_away_is_discarded_by_the_owner() {
-        let cases: [Built; 4] = [
-            (discardable, true),
-            (refused_action, false),
-            (failed, false),
-            (worktree, false),
-        ];
-        for (build, expected) in cases {
-            assert_eq!(owner_discards_failure(&build()), expected);
-        }
+    fn refused_folder() -> Row {
+        let mut row = refused_action();
+        row.operation
+            .iter_mut()
+            .for_each(|held| held.dismissible = false);
+        row
     }
 
+    fn busy() -> Row {
+        let mut row = refused_action();
+        row.operation
+            .iter_mut()
+            .for_each(|held| held.phase = OperationPhase::Running);
+        row
+    }
+
+    const OFFERED: &[Case] = &[
+        (
+            "a row at rest: what hovers",
+            worktree,
+            &["git.discard", "Thread"],
+        ),
+        (
+            "its owner can retry, it is dismissed",
+            failed,
+            &["git.retry", "Dismiss"],
+        ),
+        (
+            "its owner discards it: no second way",
+            discardable,
+            &["git.retry", "git.discard"],
+        ),
+        (
+            "a named operation is run again",
+            refused_action,
+            &["Retry", "Dismiss"],
+        ),
+        ("one that stays", refused_folder, &["Retry"]),
+        ("one that runs", busy, &[]),
+        (
+            "a failed repository is drawn as a row",
+            failed_repo,
+            &["RepoMenu", "git.retry"],
+        ),
+    ];
+
     #[test]
-    fn a_core_verb_is_named_after_its_row() {
-        let row = user_chat();
-        let cases = [
-            (RowVerb::RepoMenu, "More actions for hi"),
-            (RowVerb::Remove, "Remove hi"),
-            (RowVerb::Thread, "Thread hi"),
-        ];
-        for (verb, expected) in cases {
-            assert_eq!(verb.tooltip(&row), expected);
+    fn a_failed_row_offers_what_its_failure_line_draws() {
+        for (name, build, expected) in OFFERED {
+            let offered = RowVerb::offered(&build()).into_iter().map(named);
+            assert_eq!(offered.collect::<Vec<_>>(), *expected, "{name}");
         }
     }
 
@@ -307,6 +323,15 @@ mod tests {
         assert_eq!(
             RowVerb::Thread.intent(&row),
             Some(Intent::Send(Command::Thread(row.id.clone())))
+        );
+        assert_eq!(RowVerb::Retry.intent(&row), None, "nothing failed");
+        assert_eq!(
+            RowVerb::Retry.intent(&refused_action()),
+            Some(Intent::Send(Command::RetryOperation("op".into())))
+        );
+        assert_eq!(
+            RowVerb::Dismiss.intent(&row),
+            Some(Intent::Send(Command::Dismiss(row.id.clone())))
         );
     }
 }

@@ -19,6 +19,7 @@ import { startStream } from '@/core/stream/stream'
 import { followSpaces } from '@/core/entities/entity/follow-spaces'
 import { followExtensions } from '@/core/entities/extension/follow-extensions'
 import { followChatLifecycle } from '@/features/agent/stores/chat-lifecycle'
+import { followClosedDrafts } from '@/features/panes/lib/chat/follow-closed-drafts'
 import '@/core/entities/entity/entity-store'
 import { installAppEditor } from '@/features/editor/host/app-editor'
 
@@ -37,6 +38,7 @@ disposeOnHotReload(import.meta.hot, followChatLifecycle())
 enableMapSet()
 
 disposeOnHotReload(import.meta.hot, startHostStatus())
+disposeOnHotReload(import.meta.hot, followClosedDrafts())
 disposeOnHotReload(import.meta.hot, connectDaemonEvents())
 
 initializeIconThemes()

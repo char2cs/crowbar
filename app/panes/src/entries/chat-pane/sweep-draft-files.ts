@@ -9,6 +9,7 @@ import { reportBackground } from '@/lib/errors/report'
 import { hostSources } from '@/lib/host/host-sources'
 import { isPhone } from '@/lib/shell/platform'
 import { LOCAL_HOST_ID } from '@/lib/ws/daemon/local-host-id'
+import type { PaneClient } from '@/sdk/pane/pane-client'
 
 function isEveryHostRead(s: EntityState): boolean {
   const sources = hostSources()
@@ -22,25 +23,35 @@ function idsOf(s: EntityState, ...kinds: StoredKind[]): Set<string> {
   return new Set(keys.map((key) => splitHostKey(key).id))
 }
 
-function sweep(s: EntityState): Promise<void> {
+function sweep(s: EntityState, held: Set<string>): Promise<void> {
   const spaces = idsOf(s, 'space')
   const folders = idsOf(s, 'folder').add('')
   const threads = idsOf(s, 'thread', 'chat')
   const parents = new Set(threads).add('')
   return forgetDraftFilesUnless((id) => {
     if (!isDraftChatId(id)) return threads.has(id)
+    if (held.has(id)) return true
     const places = placesOfDraft(id)
-    if (!places) return true
+    if (!places) return false
     return spaces.has(places.space) && folders.has(places.folder) && parents.has(places.thread)
   })
 }
 
-export function sweepDraftFiles(): void {
-  const stop = entityStore.subscribe((s) => {
-    if (!isEveryHostRead(s)) return
-    stop()
-    sweep(s).catch((err: unknown) =>
+export function sweepDraftFiles(client: Pick<PaneClient, 'onChatsHeld'>): void {
+  let held: Set<string> | undefined
+  const sweepOnce = () => {
+    const s = entityStore.getState()
+    if (!held || !isEveryHostRead(s)) return
+    stopFollowing.forEach((stop) => stop())
+    sweep(s, held).catch((err: unknown) =>
       reportBackground(err, { action: 'Could not delete the files of drafts that are gone' }),
     )
-  })
+  }
+  const stopFollowing = [
+    entityStore.subscribe(sweepOnce),
+    client.onChatsHeld((chats) => {
+      held = new Set(chats)
+      sweepOnce()
+    }),
+  ]
 }

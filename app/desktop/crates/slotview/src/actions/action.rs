@@ -31,6 +31,8 @@ pub struct Action {
     pub parent: Option<String>,
     #[serde(default)]
     pub confirm: Option<Confirm>,
+    #[serde(default)]
+    pub hold: bool,
     #[serde(skip, default = "enabled_by_default")]
     pub enabled: bool,
     #[serde(skip)]
@@ -81,6 +83,20 @@ impl Action {
             return base.to_owned();
         }
         format!("{base}{TOOLTIP_SEPARATOR}{}", self.extension_name)
+    }
+
+    #[must_use]
+    pub fn in_menu(self) -> Self {
+        Self {
+            placement: Placement::Menu,
+            order: None,
+            ..self
+        }
+    }
+
+    pub fn is_destructive(&self) -> bool {
+        let warns = self.confirm.as_ref();
+        self.hold || warns.is_some_and(|confirm| confirm.destructive)
     }
 
     fn is_shown(
@@ -200,6 +216,25 @@ mod tests {
             Some("Detach to manage main".to_owned()),
         );
         assert_eq!(facts, Some(expected));
+    }
+
+    #[test]
+    fn what_takes_its_row_away_or_warns_of_harm_is_destructive() {
+        let cases = [
+            (r#""hold":true"#, true),
+            (r#""confirm":{"title":"Sure?","destructive":true}"#, true),
+            (r#""confirm":{"title":"Sure?"}"#, false),
+            (r#""icon":"x""#, false),
+        ];
+        for (part, expected) in cases {
+            let json = format!(
+                r#"[{{"id":"a","placement":"hover","on":"always","order":"before:b",{part}}}]"#
+            );
+            let action = Action::read_all(&json).unwrap_or_default().remove(0);
+            assert_eq!(action.is_destructive(), expected, "{part}");
+            let listed = action.in_menu();
+            assert_eq!((listed.placement, listed.order), (Placement::Menu, None));
+        }
     }
 
     #[test]

@@ -47,7 +47,7 @@ final class Interface {
     capsule = CapsuleView(over: view, strip: strip)
     notes = NotesView(over: view, strip: strip, say: say)
     header = HeaderView(over: view, symbols: symbols, say: say)
-    driver = DriverView(over: view, answers: answers, header: header)
+    driver = DriverView(over: view, wire: wire, header: header)
     view.keyboardLayoutGuide.usesBottomSafeArea = false
     keyboard = Keyboard(under: view, from: view.keyboardLayoutGuide, say: say)
     shortcuts = Shortcuts(on: host, say: say)

@@ -184,6 +184,7 @@ impl PaneHost {
     ) -> SyncReport {
         let mut events = Vec::new();
         let mut failures = Failures::default();
+        failures.note(self.tell_held_chats(snapshot.layout));
         failures.note(self.host_ide_tabs());
         failures.note(self.host_views());
         failures.note(self.host_panels(snapshot));

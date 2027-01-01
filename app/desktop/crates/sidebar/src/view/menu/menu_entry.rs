@@ -1,4 +1,4 @@
-use crate::session::Intent;
+use crate::session::{Command, Intent, Stakes};
 use crate::view::menu::check::Check;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -8,11 +8,13 @@ pub enum MenuEntry {
         intent: Intent,
         checked: Option<Check>,
         tooltip: Option<String>,
+        destructive: bool,
     },
     Separator,
     Unavailable {
         label: String,
         tooltip: Option<String>,
+        destructive: bool,
     },
     Submenu {
         label: String,
@@ -30,6 +32,7 @@ impl MenuEntry {
             intent,
             checked: None,
             tooltip: None,
+            destructive: false,
         }
     }
 
@@ -37,6 +40,7 @@ impl MenuEntry {
         Self::Unavailable {
             label: label.to_owned(),
             tooltip: None,
+            destructive: false,
         }
     }
 
@@ -51,6 +55,37 @@ impl MenuEntry {
         self
     }
 
+    #[must_use]
+    pub fn destructive(mut self) -> Self {
+        if let Self::Action { destructive, .. } | Self::Unavailable { destructive, .. } = &mut self
+        {
+            *destructive = true;
+        }
+        self
+    }
+
+    pub fn is_destructive(&self) -> bool {
+        match self {
+            Self::Action {
+                intent,
+                destructive,
+                ..
+            } => *destructive || destroys(intent),
+            Self::Unavailable { destructive, .. } => *destructive,
+            Self::Separator | Self::Submenu { .. } => false,
+        }
+    }
+
+    pub fn destructive_last(entries: Vec<Self>) -> Vec<Self> {
+        let (last, first): (Vec<Self>, Vec<Self>) =
+            entries.into_iter().partition(Self::is_destructive);
+        first
+            .into_iter()
+            .chain([Self::Separator])
+            .chain(last)
+            .collect()
+    }
+
     pub fn toggle(
         label: &str,
         (check, intent): (Check, Intent),
@@ -60,14 +95,26 @@ impl MenuEntry {
             intent,
             checked: Some(check),
             tooltip: None,
+            destructive: false,
         }
+    }
+}
+
+fn destroys(intent: &Intent) -> bool {
+    match intent {
+        Intent::RequestRemoval(_)
+        | Intent::RequestProjectRemoval(_)
+        | Intent::Send(Command::KillAgent(_)) => true,
+        Intent::Ask(question) => question.stakes == Stakes::Destructive,
+        Intent::SendOnceConfirmed(asked) => asked.0.destructive,
+        _ => false,
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::session::{Command, RowId};
+    use crate::session::RowId;
 
     #[test]
     fn only_a_toggle_carries_a_check() {
@@ -96,5 +143,26 @@ mod tests {
             MenuEntry::Separator.with_tooltip(tip()),
             MenuEntry::Separator
         );
+    }
+
+    #[test]
+    fn what_is_destructive_comes_last() {
+        let row = || RowId::from("r");
+        let kill = Command::KillAgent(row());
+        let cases = [
+            (MenuEntry::action("Keep", Intent::Keep(row())), false),
+            (
+                MenuEntry::action("Remove", Intent::RequestRemoval(row())),
+                true,
+            ),
+            (MenuEntry::action("Kill", Intent::Send(kill)), true),
+            (MenuEntry::unavailable("Lock"), false),
+            (MenuEntry::unavailable("Discard").destructive(), true),
+        ];
+        for (entry, is_last) in cases {
+            let plain = MenuEntry::unavailable("Plain");
+            let listed = MenuEntry::destructive_last(vec![entry.clone(), plain]);
+            assert_eq!(listed.last() == Some(&entry), is_last, "{entry:?}");
+        }
     }
 }

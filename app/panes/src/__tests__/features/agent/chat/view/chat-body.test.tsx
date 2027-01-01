@@ -58,4 +58,13 @@ describe('ChatBody', () => {
     render(<ChatBody props={noAgent} state={stateOf('history')} input={input} surface={null} />)
     expect(screen.getByText(/No agent is installed/)).toBeInTheDocument()
   })
+  it.each([
+    { how: 'waiting', handingOver: false, told: true },
+    { how: 'on their way', handingOver: true, told: false },
+  ])('names the files that are not sent: $how, told $told', ({ handingOver, told }) => {
+    const state = stateOf('blank')
+    Object.assign(state.feed, { handingOver, unsentFiles: [new File(['x'], 'a.txt')] })
+    render(<ChatBody props={props} state={state} input={input} surface={null} />)
+    expect(screen.queryByText(/a\.txt/) !== null).toBe(told)
+  })
 })

@@ -16,7 +16,7 @@ struct SettingsPageView: View {
   }
 
   private var detail: some View {
-    Text(page.detail ?? "")
+    WholeText(text: page.detail ?? "")
       .crowbarUI(.subheadline)
       .foregroundStyle(look.quiet)
       .listRowBackground(Color.clear)
@@ -27,7 +27,6 @@ struct SettingsPageView: View {
       .controlSize(.large)
       .buttonSizing(.flexible)
       .listRowBackground(Color.clear)
-      .listRowInsets(EdgeInsets())
   }
 
   private var presses: some View {
