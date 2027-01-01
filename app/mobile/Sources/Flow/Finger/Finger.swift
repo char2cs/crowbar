@@ -1,8 +1,9 @@
 struct Finger: Decodable, Equatable {
-  private static let stepsInASecond = 60.0
+  private static let stepLasts = 0.1
   private static let fastest = 1200.0
   private static let tremble = 0.34
   private static let sides = 2
+  private static let aHair = 0.001
 
   var starts: Double?
   let speed: Double
@@ -23,13 +24,17 @@ struct Finger: Decodable, Equatable {
       }
   }
 
+  private static func steps(in seconds: Double) -> Double {
+    max(1, (seconds / stepLasts + aHair).rounded(.down))
+  }
+
   private func way(
     from last: FingerStep,
     to point: FingerPoint
   ) -> [FingerStep] {
     let (across, down) = (point.across - last.across, point.down - last.down)
     let seconds = (across * across + down * down).squareRoot() / speed
-    let count = max(1, (seconds * Self.stepsInASecond).rounded(.up))
+    let count = Self.steps(in: seconds)
     return (1...Int(count))
       .map { step in
         let share = Double(step) / count
@@ -56,7 +61,7 @@ struct Finger: Decodable, Equatable {
     since time: Double
   ) -> [FingerStep] {
     guard let rests = point.rests, rests > 0 else { return [] }
-    let count = Int((rests * Self.stepsInASecond).rounded(.up))
+    let count = Int(Self.steps(in: rests))
     return (1...count)
       .map { step in
         let isAside = step < count && !step.isMultiple(of: Self.sides)
