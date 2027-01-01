@@ -45,6 +45,7 @@ final class NoteView: UIView {
     center = CGPoint(x: frame.midX, y: frame.midY)
     card.stand(in: bounds)
     words.frame = card.contentView.bounds
+    words.setNeedsLayout()
     words.layoutIfNeeded()
   }
 

@@ -28,6 +28,22 @@ final class CapsuleViewTests: XCTestCase {
   }
 
   @MainActor
+  func testItGrowsWithTheTextSizeWhileItStands() throws {
+    let stage = Stage.lit()
+    stage.size(.small)
+    let capsule = CapsuleView(over: stage.view, strip: nil)
+    let request: CapsuleRequest = try Contract.read("requests", "capsule")
+    capsule.show(request)
+    stage.size(.small)
+    let before = capsule.card.frame.width
+    stage.size(.extraExtraExtraLarge)
+    XCTAssertGreaterThan(capsule.card.frame.width, before)
+    XCTAssertEqual(capsule.card.frame.midX, request.frame.rect.midX, accuracy: 0.5)
+    let name = capsule.words.name
+    XCTAssertGreaterThanOrEqual(name.frame.width, name.intrinsicContentSize.width)
+  }
+
+  @MainActor
   func testTheSpinnerRestsOnceTheCapsuleIsGone() throws {
     let stage = Stage.lit()
     stage.window.isHidden = false

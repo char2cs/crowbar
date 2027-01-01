@@ -20,10 +20,18 @@ final class CapsuleView: GlassLayer {
     words.frame = card.contentView.bounds
     card.contentView.addSubview(words)
     addSubview(card)
+    registerForTraitChanges(GlassText.traits, action: #selector(setNeedsLayout))
   }
 
   @available(*, unavailable)
   required init?(coder: NSCoder) { nil }
+
+  override func layoutSubviews() {
+    super.layoutSubviews()
+    updateTraitsIfNeeded()
+    guard card.isStanding, let shown else { return }
+    stand(shown)
+  }
 
   func show(_ request: CapsuleRequest) {
     let isInPlace = card.isStanding && shown?.label != request.label
