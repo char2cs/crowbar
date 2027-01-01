@@ -14,16 +14,17 @@ use crate::page::tally::Tally;
 use crate::view::draw::rowset::leaving::{KEEP, Leaving};
 use crate::view::draw::rowset::{Rowset, tell};
 
-const ROW: f32 = 50.0;
-const PLACE: f32 = 54.0;
+pub(crate) const ROW: f32 = 50.0;
+pub(crate) const PLACE: f32 = 54.0;
 const HEAD: f32 = 40.0;
-const FINGER: f32 = 44.0;
+pub(crate) const FINGER: f32 = 44.0;
 pub(crate) const SIDE: f32 = 8.0;
 pub(crate) const STEP: f32 = 18.0;
-const GAP: f32 = 12.0;
+pub(crate) const GAP: f32 = 12.0;
 const CORNER: f32 = 15.0;
-const COUNT: f32 = 15.0;
-const SMALL: f32 = 14.0;
+pub(crate) const COUNT: f32 = 15.0;
+pub(crate) const SMALL: f32 = 14.0;
+const MARGINS: f32 = 2.0;
 const ICON: f32 = 16.0;
 const FADED: f32 = 0.35;
 pub(crate) const BAR: f32 = 2.0;
@@ -58,9 +59,10 @@ impl Rowset {
         &self,
         row: &Row,
         indent: u8,
+        line: usize,
     ) -> AnyElement {
         let face = Face::of(row);
-        let shell = self.pressable(row, indent, ROW);
+        let shell = self.pressable(row, indent, self.shell_height(line, ROW));
         let shell = shell.children(face.parts(&self.look));
         let sight = Sight::button(row.shown_label(), self.thing(row))
             .valued(face.words())
@@ -72,15 +74,11 @@ impl Rowset {
     pub(super) fn folder(
         &self,
         row: &Row,
-        indent: u8,
+        (indent, line): (u8, usize),
         tally: Tally,
     ) -> AnyElement {
         let look = &self.look;
-        let face = Face {
-            activity: tally.activity,
-            attention: tally.attention,
-            ..Face::of(row)
-        };
+        let face = Face::tallied(row, tally);
         let count = (tally.threads > 0).then(|| tally.threads.to_string());
         let end = div()
             .flex()
@@ -100,7 +98,7 @@ impl Rowset {
             _ => self.inside(row, end),
         };
         let shell = self
-            .pressable(row, indent, PLACE)
+            .pressable(row, indent, self.shell_height(line, PLACE))
             .children(face.parts(look))
             .child(end);
         let threads = count.map(|count| match tally.threads {
@@ -131,6 +129,15 @@ impl Rowset {
             .overflow_hidden()
             .children(leaving.parts(row, left))
             .into_any_element()
+    }
+
+    fn shell_height(
+        &self,
+        line: usize,
+        usual: f32,
+    ) -> f32 {
+        let tall = self.page.heights.get(line).filter(|_| self.look.is_huge());
+        tall.map_or(usual, |tall| BAR.mul_add(-MARGINS, tall / self.look.scale))
     }
 
     fn inside(
@@ -298,5 +305,62 @@ mod tests {
             assert_eq!(screen.element(id).states, [PartState::Disabled], "{id}");
         }
         assert_eq!(screen.element("row home crowbar").states, []);
+    }
+
+    const LARGEST: f32 = 53.0 / 17.0;
+    const LARGE: f32 = 23.0 / 17.0;
+    const LONG: &str = "Open the gate of the old lighthouse";
+
+    fn sized(
+        cx: &mut TestAppContext,
+        scale: f32,
+    ) -> Screen<'_> {
+        let mut screen = Screen::at_home(cx);
+        let mut rows = home();
+        let locks = rows.iter_mut().find(|row| row.id.as_str() == "locks");
+        let locks = locks.expect("the thread");
+        (locks.label, locks.pending_move) = (LONG.to_owned(), Some("feature".to_owned()));
+        screen.shell.put("home", &rows);
+        screen
+            .cx
+            .update(|window, _| window.set_rem_size(px(16.0 * scale)));
+        screen.refresh();
+        screen
+    }
+
+    fn lines_of(
+        screen: &mut Screen<'_>,
+        selector: &'static str,
+        (line, scale): (f32, f32),
+    ) -> f32 {
+        let bounds = screen.cx.debug_bounds(selector).expect("a line of the row");
+        let lines = f32::from(bounds.size.height) / (line * scale);
+        lines.round()
+    }
+
+    #[gpui::test]
+    fn at_an_accessibility_size_a_row_is_as_high_as_its_lines(cx: &mut TestAppContext) {
+        let mut screen = sized(cx, LARGEST);
+        let row = screen.element("row home locks").frame;
+        let name = screen.cx.debug_bounds("name locks").expect("the name");
+        let detail = screen.cx.debug_bounds("detail locks").expect("the detail");
+        assert_eq!(lines_of(&mut screen, "name locks", (22.0, LARGEST)), 2.0);
+        assert_eq!(lines_of(&mut screen, "detail locks", (18.0, LARGEST)), 2.0);
+        assert!(name.top() >= row.top(), "{name:?} in {row:?}");
+        assert!(detail.bottom() <= row.bottom(), "{detail:?} in {row:?}");
+    }
+
+    #[gpui::test]
+    fn below_the_accessibility_sizes_a_row_keeps_its_one_line(cx: &mut TestAppContext) {
+        for scale in [1.0, LARGE] {
+            let mut screen = sized(cx, scale);
+            let row = screen.element("row home locks").frame.size.height;
+            assert!(
+                (f32::from(row) - 50.0 * scale).abs() < 0.5,
+                "{scale}: {row:?}"
+            );
+            assert_eq!(lines_of(&mut screen, "name locks", (22.0, scale)), 1.0);
+            assert_eq!(lines_of(&mut screen, "detail locks", (18.0, scale)), 1.0);
+        }
     }
 }

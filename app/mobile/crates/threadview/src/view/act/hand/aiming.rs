@@ -19,8 +19,11 @@ impl View {
     pub(crate) fn aimed(&self) -> Option<Aim> {
         let carried = self.carried.as_ref()?;
         let (at, subject) = (carried.at, &carried.row.id);
-        let sight = self.sights.under(at);
-        if sight.is_some_and(|sight| sight.thing == Thing::Back) {
+        let sight = self.sights.under(at).map(|sight| sight.thing);
+        if matches!(sight, Some(Thing::Working(..))) {
+            return None;
+        }
+        if sight == Some(Thing::Back) {
             let rows = &self.shown()?.1.tree.rows;
             return Some(Aim::out_of(rows, subject, self.standing_in()?));
         }

@@ -34,13 +34,33 @@ pub(crate) struct Hit {
     pub(crate) found: Rc<Vec<Found>>,
     pub(crate) tray: RemovalTray,
     pub(crate) now: Instant,
+    pub(crate) width: f32,
 }
 
 impl Hit {
+    pub(crate) fn points(
+        &self,
+        found: &Found,
+    ) -> f32 {
+        let Found::Thread {
+            row, place, indent, ..
+        } = found
+        else {
+            return LINE;
+        };
+        let face = Face {
+            place: place.as_deref(),
+            ..Face::of(row)
+        };
+        let margins = STEP.mul_add(f32::from(*indent), 2.0 * EDGE) * self.look.scale;
+        face.height(&self.look, self.width - margins - 2.0 * SIDE, LINE)
+    }
+
     pub(crate) fn drawn(
         &self,
         found: &Found,
     ) -> AnyElement {
+        let points = self.points(found);
         let drawn = match found {
             Found::Space { project, host } => self.space(project, host.as_deref()),
             Found::Thread {
@@ -49,10 +69,10 @@ impl Hit {
                 row,
                 place,
                 indent,
-            } => self.thread((host, space, row), place.as_deref(), *indent),
+            } => self.thread((host, space, row), place.as_deref(), (*indent, points)),
         };
         div()
-            .h(self.look.points(LINE))
+            .h(self.look.points(points))
             .w_full()
             .child(drawn)
             .into_any_element()
@@ -98,7 +118,7 @@ impl Hit {
         &self,
         one: (&HostId, &ProjectId, &Row),
         place: Option<&str>,
-        indent: u8,
+        (indent, points): (u8, f32),
     ) -> AnyElement {
         let (host, space, row) = one;
         let face = Face {
@@ -107,6 +127,7 @@ impl Hit {
         };
         let thing = Thing::Found(space.clone(), row.id.clone());
         let shell = self.shell(&thing.id(), indent);
+        let shell = shell.h(self.look.points(points - (LINE - ROW)));
         if let Some(left) = self.drain(row) {
             let parts = self.leaving().parts(row, left);
             return shell.overflow_hidden().children(parts).into_any_element();
@@ -172,12 +193,12 @@ impl Hit {
 
 #[cfg(test)]
 mod tests {
-    use gpui::TestAppContext;
+    use gpui::{TestAppContext, px};
 
     use sidebar::Command;
 
     use super::*;
-    use crate::test_support::rows::home;
+    use crate::test_support::rows::{home, thread};
     use crate::test_support::screen::Screen;
     use crate::test_support::shell::{Shell, project};
 
@@ -214,5 +235,27 @@ mod tests {
         let line = screen.element("found work").frame;
         let from = screen.cx.debug_bounds("found-from").expect("the computer");
         assert!(from.right() <= line.right(), "{from:?} {line:?}");
+    }
+
+    #[gpui::test]
+    fn at_an_accessibility_size_a_found_thread_is_as_high_as_its_lines(cx: &mut TestAppContext) {
+        let long = "Open the gate of the old lighthouse by the harbour";
+        let rows = vec![thread("gate", 0, long), thread("map", 0, "Open the map")];
+        let shell = Shell::new(vec![(project("here", "home"), rows)]);
+        let mut screen = Screen::open(cx, shell);
+        screen
+            .cx
+            .update(|window, _| window.set_rem_size(px(16.0 * 53.0 / 17.0)));
+        screen.refresh();
+        screen.pull_search();
+        screen.cx.simulate_input("open");
+        screen.draw();
+        let found = screen.element("found home gate").frame;
+        let name = screen.cx.debug_bounds("name gate").expect("the name");
+        let place = screen.cx.debug_bounds("detail gate").expect("the place");
+        assert!(name.top() >= found.top(), "{name:?} in {found:?}");
+        assert!(place.bottom() <= found.bottom(), "{place:?} in {found:?}");
+        let next = screen.element("found home map").frame;
+        assert!(next.top() >= found.bottom(), "{next:?} under {found:?}");
     }
 }
