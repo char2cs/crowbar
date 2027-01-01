@@ -5,7 +5,7 @@ use gpui::{
     StatefulInteractiveElement, Styled, div, px,
 };
 use ui::PartRole;
-use ui::{Icon, IconName, VirtualRows};
+use ui::{Extents, Icon, IconName, VirtualRows};
 
 use crate::look::Look;
 use crate::look::sight::Sight;
@@ -52,6 +52,21 @@ impl View {
             .children(self.search_note(look, cx))
             .child(self.hits(look, cx));
         Some(finder.into_any_element())
+    }
+
+    fn found_extents(
+        &self,
+        hit: &Hit,
+    ) -> Extents {
+        if !hit.look.is_huge() {
+            return self.finder.extents(hit.look.scale);
+        }
+        let heights = self.finder.found.iter().map(|found| hit.points(found));
+        let ends = heights.scan(0.0, |end, height| {
+            *end += height * hit.look.scale;
+            Some(*end)
+        });
+        Extents::Stacked(std::iter::once(0.0).chain(ends).collect::<Vec<_>>().into())
     }
 
     fn search_field(
@@ -150,9 +165,11 @@ impl View {
             found: Rc::clone(&self.finder.found),
             tray: self.tree.removals().tray().clone(),
             now: self.clock.now(),
+            width: self.width(),
         };
         let below = self.keyboard.max(self.stand.insets.bottom);
-        let rows = VirtualRows::new(self.finder.extents(look.scale), move |range, _, _| {
+        let extents = self.found_extents(&hit);
+        let rows = VirtualRows::new(extents, move |range, _, _| {
             let shown = hit.found.get(range).unwrap_or_default();
             shown.iter().map(|found| hit.drawn(found)).collect()
         });
