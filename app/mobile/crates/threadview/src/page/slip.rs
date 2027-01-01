@@ -3,7 +3,7 @@ use std::time::{Duration, Instant};
 use sidebar::Row;
 use ui::{CubicBezier, Glide, Motion};
 
-const SPAN: Duration = Duration::from_millis(300);
+pub(crate) const SPAN: Duration = Duration::from_millis(300);
 const CURVE: CubicBezier = CubicBezier::new(0.2, 0.8, 0.2, 1.0);
 
 #[derive(Debug, Clone)]

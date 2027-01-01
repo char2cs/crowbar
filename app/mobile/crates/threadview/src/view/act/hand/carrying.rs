@@ -14,7 +14,7 @@ use crate::view::carry::door::Door;
 use crate::view::carry::parting::Parting;
 use crate::view::carry::room::Room;
 
-const DWELL: Duration = Duration::from_millis(640);
+pub(crate) const DWELL: Duration = Duration::from_millis(640);
 
 impl View {
     pub fn carry(
@@ -183,10 +183,8 @@ mod tests {
 
     use super::*;
     use crate::test_support::rows::{home, thread};
-    use crate::test_support::screen::Screen;
+    use crate::test_support::screen::{SETTLE, Screen};
     use crate::test_support::shell::{Shell, project};
-
-    const SETTLE: Duration = Duration::from_millis(400);
 
     fn screen(cx: &mut TestAppContext) -> Screen<'_> {
         Screen::at_home(cx)

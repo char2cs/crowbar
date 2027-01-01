@@ -133,9 +133,7 @@ mod tests {
 
     use super::*;
     use crate::test_support::rows::{home, working};
-    use crate::test_support::screen::Screen;
-
-    const SETTLE: Duration = Duration::from_millis(400);
+    use crate::test_support::screen::{SETTLE, Screen};
 
     fn dropped_above_ideas(cx: &mut TestAppContext) -> Screen<'_> {
         let mut screen = Screen::at_home(cx);
