@@ -34,8 +34,9 @@ final class RowHold: NSObject, UIContextMenuInteractionDelegate {
     _ interaction: UIContextMenuInteraction,
     configurationForMenuAtLocation location: CGPoint
   ) -> UIContextMenuConfiguration? {
-    guard let found = RowReply.row(at: location, from: answers) else { return nil }
-    if let host { pictures.draw(found, in: host) }
+    guard let host, let found = RowReply.row(at: location, in: host, from: answers)
+    else { return nil }
+    pictures.draw(found, in: host)
     guard !found.groups.isEmpty else { return nil }
     row = found
     let maker = MenuMaker(menu: found.id, symbols: symbols, say: say)

@@ -39,6 +39,8 @@ final class Fingers: NSObject, UIGestureRecognizerDelegate {
     _ gesture: UIGestureRecognizer,
     shouldReceive touch: UITouch
   ) -> Bool {
+    let views = touch.view.map { Array(sequence(first: $0) { $0.superview }) } ?? []
+    guard !views.contains(where: { $0 is NoteView }) else { return false }
     if gesture.numberOfTouches == 0 { landed = touch.location(in: host) }
     return true
   }

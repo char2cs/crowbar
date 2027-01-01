@@ -1,6 +1,7 @@
 import UIKit
 
 final class GlassText: UILabel {
+  static let traits: [UITrait] = [UITraitPreferredContentSizeCategory.self]
   private static let wordSize: CGFloat = 15
   private static let nameSize: CGFloat = 19
 

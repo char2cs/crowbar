@@ -5,7 +5,7 @@ import XCTest
 
 final class CapsuleViewTests: XCTestCase {
   @MainActor
-  func testItStandsInTheMiddleOfItsRoomAndTakesNoTouches() throws {
+  func testItStandsInTheMiddleOfItsRoomAndTakesTheTouchesOnItsGlass() throws {
     let stage = Stage.lit()
     let capsule = CapsuleView(over: stage.view, strip: nil)
     let request: CapsuleRequest = try Contract.read("requests", "capsule")
@@ -17,7 +17,30 @@ final class CapsuleViewTests: XCTestCase {
     XCTAssertEqual(capsule.card.frame.height, room.height)
     XCTAssertLessThan(capsule.card.frame.width, room.width)
     XCTAssertEqual(capsule.card.accessibilityLabel, request.label)
-    XCTAssertNil(capsule.hitTest(CGPoint(x: room.midX, y: room.midY), with: nil))
+    let stands = [(CGFloat.zero, true), (capsule.card.frame.width, false)]
+    for (beside, isTaken) in stands {
+      let point = capsule.convert(CGPoint(x: room.midX + beside, y: room.midY), from: stage.view)
+      XCTAssertEqual(capsule.hitTest(point, with: nil) != nil, isTaken)
+    }
+    let middle = capsule.convert(CGPoint(x: room.midX, y: room.midY), from: stage.view)
+    capsule.hide()
+    XCTAssertNil(capsule.hitTest(middle, with: nil))
+  }
+
+  @MainActor
+  func testItGrowsWithTheTextSizeWhileItStands() throws {
+    let stage = Stage.lit()
+    stage.size(.small)
+    let capsule = CapsuleView(over: stage.view, strip: nil)
+    let request: CapsuleRequest = try Contract.read("requests", "capsule")
+    capsule.show(request)
+    stage.size(.small)
+    let before = capsule.card.frame.width
+    stage.size(.extraExtraExtraLarge)
+    XCTAssertGreaterThan(capsule.card.frame.width, before)
+    XCTAssertEqual(capsule.card.frame.midX, request.frame.rect.midX, accuracy: 0.5)
+    let name = capsule.words.name
+    XCTAssertGreaterThanOrEqual(name.frame.width, name.intrinsicContentSize.width)
   }
 
   @MainActor

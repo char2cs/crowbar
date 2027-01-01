@@ -75,8 +75,9 @@ extension RowCarry: UIDragInteractionDelegate {
     _ interaction: UIDragInteraction,
     itemsForBeginning session: any UIDragSession
   ) -> [UIDragItem] {
-    guard let host, let found = RowReply.row(at: session.location(in: host), from: answers),
-      found.movable
+    guard let host else { return [] }
+    let finger = session.location(in: host)
+    guard let found = RowReply.row(at: finger, in: host, from: answers), found.movable
     else { return [] }
     row = found
     picture = pictures.picture(of: found, in: host)

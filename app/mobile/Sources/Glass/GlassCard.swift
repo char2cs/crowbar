@@ -13,6 +13,7 @@ final class GlassCard: UIVisualEffectView {
     isAccessibilityElement = true
     accessibilityTraits = .staticText
     isHidden = true
+    isUserInteractionEnabled = false
     withdraw()
   }
 
@@ -29,6 +30,7 @@ final class GlassCard: UIVisualEffectView {
     guard !isStanding else { return }
     isStanding = true
     isHidden = false
+    isUserInteractionEnabled = true
     GlassMotion.play { [self] in
       effect = UIGlassEffect()
       contentView.alpha = 1
@@ -39,6 +41,7 @@ final class GlassCard: UIVisualEffectView {
   func leave(then gone: @escaping () -> Void) {
     guard isStanding else { return }
     isStanding = false
+    isUserInteractionEnabled = false
     GlassMotion.play { [self] in
       withdraw()
     } after: { [self] in
