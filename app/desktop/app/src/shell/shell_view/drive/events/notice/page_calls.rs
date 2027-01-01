@@ -90,6 +90,10 @@ impl ShellView {
                 self.serve_host_outcome(answered, window, cx);
             },
             store::Outcome::ExtensionsChanged(host) => self.show_extension_status(&host, cx),
+            store::Outcome::HostBack(host) => {
+                self.state.computer_back(&host);
+                self.refresh(cx);
+            },
             store::Outcome::NeedsApproval { extension, message } => {
                 self.ask_approval((extension, message), window, cx);
             },
@@ -228,6 +232,8 @@ mod tests {
         r#"{"id":"changes","title":"Changes","icon":"git-branch","entry":"ui/changes.html"}]}]}"#,
     );
 
+    type Open = fn(&mut TestAppContext) -> Page;
+
     struct Page {
         opened: Opened,
         pane: PaneId,
@@ -236,6 +242,16 @@ mod tests {
     }
 
     fn page(cx: &mut TestAppContext) -> Page {
+        let mut page = loading_page(cx);
+        let register = PaneFrame::Register {
+            type_id: PaneTypeId::new(GIT_REVIEW).unwrap(),
+            sdk: protocol::SDK_VERSION,
+        };
+        tell_shell(&mut page.opened, (&page.pane, register));
+        page
+    }
+
+    fn loading_page(cx: &mut TestAppContext) -> Page {
         let daemon = FakeDaemon::shared();
         daemon.ok("POST", ACTION, r#"{"value":"{\"n\":1}"}"#);
         daemon.ok(
@@ -251,11 +267,6 @@ mod tests {
         });
         run_extension(&mut opened, &review_command());
         let pane = review_of(&opened);
-        let register = PaneFrame::Register {
-            type_id: PaneTypeId::new(GIT_REVIEW).unwrap(),
-            sdk: protocol::SDK_VERSION,
-        };
-        tell_shell(&mut opened, (&pane, register));
         Page {
             opened,
             pane,
@@ -707,5 +718,31 @@ mod tests {
             off(),
             "back to the local thread's"
         );
+    }
+
+    fn loads_of_the_page(page: &Page) -> usize {
+        let calls = page.opened.mock.calls().into_iter();
+        let loads = calls.filter(
+            |call| matches!(call, Call::Navigate { url, .. } if url.contains("/panes/ext/git/")),
+        );
+        loads.count()
+    }
+
+    fn come_back(page: &mut Page) {
+        let shell = page.opened.shell.clone();
+        shell.update_in(&mut page.opened.window, |shell, window, cx| {
+            shell.on_data_outcome(store::Outcome::HostBack("local".into()), window, cx);
+        });
+    }
+
+    #[gpui::test]
+    fn a_page_that_never_came_up_loads_when_its_computer_is_back(cx: &mut TestAppContext) {
+        let cases: [(Open, usize); 2] = [(loading_page, 1), (page, 0)];
+        for (open, loaded_again) in cases {
+            let mut page = open(cx);
+            let before = loads_of_the_page(&page);
+            come_back(&mut page);
+            assert_eq!(loads_of_the_page(&page), before + loaded_again);
+        }
     }
 }

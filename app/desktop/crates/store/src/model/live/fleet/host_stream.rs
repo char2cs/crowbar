@@ -170,6 +170,7 @@ impl HostStream {
         frame: Frame,
         (outgoing, files): Wire<'_>,
     ) {
+        let is_back = self.was_known();
         self.set_link(LinkState::Live);
         self.apply(frame);
         self.subscribe(outgoing);
@@ -180,6 +181,9 @@ impl HostStream {
         ));
         held.sync(outgoing);
         self.learn_providers();
+        if is_back {
+            return extension_reads::read_again(&self.hub, &self.host, &self.outcome);
+        }
         extension_reads::read(&self.hub, &self.host);
     }
 

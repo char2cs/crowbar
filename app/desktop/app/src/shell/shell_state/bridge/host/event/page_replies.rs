@@ -1,5 +1,5 @@
 use panehost::ExtensionEvent;
-use protocol::{ExtensionStatus, PaneId, RequestId, RpcError};
+use protocol::{ExtensionStatus, HostId, PaneId, RequestId, RpcError};
 use serde_json::Value;
 
 use crate::shell::shell_state::ShellState;
@@ -32,6 +32,17 @@ impl ShellState {
     ) {
         if let Err(error) = self.host.deliver_event(event) {
             tracing::warn!(%error, "an extension event did not reach its pages");
+        }
+    }
+
+    pub(crate) fn computer_back(
+        &mut self,
+        host: &str,
+    ) {
+        let host = HostId::new(host).map_err(panehost::Error::from);
+        let told = host.and_then(|host| self.host.computer_back(&host));
+        if let Err(error) = told {
+            tracing::warn!(%error, "the pages of a computer that is back were not loaded");
         }
     }
 

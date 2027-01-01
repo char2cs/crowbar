@@ -82,6 +82,7 @@ pub enum Outcome {
         result: Result<serde_json::Value, protocol::RpcError>,
     },
     ExtensionsChanged(protocol::HostId),
+    HostBack(String),
     ExtensionEvent {
         host: String,
         extension: String,
