@@ -34,7 +34,7 @@ pub(crate) async fn recover(
             ),
         )
         .await;
-        let pressed = next_input(&ends.messages).await;
+        let pressed = next_input(&ends.messages, reconnect).await;
         reconnect.connected();
         return pressed;
     };
@@ -43,11 +43,13 @@ pub(crate) async fn recover(
     true
 }
 
-async fn next_input(messages: &Receiver<ClientMessage>) -> bool {
-    let inputs = messages
-        .clone()
-        .filter(|message| ready(matches!(message, ClientMessage::Input(_))));
-    pin!(inputs).next().await.is_some()
+async fn next_input(
+    messages: &Receiver<ClientMessage>,
+    reconnect: &Reconnect,
+) -> bool {
+    pin!(messages.clone())
+        .any(|message| ready(reconnect.unsaid.woken_by(message)))
+        .await
 }
 
 async fn notice(
@@ -134,6 +136,22 @@ mod tests {
             text.push_str(&String::from_utf8_lossy(&bytes));
         }
         text
+    }
+
+    #[tokio::test]
+    async fn a_size_told_while_a_key_is_waited_for_is_kept() {
+        let (frames, _view_frames) = unbounded();
+        let (view_messages, messages) = unbounded();
+        let size = ClientMessage::Resize {
+            columns: 40,
+            rows: 20,
+        };
+        view_messages.try_send(size.clone()).unwrap();
+        let key = ClientMessage::Input("x".into());
+        view_messages.try_send(key).unwrap();
+        let (ends, mut reconnect) = (Ends { frames, messages }, exhausted());
+        assert!(recover(&ends, &mut reconnect, "lost").await);
+        assert_eq!(reconnect.unsaid.next(), Some(size));
     }
 
     #[tokio::test(start_paused = true)]

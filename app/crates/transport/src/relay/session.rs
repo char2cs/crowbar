@@ -23,7 +23,7 @@ use crate::relay::session::gate::Gate;
 use crate::relay::session::session_event::SessionEvent;
 use crate::relay::state::State;
 use crate::transport::UpstreamRequest;
-use crate::transport::{OpenedStream, ws_config};
+use crate::transport::{UpstreamSocket, ws_config};
 
 pub(crate) async fn run<S>(
     state: Arc<State>,
@@ -52,11 +52,9 @@ async fn open_unless_revoked(
     state: &State,
     wanted: &UpstreamRequest,
     cancel: &CancellationToken,
-) -> Option<Result<OpenedStream, Error>> {
+) -> Option<Result<UpstreamSocket, Error>> {
     let open = Box::pin(state.transport.open_stream(wanted));
-    let limited = state
-        .transport
-        .within(&wanted.target, state.config.open_timeout, open);
+    let limited = tokio::time::timeout(state.config.open_timeout, open);
     let opened = cancel.run_until_cancelled(limited).await?;
     Some(opened.unwrap_or(Err(Error::UpgradeTimeout)))
 }
@@ -97,23 +95,9 @@ async fn serve<S>(
         None => say_close(client, CloseCode::Policy, "revoked", state).await,
         Some(Ok(upstream)) => {
             let limits = Limits::of(&state.config, upstream_idle);
-            relay(client, upstream, cancel, limits).await;
+            bridge(client, upstream, cancel, limits).await;
         },
         Some(Err(e)) => refuse_upstream(state, client, &e).await,
-    }
-}
-
-async fn relay<S>(
-    client: WebSocketStream<S>,
-    upstream: OpenedStream,
-    cancel: CancellationToken,
-    limits: Limits,
-) where
-    S: AsyncRead + AsyncWrite + Unpin,
-{
-    let outcome = bridge(client, upstream.socket, cancel, limits).await;
-    if outcome.lost_upstream() {
-        (upstream.on_lost)();
     }
 }
 

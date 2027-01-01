@@ -27,7 +27,7 @@ impl RemoteHosts {
         host: &HostId,
         mut request: Request<Vec<u8>>,
     ) -> Option<Forwarded> {
-        let mut reached = match self.reach(host).await {
+        let reached = match self.reach(host).await {
             Ok(reached) => reached,
             Err(error) => return Some(proxy_answer(refusal(&error))),
         };
@@ -35,11 +35,9 @@ impl RemoteHosts {
             .headers_mut()
             .insert(header::AUTHORIZATION, reached.authorization);
         let answer = exchange(reached.stream, request, REMOTE_BODY_LIMIT).await;
-        match &answer {
-            Ok(response) => reached.attempt.answered(response.status()),
-            Err(Error::TooLarge) => reached.attempt.answered(StatusCode::OK),
-            Err(_) if reached.attempt.era().is_cancelled() => return None,
-            Err(error) => reached.attempt.failed(error),
+        let is_cut = !matches!(answer, Ok(_) | Err(Error::TooLarge));
+        if is_cut && reached.era.is_cancelled() {
+            return None;
         }
         Some(answer.or_else(|error| proxy_answer(exchange_failure(&error))))
     }

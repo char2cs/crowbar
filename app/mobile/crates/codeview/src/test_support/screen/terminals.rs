@@ -5,6 +5,7 @@ use terminalview::{Event, Link, TerminalRequest, TerminalView};
 
 use crate::test_support::doubles::daemon::Daemon;
 use crate::test_support::screen::Screen;
+use crate::workspace::Workspace;
 
 impl Screen<'_> {
     pub(crate) fn connect_terminal(&mut self) -> Daemon {
@@ -13,7 +14,7 @@ impl Screen<'_> {
         self.workspace.update_in(self.cx, |workspace, window, cx| {
             let settings = workspace.choices.terminal.clone();
             let view = cx.new(|cx| TerminalView::new(link, settings, cx));
-            let page = workspace.page_over((&pane, view), window, cx);
+            let page = Workspace::page_over(view, window, cx);
             workspace.terminal_pages.insert(pane, page);
             cx.notify();
         });

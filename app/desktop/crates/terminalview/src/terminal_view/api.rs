@@ -1,5 +1,3 @@
-use std::rc::Rc;
-
 use gpui::{App, Context, SharedString, Window};
 
 use crate::paint_inputs::Settings;
@@ -32,13 +30,6 @@ impl TerminalView {
         command: impl Into<String>,
     ) {
         self.pending_command = Some(command.into());
-    }
-
-    pub fn type_only_while(
-        &mut self,
-        is_heard: Rc<dyn Fn() -> bool>,
-    ) {
-        self.is_heard = is_heard;
     }
 
     pub fn set_notice(

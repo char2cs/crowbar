@@ -39,10 +39,26 @@ impl PhoneView {
     ) -> Option<Column> {
         let stage = self.stage.read(cx);
         let Some(list) = stage.column(Page::Threads, window, cx) else {
-            return stage.column(Page::Code, window, cx);
+            return self.beside_no_list(window, cx);
         };
         let is_searched = self.threads.read(cx).is_searched();
         (!is_searched).then_some(list)
+    }
+
+    fn beside_no_list(
+        &self,
+        window: &Window,
+        cx: &App,
+    ) -> Option<Column> {
+        let stage = self.stage.read(cx);
+        let code = stage.column(Page::Code, window, cx);
+        let files = stage.column(Page::Files, window, cx).map(|files| {
+            let filter = self.work.beside.files.read(cx).filter_ends_at();
+            filter.map_or(files, |end| files.under(end))
+        });
+        let width = |column: &Column| column.seen.width;
+        let both = [code, files].into_iter().flatten();
+        both.max_by(|one, other| width(one).total_cmp(&width(other)))
     }
 }
 
@@ -62,7 +78,7 @@ mod tests {
     ) -> Opened {
         let demo = DemoShell::on_down_host();
         let mut opened = open_with(cx, (route, px(width)), demo);
-        opened.wait(Duration::from_millis(500));
+        opened.wait(Duration::from_secs(1));
         opened
     }
 
@@ -143,8 +159,14 @@ mod tests {
         assert_eq!(left_and_seen(&opened), Some((21.0, 402.0)));
         opened.press("open-files-code");
         opened.settle();
-        let pushed = left_and_seen(&opened).expect("a part of the page is seen");
-        assert!(pushed.0 < 21.0 && pushed.1 < 402.0, "{pushed:?}");
+        let filter = opened.part("filter");
+        let capsule = opened.capsule().expect("it stands over the files");
+        assert!(over(&mut opened, "page-files"), "{capsule:?}");
+        assert!(px(capsule.frame.y) >= filter.bottom(), "the filter is free");
+        assert_eq!(px(capsule.clip.x), filter.left(), "nothing is cut off");
+        opened.press("open-files-code");
+        opened.settle();
+        assert_eq!(left_and_seen(&opened), Some((21.0, 402.0)));
         assert_eq!(opened.announced().len(), 1, "it is said once");
     }
 

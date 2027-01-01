@@ -159,8 +159,7 @@ pub(crate) async fn bridge<S>(
     upstream: UpstreamSocket,
     cancel: CancellationToken,
     limits: Limits,
-) -> Outcome
-where
+) where
     S: AsyncRead + AsyncWrite + Unpin,
 {
     let (mut client_write, client_read) = client.split();
@@ -185,7 +184,6 @@ where
     settle(&outcome, &mut upload, &mut download, limits.close_grace).await;
     drop((upload, download));
     finish(outcome, &mut client_write, &mut upstream_write, limits).await;
-    outcome
 }
 
 #[cfg(test)]

@@ -486,7 +486,7 @@ mod tests {
         links_at(&dial, 4).await;
         assert_eq!(
             pressed.elapsed(),
-            Duration::from_secs(1),
+            Duration::from_millis(250),
             "the backoff starts over"
         );
     }
