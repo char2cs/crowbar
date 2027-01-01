@@ -27,6 +27,7 @@ final class Keyboard: NSObject, UIGestureRecognizerDelegate {
     room.changed = { [weak self] in self?.tell() }
     pull.addTarget(self, action: #selector(pulled))
     pull.cancelsTouchesInView = false
+    pull.delaysTouchesEnded = false
     pull.delegate = self
     host.addGestureRecognizer(pull)
     for notice in Self.notices {

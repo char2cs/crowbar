@@ -168,6 +168,7 @@ mod tests {
             Rc::<FakeDocuments>::clone(&screen.documents),
             screen.saved(),
         );
+        drop(screen);
         let mut again = Screen::started_again(cx, kept);
         assert_eq!(again.written().as_deref(), Some("xsaved"));
         assert!(!again.is_marked("a.rs"));

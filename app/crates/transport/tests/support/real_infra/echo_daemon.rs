@@ -8,6 +8,8 @@ use tokio_tungstenite::tungstenite::handshake::server::{
     Callback, ErrorResponse, Request, Response,
 };
 
+const SHORT_FOLDER: &str = "/tmp";
+
 pub(crate) struct EchoDaemon {
     pub(crate) socket: PathBuf,
     pub(crate) paths: Arc<Mutex<Vec<String>>>,
@@ -16,7 +18,7 @@ pub(crate) struct EchoDaemon {
 
 impl EchoDaemon {
     pub(crate) fn start() -> std::io::Result<Self> {
-        let dir = tempfile::tempdir()?;
+        let dir = tempfile::tempdir_in(SHORT_FOLDER)?;
         let socket = dir.path().join("echo.sock");
         let listener = UnixListener::bind(&socket)?;
         let paths = Arc::new(Mutex::new(Vec::new()));

@@ -41,7 +41,7 @@ impl Home {
         cx: &mut App,
     ) -> anyhow::Result<()> {
         let window = cx.open_window(WindowOptions::default(), |window, cx| {
-            repairs::repair(window);
+            repairs::repair(window, cx);
             cx.new(|_| Cover::default())
         })?;
         voice(&self.shell).put_the_bar_on(Theme::app(cx).appearance());

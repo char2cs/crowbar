@@ -65,7 +65,7 @@ impl WindowWatch {
         let page = frame.page.view().subviews().firstObject()?;
         // SAFETY: the frame's one view is the web view, which answers its delegate or nil.
         let inner: Option<Retained<AnyObject>> = unsafe { msg_send![&*page, UIDelegate] };
-        let this = Self::alloc(page.mtm()).set_ivars((inner?, on_window));
+        let this = Self::alloc(frame.main_thread).set_ivars((inner?, on_window));
         // SAFETY: `init` is NSObject's designated initializer.
         let this: Retained<Self> = unsafe { msg_send![super(this), init] };
         // SAFETY: the web view holds its delegate weakly, so the caller keeps this one alive.

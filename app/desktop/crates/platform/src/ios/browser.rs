@@ -8,10 +8,13 @@ use crate::error::Error;
 use crate::macos::apple::on_main_thread;
 
 pub(crate) fn open(link: &str) -> Result<(), Error> {
-    let url = NSURL::URLWithString(&NSString::from_str(link)).ok_or_else(|| Error::Refused {
-        target: link.to_owned(),
-        reason: "iOS can't read this address",
-    })?;
+    let url = NSURL::URLWithString(&NSString::from_str(link));
+    let url = url
+        .filter(|url| url.scheme().is_some())
+        .ok_or_else(|| Error::Refused {
+            target: link.to_owned(),
+            reason: "iOS can't read this address",
+        })?;
     on_main_thread(move || hand_over(&url));
     Ok(())
 }

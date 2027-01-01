@@ -409,7 +409,7 @@ impl Opened {
         self.settle();
     }
 
-    fn touch(
+    pub(crate) fn touch(
         &mut self,
         (id, phase): (u64, TouchPhase),
         position: Point<Pixels>,

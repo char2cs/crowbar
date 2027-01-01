@@ -79,6 +79,15 @@ final class KeyboardTests: XCTestCase {
   }
 
   @MainActor
+  func testThePullOnlyWatchesSoThePageHearsAFingerEndAtOnce() {
+    let stage = Stage.lit()
+    let hand = HandGuide(in: stage.view)
+    let keyboard = Keyboard(under: stage.view, from: hand.guide, say: { _ in })
+    XCTAssertFalse(keyboard.pull.cancelsTouchesInView, "the page hears it too")
+    XCTAssertFalse(keyboard.pull.delaysTouchesEnded, "and as soon")
+  }
+
+  @MainActor
   private func announce(_ frame: CGRect) {
     NotificationCenter.default.post(
       name: UIResponder.keyboardWillChangeFrameNotification,

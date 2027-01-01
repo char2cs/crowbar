@@ -314,6 +314,12 @@ impl<'a> Screen<'a> {
     }
 }
 
+impl Drop for Screen<'_> {
+    fn drop(&mut self) {
+        self.cx.update(|window, _| window.remove_window());
+    }
+}
+
 fn thread(id: &str) -> Thread {
     Thread {
         id: id.to_owned(),
