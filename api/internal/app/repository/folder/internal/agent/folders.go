@@ -39,6 +39,20 @@ func (t *Folders) FolderOf(
 	return folderID, nil
 }
 
+func (t *Folders) FoldersIn(
+	ctx context.Context,
+	space string,
+) (
+	folders map[domainthread.ID]string,
+	err error,
+) {
+	folders, err = t.look.FoldersOfThreads(ctx, space)
+	if err != nil {
+		return nil, fmt.Errorf("folder repository: folders of the threads of %s: %w", space, err)
+	}
+	return folders, nil
+}
+
 func (t *Folders) OwnerOf(
 	ctx context.Context,
 	thread domainthread.ID,

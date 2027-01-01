@@ -16,6 +16,13 @@ type Threads interface {
 		string,
 		error,
 	)
+	FoldersIn(
+		ctx context.Context,
+		space string,
+	) (
+		map[thread.ID]string,
+		error,
+	)
 	OwnerOf(
 		ctx context.Context,
 		thread thread.ID,

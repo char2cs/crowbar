@@ -182,12 +182,13 @@ func exchange(
 	}
 }
 
-func TestSummary_IsWhatTheWholeHistorySays(t *testing.T) {
+func histories(t *testing.T) map[string][]ledgerrow.Row {
+	t.Helper()
 	failedMove := []ledgerrow.Row{
 		mustRow(t, ledgerrow.KindMove, "", move.Move{Phase: move.Requested, RequestID: "m1", To: "f1"}),
 		mustRow(t, ledgerrow.KindMove, "", move.Move{Phase: move.Failed, RequestID: "m1", Reason: "no room"}),
 	}
-	chats := map[string][]ledgerrow.Row{
+	return map[string][]ledgerrow.Row{
 		"no history":          nil,
 		"idle":                slices.Concat(exchange(t, "r1", "first"), exchange(t, "r2", "second")),
 		"moved before a turn": slices.Concat(exchange(t, "r1", "first"), failedMove, exchange(t, "r2", "second")),
@@ -195,7 +196,10 @@ func TestSummary_IsWhatTheWholeHistorySays(t *testing.T) {
 		"waiting prompt":      slices.Concat(exchange(t, "r1", "first"), []ledgerrow.Row{prompt(t, "r2", "b")}),
 		"running":             slices.Concat(exchange(t, "r1", "first"), []ledgerrow.Row{prompt(t, "r2", "b"), started(t, "r2")}),
 	}
-	for name, rows := range chats {
+}
+
+func TestSummary_IsWhatTheWholeHistorySays(t *testing.T) {
+	for name, rows := range histories(t) {
 		t.Run(name, func(t *testing.T) {
 			s := newStore(t)
 			require.NoError(t, s.Import(t.Context(), "c1", numbered("c1", fixedNow(), rows...)))

@@ -20,6 +20,7 @@ const idleChats = 64
 type Store struct {
 	*writer
 	*reader
+	summaries
 	index.Relay
 	retention.Deadletter
 	retention.Reader
@@ -39,9 +40,11 @@ func Open(
 		}
 	}
 	reads := &reader{db: db}
+	chats := &writer{db: db, clock: clock, reads: reads, chats: map[string]*chatWriter{}, idle: list.New()}
 	s = &Store{
-		writer:     &writer{db: db, clock: clock, reads: reads, chats: map[string]*chatWriter{}, idle: list.New()},
+		writer:     chats,
 		reader:     reads,
+		summaries:  summaries{db: db, chats: chats},
 		Relay:      index.NewRelay(db),
 		Deadletter: retention.NewDeadletter(db, clock),
 		Reader:     retention.NewReader(db),

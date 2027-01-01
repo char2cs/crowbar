@@ -213,6 +213,24 @@ func (l *fakeLedger) Summary(
 	return held.Summary(), err
 }
 
+func (l *fakeLedger) Summaries(
+	ctx context.Context,
+	chatIDs []string,
+) (
+	map[string]modelledger.Summary,
+	error,
+) {
+	found := map[string]modelledger.Summary{}
+	for _, id := range chatIDs {
+		held, err := l.Summary(ctx, id)
+		if err != nil {
+			return nil, err
+		}
+		found[id] = held
+	}
+	return found, nil
+}
+
 func (l *fakeLedger) Do(
 	_ context.Context,
 	id string,
@@ -1565,6 +1583,16 @@ func (f *fakeThreadFolders) FolderOf(
 	error,
 ) {
 	return f.at[id], nil
+}
+
+func (f *fakeThreadFolders) FoldersIn(
+	context.Context,
+	string,
+) (
+	map[thread.ID]string,
+	error,
+) {
+	return f.at, nil
 }
 
 func (f *fakeThreadFolders) ThreadsIn(
