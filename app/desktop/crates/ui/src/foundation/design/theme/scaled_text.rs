@@ -18,7 +18,6 @@ const SIZE_BASE: f32 = 14.0;
 const SIZE_LG: f32 = 16.0;
 const SIZE_XL: f32 = 20.0;
 const LEAST_TEXT_SCALE: f32 = MIN_UI_FONT_SIZE / DEFAULT_UI_FONT_SIZE;
-const LARGEST_TEXT_SCALE: f32 = 53.0 / 17.0;
 
 impl ScaledText {
     pub fn size(
@@ -37,13 +36,15 @@ impl ScaledText {
 }
 
 impl Theme {
+    pub const LARGEST_TEXT_SCALE: f32 = 53.0 / 17.0;
+
     #[must_use]
     pub fn with_text_scale(
         self,
         scale: f32,
     ) -> Self {
         Self {
-            ui_scale: scale.clamp(LEAST_TEXT_SCALE, LARGEST_TEXT_SCALE),
+            ui_scale: scale.clamp(LEAST_TEXT_SCALE, Self::LARGEST_TEXT_SCALE),
             ..self
         }
     }
@@ -55,7 +56,7 @@ mod tests {
 
     #[test]
     fn a_scale_is_kept_within_what_can_be_read() {
-        let largest = 53.0 / 17.0;
+        let largest = Theme::LARGEST_TEXT_SCALE;
         for (scale, want) in [
             (1.0, 1.0),
             (1.2, 1.2),

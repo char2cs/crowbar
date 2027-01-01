@@ -223,7 +223,7 @@ mod tests {
 
     use sheet::Insets;
     use sidebar::{Attention, Row, RowId};
-    use ui::PartState;
+    use ui::{PartState, Theme};
 
     use crate::test_support::rows::{home, working};
     use crate::test_support::screen::Screen;
@@ -262,7 +262,7 @@ mod tests {
         screen.stand_on(0, (320.0, bare));
         screen
             .cx
-            .update(|window, _| window.set_rem_size(px(16.0 * 53.0 / 17.0)));
+            .update(|window, _| window.set_rem_size(px(16.0 * Theme::LARGEST_TEXT_SCALE)));
         screen.refresh();
         let row = screen.element("row home crowbar").frame;
         let end = screen.element("inside crowbar").frame;
