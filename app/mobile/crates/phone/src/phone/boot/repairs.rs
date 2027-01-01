@@ -28,6 +28,7 @@ pub(super) fn repair(
     platform::draw_at_full_rate();
     platform::allow_foreign_gestures(&parent);
     platform::tell_lost_touches(&parent, letting_go(window, cx), main_thread);
+    platform::log_touches(&parent);
     platform::draw_in_step(&parent);
     platform::let_fields_choose_the_keyboard();
 }

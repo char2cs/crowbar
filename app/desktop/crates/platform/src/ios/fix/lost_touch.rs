@@ -85,6 +85,7 @@ extern "C-unwind" fn began(
     event: Option<&UIEvent>,
 ) {
     if let Some(watch) = TouchWatch::of(view) {
+        tracing::info!("TOUCHLOG view began {:?}", ids(touches));
         watch.begin(touches, event);
     }
     // SAFETY: the kept method is the original, with the same signature.
@@ -99,6 +100,7 @@ extern "C-unwind" fn ended(
 ) {
     if let Some(watch) = TouchWatch::of(view) {
         watch.finish(touches);
+        tracing::info!("TOUCHLOG view ended {:?}", ids(touches));
     }
     // SAFETY: the kept method is the original, with the same signature.
     unsafe { msg_send![view, crowbarTouchesEnded: touches, withEvent: event] }
@@ -112,9 +114,15 @@ extern "C-unwind" fn cancelled(
 ) {
     if let Some(watch) = TouchWatch::of(view) {
         watch.finish(touches);
+        tracing::info!("TOUCHLOG view cancelled {:?}", ids(touches));
     }
     // SAFETY: the kept method is the original, with the same signature.
     unsafe { msg_send![view, crowbarTouchesCancelled: touches, withEvent: event] }
+}
+
+fn ids(touches: &Touches) -> Vec<String> {
+    let ids = touches.iter().map(|touch| Retained::as_ptr(&touch).addr());
+    ids.map(|id| format!("{id:x}")).collect()
 }
 
 fn is_over(
@@ -167,6 +175,8 @@ impl TouchWatch {
         let (lost, held_on): (Vec<_>, Vec<_>) = held.take().into_iter().partition(is_lost);
         held.replace(held_on.into_iter().chain(touches).collect());
         for touch in lost {
+            let id = Retained::as_ptr(&touch).addr();
+            tracing::info!("TOUCHLOG LOST {id:x} phase={}", touch.phase().0);
             tell(Retained::as_ptr(&touch).addr() as u64);
         }
     }
