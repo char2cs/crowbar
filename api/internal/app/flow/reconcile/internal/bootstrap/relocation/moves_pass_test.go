@@ -84,10 +84,8 @@ type fakeMoveThreads struct {
 	moveErr   error
 	applyErr  error
 	ready     bool
-	failErr   error
 	requested map[string]ledgermove.Move
 	applied   []string
-	failed    []string
 }
 
 func (f *fakeMoveThreads) Get(
@@ -127,16 +125,6 @@ func (f *fakeMoveThreads) ApplyMove(
 ) error {
 	f.applied = append(f.applied, id+"@"+requestID)
 	return f.applyErr
-}
-
-func (f *fakeMoveThreads) FailMove(
-	_ context.Context,
-	id string,
-	requestID string,
-	reason string,
-) error {
-	f.failed = append(f.failed, id+"@"+requestID+": "+reason)
-	return f.failErr
 }
 
 type fakeMoveFolders struct {
@@ -269,7 +257,7 @@ func inState(
 	return held
 }
 
-func TestBootMovesRunClosesAMoveThatIsRefused(t *testing.T) {
+func TestBootMovesRunGoesOnAfterAMoveThatIsRefused(t *testing.T) {
 	refusal := problem.New(problem.FailedDependency, "move target failed")
 	wt := forThreadFolder(t)
 	threads := pendingThreads(nil, nil, refusal)
@@ -279,7 +267,7 @@ func TestBootMovesRunClosesAMoveThatIsRefused(t *testing.T) {
 
 	require.NoError(t, moves.Run(t.Context()))
 
-	assert.Equal(t, []string{"t1@boot/t1/wt: move target failed"}, threads.failed)
+	assert.Equal(t, []string{"t1@boot/t1/wt"}, threads.applied)
 }
 
 func TestBootMovesRunSecondPassChangesNothing(t *testing.T) {
@@ -303,7 +291,6 @@ func TestBootMovesRunReportsFailures(t *testing.T) {
 		get       error
 		move      error
 		apply     error
-		fail      error
 		wantReady bool
 	}{
 		{name: "recovery", recovery: boom},
@@ -312,14 +299,13 @@ func TestBootMovesRunReportsFailures(t *testing.T) {
 		{name: "thread read", get: boom},
 		{name: "move request", move: boom},
 		{name: "move apply", apply: boom, wantReady: true},
-		{name: "closing a refused move", apply: problem.ErrNotFound, fail: boom, wantReady: true},
 	}
 	wt := forThreadFolder(t)
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			recovery := &fakeMoveRecovery{err: tc.recovery}
 			threads := pendingThreads(tc.get, tc.move, tc.apply)
-			threads.ready, threads.failErr = tc.wantReady, tc.fail
+			threads.ready = tc.wantReady
 			layout := tree.Load(spaceID, []domainfolder.Folder{wt}, nil)
 			spaces := fakeSpaces{ids: []string{spaceID}, err: tc.spaces}
 			moves := relocation.New(recovery, spaces, fakeMoveFolders{tree: layout, err: tc.tree}, threads, threads)

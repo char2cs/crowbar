@@ -8,6 +8,13 @@ import (
 )
 
 type Placer interface {
+	Standing(
+		ctx context.Context,
+		thread thread.ID,
+	) (
+		at *folder.Placement,
+		err error,
+	)
 	Place(
 		ctx context.Context,
 		space string,

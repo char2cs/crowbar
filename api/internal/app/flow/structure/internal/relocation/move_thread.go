@@ -70,34 +70,12 @@ func (m *treeMover) bringCompanions(
 ) error {
 	moved := thread.ID(req.ID)
 	if from, _ := layout.Placement(moved); from.Folder == folderID {
-		return m.keepCompanions(ctx, layout.Companions(moved))
+		return nil
 	}
 	for _, companion := range layout.Companions(moved) {
 		if err := m.bring(ctx, layout, req, companion, folderID); err != nil {
 			return err
 		}
-	}
-	return nil
-}
-
-func (m *treeMover) keepCompanions(
-	ctx context.Context,
-	companions []thread.ID,
-) error {
-	for _, companion := range companions {
-		if err := m.keep(ctx, companion); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-func (m *treeMover) keep(
-	ctx context.Context,
-	stays thread.ID,
-) error {
-	if _, err := m.threads.CancelMove(ctx, stays.String(), ledgermove.Withdrawal{Reason: droppedBackReason}); err != nil {
-		return fmt.Errorf("structure: keep thread %s: %w", stays, err)
 	}
 	return nil
 }
@@ -195,7 +173,7 @@ func (m *treeMover) placeInPlace(
 	if err := m.checkDestination(layout, moved, at); err != nil {
 		return fmt.Errorf("structure: move thread %s: %w", req.ID, err)
 	}
-	withdrawn, err := m.threads.CancelMove(ctx, req.ID, ledgermove.Withdrawal{Reason: droppedBackReason})
+	withdrawn, err := m.withdraw(ctx, layout, moved, droppedBackReason)
 	if err != nil {
 		return fmt.Errorf("structure: keep thread %s: %w", req.ID, err)
 	}
@@ -247,6 +225,12 @@ func (m *treeMover) requestMove(
 	}
 	if req.RequestID == "" {
 		return fmt.Errorf("structure: move thread %s: %w", req.ID, refusal.ErrRequestIDRequired)
+	}
+	moved := thread.ID(req.ID)
+	if from, _ := layout.Placement(moved); from.Folder == at.Folder {
+		if _, err := m.withdraw(ctx, layout, moved, droppedBackReason); err != nil {
+			return fmt.Errorf("structure: keep thread %s: %w", req.ID, err)
+		}
 	}
 	order := req.Index
 	ready, err := m.threads.Move(ctx, req.ID, ledgermove.Move{
