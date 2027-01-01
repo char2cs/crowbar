@@ -47,6 +47,25 @@ func TestAgentPlacement_Place(t *testing.T) {
 	}
 }
 
+func TestAgentPlacement_Standing(t *testing.T) {
+	ctx := context.Background()
+	placer := Seeded(t, Roots{}).Agent.Placement
+	for _, order := range []int{0, 1} {
+		at := domainfolder.Placement{Folder: Loose, Order: order}
+		require.NoError(t, placer.Put(ctx, Space, "t1", domainfolder.Placement{}))
+		require.NoError(t, placer.Put(ctx, Space, "other", domainfolder.Placement{Folder: Loose}))
+		require.NoError(t, placer.Put(ctx, Space, "t1", at))
+
+		got, err := placer.Standing(ctx, "t1")
+
+		require.NoError(t, err)
+		assert.Equal(t, &at, got)
+	}
+	none, err := placer.Standing(ctx, "ghost")
+	require.NoError(t, err)
+	assert.Nil(t, none)
+}
+
 func TestAgentPlacement_Path(t *testing.T) {
 	tests := []struct {
 		name    string

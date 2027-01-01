@@ -3,6 +3,7 @@ package agent_test
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"maps"
 	"os"
@@ -1336,6 +1337,24 @@ func TestThreadsApplyMove_AParentThatIsTheFolderPlacesItInThatFolder(t *testing.
 	require.NoError(t, w.agent.ThreadRelocator.ApplyMove(t.Context(), "t1", requestID, ""))
 
 	assert.Equal(t, folder.Placement{Folder: targetKey}, w.placement.placed[len(w.placement.placed)-1].placement)
+}
+
+func TestThreadsApplyMove_AfterAFailureTheUserCanMoveTheThreadAgain(t *testing.T) {
+	w := newWorld(t)
+	w.create(t, "t1")
+	w.requestMove(t)
+	w.placement.broken = errors.New("disk")
+	require.Error(t, w.agent.ThreadRelocator.ApplyMove(t.Context(), "t1", requestID, ""))
+	w.placement.broken = nil
+
+	ready, err := w.agent.ThreadRelocator.Move(t.Context(), "t1", runner.Move{RequestID: "again", To: targetKey, By: event.OriginKindUser})
+	require.NoError(t, err)
+	require.True(t, ready)
+	require.NoError(t, w.agent.ThreadRelocator.ApplyMove(t.Context(), "t1", "again", ""))
+
+	got, err := w.agent.ThreadReader.Get(t.Context(), "t1")
+	require.NoError(t, err)
+	assert.Equal(t, w.targetDir, got.Cwd)
 }
 
 func TestThreadsFailMove_ClosesTheRequestAndKeepsTheThreadWhereItIs(t *testing.T) {

@@ -2,12 +2,15 @@ package agent
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"slices"
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/trust"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/row"
 	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
@@ -21,6 +24,30 @@ func NewPlacement(
 	look store.Lookup,
 ) *Placement {
 	return &Placement{writer: writer, look: look}
+}
+
+func (p *Placement) Standing(
+	ctx context.Context,
+	thread domainthread.ID,
+) (
+	at *domainfolder.Placement,
+	err error,
+) {
+	held, err := p.look.OfThread(ctx, thread)
+	if errors.Is(err, store.ErrUnknownThread) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("folder repository: place of %s: %w", thread, err)
+	}
+	placed, found := held.Tree.Placement(thread)
+	if !found {
+		return nil, nil
+	}
+	placed.Order = slices.IndexFunc(held.Tree.Drawn(placed.Parent()), func(item row.Row) bool {
+		return item.ID == thread.String()
+	})
+	return &placed, nil
 }
 
 func (p *Placement) Place(

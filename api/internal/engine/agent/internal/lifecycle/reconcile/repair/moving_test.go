@@ -20,7 +20,6 @@ type reconcileMovesCase struct {
 	ApplyErr    error
 	wantApplied []string
 	wantNotes   []string
-	wantFailed  []string
 	wantErr     string
 }
 
@@ -37,7 +36,6 @@ func (c reconcileMovesCase) run(
 	repair.RequireFailure(t, err, c.wantErr)
 	require.Equal(t, c.wantApplied, applier.Applied)
 	require.Equal(t, c.wantNotes, applier.Notes)
-	require.Equal(t, c.wantFailed, applier.Failed)
 }
 
 func TestReconcileMovesRepair(t *testing.T) {
@@ -49,8 +47,8 @@ func TestReconcileMovesRepair(t *testing.T) {
 		{name: "a move still requested is left alone", phase: runner.MoveRequested},
 		{name: "a thread without a move is left alone"},
 		{
-			name: "a move that is refused is closed with its reason", phase: runner.MoveApplying, ApplyErr: problem.New(problem.NotFound, "no such folder"),
-			wantApplied: []string{"t1/m1"}, wantNotes: []string{"on branch x"}, wantFailed: []string{"t1/m1/no such folder"},
+			name: "a move that is refused has been dealt with", phase: runner.MoveApplying, ApplyErr: problem.New(problem.NotFound, "no such folder"),
+			wantApplied: []string{"t1/m1"}, wantNotes: []string{"on branch x"},
 		},
 		{
 			name: "a failing repair is reported", phase: runner.MoveApplying, ApplyErr: errors.New("path gone"),

@@ -79,6 +79,16 @@ func (p providers) RequireEnabled(
 
 type placement struct{}
 
+func (placement) Standing(
+	context.Context,
+	domainthread.ID,
+) (
+	*folder.Placement,
+	error,
+) {
+	return nil, nil
+}
+
 func (placement) Place(
 	context.Context,
 	string,
