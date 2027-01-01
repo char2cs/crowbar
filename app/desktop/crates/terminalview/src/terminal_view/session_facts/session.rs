@@ -70,20 +70,9 @@ impl TerminalView {
         &self,
         message: ClientMessage,
     ) {
-        let Some(message) = self.heard(message) else {
-            return;
-        };
         if let Err(error) = self.outbound.try_send(message) {
             tracing::debug!(%error, "terminal message dropped: the connection is gone");
         }
-    }
-
-    fn heard(
-        &self,
-        message: ClientMessage,
-    ) -> Option<ClientMessage> {
-        let is_typed = matches!(message, ClientMessage::Input(_));
-        (!is_typed || (self.is_heard)()).then_some(message)
     }
 
     pub(crate) fn send_text(

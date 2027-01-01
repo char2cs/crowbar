@@ -1,7 +1,4 @@
-use std::rc::Rc;
-
 use gpui::{App, AppContext as _, Context, Entity, WeakEntity, Window};
-use panehost::chat_of_pane;
 use protocol::PaneId;
 use sheet::{Request, Shortcut};
 use terminalview::TerminalView;
@@ -23,32 +20,16 @@ impl Workspace {
             return Some(page.clone());
         }
         let view = self.terminals.view(pane, cx)?;
-        let page = self.page_over((pane, view), window, cx);
+        let page = Self::page_over(view, window, cx);
         self.terminal_pages.insert(pane.clone(), page.clone());
         Some(page)
     }
 
-    fn hear_only_while_online(
-        &self,
-        pane: &PaneId,
-        view: &Entity<TerminalView>,
-        cx: &mut Context<'_, Self>,
-    ) {
-        let (is_online, chat) = (
-            Rc::clone(&self.is_online),
-            chat_of_pane(self.layout(), pane),
-        );
-        let is_heard = move || chat.as_deref().is_some_and(|chat| is_online(chat));
-        view.update(cx, |view, _| view.type_only_while(Rc::new(is_heard)));
-    }
-
     pub(crate) fn page_over(
-        &self,
-        (pane, view): (&PaneId, Entity<TerminalView>),
+        view: Entity<TerminalView>,
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) -> Entity<TerminalPage> {
-        self.hear_only_while_online(pane, &view, cx);
         let page = cx.new(|cx| TerminalPage::new(view, window, cx));
         let heard = cx.subscribe(&page, |this, page, said, cx| {
             this.terminal_said(&page, said, cx);

@@ -246,6 +246,6 @@ mod tests {
         fleet.run(("local".into(), client), Arc::clone(&dial) as Arc<dyn Dial>);
         tokio::time::sleep(Duration::from_millis(27_500)).await;
         let asked = dial.0.available_permits();
-        assert_eq!(asked, 8, "at 0, 1, 3, 7, 12, 17, 22 and 27 s");
+        assert_eq!(asked, 9, "five in the first 4 s, then one every 5 s");
     }
 }

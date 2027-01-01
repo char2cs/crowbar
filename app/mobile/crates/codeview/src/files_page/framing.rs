@@ -1,6 +1,7 @@
+use std::cell::Cell;
 use std::rc::Rc;
 
-use gpui::{AnyElement, IntoElement as _, Styled as _, canvas};
+use gpui::{AnyElement, App, Bounds, IntoElement as _, Pixels, Styled as _, Window, canvas};
 use sidebar::FileKind;
 
 use crate::look::frame::Frames;
@@ -20,6 +21,17 @@ pub(super) fn framing(
     .absolute()
     .inset_0()
     .into_any_element()
+}
+
+pub(super) fn ending(end: &Rc<Cell<Option<f32>>>) -> AnyElement {
+    let end = Rc::clone(end);
+    let tell = move |frame: Bounds<Pixels>, _: &mut Window, _: &mut App| {
+        end.set(Some(frame.bottom().into()));
+    };
+    canvas(tell, |_, (), _, _| {})
+        .absolute()
+        .inset_0()
+        .into_any_element()
 }
 
 #[cfg(test)]

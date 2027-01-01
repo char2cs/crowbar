@@ -8,7 +8,7 @@ use crate::phone::shown::phone_view::PhoneView;
 use crate::phone::shown::phone_view::news::outage::Outage;
 use crate::phone::swift::said::capsule::label;
 
-const PATIENCE: Duration = Duration::from_millis(500);
+const PATIENCE: Duration = Duration::from_secs(1);
 const GLAD: Duration = Duration::from_millis(1900);
 
 impl PhoneView {
@@ -180,14 +180,15 @@ mod tests {
 
     #[gpui::test]
     fn a_short_loss_shows_nothing_and_nothing_afterwards(cx: &mut TestAppContext) {
-        let demo = DemoShell::on_down_host();
-        let mut opened = open_with(cx, (Route::default(), px(402.0)), demo);
-        opened.wait(PATIENCE / 2);
-        opened.all_are(HostState::Up);
-        assert_eq!(opened.capsule(), None);
-        opened.wait(PATIENCE);
-        assert_eq!(opened.capsule(), None);
-        assert_eq!(opened.announced(), [] as [String; 0]);
+        for (lost, told) in [(0, 0), (250, 0), (750, 0), (1750, 2)] {
+            let demo = DemoShell::on_down_host();
+            let mut opened = open_with(cx, (Route::default(), px(402.0)), demo);
+            opened.wait(Duration::from_millis(lost));
+            assert_eq!(opened.capsule().is_some(), told > 0, "{lost} ms");
+            opened.all_are(HostState::Up);
+            opened.wait(PATIENCE);
+            assert_eq!(opened.announced().len(), told, "{lost} ms");
+        }
     }
 
     #[gpui::test]

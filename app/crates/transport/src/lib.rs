@@ -21,9 +21,8 @@ pub use relay::{
     RelayConfig, TOKEN_SUBPROTOCOL_PREFIX,
 };
 pub use transport::{
-    CachedTokenStore, EXTENSION_HEADER, HostEvent, HostLink, Keychain, MemoryTokenStore, ReadError,
-    ShellTransport, SocketLocator, StreamAccess, TextStream, TokenStore, Transport, fingerprint_of,
-    local_get,
+    CachedTokenStore, EXTENSION_HEADER, Keychain, MemoryTokenStore, ReadError, ShellTransport,
+    SocketLocator, StreamAccess, TextStream, TokenStore, Transport, fingerprint_of, local_get,
 };
 
 #[cfg(feature = "os-keychain")]

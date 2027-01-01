@@ -13,6 +13,22 @@ pub struct Column {
     pub seen: Frame,
 }
 
+impl Column {
+    #[must_use]
+    pub fn under(
+        self,
+        y: f32,
+    ) -> Self {
+        let bottom = self.room.y + self.room.height;
+        let room = Frame {
+            y,
+            height: bottom - y,
+            ..self.room
+        };
+        Self { room, ..self }
+    }
+}
+
 impl StageView {
     #[must_use]
     pub fn column(
@@ -88,6 +104,11 @@ mod tests {
             let room = column(&mut opened, Page::Threads).unwrap().room;
             assert_eq!((room.x, room.y, room.width), (0.0, under, 382.0));
             assert_eq!(room.y + room.height, 874.0);
+            let under = column(&mut opened, Page::Threads)
+                .unwrap()
+                .under(200.0)
+                .room;
+            assert_eq!((under.y, under.height), (200.0, 674.0));
         }
     }
 }

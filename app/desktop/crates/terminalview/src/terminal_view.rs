@@ -9,7 +9,6 @@ mod window_follow;
 pub use event::Event;
 pub use input::held_control::HeldControl;
 
-use std::rc::Rc;
 use std::time::Instant;
 
 use async_channel::{Receiver, Sender};
@@ -41,7 +40,6 @@ const NOTICE_BACKDROP_ALPHA: f32 = 0.8;
 pub struct TerminalView {
     pub(crate) terminal: Terminal,
     pub(crate) outbound: Sender<ClientMessage>,
-    pub(crate) is_heard: Rc<dyn Fn() -> bool>,
     pub(crate) settings: Settings,
     pub(crate) focus: FocusHandle,
     pub(crate) focused: bool,
@@ -105,7 +103,6 @@ impl TerminalView {
         let mut view = Self {
             terminal: Terminal::new(config),
             outbound: link.outbound,
-            is_heard: Rc::new(|| true),
             settings,
             focus,
             focused: false,

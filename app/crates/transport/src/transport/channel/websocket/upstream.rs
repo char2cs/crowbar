@@ -1,20 +1,21 @@
 use http::StatusCode;
 use http::header::AUTHORIZATION;
 use protocol::{HostId, PaneOrigin};
-use tokio_tungstenite::client_async_with_config;
 use tokio_tungstenite::tungstenite::Error as WsError;
 use tokio_tungstenite::tungstenite::client::IntoClientRequest;
 use tokio_tungstenite::tungstenite::protocol::WebSocketConfig;
+use tokio_tungstenite::{WebSocketStream, client_async_with_config};
 
 use crate::error::Error;
 use crate::host::hosts::Target;
 use crate::transport::Transport;
 use crate::transport::access_scope::stamp_extension_header;
 use crate::transport::channel::async_stream::BoxedStream;
-use crate::transport::channel::websocket::opened_stream::{OpenedStream, UpstreamSocket};
 use crate::transport::channel::websocket::upstream_request::UpstreamRequest;
 use crate::transport::local::connect_once;
 use crate::transport::remote::until_one_era;
+
+pub(crate) type UpstreamSocket = WebSocketStream<BoxedStream>;
 
 pub(crate) fn ws_config(max_message: usize) -> WebSocketConfig {
     WebSocketConfig::default()
@@ -61,13 +62,13 @@ impl Transport {
     pub(crate) async fn open_stream(
         &self,
         wanted: &UpstreamRequest,
-    ) -> Result<OpenedStream, Error> {
+    ) -> Result<UpstreamSocket, Error> {
         let request = upgrade_request(&wanted.origin, &wanted.path_and_query)?;
         match &wanted.target {
             Target::Local => {
                 let socket = connect_once(self.local.locator()?).await?;
                 let opened = upgrade(request, Box::new(socket), wanted.max_message).await;
-                Ok(OpenedStream::lasting(opened.map_err(unopened)?))
+                opened.map_err(unopened)
             },
             Target::Remote(host) => {
                 until_one_era(|| self.open_remote(host, request.clone(), wanted.max_message)).await
@@ -80,29 +81,19 @@ impl Transport {
         host: &HostId,
         mut request: http::Request<()>,
         max_message: usize,
-    ) -> Option<Result<OpenedStream, Error>> {
+    ) -> Option<Result<UpstreamSocket, Error>> {
         let reached = match self.remote.reach(host).await {
             Ok(reached) => reached,
             Err(error) => return Some(Err(error)),
         };
-        let mut attempt = reached.attempt;
         request
             .headers_mut()
             .insert(AUTHORIZATION, reached.authorization);
         let upgraded = upgrade(request, reached.stream, max_message).await;
-        if upgraded.is_err() && attempt.era().is_cancelled() {
+        if upgraded.is_err() && reached.era.is_cancelled() {
             return None;
         }
-        let status = upgraded
-            .as_ref()
-            .map_or_else(refused_with, |_| Some(StatusCode::SWITCHING_PROTOCOLS));
-        let upgraded = upgraded.map_err(unopened);
-        match (status, &upgraded) {
-            (Some(status), _) => attempt.answered(status),
-            (None, Err(error)) => attempt.failed(error),
-            (None, Ok(_)) => {},
-        }
-        Some(upgraded.map(|socket| OpenedStream::losable(socket, attempt)))
+        Some(upgraded.map_err(unopened))
     }
 }
 
