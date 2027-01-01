@@ -18,9 +18,7 @@ impl PhoneView {
             self.chosen = None;
             return arrival.takes_slide(touch.movement, cx);
         }
-        let code = self.work.beside.code.read(cx);
-        let is_carrying = self.threads.read(cx).is_carrying() || code.is_carrying();
-        if self.is_covered() || is_carrying {
+        if self.is_covered() || self.is_carrying(cx) {
             self.chosen = None;
             return false;
         }
@@ -46,7 +44,7 @@ impl PhoneView {
         window: &Window,
         cx: &mut Context<'_, Self>,
     ) -> Option<HeldRow> {
-        if self.is_covered() {
+        if self.is_covered() || self.is_carrying(cx) {
             return None;
         }
         let scene = self.stage.read(cx).scene(window, cx);
@@ -61,6 +59,14 @@ impl PhoneView {
             Fingertip::lift(cx);
         }
         row
+    }
+
+    fn is_carrying(
+        &self,
+        cx: &gpui::App,
+    ) -> bool {
+        let code = self.work.beside.code.read(cx);
+        self.threads.read(cx).is_carrying() || code.is_carrying()
     }
 
     pub(crate) fn carry(
@@ -210,6 +216,34 @@ mod tests {
         ));
         opened.settle();
         assert_eq!(opened.layers_at(at), resting);
+    }
+
+    #[gpui::test]
+    fn while_a_row_is_carried_no_row_has_a_menu_and_a_tap_still_opens(cx: &mut TestAppContext) {
+        let mut opened = open(cx, (Route::default(), PHONE));
+        opened.press_part("row inv demo");
+        let rows = opened.ids_of("row inv");
+        let held = rows.iter().rfind(|id| !id.ends_with("folder"));
+        let held = held.expect("a thread").clone();
+        let at = opened.part(&held).center();
+        let finger = format!(r#""x":{},"y":{}"#, f32::from(at.x), f32::from(at.y));
+        let other = opened.part("row inv folder").center();
+        let find = format!(
+            r#"{{"kind":"findRow","at":{{"x":{},"y":{}}}}}"#,
+            f32::from(other.x),
+            f32::from(other.y)
+        );
+        let has_menu = |opened: &Opened| match opened.ear.asked(&find) {
+            Some(Request::Row { row }) => row.is_some(),
+            other => panic!("an answer: {other:?}"),
+        };
+        assert!(has_menu(&opened));
+        opened.tell(&format!(
+            r#"{{"kind":"carry","row":"{held}","at":{{{finger}}},"phase":"began"}}"#
+        ));
+        assert!(!has_menu(&opened), "a second finger's touch opens no menu");
+        opened.press_part("row inv folder");
+        assert_eq!(opened.standing().1, 2, "the tap opens the folder");
     }
 
     #[gpui::test]
