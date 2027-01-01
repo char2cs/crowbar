@@ -1,12 +1,9 @@
 use editorview::{DocumentRequest, Landing};
 use gpui::{Context, Window};
-use layout::Command;
 use protocol::PaneId;
 use ui::{ToastContent, ToastKind};
 
 use crate::workspace::Workspace;
-use crate::workspace::part::event::Event;
-use crate::workspace::part::trouble::Trouble as _;
 
 type Read = Result<store::DocumentText, editor::OpenFailure>;
 
@@ -66,11 +63,7 @@ impl Workspace {
         let Some(state) = settled else {
             return;
         };
-        let pane = pane.clone();
-        self.layout
-            .apply(Command::SetPaneState { pane, state })
-            .or_tell("settling a file");
-        cx.emit(Event::Changed);
+        self.keep_state((pane, state), "settling a file", cx);
     }
 
     fn refuse(

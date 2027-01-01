@@ -14,6 +14,14 @@ function StatusPill({ status }: { status: ChangesStatus }) {
   return status.branch === '' ? null : <BranchPill branch={status.branch} parent={status.parent} />
 }
 
+function Unread() {
+  return (
+    <p className="ch-empty" role="alert">
+      {UNREAD}
+    </p>
+  )
+}
+
 interface FolderChangesProps {
   folderId: string
   compact: boolean
@@ -22,7 +30,7 @@ interface FolderChangesProps {
 function FolderChanges({ folderId, compact }: FolderChangesProps) {
   const { status, failed, refresh } = useChanges(folderId)
   const listing = useListing({ wsId: folderId })
-  if (status === null) return failed ? <GitError reason={UNREAD} /> : null
+  if (status === null) return failed ? <Unread /> : null
   if (status.error !== null) {
     return (
       <>

@@ -3,9 +3,9 @@ use std::sync::Arc;
 use serde_json::Value;
 
 use crate::extensions::{Change, HostExtensions};
-use crate::model::live::Outcome;
 use crate::model::live::fleet::host_stream::scope::scope_wire::space_of;
 use crate::model::live::state::Hub;
+use crate::model::live::{Outcome, OutcomeSink};
 
 pub(crate) const EVENT: &str = "extension.event";
 
@@ -38,6 +38,21 @@ pub(crate) fn read(
     if let Some(extensions) = of(hub, host) {
         tokio::spawn(connect(extensions));
     }
+}
+
+pub(crate) fn read_again(
+    hub: &Hub,
+    host: &str,
+    outcome: &OutcomeSink,
+) {
+    let Some(extensions) = of(hub, host) else {
+        return;
+    };
+    let (outcome, back) = (Arc::clone(outcome), Outcome::HostBack(host.to_owned()));
+    tokio::spawn(async move {
+        connect(extensions).await;
+        outcome(back);
+    });
 }
 
 pub(crate) fn hear(

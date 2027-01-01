@@ -1,4 +1,5 @@
 import { FOLDERS, SPACES, THREADS } from '../../computer/household.mjs'
+import { REST } from '../../driver/phone.mjs'
 import { row } from '../../driver/target.mjs'
 import { assertEqual } from '../../../lib/wait.mjs'
 import { chosenSpace, start } from '../../moves/connect.mjs'
@@ -15,7 +16,10 @@ export default {
     const { phone, household } = scene
     await start(scene)
     await walkDown(phone, FOLDERS)
-    await back(phone, 'by swiping', () => phone.slide('right'), SUMMER)
+    await back(phone, 'by swiping as soon as the page is there', () => phone.slide('right'), SUMMER)
+    await openFolder(phone, JULY, REST)
+    await back(phone, 'by swiping when everything rests', () => phone.slide('right'), SUMMER)
+    await openFolder(phone, JULY)
     await back(phone, 'by the button', () => phone.tap(LIST_BACK), PLANS)
     await halfWay(phone)
     await phone.slide('right')

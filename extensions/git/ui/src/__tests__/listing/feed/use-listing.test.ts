@@ -61,6 +61,24 @@ describe('useListing', () => {
     expect(requestMock).toHaveBeenCalledWith('git.diff', { ...asked, view: 'files' })
   })
 
+  it.each([undefined, 'c1'])(
+    'reads again when the computer is back (commit %s)',
+    async (commit) => {
+      requestMock.mockRejectedValueOnce(new Error('offline'))
+      const { result } = follow({ wsId: 'w', commit })
+      await waitFor(() => expect(result.current.failed).toBe(true))
+
+      act(() =>
+        onMock.mock.calls
+          .filter(([name]) => name === 'computer.back')
+          .forEach(([, handler]) => handler(null)),
+      )
+
+      await waitFor(() => expect(result.current.complete).toBe(true))
+      expect(result.current.failed).toBe(false)
+    },
+  )
+
   it('reads again when its own branch changes or on request, not for another branch', async () => {
     const { result } = follow({ wsId: 'w' })
     await waitFor(() => expect(result.current.complete).toBe(true))
@@ -79,7 +97,7 @@ describe('useListing', () => {
     const { result } = follow({ wsId: 'w', commit: 'c1' })
     await waitFor(() => expect(result.current.complete).toBe(true))
 
-    expect(onMock).not.toHaveBeenCalled()
+    expect(onMock.mock.calls.map(([name]) => name)).toEqual(['computer.back'])
   })
 
   it('shows nothing of the previous scope', async () => {

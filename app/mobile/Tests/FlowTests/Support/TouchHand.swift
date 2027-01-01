@@ -24,6 +24,9 @@ struct TouchHand {
   func follow(_ command: KeyCommand) throws {
     switch command {
     case .type(let text): try TouchEvent(typing: text).happen()
+    case .erase(let count):
+      let back = String(repeating: XCUIKeyboardKey.delete.rawValue, count: count)
+      try TouchEvent(typing: back).happen()
     case .press(let key, let held):
       press(try PressedKey(key), holding: XCUIElement.KeyModifierFlags(held.map(\.flag)))
     }

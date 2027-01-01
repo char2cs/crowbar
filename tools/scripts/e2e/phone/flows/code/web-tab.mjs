@@ -7,7 +7,7 @@ import { openBranch } from '../../moves/walk.mjs'
 const [LAMP] = BRANCHES
 const FOLDER = 'src'
 const FILE = 'lamp.txt'
-const REVIEW = { idStart: 'tab ', label: 'Branch review' }
+const REVIEW = { idStart: 'tab ', label: 'Review' }
 const COMMENT = field('Leave a comment')
 const BEFORE = 'The lamp'
 const AFTER = ' is bright'

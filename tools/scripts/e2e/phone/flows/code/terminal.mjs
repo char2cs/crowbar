@@ -8,6 +8,7 @@ import {
   makeEar,
   openCode,
   openTerminal,
+  pressKey,
   run,
   writes,
 } from '../../moves/code.mjs'
@@ -46,17 +47,17 @@ async function useTheKeys(scene) {
   await writes(scene, 'twice', () => run(phone, `echo twice > ${EAR}`))
   phone.step('the arrow brings the last command back')
   await writes(scene, 'twice', async () => {
-    await phone.tap(id('up'))
+    await pressKey(phone, 'up')
     await phone.type(RETURN)
   })
   phone.step('a sign, and control with a letter')
   await writes(scene, 'piped', async () => {
     await phone.type('echo piped ')
-    await phone.tap(id('|'))
+    await pressKey(phone, '|')
     await run(phone, ` cat > ${EAR}`)
   })
   await run(phone, 'cat')
-  await phone.tap(id('control'))
+  await pressKey(phone, 'control')
   await phone.type('c')
   await writes(scene, 'free', () => run(phone, `echo free > ${EAR}`))
 }

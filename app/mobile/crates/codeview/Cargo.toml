@@ -39,6 +39,7 @@ webview.workspace = true
 daemonapi = { workspace = true, features = ["fake"] }
 editorview = { workspace = true, features = ["fake"] }
 gpui = { workspace = true, features = ["test-support"] }
+panehost = { workspace = true, features = ["fake"] }
 terminalview = { workspace = true, features = ["fake"] }
 ui = { workspace = true, features = ["automation", "test-support"] }
 webview = { workspace = true, features = ["mock"] }

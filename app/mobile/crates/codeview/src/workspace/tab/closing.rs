@@ -53,7 +53,7 @@ impl Workspace {
     ) {
         self.dirty.mark(pane);
         self.refresh(cx);
-        cx.emit(Event::Changed);
+        cx.emit(Event::Shown);
     }
 
     pub(crate) fn turned_clean(
@@ -67,7 +67,7 @@ impl Workspace {
             return self.close_at_once(pane.clone(), cx);
         }
         self.refresh(cx);
-        cx.emit(Event::Changed);
+        cx.emit(Event::Shown);
     }
 }
 
@@ -112,17 +112,17 @@ mod tests {
         let mut screen = Screen::open(cx);
         screen.open_file("a.rs");
         assert!(!screen.is_shown_unsaved());
-        let before = screen.count(is_change);
+        let before = screen.count(is_shown);
         screen.type_into_file("x");
         assert!(screen.is_shown_unsaved() && screen.is_marked("a.rs"));
-        assert!(screen.count(is_change) > before, "it is told");
+        assert!(screen.count(is_shown) > before, "it is told");
         screen.go_offline();
         screen.save();
         assert!(screen.is_shown_unsaved(), "it waits");
-        let before = screen.count(is_change);
+        let before = screen.count(is_shown);
         screen.come_back();
         assert!(!screen.is_shown_unsaved() && !screen.is_marked("a.rs"));
-        assert!(screen.count(is_change) > before, "it is told");
+        assert!(screen.count(is_shown) > before, "it is told");
     }
 
     #[gpui::test]
@@ -135,14 +135,14 @@ mod tests {
         screen.say_ready(&page);
         for dirty in [true, false] {
             let said = format!(r#"{{"sdk":1,"kind":"pane.setDirty","dirty":{dirty}}}"#);
-            let before = screen.count(is_change);
+            let before = screen.count(is_shown);
             screen.page_says(&page, &said);
             assert_eq!(screen.is_shown_unsaved(), dirty);
-            assert!(screen.count(is_change) > before, "it is told");
+            assert!(screen.count(is_shown) > before, "it is told");
         }
     }
 
-    fn is_change(event: &Event) -> bool {
-        matches!(event, Event::Changed)
+    fn is_shown(event: &Event) -> bool {
+        matches!(event, Event::Shown)
     }
 }

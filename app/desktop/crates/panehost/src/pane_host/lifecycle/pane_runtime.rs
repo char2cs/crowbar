@@ -90,8 +90,14 @@ impl PaneRuntime {
         event: &ExtensionEvent,
     ) -> bool {
         let own = self.type_id.extension().as_ref() == Some(&event.extension_id);
-        let subscribed = self.subscriptions.values().any(|name| name == &event.name);
-        own && subscribed && self.slot.is_some()
+        own && self.awaits(&event.name) && self.slot.is_some()
+    }
+
+    pub(crate) fn awaits(
+        &self,
+        event: &EventName,
+    ) -> bool {
+        self.subscriptions.values().any(|name| name == event)
     }
 
     pub(crate) fn reveal(&mut self) {

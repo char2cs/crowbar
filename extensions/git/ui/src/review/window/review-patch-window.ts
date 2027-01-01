@@ -49,6 +49,7 @@ export class ReviewPatchWindow {
   private ids: string[] = []
   private wanted: PiecePlace | null = null
   private jumpedTo: string | null = null
+  private approached: string | null = null
   private version = 0
   private readonly states = new Map<string, PatchState>()
   private readonly loader = new PieceLoader({
@@ -101,6 +102,7 @@ export class ReviewPatchWindow {
 
   reveal(place: PiecePlace): void {
     this.wanted = place
+    this.approached = null
     this.pursue()
     this.load()
   }
@@ -128,8 +130,16 @@ export class ReviewPatchWindow {
       isViewed: (id) => list.get(id)?.viewed === true,
     })
     plan.evict.forEach((id) => this.evict(id))
+    this.announce(plan.fetch)
     const missing = plan.fetch.map((id) => list.get(id)).filter((piece) => piece !== undefined)
     this.loader.load(scope, missing)
+  }
+
+  private announce(waiting: readonly string[]): void {
+    const awaited = new Set([...waiting, ...this.loader.ids()])
+    const loading = [...this.states.keys()].filter((id) => this.states.get(id) === LOADING)
+    loading.filter((id) => !awaited.has(id)).forEach((id) => this.setState(id, undefined))
+    waiting.forEach((id) => this.setState(id, LOADING))
   }
 
   private visibleIn(viewer: Viewer): ReturnType<typeof visibleBand> {
@@ -195,6 +205,7 @@ export class ReviewPatchWindow {
 
   private evict(id: string): void {
     this.loader.drop(id)
+    if (this.approached === id) this.approached = null
     this.setState(id, undefined)
     this.show(id)
   }
@@ -234,8 +245,9 @@ export class ReviewPatchWindow {
   }
 
   private approach(piece: ReviewPiece): void {
-    if (this.states.get(piece.id) === LOADING) return
-    if (this.states.has(piece.id)) this.loader.expire(piece.id)
+    if (this.approached === piece.id) return
+    this.approached = piece.id
+    if (this.states.get(piece.id) === 'failed') this.loader.expire(piece.id)
     this.setState(piece.id, LOADING)
     this.scrollTo(topOf(piece.id))
   }

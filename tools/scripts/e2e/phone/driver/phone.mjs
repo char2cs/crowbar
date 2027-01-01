@@ -94,6 +94,10 @@ export class Phone {
     return this.order('keys', 'type', { text }, options, `type “${text}”`)
   }
 
+  erase(count, options = STILL) {
+    return this.order('keys', 'erase', { count }, options, `take ${count} letters back`)
+  }
+
   press(key, holding = [], options = STILL) {
     const words = `press ${[...holding, key].join('+')}`
     return this.order('keys', 'press', { key, holding }, options, words)

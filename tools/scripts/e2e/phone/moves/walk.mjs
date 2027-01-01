@@ -21,9 +21,9 @@ export async function openThread(phone, title) {
   await phone.see(inThread(title))
 }
 
-export async function openFolder(phone, name) {
+export async function openFolder(phone, name, options) {
   await bring(phone, row(name))
-  await phone.tap(row(name))
+  await phone.tap(row(name), options)
   await phone.see(inFolder(name))
 }
 

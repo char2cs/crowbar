@@ -19,8 +19,8 @@ struct PartLabel: View {
 
   private var words: some View {
     VStack(alignment: .leading, spacing: Self.gap) {
-      Text(title)
-      detail.map { Text($0).crowbarUI(.footnote).foregroundStyle(tone ?? look.quiet) }
+      WholeText(text: title)
+      detail.map { WholeText(text: $0).crowbarUI(.footnote).foregroundStyle(tone ?? look.quiet) }
     }
     .frame(maxWidth: .infinity, alignment: .leading)
   }

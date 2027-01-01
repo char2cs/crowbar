@@ -40,7 +40,7 @@ async function attachAPhoto(phone) {
   await phone.tap(id('photos'))
   await phone.see(PHOTO)
   await phone.tap(PHOTO)
-  await phone.tap(button('Add'))
+  await phone.tap(id('Add'))
   await phone.see(ATTACHED)
   return phone.read(ATTACHED)
 }

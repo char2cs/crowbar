@@ -7,6 +7,7 @@ use crate::model::live::fleet::host_stream::link::backoff::Backoff;
 use crate::model::live::fleet::host_stream::link::ended::Ended;
 use crate::model::live::fleet::stream::stay::Stay;
 use crate::model::live::fleet::stream::stream_control::StreamControl;
+use crate::model::live::held::LinkState;
 use crate::model::live::state::State;
 
 impl HostStream {
@@ -32,6 +33,15 @@ impl HostStream {
         });
         self.rest(&ended, (backoff, stay)).await;
         ended
+    }
+
+    pub(in super::super) fn was_known(&self) -> bool {
+        let link = self.hub.read(|state| {
+            let mut slots = state.hosts.iter();
+            let slot = slots.find(|slot| slot.spec.id == self.host);
+            slot.map(|slot| slot.link)
+        });
+        link.is_some_and(|link| link != LinkState::Connecting)
     }
 
     async fn wait_for_the_return(
@@ -101,9 +111,9 @@ mod tests {
     use tokio::sync::{Notify, Semaphore};
 
     use super::*;
-    use crate::model::live::Presence;
-    use crate::model::live::held::{Clock, HostSpec, LinkState};
+    use crate::model::live::held::{Clock, HostSpec};
     use crate::model::live::state::Hub;
+    use crate::model::live::{Outcome, Presence};
     use crate::test_support::rigs::stream_rig::{
         LONGEST_WAIT, Peer, READY, Rig, pair, refused_when_empty, start_dialling,
     };
@@ -399,5 +409,24 @@ mod tests {
         let _rig = start_dialling(Arc::clone(&dial) as Arc<dyn Dial>, FakeDaemon::shared());
         tokio::time::sleep(Duration::from_millis(60_500)).await;
         assert_eq!(dial.0.available_permits(), 8, "at 0, 0.25, 0.75 … 31.75 s");
+    }
+
+    async fn rested(rig: &mut Rig) -> Option<Outcome> {
+        tokio::time::sleep(LONGEST_WAIT).await;
+        rig.outcomes.try_recv().ok()
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_host_is_told_as_back_every_time_but_the_first() {
+        let (first, one) = pair();
+        let (second, two) = pair();
+        let (mut rig, _dial) = watched([first, second]);
+        one.frames.send(READY.into()).await.unwrap();
+        assert_eq!(rested(&mut rig).await, None, "it was never away");
+        drop(one);
+        two.frames.send(READY.into()).await.unwrap();
+        let back = Outcome::HostBack("local".into());
+        assert_eq!(rested(&mut rig).await, Some(back));
+        assert_eq!(rested(&mut rig).await, None, "once");
     }
 }

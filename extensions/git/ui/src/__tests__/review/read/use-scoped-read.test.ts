@@ -76,8 +76,9 @@ describe('useScopedRead', () => {
 
     unmount()
 
-    expect(onMock.mock.calls.map(([name]) => name)).toEqual(['git.status-changed'])
-    expect(stop).toHaveBeenCalledTimes(1)
+    const followed = onMock.mock.calls.map(([name]) => name)
+    expect(followed).toEqual(['computer.back', 'git.status-changed'])
+    expect(stop).toHaveBeenCalledTimes(2)
   })
 
   it('reads again when its own branch changes, not another', async () => {

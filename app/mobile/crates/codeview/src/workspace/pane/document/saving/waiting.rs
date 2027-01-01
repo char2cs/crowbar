@@ -1,12 +1,11 @@
 use gpui::Context;
-use layout::{Command, PaneInstance};
+use layout::PaneInstance;
 use panehost::chat_of_pane;
 use protocol::{PaneId, PaneState};
 use serde_json::{Map, Value};
 use ui::{ToastContent, ToastKind};
 
 use crate::workspace::Workspace;
-use crate::workspace::part::event::Event;
 use crate::workspace::part::trouble::Trouble as _;
 
 const WAITS: &str = "savesWhenBack";
@@ -99,10 +98,7 @@ impl Workspace {
         let Some(state) = PaneState::new(Value::Object(fields)).or_tell(MARKING) else {
             return;
         };
-        let pane = pane.clone();
-        let command = Command::SetPaneState { pane, state };
-        self.layout.apply(command).or_tell(MARKING);
-        cx.emit(Event::Changed);
+        self.keep_state((pane, state), MARKING, cx);
     }
 
     fn waits(

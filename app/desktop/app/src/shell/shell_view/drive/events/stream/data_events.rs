@@ -125,6 +125,7 @@ impl ShellView {
             heard @ (DataOutcome::Attach { .. }
             | DataOutcome::Footer { .. }
             | DataOutcome::ExtensionsChanged(_)
+            | DataOutcome::HostBack(_)
             | DataOutcome::NeedsApproval { .. }
             | DataOutcome::PageAnswered { .. }
             | DataOutcome::ExtensionEvent { .. }) => {

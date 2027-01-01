@@ -32,6 +32,7 @@ final class CommandTests: XCTestCase {
         #"{"keys":{"_0":{"press":{"key":"k","holding":["command"]}}}}"#,
         .keys(.press(key: "k", holding: [.command]))
       ),
+      (#"{"keys":{"_0":{"erase":{"count":3}}}}"#, .keys(.erase(count: 3))),
       (
         #"{"look":{"_0":{"expect":{"target":{"id":"back"},"wish":"gone"}}}}"#,
         .look(.expect(target: back, wish: .gone))

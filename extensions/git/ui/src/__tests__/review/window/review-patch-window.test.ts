@@ -129,6 +129,43 @@ describe('ReviewPatchWindow', () => {
     expect(asked().slice(4)).toEqual(['f120'])
   })
 
+  it('says which diffs are waited for, also those that four unanswered requests hold up', async () => {
+    const { viewer, events, patchWindow, update } = setup({ list: listOf(manyFiles(100)) })
+    const silent = Array.from({ length: 4 }, () => deferred<typeof PATCH>())
+    silent.forEach(({ promise }) => loadMock.mockReturnValueOnce(promise))
+    await update()
+    const waiting = ['f0', 'f1', 'f2', 'f3', 'f4', 'f5', 'f6']
+    expect(asked()).toHaveLength(4)
+    expect(events.onStates).toHaveBeenLastCalledWith(
+      Object.fromEntries(waiting.map((id) => [id, 'loading'])),
+    )
+
+    await act(async () => silent[0].reject(new Error('no answer')))
+
+    expect(asked().slice(4)).toEqual(['f4', 'f5', 'f6'])
+    expect(events.onStates).toHaveBeenLastCalledWith({
+      f0: 'failed',
+      f1: 'loading',
+      f2: 'loading',
+      f3: 'loading',
+    })
+    await act(async () => patchWindow.retry('f0'))
+    expect(viewer.diffOf('f0').additionLines).toHaveLength(2)
+  })
+
+  it('no longer says so of a diff that is not wanted any more before its turn came', async () => {
+    const { viewer, events, patchWindow, update } = setup({ list: listOf(manyFiles(100)) })
+    loadMock.mockReturnValue(new Promise(() => undefined))
+    await update()
+    viewer.scrollTop = 15 * ITEM_HEIGHT
+
+    await act(async () => patchWindow.scrolled())
+
+    const [states] = events.onStates.mock.lastCall ?? []
+    expect(states).toMatchObject({ f0: 'loading', f3: 'loading', f15: 'loading' })
+    expect(states).not.toHaveProperty('f4')
+  })
+
   it('loads nothing more once it is disposed', async () => {
     const { patchWindow, update } = setup({ list: listOf(manyFiles(50)) })
     const first = deferred<typeof PATCH>()
@@ -290,6 +327,17 @@ describe('a jump in the review', () => {
     ])
   })
 
+  it('goes once to a file whose diff is already waited for, and leaves the reader alone then', async () => {
+    const { viewer, patchWindow, update } = setup()
+    loadMock.mockReturnValue(new Promise(() => undefined))
+    await update()
+
+    patchWindow.reveal({ path: 'b.ts', line: { number: 2, side: 'new' } })
+    await update()
+
+    expect(viewer.scrollTo.mock.calls).toEqual([[{ type: 'item', id: 'b.ts', align: 'start' }]])
+  })
+
   it('goes to the part with the line first, and to the line once that part is loaded', async () => {
     const { viewer, events, patchWindow, update } = setup({ list: listOf([LONG]) })
     await update()
@@ -297,7 +345,9 @@ describe('a jump in the review', () => {
 
     await act(async () => {
       patchWindow.reveal({ path: 'long.json', line })
-      expect(events.onStates).toHaveBeenLastCalledWith({ 'long.json\u000030': 'loading' })
+      expect(events.onStates).toHaveBeenLastCalledWith(
+        expect.objectContaining({ 'long.json\u000030': 'loading' }),
+      )
     })
 
     const id = 'long.json\u000030'

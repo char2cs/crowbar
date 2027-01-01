@@ -1,6 +1,8 @@
 import { join } from 'node:path'
-import { assertEqual } from '../../lib/wait.mjs'
+import { assert, assertEqual } from '../../lib/wait.mjs'
+import { middleOf } from '../driver/phone.mjs'
 import { KEYBOARD, id } from '../driver/target.mjs'
+import { isWhole } from './pages.mjs'
 
 export const RETURN = '\n'
 const EAR_NAME = 'ear'
@@ -27,6 +29,20 @@ export async function openTerminal(phone) {
   await phone.see(TERMINAL)
   await phone.tap(TERMINAL)
   await phone.see(KEYBOARD)
+}
+
+export async function pressKey(phone, name) {
+  await phone.see(KEYBOARD)
+  const screen = await phone.list()
+  const key = screen.parts.find((part) => part.id === name)
+  assert(key, `the row of keys has “${name}”`)
+  if (!isWhole(key, screen)) await slideKeys(phone, key, screen)
+  await phone.tap(id(name))
+}
+
+function slideKeys(phone, key, { area }) {
+  const way = key.area.x < area.x ? 'right' : 'left'
+  return phone.slide(way, { at: (middleOf(key).y - area.y) / area.height })
 }
 
 export async function run(phone, command) {
