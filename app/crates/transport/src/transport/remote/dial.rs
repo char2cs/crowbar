@@ -113,12 +113,24 @@ mod tests {
 
     use super::*;
 
+    type Trait = (&'static str, fn(&Socket) -> io::Result<bool>);
+
+    const CASES: [Trait; 2] = [
+        ("a small message waits for no answer", |socket| {
+            socket.tcp_nodelay()
+        }),
+        ("a host that went silent is noticed", |socket| {
+            socket.keepalive()
+        }),
+    ];
+
     #[test]
-    fn a_small_message_waits_for_no_answer_to_the_one_before_it() {
+    fn a_connection_is_prepared_for_small_messages_and_long_silences() {
         let socket = Socket::new(Domain::IPV4, Type::STREAM, None).unwrap();
         prepare(&SockRef::from(&socket)).unwrap();
-        assert!(socket.tcp_nodelay().unwrap());
-        assert!(socket.keepalive().unwrap());
+        for (name, has) in CASES {
+            assert!(has(&socket).unwrap(), "{name}");
+        }
     }
 
     #[test]

@@ -4,7 +4,6 @@ use futures_util::stream::{SplitSink, SplitStream};
 use futures_util::{SinkExt, StreamExt};
 use protocol::{DaemonTransport, HostId, PaneId, PaneOrigin, RelayScope};
 use tokio::io::{AsyncRead, AsyncWrite};
-use tokio::net::TcpStream;
 use tokio::sync::{mpsc, oneshot};
 use tokio_tungstenite::tungstenite::Message;
 use tokio_tungstenite::tungstenite::client::IntoClientRequest;
@@ -15,6 +14,7 @@ use tokio_tungstenite::{WebSocketStream, client_async};
 use crate::error::{Error, Result};
 use crate::link::stream::connection::Connection;
 use crate::link::stream::dial::{Dial, Opening};
+use crate::link::stream::relay_socket;
 use crate::request::client::proxy_failure::stream_refusal;
 
 const RELAY_SUBPROTOCOL: &str = "crowbar.relay.v1";
@@ -62,7 +62,7 @@ impl RelayDial {
             .relay_endpoint(&scope)
             .map_err(stream_error)?;
         let address = endpoint.url().trim_start_matches("ws://").to_owned();
-        let tcp = reached(&address)
+        let tcp = relay_socket::connect(&address)
             .await
             .map_err(|source| Error::Stream(format!("connect {address}: {source}")))?;
         let url = format!("{}{STREAM_PATH}", endpoint.url());
@@ -74,12 +74,6 @@ impl Dial for RelayDial {
     fn open(&self) -> Opening<'_> {
         Box::pin(self.connect())
     }
-}
-
-async fn reached(address: &str) -> std::io::Result<TcpStream> {
-    let tcp = TcpStream::connect(address).await?;
-    tcp.set_nodelay(true)?;
-    Ok(tcp)
 }
 
 pub(crate) async fn handshake<S>(
@@ -311,15 +305,5 @@ mod tests {
         )
         .await;
         assert!(matches!(failed, Err(Error::Stream(_))));
-    }
-
-    #[tokio::test]
-    #[ignore = "real-infra: connects on the loopback"]
-    async fn a_small_message_waits_for_no_answer_to_the_one_before_it() {
-        let listener = tokio::net::TcpListener::bind(("127.0.0.1", 0))
-            .await
-            .unwrap();
-        let address = listener.local_addr().unwrap().to_string();
-        assert!(reached(&address).await.unwrap().nodelay().unwrap());
     }
 }
