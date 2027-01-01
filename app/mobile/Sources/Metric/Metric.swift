@@ -23,5 +23,6 @@ enum Metric {
   static let footnoteSize: CGFloat = 13
   static let captionSize: CGFloat = 12
   static let cardCorner: CGFloat = 26
+  static let largeButtonCorner: CGFloat = 40
   static let hairline = 0.1
 }

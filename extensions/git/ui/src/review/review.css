@@ -420,17 +420,20 @@
 
 .rv-segmented {
   display: inline-flex;
+  flex-wrap: wrap;
   min-width: 0;
   max-width: 100%;
   gap: 2px;
   padding: 2px;
-  border-radius: 999px;
+  border-radius: calc(15px * max(1, var(--app-ui-scale, 1)) + 2px);
   background: var(--rv-tray);
 }
 
 .rv-segmented-item {
   display: inline-flex;
+  flex-grow: 1;
   align-items: center;
+  justify-content: center;
   gap: 6px;
   min-width: 0;
   white-space: nowrap;

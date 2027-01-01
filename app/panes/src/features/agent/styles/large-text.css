@@ -21,6 +21,9 @@
   height: auto;
   min-height: 44px;
 }
+:root[data-large-text] .agent-chat .activity .live {
+  height: auto;
+}
 :root[data-large-text] .agent-chat .underbar[data-touch] {
   flex-wrap: wrap;
 }

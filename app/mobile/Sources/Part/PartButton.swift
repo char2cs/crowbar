@@ -4,12 +4,17 @@ struct PartButton: View {
   let button: ActionButton
   let press: () -> Void
   @Environment(Look.self) private var look
+  @Environment(\.dynamicTypeSize) private var textSize
 
   var body: some View {
     shaped
-      .buttonBorderShape(.capsule)
+      .buttonBorderShape(shape)
       .disabled(!button.enabled)
       .accessibilityIdentifier(button.id)
+  }
+
+  private var shape: ButtonBorderShape {
+    textSize.isAccessibilitySize ? .roundedRectangle(radius: Metric.largeButtonCorner) : .capsule
   }
 
   @ViewBuilder private var shaped: some View {
@@ -23,7 +28,11 @@ struct PartButton: View {
 
   private var pressable: some View {
     Button(action: press) {
-      Text(button.title).lineLimit(1).foregroundStyle(look.words(on: button))
+      Text(button.title)
+        .lineLimit(textSize.isAccessibilitySize ? nil : 1)
+        .multilineTextAlignment(.center)
+        .fixedSize(horizontal: false, vertical: textSize.isAccessibilitySize)
+        .foregroundStyle(look.words(on: button))
     }
   }
 }
