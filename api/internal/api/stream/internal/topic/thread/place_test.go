@@ -20,6 +20,7 @@ func TestPlace_TheThreadStaysUnderItsParentUnlessItWasPutSomewhere(t *testing.T)
 	}{
 		{"it is not to move", nil, nil},
 		{"it was put in a folder", &folder.Placement{Folder: "f2", Order: 3}, &thread.Place{Folder: "f2", Order: 3}},
+		{"it was asked with a sort number", &folder.Placement{Folder: "f2", Order: -5}, &thread.Place{Folder: "f2"}},
 		{"it is only to work elsewhere", &folder.Placement{Folder: "f2", Order: folder.NoPosition}, &thread.Place{Folder: "f2", ParentThread: "t0"}},
 	}
 	for _, tt := range tests {

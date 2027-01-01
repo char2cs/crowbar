@@ -2,6 +2,7 @@ package relocation_test
 
 import (
 	"context"
+	"maps"
 	"slices"
 	"testing"
 
@@ -91,26 +92,61 @@ func TestMoveThread_RequestedMoveCarriesTheDrop(t *testing.T) {
 
 func TestMoveThread_ARowPutBackWhereItWorksCallsItsWaitingMoveOff(t *testing.T) {
 	tests := []struct {
-		name string
-		cwd  string
-		want []string
+		name    string
+		cwd     string
+		waiting []string
+		order   int
 	}{
-		{"it works there", "/r", []string{"t1", "near"}},
-		{"it is to work there", "/e", []string{"near"}},
+		{"it works there", "/r", nil, 1},
+		{"it is to work there", "/e", []string{"t1"}, 0},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			w := threadWorld(tc.cwd)
-			placements := w.repo.tree.Placements()
-			placements["near"] = domainfolder.Placement{Folder: "repo", ParentThread: "t1"}
-			w.repo.tree = tree.Load(spaceID, w.repo.tree.Folders(), placements)
+			w := familyWorld(tc.cwd)
+			w.working["t1"] = true
 
-			err := w.mover().MoveThread(t.Context(), request.MoveThread{Space: spaceID, ID: "t1", Parent: "repo", RequestID: "r1"})
+			err := w.mover().MoveThread(t.Context(), request.MoveThread{Space: spaceID, ID: "t1", Parent: "repo", Index: 1, RequestID: "r2"})
 
 			require.NoError(t, err)
-			assert.Equal(t, tc.want, w.threads.kept)
+			assert.Equal(t, tc.waiting, slices.Sorted(maps.Keys(w.threads.waiting)))
+			at, _ := w.repo.tree.Placement("t1")
+			assert.Equal(t, tc.order, at.Order)
 		})
 	}
+}
+
+func TestMoveThread_ARowWhoseMoveIsUnderWayIsNotPutBack(t *testing.T) {
+	w := familyWorld("/r")
+	w.threads.moving = errBoom
+
+	err := w.mover().MoveThread(t.Context(), request.MoveThread{Space: spaceID, ID: "t1", Parent: "repo", Index: 1, RequestID: "r2"})
+
+	require.ErrorIs(t, err, errBoom)
+	assert.Empty(t, w.repo.trace)
+}
+
+func TestMoveThread_ARowWhoseMoveEndedMeanwhileMovesBack(t *testing.T) {
+	w := familyWorld("/r")
+	w.threads.lands = "/e"
+
+	err := w.mover().MoveThread(t.Context(), request.MoveThread{Space: spaceID, ID: "t1", Parent: "repo", Index: 1, RequestID: "r2"})
+
+	require.NoError(t, err)
+	assert.Empty(t, w.repo.trace)
+	require.NotEmpty(t, w.threads.moves)
+	assert.Equal(t, "repo", w.threads.moves[0].To)
+}
+
+func familyWorld(
+	cwd string,
+) *moveWorld {
+	w := threadWorld(cwd)
+	placements := w.repo.tree.Placements()
+	placements["near"] = domainfolder.Placement{Folder: "repo", ParentThread: "t1"}
+	placements["own"] = domainfolder.Placement{Folder: "repo", ParentThread: "t1"}
+	w.repo.tree = tree.Load(spaceID, w.repo.tree.Folders(), placements)
+	w.threads.waiting = map[string]string{"t1": "r1", "near": "r1-near", "own": "other"}
+	return w
 }
 
 func TestMoveThread_RefusedRowsReturnWithTheirReason(t *testing.T) {
@@ -339,6 +375,24 @@ func TestMoveThread_ItsSubThreadsLeaveTheFolderWithIt(t *testing.T) {
 			assert.Equal(t, tc.want, unordered(w.threads.moves))
 		})
 	}
+}
+
+func TestMoveThread_ItsSubThreadsKeepTheirPositions(t *testing.T) {
+	w := threadWorld("/somewhere")
+	placements := w.repo.tree.Placements()
+	placements["second"] = domainfolder.Placement{Folder: "repo", ParentThread: "t1", Order: -3}
+	placements["third"] = domainfolder.Placement{Folder: "repo", ParentThread: "t1", Order: 7}
+	placements["first"] = domainfolder.Placement{Folder: "repo", ParentThread: "t1", Order: -5}
+	w.repo.tree = tree.Load(spaceID, w.repo.tree.Folders(), placements)
+
+	err := w.mover().MoveThread(t.Context(), request.MoveThread{Space: spaceID, ID: "t1", Parent: "elsewhere", RequestID: "r1"})
+
+	require.NoError(t, err)
+	positions := map[string]int{}
+	for _, move := range w.threads.moves[1:] {
+		positions[move.RequestID] = *move.Order
+	}
+	assert.Equal(t, map[string]int{"r1-first": 0, "r1-second": 1, "r1-third": 3}, positions)
 }
 
 func unordered(

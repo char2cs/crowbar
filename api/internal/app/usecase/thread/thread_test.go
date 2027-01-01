@@ -20,7 +20,6 @@ func enginePorts(
 		Registry:      reader,
 		Settings:      editor,
 		SurfaceSetter: editor,
-		MoveCanceller: agents.ThreadRelocator,
 		Prompter:      runs,
 		Answerer:      runs,
 		Stopper:       runs,

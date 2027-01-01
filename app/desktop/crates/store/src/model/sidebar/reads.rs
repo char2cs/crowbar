@@ -4,25 +4,27 @@ pub(crate) mod owner_of;
 mod panels;
 pub(crate) mod project;
 pub(crate) mod space_icons;
+mod tree_rows;
 
 pub(crate) use project::selection::{
     active_project, chosen_project, host_of, shown, slot_of, visited,
 };
 
+pub(crate) use tree_rows::recorded_rows;
+
 pub(crate) use panels::{panel_context, panels};
 pub(crate) use project::listing::{host_of_slot, projects, projects_among, projects_on};
 
 use sidebar::{
-    DropMode, DropModes, FileRow, Focus, MoveTarget, Notice, ProjectId, ProjectTree, Reach, RowId,
-    RowKind, RowTree, ScopeSync,
+    DropMode, DropModes, FileRow, Focus, MoveTarget, Notice, ProjectId, ProjectTree, Reach, Row,
+    RowId, RowKind, RowTree, ScopeSync,
 };
 
 use crate::model::live::{Entities, Follower, HostSlot, LinkState, State};
 use crate::model::sidebar::reads::file::{file_rows, files};
 use crate::model::sidebar::reads::owner_of::{folder_of, lacks_checkout};
-use crate::model::sidebar::rows::appearance::decor::Decor;
 use crate::model::sidebar::rows::spaces::held_actions;
-use crate::model::sidebar::rows::spaces::{pending as pending_rows, space_operation, space_rows};
+use crate::model::sidebar::rows::spaces::space_operation;
 
 pub(crate) fn sync_on(
     state: &State,
@@ -66,12 +68,7 @@ pub(crate) fn tree(
         return ProjectTree::default();
     };
     let store = state.intents.view(slot);
-    let pending = pending_rows::drawn(&store, &state.local_rows);
-    let mut rows = space_rows::of(
-        &store,
-        (&pending, &state.intents.placings(&slot.spec.id)),
-        &Decor::of(slot, project.as_str(), &state.icons),
-    );
+    let mut rows = tree_rows::drawn(state, (slot, project));
     let actions: Vec<_> = state
         .intents
         .actions()
@@ -152,7 +149,7 @@ pub(crate) fn move_targets(
 
 fn path_to(
     store: &Entities,
-    rows: &[sidebar::Row],
+    rows: &[Row],
     index: usize,
 ) -> String {
     let nesting = RowTree::new(rows);
@@ -167,7 +164,7 @@ fn path_to(
 
 fn name_of<'a>(
     store: &'a Entities,
-    row: &'a sidebar::Row,
+    row: &'a Row,
 ) -> &'a str {
     let folder = folder_of(store, row.id.as_str());
     let named = folder.map(|folder| folder.style.label.as_str());

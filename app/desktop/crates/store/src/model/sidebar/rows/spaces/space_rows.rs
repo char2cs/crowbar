@@ -10,25 +10,47 @@ use crate::model::live::ThreadRecord;
 use crate::model::sidebar::rows::appearance::decor::Decor;
 use crate::model::sidebar::rows::emission::emitter::Emitter;
 use crate::model::sidebar::rows::forest::{self, Item, ItemKind};
+use crate::model::sidebar::rows::spaces::waiting_moves;
+
+pub(crate) type Held<'a> = (&'a [PendingRow], &'a [&'a Placing]);
 
 pub(crate) fn of(
     store: &Entities,
     (pending, placings): (&[PendingRow], &[&Placing]),
     decor: &Decor<'_>,
 ) -> Vec<Row> {
+    let owners = owners_of(store, decor.space());
+    let waiting = waiting_moves::of(store, decor.space(), &owners);
+    let free = |waits: &Placing| !placings.iter().any(|held| held.row == waits.row);
+    let waiting: Vec<Placing> = waiting.into_iter().filter(free).collect();
+    with(store, (pending, placings), decor, &waiting)
+}
+
+pub(crate) fn recorded(
+    store: &Entities,
+    held: Held<'_>,
+    decor: &Decor<'_>,
+) -> Vec<Row> {
+    with(store, held, decor, &[])
+}
+
+fn with(
+    store: &Entities,
+    held: Held<'_>,
+    decor: &Decor<'_>,
+    waiting: &[Placing],
+) -> Vec<Row> {
+    let (pending, placings) = held;
     let space = decor.space();
     let owners = owners_of(store, space);
     let items = items_of(store, space, pending);
     let folded = forest::fold_owners(forest::build(&items), &owners);
     let gone = gone_folders(store, space);
-    let waiting = waiting_moves(store, (space, &owners));
-    let moved = waiting
-        .iter()
-        .chain(placings.iter().copied())
-        .fold(folded, |trees, placing| {
-            forest::placed(trees, (&owners, &gone), placing)
-        });
-    let trees = forest::spliced(moved, &gone);
+    let moved = placings.iter().fold(folded, |trees, placing| {
+        forest::placed(trees, (&owners, &gone), placing)
+    });
+    let stands = forest::standing(moved, (&owners, &gone), waiting);
+    let trees = forest::spliced(stands, &gone);
     let emitter = Emitter {
         store,
         pending,
@@ -56,18 +78,6 @@ fn gone_folders(
         .filter(|folder| folder.detached)
         .map(|folder| folder.id.clone())
         .collect()
-}
-
-fn waiting_moves(
-    store: &Entities,
-    (space, owners): (&str, &HashMap<String, String>),
-) -> Vec<Placing> {
-    let owns = |thread: &ThreadRecord| owners.values().any(|owner| owner == &thread.thread);
-    let threads = store.threads.values();
-    let here = threads.filter(|thread| thread.space_id == space && !owns(thread));
-    let mut waiting: Vec<Placing> = here.filter_map(ThreadRecord::destination).collect();
-    waiting.sort_by_key(|placing| placing.index);
-    waiting
 }
 
 fn owners_of(
@@ -288,6 +298,25 @@ mod tests {
             let shown: Vec<&str> = ids.into_iter().filter(|id| *id != "loose").collect();
             assert_eq!(shown, order, "{to:?}");
         }
+    }
+
+    #[test]
+    fn a_waiting_thread_that_is_dropped_again_stands_where_it_was_dropped() {
+        let store = held(plus([waiting(
+            "a",
+            &json!({"folderId": "repo", "order": 0}),
+        )]));
+        let placing = Placing {
+            row: "a".into(),
+            under: "notes".into(),
+            parent: "notes".into(),
+            index: 0,
+        };
+        let (slots, icons) = (SlotStore::default(), IconCache::default());
+        let decor = Decor::new(("p", &slots, &icons), BTreeSet::new());
+        let rows = of(&store, (&[], &[&placing]), &decor);
+        let at = |id: &str| rows.iter().position(|row| row.id.as_str() == id);
+        assert_eq!(at("a"), at("notes").map(|notes| notes + 1));
     }
 
     #[test]

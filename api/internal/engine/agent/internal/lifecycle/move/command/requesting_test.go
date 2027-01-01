@@ -4,10 +4,12 @@ import (
 	"context"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/move/command"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/submission"
 
 	"github.com/stretchr/testify/require"
 )
@@ -70,4 +72,21 @@ func TestMoveRequestRequest(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, tc.run)
 	}
+}
+
+func TestMoveRequestRequest_AMoveUnderWayIsNotReplacedByTheUser(t *testing.T) {
+	applying := command.MoveRow(t, runner.Move{Phase: runner.MoveApplying, RequestID: "m1", To: "f1"})
+	store := command.StoreWith(t, []ledger.Row{applying})
+	never := func(
+		context.Context,
+		string,
+	) bool {
+		return false
+	}
+	request := command.NewRequest(store, command.FakeSnapshots{}, never, nil)
+
+	_, err := request.Request(context.Background(), "t1", runner.Move{RequestID: "m2", To: "f2", By: event.OriginKindUser})
+
+	require.ErrorIs(t, err, submission.ErrMoveUnderWay)
+	require.Len(t, store.Kinds(), 1)
 }
