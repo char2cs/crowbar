@@ -70,13 +70,15 @@ fn unasked(
     panel.is_some_and(|panel| !panel.asked())
 }
 
-fn begin_unasked(state: &mut State) -> Vec<Asked> {
-    let followers = state.panels.followers();
-    let unanswered: Vec<Follower> = followers
-        .into_iter()
+fn unanswered(state: &State) -> Vec<Follower> {
+    let followers = state.panels.followers().into_iter();
+    followers
         .filter(|follower| unasked(state, *follower))
-        .collect();
-    unanswered
+        .collect()
+}
+
+fn begin_unasked(state: &mut State) -> Vec<Asked> {
+    unanswered(state)
         .into_iter()
         .filter_map(|follower| begin(state, follower))
         .collect()
@@ -86,6 +88,9 @@ pub(crate) fn ask(
     hub: &Arc<Hub>,
     (handle, outcome): (&Handle, &OutcomeSink),
 ) {
+    if hub.read(|state| unanswered(state).is_empty()) {
+        return;
+    }
     for asked in hub.edit_view(begin_unasked) {
         spawn_load(hub, (handle, outcome), asked);
     }
@@ -298,5 +303,13 @@ mod tests {
         for case in CASES {
             case();
         }
+    }
+
+    #[tokio::test]
+    async fn a_look_that_finds_nobody_waiting_wakes_nobody() {
+        let (state, _daemon) = state();
+        let hub = Hub::new(state, Arc::new(|| panic!("nothing changed")));
+        let outcome: OutcomeSink = Arc::new(|_| {});
+        ask(&hub, (&Handle::current(), &outcome));
     }
 }

@@ -123,6 +123,15 @@ impl State {
         errors
     }
 
+    pub(crate) fn is_row_of_an_awaited_tree(
+        &self,
+        host: &str,
+        frame: &Frame,
+    ) -> bool {
+        let slot = self.hosts.iter().find(|slot| slot.spec.id == host);
+        slot.is_some_and(|slot| slot.store.awaits(frame))
+    }
+
     pub(crate) fn set_terminal_threads(
         &mut self,
         host: &str,
