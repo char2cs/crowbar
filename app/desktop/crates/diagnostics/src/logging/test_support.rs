@@ -1,12 +1,19 @@
 use std::collections::BTreeMap;
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 
 use crate::logging::file::log_file::LogFile;
 use crate::logging::file::log_store::LogStore;
 
 type Content = Arc<Mutex<Vec<u8>>>;
+
+#[derive(Clone, Default)]
+pub(crate) struct FaultyWriter {
+    content: Content,
+    broken: Arc<AtomicBool>,
+}
 
 #[derive(Debug, Default)]
 pub(crate) struct InMemoryLogStore {
@@ -29,6 +36,42 @@ impl Write for Appender {
 
     fn flush(&mut self) -> io::Result<()> {
         Ok(())
+    }
+}
+
+impl FaultyWriter {
+    pub(crate) fn break_it(&self) {
+        self.broken.store(true, Ordering::Relaxed);
+    }
+
+    pub(crate) fn mend_it(&self) {
+        self.broken.store(false, Ordering::Relaxed);
+    }
+
+    pub(crate) fn text(&self) -> String {
+        let bytes = self.content.lock().unwrap_or_else(PoisonError::into_inner);
+        String::from_utf8_lossy(&bytes).into_owned()
+    }
+
+    fn check(&self) -> io::Result<()> {
+        if self.broken.load(Ordering::Relaxed) {
+            return Err(io::Error::from(io::ErrorKind::BrokenPipe));
+        }
+        Ok(())
+    }
+}
+
+impl Write for FaultyWriter {
+    fn write(
+        &mut self,
+        buf: &[u8],
+    ) -> io::Result<usize> {
+        self.check()?;
+        Appender(Arc::clone(&self.content)).write(buf)
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        self.check()
     }
 }
 

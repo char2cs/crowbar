@@ -10,3 +10,4 @@ pub(crate) use crash_report::CrashReport;
 pub use file::log_paths::LogPaths;
 pub(crate) use file::rotating_log::RotatingLog;
 pub(crate) use sink::log_sink::LogSink;
+pub(crate) use sink::outlet::Outlet;
