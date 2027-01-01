@@ -49,6 +49,14 @@ impl Theme {
         match surface {
             Surface::Window => self.window_palette(),
             Surface::Chrome => self.chrome_palette(),
+            Surface::Ground => self.ground_palette(),
+        }
+    }
+
+    fn ground_palette(&self) -> Palette {
+        match self.tint.and_then(SpaceTint::ink) {
+            Some(_) => self.chrome_palette(),
+            None => self.window_palette(),
         }
     }
 
@@ -309,6 +317,20 @@ mod tests {
     #[test]
     fn the_chrome_surface_wears_the_tint_s_ink_and_appearance() {
         check(Surface::Chrome, CHROME_CASES);
+    }
+
+    #[test]
+    fn the_ground_is_the_chrome_s_in_a_space_with_an_ink_and_the_window_s_without() {
+        let plain = SpaceTint::of(hex(ACCENT), Appearance::Dark);
+        let cases = [
+            (light(), Surface::Window),
+            (light().with_tint(plain), Surface::Window),
+            (tinted(), Surface::Chrome),
+            (dark_chrome(), Surface::Chrome),
+        ];
+        for (theme, alike) in cases {
+            assert_eq!(theme.palette(Surface::Ground), theme.palette(alike));
+        }
     }
 
     #[test]
