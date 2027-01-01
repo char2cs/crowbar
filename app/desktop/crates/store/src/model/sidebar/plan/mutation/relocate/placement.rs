@@ -1,48 +1,56 @@
 use sidebar::{DropMode, Row, RowTree};
 
+use crate::model::sidebar::plan::mutation::relocate::levels::{
+    Levels, at, id, index_between, level_of,
+};
 use crate::model::sidebar::plan::mutation::relocate::slot::Slot;
 
 pub(crate) fn slot_for(
-    rows: &[Row],
+    rows: Levels<'_>,
     (moved, target): (&str, &str),
     mode: DropMode,
 ) -> Option<Slot> {
-    let at = |id: &str| rows.iter().position(|row| row.id.as_str() == id);
-    let (subject, over) = (at(moved)?, at(target)?);
-    let tree = RowTree::new(rows);
+    let over = at(rows.drawn, target)?;
     let container = match mode {
         DropMode::Into => Some(over),
-        DropMode::Before | DropMode::After => tree.parent(over),
+        DropMode::Before | DropMode::After => RowTree::new(rows.drawn).parent(over),
     };
-    let rest: Vec<usize> = tree.children(container).filter(|i| *i != subject).collect();
-    let beside = rest.iter().position(|index| *index == over);
-    let index = match mode {
-        DropMode::Into => rest.len(),
-        DropMode::Before => beside.unwrap_or(rest.len()),
-        DropMode::After => beside.map_or(rest.len(), |at| at + 1),
+    let parent = container.map_or_default(|index| id(rows.drawn, index));
+    let level = level_of(rows.drawn, parent, moved);
+    let beside = level.iter().position(|row| *row == target);
+    let cut = match mode {
+        DropMode::Into => level.len(),
+        DropMode::Before => beside.unwrap_or(level.len()),
+        DropMode::After => beside.map_or(level.len(), |at| at + 1),
     };
-    let id = |index: Option<usize>| {
-        let row = index.and_then(|index| rows.get(index));
-        row.map_or_default(|row| row.id.as_str().to_owned())
-    };
-    Some(Slot {
-        parent: id(container),
-        from: id(tree.parent(subject)),
-        index,
-    })
+    let there = level_of(rows.recorded, parent, moved);
+    let index = index_between(level.split_at(cut), &there);
+    slot(rows.recorded, (moved, parent), index)
 }
 
 pub(crate) fn slot_at_the_top(
-    rows: &[Row],
+    rows: Levels<'_>,
     moved: &str,
 ) -> Option<Slot> {
-    let subject = rows.iter().position(|row| row.id.as_str() == moved)?;
-    let tree = RowTree::new(rows);
-    let holder = tree.parent(subject).and_then(|at| rows.get(at));
+    let level = level_of(rows.drawn, "", moved);
+    let there = level_of(rows.recorded, "", moved);
+    slot(
+        rows.recorded,
+        (moved, ""),
+        index_between((&level, &[]), &there),
+    )
+}
+
+fn slot(
+    recorded: &[Row],
+    (moved, parent): (&str, &str),
+    index: usize,
+) -> Option<Slot> {
+    let from = RowTree::new(recorded).parent(at(recorded, moved)?);
     Some(Slot {
-        parent: String::new(),
-        from: holder.map_or_default(|row| row.id.as_str().to_owned()),
-        index: tree.children(None).filter(|at| *at != subject).count(),
+        parent: parent.to_owned(),
+        from: from.map_or_default(|index| id(recorded, index).to_owned()),
+        index,
     })
 }
 
@@ -62,26 +70,35 @@ mod tests {
         ]
     }
 
-    fn slot(
+    fn slotted(
         rows_moved: (&str, &str),
         mode: DropMode,
     ) -> Option<(String, usize)> {
-        slot_for(&rows(), rows_moved, mode).map(|slot| (slot.parent, slot.index))
+        let rows = rows();
+        let levels = Levels {
+            drawn: &rows,
+            recorded: &rows,
+        };
+        slot_for(levels, rows_moved, mode).map(|slot| (slot.parent, slot.index))
     }
 
     #[test]
     fn before_and_after_count_among_the_siblings_with_the_moved_row_lifted_out() {
         let top = |index| Some((String::new(), index));
-        assert_eq!(slot(("a", "r"), DropMode::Before), top(1));
-        assert_eq!(slot(("a", "r"), DropMode::After), top(2), "a folder counts");
-        assert_eq!(slot(("r", "a"), DropMode::After), top(1));
-        assert_eq!(slot(("a", "g"), DropMode::After), Some(("f".into(), 1)));
+        assert_eq!(slotted(("a", "r"), DropMode::Before), top(1));
+        assert_eq!(
+            slotted(("a", "r"), DropMode::After),
+            top(2),
+            "a folder counts"
+        );
+        assert_eq!(slotted(("r", "a"), DropMode::After), top(1));
+        assert_eq!(slotted(("a", "g"), DropMode::After), Some(("f".into(), 1)));
     }
 
     #[test]
     fn into_appends_to_the_container_and_an_unknown_row_has_no_slot() {
-        assert_eq!(slot(("a", "f"), DropMode::Into), Some(("f".into(), 1)));
-        assert_eq!(slot(("f", "g"), DropMode::Into), Some(("g".into(), 0)));
-        assert_eq!(slot(("a", "missing"), DropMode::Before), None);
+        assert_eq!(slotted(("a", "f"), DropMode::Into), Some(("f".into(), 1)));
+        assert_eq!(slotted(("f", "g"), DropMode::Into), Some(("g".into(), 0)));
+        assert_eq!(slotted(("a", "missing"), DropMode::Before), None);
     }
 }
