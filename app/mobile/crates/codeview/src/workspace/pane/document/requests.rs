@@ -123,6 +123,7 @@ mod tests {
         screen.type_into_file("un");
         screen.leave();
         let documents = Rc::<FakeDocuments>::clone(&screen.documents);
+        drop(screen);
         let mut again = Screen::started_again(cx, (documents, Layout::default()));
         again.open_path("a.rs");
         assert_eq!(again.text_of("a.rs"), "unsaved");
@@ -139,6 +140,7 @@ mod tests {
             Rc::<FakeDocuments>::clone(&screen.documents),
             screen.saved(),
         );
+        drop(screen);
         let mut again = Screen::started_again(cx, kept);
         assert_eq!(again.shown_text(), "hello");
         assert!(again.is_marked("Untitled"));
