@@ -46,6 +46,10 @@ export async function sendFirst(scene, spaceId, text) {
     const all = await added()
     return all.length ? all : null
   })
-  const thread = await agent.pickUp({ id: made, spaceId }, text)
+  const kept = await computer.news.until('keep the first message', async () => {
+    const [first] = await agent.arrived({ id: made, spaceId })
+    return first
+  })
+  const thread = await agent.pickUp({ id: made, spaceId }, kept.text)
   return { thread, added }
 }

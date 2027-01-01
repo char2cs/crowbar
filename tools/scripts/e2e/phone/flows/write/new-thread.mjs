@@ -40,6 +40,8 @@ export default {
   },
 }
 
+const asHeading = (firstLine) => `# ${firstLine}`
+
 async function talk(scene, { message, answer }, folderId) {
   const { phone, agent, household } = scene
   const { thread, added } = await sendFirst(scene, household.spaces[SPACES[0]], message)
@@ -49,7 +51,7 @@ async function talk(scene, { message, answer }, folderId) {
   const arrived = await agent.arrived(thread)
   assertEqual(
     arrived.map(({ text }) => text),
-    [message],
+    [asHeading(message)],
     `the message arrived once; the computer has ${JSON.stringify(arrived)}`,
   )
   assertEqual((await added()).length, 1, 'one thread was made')
