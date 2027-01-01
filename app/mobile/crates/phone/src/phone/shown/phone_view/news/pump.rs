@@ -1,5 +1,6 @@
 use async_channel::Receiver;
 use gpui::{AsyncWindowContext, Context, WeakEntity, Window};
+use sidebar::RowId;
 use store::Outcome;
 use ui::{ToastContent, ToastKind, ToastLifetime};
 
@@ -106,8 +107,20 @@ impl PhoneView {
                 type_id,
                 blob_key,
             } => self.attach_to_the_page((&pane, &type_id, &blob_key), cx),
+            Outcome::RevealFolder(row) => self.take_the_move(row, cx),
             other => self.pass_to_the_work(other, cx),
         }
+    }
+
+    fn take_the_move(
+        &self,
+        row: String,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let taken = RowId::from(row.as_str());
+        self.threads
+            .update(cx, |threads, _| threads.accepted(&taken));
+        self.pass_to_the_work(Outcome::RevealFolder(row), cx);
     }
 
     pub(crate) fn show_note(
@@ -218,6 +231,35 @@ mod tests {
         opened.tell(r#"{"kind":"landed"}"#);
         opened.settle();
         let said = ("Move".to_owned(), "It is still working".to_owned());
+        assert_eq!(opened.problem(), Some(said));
+    }
+
+    #[gpui::test]
+    fn after_a_drop_the_computer_took_a_refusal_is_said_at_once(cx: &mut TestAppContext) {
+        let mut opened = open(cx, (Route::default(), px(402.0)));
+        opened.press_part("row inv demo");
+        let rows = opened.ids_of("row inv");
+        let [onto, .., held] = &rows[..] else {
+            panic!("two rows: {rows:?}");
+        };
+        let from = opened.part(held).center();
+        let onto = opened.part(onto).center();
+        let carry = |at: Point<Pixels>, phase: &str| {
+            format!(
+                r#"{{"kind":"carry","row":"{held}","at":{{"x":{},"y":{}}},"phase":"{phase}"}}"#,
+                f32::from(at.x),
+                f32::from(at.y)
+            )
+        };
+        opened.tell(&carry(from, "began"));
+        assert!(opened.ear.asked(&carry(onto, "ended")).is_some());
+        let row = held.rsplit(' ').next().expect("the row");
+        opened.send(Outcome::RevealFolder(row.to_owned()));
+        opened.send(Outcome::Refused {
+            title: "Delete".into(),
+            reason: "It has changes".into(),
+        });
+        let said = ("Delete".to_owned(), "It has changes".to_owned());
         assert_eq!(opened.problem(), Some(said));
     }
 

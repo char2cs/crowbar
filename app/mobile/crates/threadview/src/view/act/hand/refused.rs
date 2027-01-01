@@ -14,6 +14,14 @@ impl View {
         cx: &mut Context<'_, Self>,
     ) -> bool {
         self.refresh(cx);
+        let flying = self.dropped.as_mut().filter(|parting| parting.returns);
+        let returning = self.landing.as_mut().filter(|parting| parting.returns);
+        if let Some(parting) = returning.or(flying) {
+            let first = parting.problem.take();
+            let both = first.into_iter().chain([(title, reason)]);
+            both.for_each(|(title, reason)| cx.emit(Event::Problem { title, reason }));
+            return true;
+        }
         let Some(mut dropped) = self.dropped.take() else {
             return false;
         };
@@ -28,6 +36,14 @@ impl View {
             self.turn_around(cx);
         }
         is_back
+    }
+
+    pub fn accepted(
+        &mut self,
+        row: &RowId,
+    ) {
+        self.dropped
+            .take_if(|dropped| &dropped.row == row && !dropped.returns);
     }
 
     pub(crate) fn hand_over(
@@ -233,6 +249,76 @@ mod tests {
         assert_eq!(screen.ids("row"), ids);
         let value = screen.element("row home ideas").value;
         assert_eq!(value.as_deref(), Some("2 threads, Working"));
+    }
+
+    fn problems(screen: &Screen<'_>) -> Vec<String> {
+        let told = screen.told.borrow();
+        let said = told.iter().filter_map(|event| match event {
+            Event::Problem { reason, .. } => Some(reason.clone()),
+            _ => None,
+        });
+        said.collect()
+    }
+
+    fn refuse_for(
+        screen: &mut Screen<'_>,
+        reason: &str,
+    ) -> bool {
+        let words = ("Move".to_owned(), reason.to_owned());
+        screen
+            .view
+            .update(screen.cx, |view, cx| view.turned_down(words, cx))
+    }
+
+    fn drop_again(screen: &mut Screen<'_>) {
+        screen.answer(&Answer::Landed);
+        screen.told.borrow_mut().clear();
+        let own = screen.part_of("row home locks", 0.5);
+        let above = screen.part_of("row home ideas", 0.05);
+        screen.carry("row home locks", own, Phase::Began);
+        screen.carry("row home locks", above, Phase::Ended);
+    }
+
+    fn says_both(
+        screen: &mut Screen<'_>,
+        landed_between: &[Answer],
+    ) {
+        assert!(refuse_for(screen, "first"));
+        for answer in landed_between {
+            screen.answer(answer);
+        }
+        assert!(refuse_for(screen, "second"));
+        screen.answer(&Answer::Landed);
+        screen.wait(SETTLE);
+        screen.wait(SETTLE);
+        assert_eq!(problems(screen), ["first", "second"], "{landed_between:?}");
+    }
+
+    #[gpui::test]
+    fn a_second_refusal_says_both_in_order_and_none_twice(cx: &mut TestAppContext) {
+        let mut screen = dropped_above_ideas(cx);
+        says_both(&mut screen, &[]);
+        drop_again(&mut screen);
+        says_both(&mut screen, &[Answer::Landed]);
+    }
+
+    fn is_the_drops_after_taking(
+        cx: &mut TestAppContext,
+        row: &str,
+    ) -> bool {
+        let mut screen = dropped_above_ideas(cx);
+        let taken = RowId::from(row);
+        screen
+            .view
+            .update(screen.cx, |view, _| view.accepted(&taken));
+        refuse(&mut screen)
+    }
+
+    #[gpui::test]
+    fn a_drop_the_computer_took_is_forgotten(cx: &mut TestAppContext) {
+        for (row, is_still_its) in [("locks", false), ("ideas", true)] {
+            assert_eq!(is_the_drops_after_taking(cx, row), is_still_its, "{row}");
+        }
     }
 
     #[test]
