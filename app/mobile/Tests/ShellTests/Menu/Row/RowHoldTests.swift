@@ -4,6 +4,8 @@ import XCTest
 @testable import Crowbar
 
 final class RowHoldTests: XCTestCase {
+  private static let screen = CGRect(x: 0, y: 0, width: 400, height: 800)
+
   private struct Case {
     let answer: Data
     let opens: Bool
@@ -25,7 +27,7 @@ final class RowHoldTests: XCTestCase {
       Case(answer: Data(bare.utf8), opens: false, told: nil),
       Case(answer: Data(#"{"kind":"row","row":null}"#.utf8), opens: false, told: nil),
     ]
-    let host = UIView()
+    let host = UIView(frame: Self.screen)
     for item in cases {
       let rust = Rust(answering: item.answer)
       let hold = hold(rust, in: host)

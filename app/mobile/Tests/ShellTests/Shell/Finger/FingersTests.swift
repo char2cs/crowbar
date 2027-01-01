@@ -16,9 +16,16 @@ final class FingersTests: XCTestCase {
 
   private final class Landing: UITouch {
     private let place: CGPoint
+    private let touched: UIView?
 
-    init(at place: CGPoint) {
+    override var view: UIView? { touched }
+
+    init(
+      at place: CGPoint,
+      on touched: UIView? = nil
+    ) {
       self.place = place
+      self.touched = touched
       super.init()
     }
 
@@ -48,6 +55,18 @@ final class FingersTests: XCTestCase {
       _ = fingers.gestureRecognizerShouldBegin(pan)
       let touch = FingerTouch(at: landed, movement: CGPoint(x: 10, y: 1), in: host)
       XCTAssertEqual(rust.told, [.findSwipe(touch)])
+    }
+  }
+
+  @MainActor
+  func testAFingerOnANoteBelongsToTheNote() {
+    let host = UIView()
+    let fingers = Fingers(on: host, answers: Answers(ask: { _ in Data() }), tell: { _ in })
+    let note = NoteView(strip: nil, say: { _ in })
+    host.addSubview(note)
+    for (touched, isHeard) in [(host, true), (note, false), (note.words, false)] {
+      let touch = Landing(at: .zero, on: touched)
+      XCTAssertEqual(fingers.gestureRecognizer(fingers.pan, shouldReceive: touch), isHeard)
     }
   }
 
