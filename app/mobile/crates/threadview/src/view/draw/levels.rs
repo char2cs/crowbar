@@ -1,7 +1,7 @@
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, Context, InteractiveElement, IntoElement, ParentElement,
+    AnyElement, Context, Div, InteractiveElement, IntoElement, ParentElement, Stateful,
     StatefulInteractiveElement, Styled, div, px,
 };
 use sheet::Insets;
@@ -67,7 +67,10 @@ impl View {
         let spot = self.spot(place.level).filter(|_| place.level > 0);
         let content = match spot {
             None => self.home(look, cx),
-            Some(spot) => self.leaf((&spot, at), look, cx),
+            Some(spot) => {
+                let list = self.leaf((&spot, at), look, cx);
+                list.child(self.tail(&spot)).into_any_element()
+            },
         };
         let Insets { left, right, .. } = self.stand.insets;
         let within = div()
@@ -112,8 +115,7 @@ impl View {
         });
         let near: Vec<(f32, Spot)> = beside.collect();
         let pages = near.into_iter().map(|(away, spot)| {
-            let list = self.leaf((&spot, 0), look, cx);
-            let working = self.working(&spot.space, look, cx);
+            let (list, working) = self.home_page(&spot, look, cx);
             div()
                 .absolute()
                 .top_0()
@@ -128,12 +130,39 @@ impl View {
         div().size_full().children(pages).into_any_element()
     }
 
+    fn home_page(
+        &mut self,
+        spot: &Spot,
+        look: &Look,
+        cx: &Context<'_, Self>,
+    ) -> (Stateful<Div>, Option<AnyElement>) {
+        let list = self.leaf((spot, 0), look, cx);
+        if self.ends_the_list(&spot.space, look) {
+            let section = self.working_at_the_end(&spot.space, look, cx);
+            return (list.children(section), None);
+        }
+        let list = list.child(self.tail(spot));
+        (list, self.working(&spot.space, look, cx))
+    }
+
+    fn tail(
+        &mut self,
+        spot: &Spot,
+    ) -> Div {
+        let is_at_work = self.is_at_work(&spot.space);
+        let tail = match (&spot.place, is_at_work) {
+            (Place::Home, true) => OVER_WORKING,
+            _ => TAIL + self.stand.insets.bottom,
+        };
+        div().h(px(tail))
+    }
+
     fn leaf(
         &mut self,
         (spot, at): (&Spot, usize),
         look: &Look,
         cx: &Context<'_, Self>,
-    ) -> AnyElement {
+    ) -> Stateful<Div> {
         let page = self.page(spot, self.width(), look);
         let spread = self.spread_on((spot, &page), cx);
         let extents = spread
@@ -144,11 +173,6 @@ impl View {
         let marks = self.marks(at);
         let rows = Rowset::new((spot.clone(), page), look, &self.sights, cx.weak_entity());
         let rows = rows.marked(marks).spread(spread);
-        let is_at_work = self.is_at_work(&spot.space);
-        let tail = match (&spot.place, is_at_work) {
-            (Place::Home, true) => OVER_WORKING,
-            _ => TAIL + self.stand.insets.bottom,
-        };
         div()
             .id(("list", at))
             .absolute()
@@ -161,8 +185,6 @@ impl View {
             .child(VirtualRows::new(extents, move |range, _, _| {
                 rows.built(range)
             }))
-            .child(div().h(px(tail)))
-            .into_any_element()
     }
 
     fn spread_on(

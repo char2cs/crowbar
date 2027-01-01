@@ -178,7 +178,7 @@ impl View {
 #[cfg(test)]
 mod tests {
     use gpui::{Bounds, Pixels, Point, TestAppContext, point, px};
-    use sheet::Answer;
+    use sheet::{Answer, Request};
     use sidebar::{Command, DropMode, ProjectId, RowId};
 
     use super::*;
@@ -438,5 +438,30 @@ mod tests {
                 .view
                 .read_with(screen.cx, |view, _| view.is_carrying())
         );
+    }
+
+    #[gpui::test]
+    fn the_largest_text_is_carried_by_its_higher_rows(cx: &mut TestAppContext) {
+        let mut screen = screen(cx);
+        screen
+            .cx
+            .update(|window, _| window.set_rem_size(px(16.0 * 53.0 / 17.0)));
+        screen.refresh();
+        let row = screen.element("row home locks").frame;
+        let second = screen.element("row home ideas").frame;
+        lift(&mut screen, "row home locks");
+        let above = point(second.center().x, second.top() + px(4.0));
+        let reply = screen.carry("row home locks", above, Phase::Moved);
+        let Some(Request::Drop { frame, .. }) = reply else {
+            panic!("an answer: {reply:?}");
+        };
+        let frame = frame.expect("a place");
+        assert!((frame.height - f32::from(row.size.height)).abs() < 0.5);
+        screen.wait(SETTLE);
+        let moved = screen.element("row home ideas").frame.top();
+        assert!(moved >= second.top() + row.size.height, "{moved:?}");
+        screen.carry("row home locks", above, Phase::Ended);
+        let wanted = dropped("locks", "ideas", DropMode::Before);
+        assert_eq!(*screen.shell.sent.borrow(), [wanted]);
     }
 }
