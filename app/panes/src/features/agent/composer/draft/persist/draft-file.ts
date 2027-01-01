@@ -107,6 +107,7 @@ export function moveDraftFiles(draftId: string, chatId: string): Promise<void> {
   return inTurn('Could not hand the attached files on', async () => {
     show(draftId, undefined)
     await moveStored(draftId, chatId)
+    show(chatId, await storedDraftFiles(chatId))
   })
 }
 

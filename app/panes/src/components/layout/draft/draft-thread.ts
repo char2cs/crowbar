@@ -3,6 +3,7 @@ import { UserFacingError } from '@/lib/errors/user-facing-error'
 import {
   forgetDraftFiles,
   moveDraftFiles,
+  openDraftFiles,
   storedDraftFiles,
   whileSendingFiles,
   type DraftFile,
@@ -95,6 +96,7 @@ export function finishDraftThread(chatId: string, prompt: DraftPrompt): Promise<
 }
 
 async function finishLeftFiles(chatId: string): Promise<void> {
+  await openDraftFiles(chatId)
   const files = await storedDraftFiles(chatId)
   if (!files?.length) return
   await whileLocked(chatId, async () => {

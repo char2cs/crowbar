@@ -3,6 +3,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { askItem } from '@/__tests__/__fixtures__/transcript/ledger-rows'
 import * as commands from '@/features/agent/api/chat/agent-chat-commands'
 import { refusal } from '@/features/agent/stores/outbox/outbox'
+import * as threads from '@/components/layout/draft/draft-thread'
+import type { DraftFile } from '@/features/agent/composer/draft/persist/draft-file'
 import type { AskItem } from '@/features/agent/stores/item/work/ask-item'
 import type { AgentChatViewProps } from '@/features/agent/chat/view/agent-chat-view-props'
 import type { ChatState } from '@/features/agent/chat/chat-state'
@@ -60,6 +62,7 @@ function setup(
   over: Record<string, unknown>,
   send: { ok: boolean; error?: string },
   asks: AskItem[] = [],
+  unsentFiles?: DraftFile[],
 ) {
   const composer = {
     read: vi.fn(() => 'hello'),
@@ -79,7 +82,7 @@ function setup(
   const noteArrival = vi.fn()
   const state = {
     draft: { composer, prompts, history },
-    feed: { facts: { working: false, asks } },
+    feed: { facts: { working: false, asks }, unsentFiles },
     blank: { blank: false, noteArrival },
   } as unknown as ChatState
   const props = {
@@ -109,6 +112,18 @@ describe('useChatInput send', () => {
     const t = setup({ offline: true }, { ok: true })
     t.send()
     expect(t.composer.setError).toHaveBeenCalledWith(OFFLINE)
+    expect(t.prompts.send).not.toHaveBeenCalled()
+    expect(t.composer.clear).not.toHaveBeenCalled()
+  })
+
+  it('keeps the message while a file of it is not sent, and sends the file again', () => {
+    const again = vi.spyOn(threads, 'finishUnsentFiles').mockResolvedValue()
+    const refuse = vi.spyOn(commands, 'answerChoice')
+    const t = setup({}, { ok: true }, [permission('a1')], [new File(['x'], 'a.txt')])
+    t.send()
+    expect(t.composer.setError).toHaveBeenCalledWith(expect.stringContaining('a.txt'))
+    expect(again).toHaveBeenCalledWith('chat')
+    expect(refuse).not.toHaveBeenCalled()
     expect(t.prompts.send).not.toHaveBeenCalled()
     expect(t.composer.clear).not.toHaveBeenCalled()
   })
