@@ -31,7 +31,6 @@ impl Ear {
         &self,
         question: &str,
     ) -> Option<Request> {
-        tracing::info!("TOUCHLOG asked {question}");
         match understood(question)? {
             Answer::FindElements => self.elements(),
             Answer::FindRow { at } => self.row(at),
