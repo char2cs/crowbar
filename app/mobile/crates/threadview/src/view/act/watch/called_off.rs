@@ -58,9 +58,7 @@ mod tests {
     use gpui::{TestAppContext, px};
 
     use crate::test_support::rows::{home, thread};
-    use crate::test_support::screen::Screen;
-
-    const SETTLE: Duration = Duration::from_millis(400);
+    use crate::test_support::screen::{SETTLE, Screen};
 
     fn waiting() -> Vec<sidebar::Row> {
         let mut rows = home();

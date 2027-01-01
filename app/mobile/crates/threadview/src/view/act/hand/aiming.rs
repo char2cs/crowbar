@@ -161,8 +161,6 @@ fn is_back(
 
 #[cfg(test)]
 mod tests {
-    use std::time::Duration;
-
     use gpui::{
         Bounds, Modifiers, Pixels, Point, ScrollDelta, ScrollEvent, ScrollSource, TestAppContext,
         TouchPhase, point, px,
@@ -171,14 +169,11 @@ mod tests {
     use sidebar::{Command, DropMode, RowId};
 
     use crate::test_support::rows::thread;
-    use crate::test_support::screen::Screen;
+    use crate::test_support::screen::{SETTLE, Screen};
     use crate::test_support::shell::{Shell, project};
     use crate::view::View;
+    use crate::view::act::hand::carrying::DWELL;
     use crate::view::carry::room::Room;
-
-    const SETTLE: Duration = Duration::from_millis(400);
-    const DWELL: Duration = Duration::from_millis(640);
-
     fn dropped(
         row: &str,
         target: &str,
