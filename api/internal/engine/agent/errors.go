@@ -19,6 +19,7 @@ var (
 	ErrUnknownRunner     = deadletter.ErrUnknownRunner
 	ErrBusy              = submission.ErrBusy
 	ErrMoving            = submission.ErrMoving
+	ErrMoveTargetBusy    = record.ErrMoveTargetBusy
 	ErrWithProvider      = submission.ErrWithProvider
 	ErrSessionLost       = submission.ErrSessionLost
 	ErrRequestIDInUse    = submission.ErrRequestIDConflict

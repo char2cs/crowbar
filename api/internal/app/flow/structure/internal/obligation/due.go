@@ -16,6 +16,7 @@ import (
 
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
+	"github.com/char2cs/crowbar/api/internal/engine/agent"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/shape"
 )
 
@@ -171,8 +172,11 @@ func (d *due) resolve(
 	if errors.Is(err, ledgermove.ErrWaits) {
 		return nil
 	}
+	if errors.Is(err, agent.ErrMoveTargetBusy) {
+		return d.park(ctx, move)
+	}
 	if err != nil {
-		return d.fail(ctx, move, problem.Of(err).Message)
+		return fmt.Errorf("structure: due: apply move %s of thread %s: %w", move.RequestID, move.Thread, err)
 	}
 	return nil
 }

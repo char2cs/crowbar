@@ -5,10 +5,11 @@ use webview::ParentWindow;
 
 type Part<Parent> = (&'static str, fn(&Parent) -> bool);
 
-const PARTS: [Part<UikitParent>; 3] = [
+const PARTS: [Part<UikitParent>; 4] = [
     ("the frame timer", |_| platform::finds_frame_timer()),
     ("the gestures", platform::finds_gestures),
     ("the end of a frame", platform::finds_frame_end),
+    ("the text field", |_| platform::finds_text_field()),
 ];
 
 pub(super) fn repair(window: &Window) {
@@ -24,6 +25,7 @@ pub(super) fn repair(window: &Window) {
     platform::draw_at_full_rate();
     platform::allow_foreign_gestures(&parent);
     platform::draw_in_step(&parent);
+    platform::let_fields_choose_the_keyboard();
 }
 
 fn absent<Parent>(

@@ -19,10 +19,8 @@ impl UikitParent {
         address: usize,
         main_thread: MainThreadMarker,
     ) -> Option<Self> {
-        scenes(main_thread)
-            .into_iter()
-            .flat_map(|scene| scene.windows().to_vec())
-            .find_map(|window| view_at(window.into_super(), address))
+        windows(main_thread)
+            .find_map(|window| view_at(window, address))
             .map(Self)
     }
 
@@ -44,6 +42,13 @@ fn view_at(
         &|view: &Retained<UIView>| Retained::as_ptr(view).addr() == address,
         &|view: &Retained<UIView>| view.subviews().to_vec(),
     )
+}
+
+pub(crate) fn windows(main_thread: MainThreadMarker) -> impl Iterator<Item = Retained<UIView>> {
+    let windows = scenes(main_thread)
+        .into_iter()
+        .flat_map(|scene| scene.windows().to_vec());
+    windows.map(Retained::into_super)
 }
 
 fn scenes(main_thread: MainThreadMarker) -> Vec<Retained<UIWindowScene>> {

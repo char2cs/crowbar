@@ -1,15 +1,19 @@
+use platform::KeyboardKind;
 use sheet::Request;
 use ui::Appearance;
 
 use crate::phone::swift::voice::Voice;
 
 #[derive(Debug)]
-pub struct ShellVoice<Show, Bar> {
+pub struct ShellVoice<Show, Bar, Keyboard> {
     pub show: Show,
     pub bar: Bar,
+    pub keyboard: Keyboard,
 }
 
-impl<Show: Fn(&str), Bar: Fn(Appearance)> Voice for ShellVoice<Show, Bar> {
+impl<Show: Fn(&str), Bar: Fn(Appearance), Keyboard: Fn(KeyboardKind)> Voice
+    for ShellVoice<Show, Bar, Keyboard>
+{
     fn say(
         &self,
         request: &Request,
@@ -26,6 +30,13 @@ impl<Show: Fn(&str), Bar: Fn(Appearance)> Voice for ShellVoice<Show, Bar> {
     ) {
         (self.bar)(ground);
     }
+
+    fn choose_keyboard(
+        &self,
+        kind: KeyboardKind,
+    ) {
+        (self.keyboard)(kind);
+    }
 }
 
 #[cfg(test)]
@@ -40,7 +51,15 @@ mod tests {
         let show = |message: &str| shown.borrow_mut().push(message.to_owned());
         let ground = Cell::new(None);
         let bar = |found| ground.set(Some(found));
-        let voice = ShellVoice { show, bar };
+        let chosen = Cell::new(None);
+        let keyboard = |kind| chosen.set(Some(kind));
+        let voice = ShellVoice {
+            show,
+            bar,
+            keyboard,
+        };
+        voice.choose_keyboard(KeyboardKind::Digits);
+        assert_eq!(chosen.get(), Some(KeyboardKind::Digits));
         voice.say(&Request::HideNewThread);
         voice.put_the_bar_on(Appearance::Dark);
         assert_eq!(ground.get(), Some(Appearance::Dark));

@@ -46,6 +46,16 @@ func (silentOutbox) Emit(
 
 type onePlacement struct{}
 
+func (onePlacement) Standing(
+	context.Context,
+	domainthread.ID,
+) (
+	*folder.Placement,
+	error,
+) {
+	return nil, nil
+}
+
 func (onePlacement) Place(
 	context.Context,
 	string,

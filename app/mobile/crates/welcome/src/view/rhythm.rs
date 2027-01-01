@@ -1,6 +1,7 @@
 use std::time::{Duration, Instant};
 
 use gpui::{App, Context, FontWeight, Window, font};
+use platform::KeyboardKind;
 use sheet::Request;
 use ui::Theme;
 
@@ -139,21 +140,23 @@ impl View {
         cx: &mut Context<'_, Self>,
     ) {
         let step = self.journey.step();
-        let field = match step {
-            Step::Address => Some(self.address.clone()),
-            Step::Code => Some(self.code.clone()),
+        let typed = match step {
+            Step::Address => Some((self.address.clone(), KeyboardKind::Address)),
+            Step::Code => Some((self.code.clone(), KeyboardKind::Digits)),
             _ => None,
         };
-        let field = field.filter(|_| self.ending == Ending::Open);
-        let typing = field.as_ref().map(|_| step);
+        let typed = typed.filter(|_| self.ending == Ending::Open);
+        let typing = typed.as_ref().map(|_| step);
         if typing == self.typing {
             return;
         }
         self.typing = typing;
-        let Some(field) = field else {
+        let Some((field, kind)) = typed else {
             window.blur(cx);
-            return cx.emit(Event::Show(Request::HideKeyboard));
+            cx.emit(Event::Show(Request::HideKeyboard));
+            return cx.emit(Event::Keyboard(KeyboardKind::Plain));
         };
+        cx.emit(Event::Keyboard(kind));
         self.show_the_field();
         field.update(cx, |field, cx| field.focus(window, cx));
     }
@@ -199,6 +202,30 @@ mod tests {
             "studio",
             "what was typed is kept"
         );
+    }
+
+    #[gpui::test]
+    fn each_field_asks_for_its_keyboard_and_its_page_gives_it_back(cx: &mut TestAppContext) {
+        let mut opened = Opened::first(cx);
+        opened.stand_at(Step::Scan);
+        for (step, kind) in [
+            (Step::Address, Some(KeyboardKind::Address)),
+            (Step::Print, Some(KeyboardKind::Plain)),
+            (Step::Code, Some(KeyboardKind::Digits)),
+            (Step::Address, Some(KeyboardKind::Address)),
+            (Step::Code, Some(KeyboardKind::Digits)),
+            (Step::Print, Some(KeyboardKind::Plain)),
+            (Step::Scan, None),
+        ] {
+            let before = opened.keyboards().len();
+            opened.change(|view, cx| view.go_to(step, cx));
+            opened.settle();
+            assert_eq!(opened.keyboards().get(before).copied(), kind, "{step:?}");
+        }
+        let given_back = |event: &Event| *event == Event::Keyboard(KeyboardKind::Plain);
+        let told = opened.events();
+        let at = told.iter().position(given_back).unwrap();
+        assert_eq!(told[at - 1], Event::Show(Request::HideKeyboard));
     }
 
     #[gpui::test]

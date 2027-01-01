@@ -91,24 +91,28 @@ func TestMoveThread_RequestedMoveCarriesTheDrop(t *testing.T) {
 }
 
 func TestMoveThread_ARowPutBackWhereItWorksCallsItsWaitingMoveOff(t *testing.T) {
+	family := map[string]string{"t1": "r1", "near": "r1-near", "own": "other"}
 	tests := []struct {
 		name    string
 		cwd     string
-		waiting []string
+		waiting map[string]string
+		stays   map[string]string
 		order   int
 	}{
-		{"it works there", "/r", nil, 1},
-		{"it is to work there", "/e", []string{"t1"}, 0},
+		{"it works there", "/r", family, map[string]string{"own": "other"}, 1},
+		{"it is to work there", "/e", family, map[string]string{"own": "other"}, 0},
+		{"only its sub-thread waits", "/r", map[string]string{"own": "other"}, map[string]string{"own": "other"}, 1},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			w := familyWorld(tc.cwd)
-			w.working["t1"] = true
+			w.threads.waiting = maps.Clone(tc.waiting)
+			w.working["t1"] = tc.waiting["t1"] != ""
 
 			err := w.mover().MoveThread(t.Context(), request.MoveThread{Space: spaceID, ID: "t1", Parent: "repo", Index: 1, RequestID: "r2"})
 
 			require.NoError(t, err)
-			assert.Equal(t, tc.waiting, slices.Sorted(maps.Keys(w.threads.waiting)))
+			assert.Equal(t, tc.stays, w.threads.waiting)
 			at, _ := w.repo.tree.Placement("t1")
 			assert.Equal(t, tc.order, at.Order)
 		})
