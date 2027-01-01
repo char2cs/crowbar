@@ -13,11 +13,12 @@ struct RowActions {
     of groups: [MenuGroup],
     in menu: String?
   ) -> [UIAccessibilityCustomAction] {
-    groups.flatMap(\.entries).flatMap { entry in
-      let name = [menu, entry.title].compactMap { $0 }.joined(separator: " ")
-      guard let inner = entry.groups, entry.enabled else { return [action(entry, named: name)] }
-      return actions(of: inner, in: name)
-    }
+    groups.flatMap(\.entries)
+      .flatMap { entry in
+        let name = [menu, entry.title].compactMap { $0 }.joined(separator: " ")
+        guard let inner = entry.groups, entry.enabled else { return [action(entry, named: name)] }
+        return actions(of: inner, in: name)
+      }
   }
 
   private func action(
