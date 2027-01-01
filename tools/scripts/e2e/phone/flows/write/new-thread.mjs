@@ -46,7 +46,12 @@ async function talk(scene, { message, answer }, folderId) {
   await phone.see(words(message))
   await agent.finish(thread, answer)
   await phone.reads(answer)
-  assertEqual(await agent.messages(thread), [message], 'the message arrived once')
+  const arrived = await agent.arrived(thread)
+  assertEqual(
+    arrived.map(({ text }) => text),
+    [message],
+    `the message arrived once; the computer has ${JSON.stringify(arrived)}`,
+  )
   assertEqual((await added()).length, 1, 'one thread was made')
   assertEqual(await agent.placeOf(thread), folderId, 'the thread is where it was begun')
   return agent.thread(thread)

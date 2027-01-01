@@ -118,12 +118,16 @@ export class Agent {
   }
 
   async messages(thread) {
-    const texts = []
+    return (await this.arrived(thread)).map(({ text }) => text)
+  }
+
+  async arrived(thread) {
+    const messages = []
     for (let row = 1; ; row += 1) {
       const answer = await this.daemon.call('GET', `${pathOf(thread)}/rows/${row}`)
-      if (answer.status === GONE) return texts
+      if (answer.status === GONE) return messages
       const { kind, body } = answer.json.data
-      if (kind === 'user_message') texts.push(body.text)
+      if (kind === 'user_message') messages.push({ row, ...body })
     }
   }
 }

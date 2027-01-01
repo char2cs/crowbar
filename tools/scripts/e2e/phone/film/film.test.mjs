@@ -31,6 +31,12 @@ test('a web page that follows late is found in a film', async () => {
   expect(Math.max(...trails.map((trail) => trail.apart))).toBe(BEHIND / 3)
 })
 
+test('one frame of a film is kept as a picture', async () => {
+  const frames = [0, FRAMES - 1]
+  const lights = await Promise.all(frames.map(async (at) => lightOf(await film.picture(at))))
+  expect(lights[0]).toBeGreaterThan(lights[1] + SPEED)
+})
+
 test('the film says when the picture came that stays', async () => {
   const stands = join(folder, 'opening.mp4')
   const grown = `[0][1]overlay=x=0:y=0:enable='gte(n,6)'[a];[a][2]overlay=x=0:y=0:enable='gte(n,24)'`

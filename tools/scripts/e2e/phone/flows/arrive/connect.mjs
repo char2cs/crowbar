@@ -60,7 +60,7 @@ async function typeEverything(scene) {
   await beginWithoutACamera(scene, 'Don’t Allow')
   await typeAddress(phone, NO_ADDRESS)
   await phone.see(says('A port is a number from 1 to 65535.'))
-  for (const _ of NO_ADDRESS) await phone.press('delete')
+  await phone.erase(NO_ADDRESS.length)
   const { code, name, serverFingerprint } = await computer.code()
   await comeToTheCode(phone, { computer, serverFingerprint })
   await phone.type(WRONG_CODE)

@@ -1,5 +1,5 @@
-const UNTIL_LIFTED = 0.9
-const CARRY_SPEED = 400
+const UNTIL_LIFTED = 1.5
+const CARRY_SPEED = 120
 export const A_MOMENT = 0.3
 
 export const carrying = (from, ...stops) => ({

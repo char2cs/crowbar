@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { edgeIn, tellTrails, trailsIn } from './trail.mjs'
+import { edgeIn, tellTrails, trailsIn, worstOf } from './trail.mjs'
 
 const SIDES = { width: 120, rows: 6 }
 const SHORT_LINES = 4
@@ -47,10 +47,34 @@ describe('how far a web page trails behind ours', () => {
     const webs = film(picture(30), picture(30), picture(null))
     expect(tellTrails(seen(ours, webs), 1)).toBe(
       [
-        '2 of 3 frames are apart',
+        '2 of 3 frames are apart, in 1 one edge was not seen',
         '  frame 1: our edge at 20.0, the web page’s at 10.0',
         '  frame 2: our edge at 30.0, the web page’s at not seen',
       ].join('\n'),
     )
+  })
+
+  test.each([
+    [
+      'the farthest of those with both edges',
+      [
+        [10, 30],
+        [10, 12],
+        [90, null],
+      ],
+      0,
+    ],
+    [
+      'the farthest when none has both',
+      [
+        [20, null],
+        [45, null],
+        [null, 30],
+      ],
+      1,
+    ],
+  ])('the picture to look at is %s', (_, edges, wanted) => {
+    const [ours, webs] = [0, 1].map((side) => film(...edges.map((pair) => picture(pair[side]))))
+    expect(worstOf(seen(ours, webs)).frame).toBe(wanted)
   })
 })

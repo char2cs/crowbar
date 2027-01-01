@@ -2,7 +2,7 @@ import { THREADS } from '../../computer/household.mjs'
 import { middleOf } from '../../driver/phone.mjs'
 import { id, row } from '../../driver/target.mjs'
 import { assert } from '../../../lib/wait.mjs'
-import { tellTrails } from '../../film/trail.mjs'
+import { tellTrails, worstOf } from '../../film/trail.mjs'
 import { start } from '../../moves/connect.mjs'
 import { PAPER, inThread, openThread } from '../../moves/walk.mjs'
 
@@ -47,9 +47,12 @@ async function inStep({ phone, film }, name, slide) {
   const trails = await filmed.trails({ ours, web, points: area.width })
   assert(trails.length >= LEAST_FRAMES, `${name}: the film shows the page slide`)
   const most = Math.max(...trails.map((trail) => trail.apart))
-  const told = tellTrails(trails, MOST_APART)
-  assert(
-    most <= MOST_APART,
-    `${name}: the web page is up to ${most.toFixed(1)} points away: ${told}`,
+  if (most <= MOST_APART) return
+  const worst = worstOf(trails)
+  throw new Error(
+    [
+      `${name}: the web page is up to ${most.toFixed(1)} points away: ${tellTrails(trails, MOST_APART)}`,
+      `frame ${worst.frame} is kept as ${await filmed.picture(worst.frame)}`,
+    ].join('\n'),
   )
 }
