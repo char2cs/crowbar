@@ -27,6 +27,9 @@ type Move struct {
 	By            string `json:"by,omitempty"`
 	From          string `json:"from,omitempty"`
 	FromDir       string `json:"fromDir,omitempty"`
+	FromFolder    string `json:"fromFolder,omitempty"`
+	FromParentID  string `json:"fromParentId,omitempty"`
+	FromOrder     *int   `json:"fromOrder,omitempty"`
 	ToDir         string `json:"toDir,omitempty"`
 	Note          string `json:"note,omitempty"`
 	Prepare       string `json:"prepare,omitempty"`

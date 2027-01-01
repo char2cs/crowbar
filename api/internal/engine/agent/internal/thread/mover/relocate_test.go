@@ -23,11 +23,11 @@ func TestRelocate_SetsTheCwd(t *testing.T) {
 
 func TestRelocate_Refusals(t *testing.T) {
 	for name, command := range map[string]mover.Relocate{
-		"needs a directory": {ThreadID: threadID},
-		"needs a thread":    {ThreadID: "missing", Cwd: "/elsewhere"},
+		"a thread that works needs a directory": {ThreadID: threadID},
+		"needs a thread":                        {ThreadID: "missing", Cwd: "/elsewhere"},
 	} {
 		t.Run(name, func(t *testing.T) {
-			w := newWorld(record.StatePending)
+			w := newWorld(record.StateReady)
 
 			_, err := w.records.Apply(t.Context(), command)
 

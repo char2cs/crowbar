@@ -18,6 +18,7 @@ import (
 	ledgermove "github.com/char2cs/crowbar/api/internal/domain/ledger/move"
 	"github.com/char2cs/crowbar/api/internal/domain/space"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/agent"
 	wittypes "github.com/char2cs/crowbar/api/internal/engine/extension/runtime/wit/types"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/shape"
 )
@@ -324,11 +325,11 @@ func TestDueMoveDue(t *testing.T) {
 			wantPrepare: 1,
 		},
 		{
-			name:        "apply refusal fails the move",
+			name:        "a folder that is being made again keeps the move for it",
 			state:       domainfolder.Ready(),
-			arrange:     func(r *dueRig) { r.threads.applyErr = errors.New("cannot place") },
+			arrange:     func(r *dueRig) { r.threads.applyErr = agent.ErrMoveTargetBusy },
 			wantApplied: []string{"t1@m1:" + dueNote},
-			wantFailed:  []string{"t1@m1:cannot place"},
+			wantParked:  []string{"t1@m1:" + dueNote},
 			wantPrepare: 1,
 		},
 		{
@@ -460,6 +461,7 @@ func TestDueMoveDueErrors(t *testing.T) {
 				r.moves.parkErr = errBoom
 			},
 		},
+		{name: "apply", payload: duePayload, arrange: func(r *dueRig) { r.threads.applyErr = errBoom }},
 		{name: "fail", payload: duePayload, arrange: func(r *dueRig) {
 			r.extensions.err = errors.New("cut refused")
 			r.threads.failErr = errBoom
@@ -539,10 +541,9 @@ func TestDueFolderChangedErrors(t *testing.T) {
 			r.folders.err = errBoom
 		}},
 		{name: "waiting lookup", arrange: func(r *dueRig) { r.moves.waitErr = errBoom }},
-		{name: "fail", arrange: func(r *dueRig) {
+		{name: "apply", arrange: func(r *dueRig) {
 			r.moves.waiting = []extension.DueMove{{Thread: "t1", RequestID: "m1"}}
-			r.threads.applyErr = errors.New("cannot place")
-			r.threads.failErr = errBoom
+			r.threads.applyErr = errBoom
 		}},
 	}
 	for _, tc := range tests {
