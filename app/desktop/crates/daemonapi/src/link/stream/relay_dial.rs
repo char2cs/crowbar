@@ -62,7 +62,7 @@ impl RelayDial {
             .relay_endpoint(&scope)
             .map_err(stream_error)?;
         let address = endpoint.url().trim_start_matches("ws://").to_owned();
-        let tcp = TcpStream::connect(&address)
+        let tcp = reached(&address)
             .await
             .map_err(|source| Error::Stream(format!("connect {address}: {source}")))?;
         let url = format!("{}{STREAM_PATH}", endpoint.url());
@@ -74,6 +74,12 @@ impl Dial for RelayDial {
     fn open(&self) -> Opening<'_> {
         Box::pin(self.connect())
     }
+}
+
+async fn reached(address: &str) -> std::io::Result<TcpStream> {
+    let tcp = TcpStream::connect(address).await?;
+    tcp.set_nodelay(true)?;
+    Ok(tcp)
 }
 
 pub(crate) async fn handshake<S>(
@@ -305,5 +311,15 @@ mod tests {
         )
         .await;
         assert!(matches!(failed, Err(Error::Stream(_))));
+    }
+
+    #[tokio::test]
+    #[ignore = "real-infra: connects on the loopback"]
+    async fn a_small_message_waits_for_no_answer_to_the_one_before_it() {
+        let listener = tokio::net::TcpListener::bind(("127.0.0.1", 0))
+            .await
+            .unwrap();
+        let address = listener.local_addr().unwrap().to_string();
+        assert!(reached(&address).await.unwrap().nodelay().unwrap());
     }
 }

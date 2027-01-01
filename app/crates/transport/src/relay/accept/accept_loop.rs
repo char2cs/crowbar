@@ -36,6 +36,9 @@ impl Acceptor for TcpListener {
 
     async fn accept(&mut self) -> io::Result<TcpStream> {
         let (stream, _peer) = TcpListener::accept(self).await?;
+        if let Err(error) = stream.set_nodelay(true) {
+            tracing::debug!(%error, "the relay's small frames wait for each other");
+        }
         Ok(stream)
     }
 }
@@ -98,6 +101,16 @@ mod tests {
             "{answer}"
         );
         assert!(answer.contains("Connection: close"), "{answer}");
+    }
+
+    #[tokio::test]
+    #[ignore = "real-infra: accepts a connection on the loopback"]
+    async fn a_small_frame_waits_for_no_answer_to_the_one_before_it() {
+        let mut listener = TcpListener::bind(("127.0.0.1", 0)).await.unwrap();
+        let address = listener.local_addr().unwrap();
+        let (_client, accepted) =
+            tokio::join!(TcpStream::connect(address), Acceptor::accept(&mut listener));
+        assert!(accepted.unwrap().nodelay().unwrap());
     }
 
     #[tokio::test]
