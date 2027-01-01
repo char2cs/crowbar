@@ -8,13 +8,7 @@ import type { StoredDraftFile } from '@/lib/persistence/stored-draft-file'
 import { readDesktopFile } from '@/lib/shell/desktop-file-upload'
 import { isPhone } from '@/lib/shell/platform'
 
-interface DroppedPath {
-  path: string
-  name: string
-  size?: number
-}
-
-export type DraftFile = File | DroppedPath
+export type DraftFile = File | Extract<StoredDraftFile, { path: string }>
 
 const STORE = 'draft-files'
 const NOT_ATTACHED = 'Could not attach that file'
@@ -113,6 +107,7 @@ export function moveDraftFiles(draftId: string, chatId: string): Promise<void> {
   return inTurn('Could not hand the attached files on', async () => {
     show(draftId, undefined)
     await moveStored(draftId, chatId)
+    show(chatId, await storedDraftFiles(chatId))
   })
 }
 

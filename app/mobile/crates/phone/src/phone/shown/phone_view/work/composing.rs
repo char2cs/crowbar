@@ -203,6 +203,8 @@ mod tests {
         assert_eq!(asked.1, draft(""));
         let told = r#""params":{"mode":"new","spaceId":"inv","threadId":"draft-1"}"#;
         assert!(opened.web.heard(told), "the page is told where it is now");
+        let held = r#""kind":"chats.held","chats":["draft-1"]"#;
+        assert!(opened.web.heard(held), "and that the draft is kept");
         let view = opened.ear.view.clone();
         let toasts = view.read_with(&opened.window, |view, _| view.toasts.clone());
         let said = toasts.read_with(&opened.window, |toasts, _| toasts.shown());

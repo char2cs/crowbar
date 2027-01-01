@@ -39,6 +39,7 @@ export type ShellFrame =
   | { kind: 'chat.zoom'; percent: number }
   | { kind: 'settings'; version: number; values: SettingValues }
   | { kind: 'hosts'; hosts: PairedHost[] }
+  | { kind: 'chats.held'; chats: string[] }
   | { kind: 'agents.changed' }
   | { kind: 'document.text'; text: string; revision: number }
   | ({ kind: 'files.dropped' } & FileDrop)

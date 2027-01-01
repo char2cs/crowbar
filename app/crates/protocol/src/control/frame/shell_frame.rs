@@ -85,6 +85,10 @@ pub enum ShellFrame {
     Hosts {
         hosts: Vec<PairedHost>,
     },
+    #[serde(rename = "chats.held")]
+    ChatsHeld {
+        chats: Vec<String>,
+    },
     #[serde(rename = "agents.changed")]
     AgentsChanged,
     #[serde(rename = "document.text")]

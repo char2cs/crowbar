@@ -18,6 +18,7 @@ impl PaneHost {
             self.chat_zoom_context(),
             self.settings_context(),
             self.paired_hosts_context(),
+            self.held_chats_context(pane),
             self.header_context(pane),
         ];
         worn.into_iter()

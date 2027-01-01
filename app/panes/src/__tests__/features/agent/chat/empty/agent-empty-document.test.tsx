@@ -7,6 +7,7 @@ import { setDevice } from '@/__tests__/__fixtures__/shell/set-device'
 import { observeResizes } from '@/__tests__/__fixtures__/transcript/transcript-layout'
 import { TooltipProvider } from '@/components/ui/tooltip/tooltip-provider'
 import { formatChord } from '@/features/keymaps/lib/chord'
+import { tellMessageBoxRoom } from '@/features/agent/chat/dock/message-box-room'
 import { AgentEmptyDocument } from '@/features/agent/chat/empty/agent-empty-document'
 import type { AgentEmptyDocumentHandle } from '@/features/agent/chat/empty/agent-empty-document-handle'
 
@@ -44,6 +45,12 @@ function draw(overrides: Overrides = {}) {
 describe('AgentEmptyDocument handle', () => {
   it('tells the phone the room of the bar while an empty thread is shown', () => {
     expect(dockRoomsDuring(() => draw().unmount())).toEqual([100, 0])
+    vi.restoreAllMocks()
+  })
+
+  it('leaves the last word on its room to the message box that takes its place', () => {
+    const takeOver = () => draw().rerender(<div ref={tellMessageBoxRoom} />)
+    expect(dockRoomsDuring(takeOver)).toEqual([100, 0, 100])
     vi.restoreAllMocks()
   })
 

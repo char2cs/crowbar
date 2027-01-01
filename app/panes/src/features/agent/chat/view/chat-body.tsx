@@ -7,6 +7,7 @@ import { composerProps, footerProps } from '@/features/agent/chat/send/chat-comp
 import { SlashPickerView } from '@/features/agent/chat/picker/slash-picker-view'
 import { StashPickerView } from '@/features/agent/chat/picker/stash-picker-view'
 import type { PartProps } from '@/features/agent/chat/picker/part-props'
+import { unsentFilesNote } from '@/features/agent/chat/send/unsent-files'
 import { missingAgentNote } from '@/features/agent/chat/input/use-chat-input'
 
 function ChatTranscript({ props, state }: Omit<PartProps, 'input'>) {
@@ -30,6 +31,12 @@ function ChatTranscript({ props, state }: Omit<PartProps, 'input'>) {
   )
 }
 
+function dockNote({ props, state }: Omit<PartProps, 'input'>) {
+  const { handingOver, unsentFiles } = state.feed
+  const waiting = handingOver ? undefined : unsentFilesNote(unsentFiles)
+  return waiting ?? (props.providerId ? undefined : missingAgentNote(props))
+}
+
 function DockPart({ props, state, input, surface }: PartProps & { surface: HTMLElement | null }) {
   return (
     <ChatDock
@@ -48,7 +55,7 @@ function DockPart({ props, state, input, surface }: PartProps & { surface: HTMLE
           <SlashPickerView composer={state.draft.composer} input={input} />
         </>
       }
-      note={props.providerId ? undefined : missingAgentNote(props)}
+      note={dockNote({ props, state })}
       error={state.draft.composer.error}
       composer={{ ...composerProps(props, state, input), surface }}
       footer={footerProps(props, state, input.scope)}
