@@ -3,7 +3,7 @@ import { middleOf } from '../../driver/phone.mjs'
 import { KEYBOARD, row, says } from '../../driver/target.mjs'
 import { assert, assertEqual } from '../../../lib/wait.mjs'
 import { answer } from '../../moves/alert.mjs'
-import { carry } from '../../moves/carry.mjs'
+import { carry, carryOutOfTheMenu, slideInTheMenu } from '../../moves/carry.mjs'
 import { start } from '../../moves/connect.mjs'
 import { LIST_BACK, bring, openFolder } from '../../moves/walk.mjs'
 
@@ -16,7 +16,8 @@ export default {
   family: 'iPhone',
   async run(scene) {
     await start(scene)
-    const title = await renameFromTheMenu(scene)
+    const { title, entry } = await renameFromTheMenu(scene)
+    await chooseWithoutLifting(scene, title, entry)
     await carryInto(scene, title)
     await carryOut(scene, title)
     await letGoOutside(scene, title)
@@ -29,17 +30,27 @@ async function renameFromTheMenu({ phone, agent, household }) {
   const title = `${THREADS.resting}${ADDED}`
   await phone.hold(row(THREADS.resting))
   for (const entry of ['New folder', 'New thread', 'Move to…', 'Rename']) await phone.see(entry)
+  const entry = middleOf(await phone.read('Rename'))
   await phone.tap('Rename')
   await phone.see(KEYBOARD)
   await phone.type(ADDED)
   await answer(phone, 'Rename', 'Rename')
   await phone.see(row(title))
   assertEqual((await agent.thread(household.threads.resting)).title, title, 'the new name')
-  return title
+  return { title, entry }
+}
+
+async function chooseWithoutLifting({ phone, agent, household }, title, entry) {
+  phone.step('with the menu open, move straight down and let go on an entry')
+  const before = await phone.read(row(title))
+  await slideInTheMenu(phone, row(title), entry)
+  await answer(phone, 'Rename', 'Cancel')
+  assertEqual((await phone.read(row(title))).area, before.area, 'the row stands where it stood')
+  assertEqual(await agent.placeOf(household.threads.resting), '', 'nothing was carried')
 }
 
 async function carryInto({ phone, agent, household }, title) {
-  phone.step('carry the row into a folder')
+  phone.step('carry the row into a folder before its menu is open')
   await carry(phone, row(title), middleOf(await phone.read(row(PLANS))))
   await agent.staysIn(household.threads.resting, household.folders[PLANS])
   await phone.seeGone(row(title))
@@ -48,8 +59,8 @@ async function carryInto({ phone, agent, household }, title) {
 }
 
 async function carryOut({ phone, agent, household }, title) {
-  phone.step('carry it out over the back button')
-  await carry(phone, row(title), middleOf(await phone.read(LIST_BACK)))
+  phone.step('move sideways out of the open menu and carry it over the back button')
+  await carryOutOfTheMenu(phone, row(title), middleOf(await phone.read(LIST_BACK)))
   await agent.staysIn(household.threads.resting, '')
   await phone.seeGone(row(title))
   await phone.tap(LIST_BACK)
