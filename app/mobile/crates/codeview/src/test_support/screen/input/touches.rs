@@ -30,6 +30,14 @@ impl Screen<'_> {
         id: &str,
     ) {
         let at = self.middle_of(id);
+        self.tap((at.x.into(), at.y.into()));
+    }
+
+    pub(crate) fn tap(
+        &mut self,
+        (x, y): (f32, f32),
+    ) {
+        let at = point(px(x), px(y));
         self.cx.simulate_click(at, Modifiers::default());
         self.settle();
     }
