@@ -33,6 +33,7 @@ final class SheetStyleTests: XCTestCase {
       XCTAssertEqual(controller.modalPresentationStyle, .formSheet)
       XCTAssertEqual(sheet?.detents.count, item.heights)
       XCTAssertEqual(sheet?.largestUndimmedDetentIdentifier == nil, item.dims)
+      XCTAssertEqual(controller.view.backgroundColor == .clear, !item.dims)
     }
   }
 }

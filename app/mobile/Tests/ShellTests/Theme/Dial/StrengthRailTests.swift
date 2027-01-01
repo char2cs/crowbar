@@ -9,6 +9,7 @@ final class StrengthRailTests: XCTestCase {
     for (place, share) in cases {
       XCTAssertEqual(rail.share(at: place), share)
       XCTAssertEqual(rail.offset(at: share), place - StrengthRail.thumb / 2)
+      XCTAssertEqual(rail.middle(at: share), place)
     }
   }
 }

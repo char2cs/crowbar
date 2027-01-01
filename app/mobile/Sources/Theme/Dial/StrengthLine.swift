@@ -9,8 +9,8 @@ struct StrengthLine: View {
 
   var body: some View {
     ZStack(alignment: .leading) {
-      Capsule().fill(look.raised).frame(height: Self.track)
-      WaveLine(share: share, width: rail.width)
+      Capsule().fill(look.soft).frame(height: Self.track)
+      WaveLine(share: share, rail: rail)
       StrengthThumb().offset(x: rail.offset(at: share))
     }
   }
