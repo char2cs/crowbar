@@ -91,6 +91,11 @@ describe('what the phone finds on the computer', () => {
     expect(await agent.messages(household.threads.working)).toEqual([THREADS.working])
   })
 
+  test('a message is told with its row and who sent it', async () => {
+    const [message] = await agent.arrived(household.threads.working)
+    expect(message).toMatchObject({ row: 1, text: THREADS.working, origin: 'crowbar' })
+  })
+
   test(
     'a crowd of threads',
     async () => {
