@@ -84,7 +84,7 @@ impl FilesPage {
         window: &Window,
         cx: &Context<'_, Self>,
     ) -> AnyElement {
-        let palette = Theme::of(window, cx).palette(Surface::Window);
+        let palette = Theme::of(window, cx).palette(Surface::Ground);
         let folder = &self.workspace.read(cx).folder;
         let is_filtered = !self.filter.read(cx).text().trim().is_empty();
         let said: SharedString = match folder.folder_phase() {
