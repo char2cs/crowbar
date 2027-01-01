@@ -3,6 +3,7 @@ import { id } from '../../driver/target.mjs'
 import { assert, assertEqual } from '../../../lib/wait.mjs'
 import { start } from '../../moves/connect.mjs'
 import { openCode } from '../../moves/code.mjs'
+import { everyTab, tabsOn } from '../../moves/tabs.mjs'
 import { openBranch } from '../../moves/walk.mjs'
 
 const [LAMP] = BRANCHES
@@ -11,7 +12,6 @@ const REVIEW = 'Review'
 const TERMINALS = 5
 const NEW_FILES = 3
 const COUNT = 10
-const NEW_TAB = 'tab new'
 
 export default {
   name: 'tabs',
@@ -22,7 +22,7 @@ export default {
     await openBranch(phone, LAMP)
     await openCode(phone)
     await openTen(phone)
-    const before = await tabsOn(phone)
+    const before = await everyTab(phone)
     assertEqual(before.length, COUNT, 'ten tabs are open')
     for (const name of [FILE, REVIEW]) assert(labelsOf(before).includes(name), `${name} is a tab`)
     await closeOneInTheMiddle(phone, before)
@@ -47,24 +47,17 @@ async function openAnother(phone, what) {
   await phone.seeGone(id(`open ${what}`))
 }
 
-async function tabsOn(phone) {
-  const { parts } = await phone.list()
-  return parts.filter((part) => part.id.startsWith('tab ') && part.id !== NEW_TAB)
-}
-
 const labelsOf = (tabs) => tabs.map((tab) => tab.label)
 const idsOf = (tabs) => tabs.map((tab) => tab.id)
 
 async function closeOneInTheMiddle(phone, before) {
-  const { area } = await phone.list()
-  const isWhole = (tab) => tab.area.x >= area.x && tab.area.x + tab.area.width <= area.width
-  const middle = before.slice(1, -1).find(isWhole)
+  const [, middle] = await tabsOn(phone)
   phone.step(`close “${middle.label}”`)
   await phone.tap(id(middle.id))
   await phone.see({ id: middle.id, state: 'selected' })
   await phone.tap(id(middle.id.replace('tab', 'close')))
   await phone.seeGone(id(middle.id))
-  const left = idsOf(before).filter((one) => one !== middle.id)
-  assertEqual(idsOf(await tabsOn(phone)), left, 'the other tabs stand in their order')
   await phone.see({ idStart: 'tab ', state: 'selected' })
+  const left = idsOf(before).filter((one) => one !== middle.id)
+  assertEqual(idsOf(await everyTab(phone)), left, 'the other tabs stand in their order')
 }
