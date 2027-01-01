@@ -45,7 +45,7 @@ objc2-core-foundation = { version = "0.3", default-features = false, features = 
 objc2-foundation = { version = "0.3", default-features = false, features = ["std", "block2", "NSArray", "NSDictionary", "NSEnumerator", "NSNotification", "NSObject", "NSOperation", "NSRunLoop", "NSSet", "NSString", "NSURL"] }
 objc2-metal = { version = "0.3", default-features = false, features = ["std", "MTLCommandBuffer", "MTLCommandQueue", "MTLDevice"] }
 objc2-quartz-core = { version = "0.3", default-features = false, features = ["std", "CADisplayLink", "CAFrameRateRange", "CALayer", "CAMetalLayer"] }
-objc2-ui-kit = { version = "0.3", default-features = false, features = ["std", "block2", "objc2-core-foundation", "objc2-quartz-core", "UIAccessibility", "UIApplication", "UIColor", "UICornerConfiguration", "UICornerRadius", "UIDevice", "UIEvent", "UIGestureRecognizer", "UIPanGestureRecognizer", "UIResponder", "UIScene", "UIScreen", "UIScreenEdgePanGestureRecognizer", "UIScrollView", "UITapGestureRecognizer", "UITextField", "UITextInputTraits", "UITouch", "UIView", "UIWindow", "UIWindowScene"] }
+objc2-ui-kit = { version = "0.3", default-features = false, features = ["std", "block2", "objc2-core-foundation", "objc2-quartz-core", "UIAccessibility", "UIApplication", "UIColor", "UICornerConfiguration", "UICornerRadius", "UIDevice", "UIGestureRecognizer", "UIPanGestureRecognizer", "UIResponder", "UIScene", "UIScreen", "UIScreenEdgePanGestureRecognizer", "UIScrollView", "UITapGestureRecognizer", "UITextField", "UITextInputTraits", "UIView", "UIWindow", "UIWindowScene"] }
 rustix = { version = "1", features = ["system"] }
 
 [dev-dependencies]

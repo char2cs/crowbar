@@ -14,7 +14,6 @@ pub use fix::foreign_gesture::{allow_foreign_gestures, finds_gestures};
 pub use fix::frame_rate::{draw_at_full_rate, finds_frame_timer};
 pub use fix::frame_step::{draw_in_step, finds_frame_end};
 pub use fix::keyboard_type::{choose_keyboard, finds_text_field, let_fields_choose_the_keyboard};
-pub use fix::touch_log::log_touches;
 pub use motion_watch::follow_motion;
 pub use page::page_frame::PageFrame;
 pub use page::page_place::PagePlace;

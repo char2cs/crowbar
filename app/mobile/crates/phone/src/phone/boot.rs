@@ -1,7 +1,5 @@
 pub mod device_model;
 #[cfg(target_os = "ios")]
-mod gpui_log;
-#[cfg(target_os = "ios")]
 mod home;
 pub mod look;
 pub mod places;

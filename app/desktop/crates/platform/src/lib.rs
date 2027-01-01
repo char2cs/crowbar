@@ -22,7 +22,7 @@ pub use ios::{
     Done, Listener, OnWindow, PageAsks, PageFrame, PagePlace, Shell, Show, UikitParent,
     allow_foreign_gestures, choose_keyboard, device_machine, device_name, draw_at_full_rate,
     draw_in_step, finds_frame_end, finds_frame_timer, finds_gestures, finds_text_field,
-    follow_motion, let_fields_choose_the_keyboard, log_touches, start,
+    follow_motion, let_fields_choose_the_keyboard, start,
 };
 #[cfg(target_os = "linux")]
 pub use linux::{

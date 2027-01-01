@@ -19,12 +19,7 @@ impl<Show: Fn(&str), Bar: Fn(Appearance), Keyboard: Fn(KeyboardKind)> Voice
         request: &Request,
     ) {
         match request.to_json() {
-            Ok(message) => {
-                let kind: String = message.chars().take(60).collect();
-                tracing::info!("TOUCHLOG say in {kind}");
-                (self.show)(&message);
-                tracing::info!("TOUCHLOG say out");
-            },
+            Ok(message) => (self.show)(&message),
             Err(error) => tracing::error!(%error, "a message for Swift could not be written"),
         }
     }

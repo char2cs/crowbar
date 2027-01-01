@@ -17,7 +17,6 @@ pub(crate) fn run(shell: Shell) {
         let said = writeln!(std::io::stderr(), "Crowbar keeps no log: {error}");
         said.unwrap_or_default();
     }
-    crate::phone::boot::gpui_log::hear();
     let inbox = Inbox::default();
     let app = gpui_platform::application().with_assets(ui::assets());
     app.on_open_urls(inbox.open_links());
