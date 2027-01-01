@@ -7,7 +7,7 @@ import { openBranch } from '../../moves/walk.mjs'
 
 const [LAMP] = BRANCHES
 const FILE = 'README.md'
-const REVIEW = 'Branch review'
+const REVIEW = 'Review'
 const TERMINALS = 5
 const NEW_FILES = 3
 const COUNT = 10
