@@ -6,6 +6,7 @@ mod listed;
 mod switch;
 mod tree;
 
+use std::cell::Cell;
 use std::rc::Rc;
 
 use gpui::{
@@ -17,7 +18,7 @@ use ui::{
 };
 use ui::{Theme, text_size};
 
-use crate::files_page::framing::framing;
+use crate::files_page::framing::{ending, framing};
 use crate::files_page::listed::Listed;
 use crate::look::frame::Frames;
 use crate::workspace::Workspace;
@@ -36,6 +37,7 @@ pub struct FilesPage {
     listed: Option<Listed>,
     scroll: ScrollHandle,
     frames: Frames,
+    filter_end: Rc<Cell<Option<f32>>>,
     _heard: [Subscription; 2],
 }
 
@@ -65,8 +67,14 @@ impl FilesPage {
             listed: None,
             scroll: ScrollHandle::new(),
             frames,
+            filter_end: Rc::default(),
             _heard: heard,
         }
+    }
+
+    #[must_use]
+    pub fn filter_ends_at(&self) -> Option<f32> {
+        self.filter_end.get()
     }
 
     fn tell(
@@ -126,6 +134,7 @@ impl Render for FilesPage {
         cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
         self.frames.borrow_mut().clear();
+        self.filter_end.set(None);
         let page = div().flex().flex_col().size_full();
         let page = page.children(self.switch(window, cx));
         if let Some(shown) = self.workspace.read(cx).shown_panel() {
@@ -146,6 +155,7 @@ impl Render for FilesPage {
             .px(px(PADDING))
             .pb(px(PADDING))
             .child(self.filter.clone())
+            .child(ending(&self.filter_end))
             .readable(ReadPart::new("filter", FILTER, PartRole::Search));
         let heading = self.heading(FILES.to_owned(), window, cx);
         page.child(heading.child(framing(ROOT, &self.frames)))
