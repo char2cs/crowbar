@@ -18,6 +18,7 @@ use crate::scheme::menu::pane_menus::PaneMenus;
 use crate::scheme::protocol::forwarding::{
     build_request, bundle_response, daemon_response, relay_response,
 };
+use crate::scheme::protocol::page_words;
 use crate::scheme::protocol::pane_tables::PaneTables;
 use crate::scheme::protocol::route::{Route, parse};
 
@@ -148,6 +149,22 @@ impl PaneProtocol {
 }
 
 impl PaneProtocol {
+    fn readable(
+        &self,
+        request: &ProtocolRequest,
+        respond: ProtocolResponder,
+    ) -> ProtocolResponder {
+        let route = parse(&self.scheme, &request.uri);
+        if !route.as_ref().is_some_and(page_words::is_page) {
+            return respond;
+        }
+        let page = self.origins.get(request.web_view);
+        Box::new(move |answer| {
+            let origin = page.as_ref().map(|page| &page.origin);
+            respond(page_words::in_words(answer, origin));
+        })
+    }
+
     fn caller_of(
         &self,
         request: &ProtocolRequest,
@@ -181,6 +198,7 @@ impl ProtocolHandler for PaneProtocol {
         request: ProtocolRequest,
         respond: ProtocolResponder,
     ) {
+        let respond = self.readable(&request, respond);
         let caller = self.caller_of(&request);
         if caller == PageCaller::Stranger {
             return respond(status::error(status::FORBIDDEN, "origin not allowed"));
