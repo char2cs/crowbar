@@ -4,6 +4,7 @@ import XCTest
 @testable import Crowbar
 
 final class RowCarryTests: XCTestCase {
+  private static let screen = CGRect(x: 0, y: 0, width: 400, height: 800)
   private static let row = """
     {"kind":"row","row":{"id":"one","corner":0,"groups":[],"movable":true,\
     "frame":{"x":10,"y":20,"width":30,"height":40}}}
@@ -20,7 +21,7 @@ final class RowCarryTests: XCTestCase {
 
   @MainActor
   func testAViewIsReadyToLiftItsRowsAndToTakeThem() {
-    let host = UIView()
+    let host = UIView(frame: Self.screen)
     let carry = carry(in: host, rust: Rust())
     let drags = host.interactions.compactMap { $0 as? UIDragInteraction }
     let drops = host.interactions.compactMap { $0 as? UIDropInteraction }
@@ -36,7 +37,7 @@ final class RowCarryTests: XCTestCase {
       (Self.row.replacing("true", with: "false"), 0),
       (#"{"kind":"row","row":null}"#, 0),
     ]
-    let host = UIView()
+    let host = UIView(frame: Self.screen)
     for (answer, lifted) in cases {
       let carry = carry(in: host, rust: Rust(answering: Data(answer.utf8)))
       let drag = UIDragInteraction(delegate: carry)
@@ -57,7 +58,7 @@ final class RowCarryTests: XCTestCase {
 
   @MainActor
   func testAFingerThatLiftsARowSlidesNothingAnyMore() {
-    let (host, rust, pan) = (UIView(), Rust(), Watched())
+    let (host, rust, pan) = (UIView(frame: Self.screen), Rust(), Watched())
     let carry = carry(in: host, rust: rust, pan: pan)
     let drag = UIDragInteraction(delegate: carry)
     carry.dragInteraction(drag, willAnimateLiftWith: HandAnimator(), session: HandDrag())
@@ -66,7 +67,7 @@ final class RowCarryTests: XCTestCase {
 
   @MainActor
   func testARowIsCarriedInItsFullSize() {
-    let carry = carry(in: UIView(), rust: Rust())
+    let carry = carry(in: UIView(frame: Self.screen), rust: Rust())
     let drag = UIDragInteraction(delegate: carry)
     XCTAssertTrue(carry.dragInteraction(drag, prefersFullSizePreviewsFor: HandDrag()))
   }
@@ -78,7 +79,7 @@ final class RowCarryTests: XCTestCase {
     ]
     for (told, proposed) in cases {
       let rust = lifting(told)
-      let host = UIView()
+      let host = UIView(frame: Self.screen)
       let carry = lifted(in: host, rust: rust)
       let drop = UIDropInteraction(delegate: carry)
       let proposal = carry.dropInteraction(drop, sessionDidUpdate: HandDrop(at: Self.middle))
@@ -91,7 +92,7 @@ final class RowCarryTests: XCTestCase {
   @MainActor
   func testTheDropIsToldWhereTheDropSessionHasTheFinger() {
     let rust = lifting("move")
-    let host = UIView()
+    let host = UIView(frame: Self.screen)
     let carry = lifted(in: host, rust: rust)
     let finger = CGPoint(x: 100, y: 200)
     carry.dropInteraction(UIDropInteraction(delegate: carry), performDrop: HandDrop(at: finger))
@@ -101,7 +102,7 @@ final class RowCarryTests: XCTestCase {
   @MainActor
   func testARowHasLandedOnlyWhenTheDropAnimationIsOver() {
     let rust = lifting("move")
-    let host = UIView()
+    let host = UIView(frame: Self.screen)
     let carry = lifted(in: host, rust: rust)
     let drop = UIDropInteraction(delegate: carry)
     let animator = HandAnimator()
@@ -118,7 +119,7 @@ final class RowCarryTests: XCTestCase {
   func testADragThatIsCancelledHasItsPlaceBeforeItFliesAndLandsWhenItIsThere() {
     for operation in [UIDropOperation.cancel, .forbidden] {
       let rust = lifting("cancel")
-      let host = UIView()
+      let host = UIView(frame: Self.screen)
       let carry = lifted(in: host, rust: rust)
       let drag = UIDragInteraction(delegate: carry)
       let animator = HandAnimator()
@@ -137,7 +138,7 @@ final class RowCarryTests: XCTestCase {
   @MainActor
   func testADropIsNotCalledOffWhenItEnds() {
     let rust = lifting("move")
-    let host = UIView()
+    let host = UIView(frame: Self.screen)
     let carry = lifted(in: host, rust: rust)
     let drag = UIDragInteraction(delegate: carry)
     carry.dragInteraction(drag, session: HandDrag(), willEndWith: .move)

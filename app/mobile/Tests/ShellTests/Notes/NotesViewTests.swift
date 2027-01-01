@@ -42,6 +42,30 @@ final class NotesViewTests: XCTestCase {
   }
 
   @MainActor
+  func testTheNotesGrowWithTheTextSizeAndStayAboveEachOther() throws {
+    let stage = Stage.lit()
+    let notes = NotesView(over: stage.view, strip: nil, say: { _ in })
+    let long = String(repeating: "Could not reach the computer. ", count: 4)
+    stage.size(.small)
+    notes.follow(
+      ["1", "2"]
+        .map {
+          Note(id: $0, color: nil, title: nil, text: long, area: Self.area)
+        }
+    )
+    stage.size(.small)
+    let (low, high) = (try XCTUnwrap(notes.shown["1"]), try XCTUnwrap(notes.shown["2"]))
+    let before = low.frame.height
+    stage.size(.extraExtraExtraLarge)
+    XCTAssertGreaterThan(low.frame.height, before)
+    XCTAssertEqual(low.frame.maxY, 722, accuracy: 0.5)
+    XCTAssertEqual(high.frame.maxY, low.frame.minY - 8, accuracy: 0.5)
+    let text = low.words.text
+    let room = CGSize(width: text.frame.width, height: .greatestFiniteMagnitude)
+    XCTAssertEqual(text.frame.height, text.sizeThatFits(room).height, accuracy: 0.5)
+  }
+
+  @MainActor
   func testWhatIsLeftToTheTableIsReadFromTheContract() throws {
     let request: NotesRequest = try Contract.read("requests", "notes")
     let cases = [request.notes, []]

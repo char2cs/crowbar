@@ -6,6 +6,7 @@ final class NotesView: GlassLayer {
   private let strip: DotStrip?
   private let say: Message.Say
   private(set) var shown: [String: NoteView] = [:]
+  private var notes: [Note] = []
 
   init(
     over host: UIView,
@@ -15,14 +16,26 @@ final class NotesView: GlassLayer {
     self.strip = strip
     self.say = say
     super.init(over: host)
+    registerForTraitChanges(GlassText.traits, action: #selector(setNeedsLayout))
   }
 
   @available(*, unavailable)
   required init?(coder: NSCoder) { nil }
 
+  override func layoutSubviews() {
+    super.layoutSubviews()
+    updateTraitsIfNeeded()
+    arrange()
+  }
+
   func follow(_ notes: [Note]) {
+    self.notes = notes
     for note in notes { view(of: note).show(note) }
-    let places = places(of: notes)
+    arrange()
+  }
+
+  private func arrange() {
+    let places = places(of: notes.filter { shown[$0.id] != nil })
     for (id, view) in shown where places[id] == nil {
       shown[id] = nil
       view.leave()

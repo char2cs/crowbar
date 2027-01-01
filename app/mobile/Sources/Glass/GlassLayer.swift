@@ -17,6 +17,29 @@ class GlassLayer: UIView {
     inside point: CGPoint,
     with event: UIEvent?
   ) -> Bool {
-    subviews.contains { $0.isUserInteractionEnabled && $0.frame.contains(point) }
+    super.point(inside: point, with: event)
+      && subviews.contains {
+        $0.isUserInteractionEnabled && !$0.isHidden && $0.frame.contains(point)
+      }
   }
+
+  override func touchesBegan(
+    _ touches: Set<UITouch>,
+    with event: UIEvent?
+  ) {}
+
+  override func touchesMoved(
+    _ touches: Set<UITouch>,
+    with event: UIEvent?
+  ) {}
+
+  override func touchesEnded(
+    _ touches: Set<UITouch>,
+    with event: UIEvent?
+  ) {}
+
+  override func touchesCancelled(
+    _ touches: Set<UITouch>,
+    with event: UIEvent?
+  ) {}
 }
