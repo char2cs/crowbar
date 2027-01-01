@@ -29,6 +29,7 @@ impl PhoneView {
     ) {
         match event {
             Event::Show(request) => self.ports.voice.say(request),
+            Event::Keyboard(kind) => self.ports.voice.choose_keyboard(*kind),
             Event::Paired { host, client } => {
                 self.adopt(host, client);
                 self.follow(window, cx);
@@ -102,12 +103,15 @@ impl PhoneView {
 
 #[cfg(test)]
 mod tests {
-    use gpui::{TestAppContext, px};
+    use gpui::{App, TestAppContext, px};
+    use platform::KeyboardKind;
     use stage::Page;
 
     use super::*;
     use crate::phone::route::Route;
     use crate::phone::shown::test_support::opened::{Opened, open};
+
+    const SEARCH: &str = r#"{"kind":"shortcut","id":"search"}"#;
 
     fn devbox() -> HostId {
         HostId::new("devbox").unwrap()
@@ -164,6 +168,28 @@ mod tests {
         arrive(&mut opened, Event::Closed);
         assert!(opened.window.debug_bounds("cover").is_none());
         assert_eq!(opened.standing(), (Page::Threads, 0));
+    }
+
+    #[gpui::test]
+    fn a_field_of_the_welcome_has_its_keyboard_and_the_search_after_it_the_plain_one(
+        cx: &mut TestAppContext
+    ) {
+        let mut opened = open(cx, (Route::default(), px(402.0)));
+        opened.open_the_hosts();
+        opened.press_part("rail-add-host");
+        opened.press_part("type");
+        assert_eq!(opened.keyboards(), [KeyboardKind::Address]);
+        opened.tell(SEARCH);
+        assert_eq!(opened.keyboards(), [KeyboardKind::Address], "it is covered");
+        opened.press_part("back");
+        opened.press_part("back");
+        assert!(opened.window.debug_bounds("cover").is_none());
+        opened.tell(SEARCH);
+        opened.settle();
+        let is_typed = |window: &mut Window, cx: &mut App| window.focused(cx).is_some();
+        assert!(opened.window.update(is_typed), "the search is open");
+        let given_back = [KeyboardKind::Address, KeyboardKind::Plain];
+        assert_eq!(opened.keyboards(), given_back);
     }
 
     #[gpui::test]

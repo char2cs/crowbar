@@ -1,6 +1,6 @@
 use objc2_ui_kit::UIViewAnimationOptions;
 
-use crate::intent::keyboard_motion::KeyboardMotion;
+use crate::intent::keyboard::keyboard_motion::KeyboardMotion;
 
 const CURVE_SHIFT: usize = 16;
 
