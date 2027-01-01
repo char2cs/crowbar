@@ -24,16 +24,20 @@ import {
   useComposerFacts,
 } from '@/features/agent/chat/input/use-composer-facts'
 import { useDock } from '@/features/agent/chat/dock/use-dock'
-import { useChatFeed, useFeedError } from '@/features/agent/hooks/chat/use-chat-feed'
+import {
+  useChatFeed,
+  useFeedError,
+  type useFeedStatus,
+} from '@/features/agent/hooks/chat/use-chat-feed'
 import { useChatTelemetry } from '@/features/agent/hooks/chat/use-chat-entity'
 import { getScrollPosition } from '@/features/agent/stores/chat-store'
 import { usePromptHistory } from '@/features/agent/hooks/prompt-assist/use-prompt-history'
 
-function useUnsentFiles(chatId: string, isReachable: boolean) {
+function useUnsentFiles(chatId: string, status: ReturnType<typeof useFeedStatus> | 'offline') {
   useEffect(() => void openDraftFiles(chatId), [chatId])
   useEffect(() => {
-    if (isReachable) void finishUnsentFiles(chatId)
-  }, [chatId, isReachable])
+    if (status === 'live') void finishUnsentFiles(chatId)
+  }, [chatId, status])
   return useDraftFiles(chatId)
 }
 
@@ -45,7 +49,7 @@ function useChatFeedState({ chatId, offline = false }: AgentChatViewProps) {
   const telemetry = useChatTelemetry(chatId)
   const [initialScrollPosition] = useState(() => getScrollPosition(chatId))
   useChatOpenMark(facts.status)
-  const unsentFiles = useUnsentFiles(chatId, facts.status === 'live' && !offline)
+  const unsentFiles = useUnsentFiles(chatId, offline ? 'offline' : facts.status)
   const unfollowed =
     facts.status === 'error'
       ? feedError || 'Couldn’t reach this chat. Crowbar keeps trying.'

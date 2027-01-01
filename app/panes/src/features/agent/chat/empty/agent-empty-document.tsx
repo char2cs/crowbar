@@ -142,22 +142,21 @@ function DocumentControls({
   )
 }
 
+function holdHandle(held: RefObject<HTMLDivElement | null>, handle: HTMLDivElement): () => void {
+  held.current = handle
+  const forgetRoom = tellMessageBoxRoom(handle)
+  return () => {
+    held.current = null
+    forgetRoom?.()
+  }
+}
+
 export function AgentEmptyDocument(props: AgentEmptyDocumentProps) {
   const { docRef, headerClearancePx = 0, banner, ref } = props
   const touch = isPhone()
   const handleRef = useHandlePlacement({ docRef, headerClearancePx, isFixed: touch })
 
-  const attach = useCallback(
-    (handle: HTMLDivElement) => {
-      handleRef.current = handle
-      const forgetRoom = tellMessageBoxRoom(handle)
-      return () => {
-        handleRef.current = null
-        forgetRoom?.()
-      }
-    },
-    [handleRef],
-  )
+  const attach = useCallback((handle: HTMLDivElement) => holdHandle(handleRef, handle), [handleRef])
 
   useImperativeHandle(
     ref,
