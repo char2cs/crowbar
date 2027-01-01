@@ -1,13 +1,13 @@
 use slotview::{Action, Menu};
 
-use crate::session::{Intent, Row};
+use crate::session::{Intent, RowId};
 use crate::view::menu::menu_entry::MenuEntry;
 
 pub(super) fn compose(
     shown: Vec<MenuEntry>,
-    row: &Row,
+    (row, actions): (&RowId, &[Action]),
 ) -> Vec<MenuEntry> {
-    Menu::compose(shown, &row.actions, entry_key)
+    Menu::compose(shown, actions, entry_key)
         .into_iter()
         .map(|entry| entry_of(entry, row))
         .collect()
@@ -15,7 +15,7 @@ pub(super) fn compose(
 
 fn entry_of(
     entry: Menu<MenuEntry>,
-    row: &Row,
+    row: &RowId,
 ) -> MenuEntry {
     let item = |action: &Action| declared_entry(action, row);
     match entry {
@@ -39,13 +39,17 @@ fn submenu(
 
 fn declared_entry(
     action: &Action,
-    row: &Row,
+    row: &RowId,
 ) -> MenuEntry {
-    if !action.enabled {
-        return MenuEntry::unavailable(&action.label).with_tooltip(action.tooltip_text());
+    let live = action
+        .enabled
+        .then(|| MenuEntry::action(&action.label, Intent::row_item(row, action)));
+    let entry = live.unwrap_or_else(|| MenuEntry::unavailable(&action.label));
+    let entry = entry.with_tooltip(action.tooltip_text());
+    if !action.is_destructive() {
+        return entry;
     }
-    let intent = Intent::row_item(&row.id, action);
-    MenuEntry::action(&action.label, intent).with_tooltip(action.tooltip_text())
+    entry.destructive()
 }
 
 fn entry_key(entry: &MenuEntry) -> &str {
@@ -60,7 +64,7 @@ fn entry_key(entry: &MenuEntry) -> &str {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::session::{Command, RowKind};
+    use crate::session::{Command, Row, RowKind};
 
     const MANIFEST: &str = r#"[
         {"id":"git.lock","placement":"menu","on":"always","label":"Lock"},
@@ -109,7 +113,10 @@ mod tests {
 
     fn composed(row: &Row) -> Vec<String> {
         let core = vec![MenuEntry::action("Rename", Intent::HideSidebar)];
-        compose(core, row).iter().map(describe).collect()
+        compose(core, (&row.id, &row.actions))
+            .iter()
+            .map(describe)
+            .collect()
     }
 
     const ENABLED: [&str; 4] = [

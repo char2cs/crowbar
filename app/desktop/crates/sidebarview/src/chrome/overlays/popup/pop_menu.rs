@@ -67,7 +67,7 @@ fn native_entry(entry: &MenuEntry) -> NativeEntry {
             enabled: true,
             entries: native_entries(entries),
         },
-        MenuEntry::Unavailable { label, tooltip } => NativeEntry::Item {
+        MenuEntry::Unavailable { label, tooltip, .. } => NativeEntry::Item {
             label: label.clone().into(),
             enabled: false,
             checked: false,
