@@ -1,5 +1,4 @@
 use async_channel::Sender;
-use futures_util::SinkExt as _;
 use tokio_tungstenite::client_async;
 use tokio_tungstenite::tungstenite::client::IntoClientRequest;
 
@@ -7,7 +6,6 @@ use crate::daemon::rest::SessionPaths;
 use crate::daemon::stream::Attachment;
 use crate::daemon::stream::End;
 use crate::daemon::stream::Reconnect;
-use crate::daemon::stream::message_of;
 use crate::daemon::stream::pump;
 use crate::daemon::stream::recover;
 use crate::daemon::stream::{header, stream_error, within};
@@ -44,12 +42,13 @@ impl TerminalSessions {
         let outcome = self.stream(target, attachment, reconnect).await;
         let reason = match outcome {
             Ok(End::Lost) => {
-                reconnect.lost();
+                reconnect.connected();
                 "the connection dropped".to_owned()
             },
             Ok(end) => return Some(end),
             Err(error) => error.to_string(),
         };
+        reconnect.unsaid.ended(&attachment.ends.messages);
         emit(&TerminalSessionEvent::StreamLost { reason: &reason });
         if !recover(&attachment.ends, reconnect, &reason).await {
             return Some(End::Lost);
@@ -84,12 +83,9 @@ impl TerminalSessions {
         let headers = request.headers_mut();
         headers.insert("sec-websocket-protocol", header(&protocols)?);
         headers.insert("origin", header(&self.origin)?);
-        let (mut socket, _) = within(client_async(request, tcp)).await?;
-        for message in reconnect.still_to_say(&attachment.ends.messages) {
-            let said = socket.send(message_of(&message)).await;
-            said.map_err(stream_error)?;
-        }
-        Ok(pump(socket, attachment.ends.clone()).await)
+        let (socket, _) = within(client_async(request, tcp)).await?;
+        let ends = attachment.ends.clone();
+        Ok(pump(socket, ends, &reconnect.unsaid).await)
     }
 }
 
