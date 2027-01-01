@@ -2,7 +2,7 @@ import { FOLDERS, THREADS } from '../../computer/household.mjs'
 import { middleOf } from '../../driver/phone.mjs'
 import { row } from '../../driver/target.mjs'
 import { assert } from '../../../lib/wait.mjs'
-import { A_MOMENT, carrying } from '../../moves/carry.mjs'
+import { ASIDE, A_MOMENT, carrying } from '../../moves/carry.mjs'
 import { start } from '../../moves/connect.mjs'
 import { LIST_BACK, inFolder, openFolder } from '../../moves/walk.mjs'
 
@@ -12,7 +12,6 @@ const TAP_SPEED = 400
 const A_TAP = 0.08
 const SECOND_FINGER_STARTS = 2.6
 const UNTIL_IT_IS_OPEN = 1.8
-const ASIDE = 60
 
 export default {
   name: 'two-fingers',

@@ -1,7 +1,6 @@
 import XCTest
 
 final class FingerTests: XCTestCase {
-  private static let most = 0.02
   private static let exact = 0.0001
 
   private func finger(_ points: [FingerPoint]) -> Finger {
@@ -25,22 +24,25 @@ final class FingerTests: XCTestCase {
     }
   }
 
-  func testAWayIsMadeOfSmallSteps() throws {
-    let points = [FingerPoint(across: 0, down: 0), FingerPoint(across: 100, down: 0)]
-    let steps = try finger(points).steps()
-    for (before, after) in zip(steps, steps.dropFirst()) {
-      XCTAssertLessThan(after.time - before.time, Self.most)
-      XCTAssertLessThan(before.across, after.across)
+  func testAWayIsMadeOfStepsThatKeepTheirPace() throws {
+    let cases: [(length: Double, moves: Int)] = [(5, 1), (19, 1), (53, 5), (100, 10), (900, 90)]
+    for (length, moves) in cases {
+      let points = [FingerPoint(across: 0, down: 0), FingerPoint(across: length, down: 0)]
+      let steps = try finger(points).steps()
+      XCTAssertEqual(steps.count - 1, moves, "\(length) points")
+      for (before, after) in zip(steps, steps.dropFirst()) {
+        XCTAssertEqual(after.time - before.time, length / 100 / Double(moves), accuracy: Self.exact)
+        XCTAssertLessThan(before.across, after.across)
+      }
     }
   }
 
   func testARestingFingerIsHeardAllTheTime() throws {
     let steps = try finger([FingerPoint(across: 5, down: 7, rests: 0.5)]).steps()
+    XCTAssertEqual(steps.map { ($0.time * 100).rounded() }, [100, 110, 120, 130, 140, 150])
     for (before, after) in zip(steps, steps.dropFirst().dropLast()) {
-      XCTAssertLessThan(after.time - before.time, Self.most)
       XCTAssertNotEqual(before.across, after.across)
     }
-    XCTAssertGreaterThan(steps.count, 2)
     XCTAssertEqual(steps.last?.across, 5)
     for step in steps { XCTAssertEqual(step.across, 5, accuracy: 1) }
   }

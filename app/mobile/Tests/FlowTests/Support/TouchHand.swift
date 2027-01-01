@@ -2,7 +2,7 @@ import XCTest
 
 @MainActor
 struct TouchHand {
-  private static let untilLifted = 0.9
+  private static let untilLifted = 0.6
 
   let app: XCUIApplication
   let looks: LookHand
