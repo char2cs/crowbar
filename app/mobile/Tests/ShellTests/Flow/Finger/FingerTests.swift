@@ -30,10 +30,17 @@ final class FingerTests: XCTestCase {
       let points = [FingerPoint(across: 0, down: 0), FingerPoint(across: length, down: 0)]
       let steps = try finger(points).steps()
       XCTAssertEqual(steps.count - 1, moves, "\(length) points")
-      for (before, after) in zip(steps, steps.dropFirst()) {
-        XCTAssertEqual(after.time - before.time, length / 100 / Double(moves), accuracy: Self.exact)
-        XCTAssertLessThan(before.across, after.across)
-      }
+      assertMoves(steps, apart: length / 100 / Double(moves))
+    }
+  }
+
+  private func assertMoves(
+    _ steps: [FingerStep],
+    apart pace: Double
+  ) {
+    for (before, after) in zip(steps, steps.dropFirst()) {
+      XCTAssertEqual(after.time - before.time, pace, accuracy: Self.exact)
+      XCTAssertLessThan(before.across, after.across)
     }
   }
 
