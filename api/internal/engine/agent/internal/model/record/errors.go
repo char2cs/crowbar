@@ -13,6 +13,7 @@ var (
 	ErrFailed           = problem.New(problem.Conflict, "thread: failed")
 	ErrSubtreeWorking   = problem.New(problem.TreeSubtreeWorking, "A chat in here is still working; stop it first")
 	ErrNoPendingMove    = problem.New(problem.NotFound, "thread: no such pending move")
+	ErrMoveBroken       = problem.New(problem.FailedDependency, "Crowbar could not finish the move; the chat stays where it was")
 	ErrMoveTargetFailed = problem.New(problem.FailedDependency, "thread: move target failed")
 	ErrMoveTargetBusy   = problem.New(problem.Conflict, "thread: move target is still being prepared")
 	ErrUnknownLevel     = problem.New(problem.InvalidArgument, "thread: provider declares no such permission level")

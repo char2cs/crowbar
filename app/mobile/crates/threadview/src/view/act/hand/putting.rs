@@ -151,16 +151,12 @@ fn nowhere() -> Request {
 
 #[cfg(test)]
 mod tests {
-    use std::time::Duration;
-
     use gpui::TestAppContext;
     use sheet::{Answer, Phase};
 
     use super::*;
     use crate::test_support::rows::home;
-    use crate::test_support::screen::Screen;
-
-    const SETTLE: Duration = Duration::from_millis(400);
+    use crate::test_support::screen::{SETTLE, Screen};
 
     fn screen(cx: &mut TestAppContext) -> Screen<'_> {
         Screen::at_home(cx)

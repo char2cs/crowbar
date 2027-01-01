@@ -3,6 +3,7 @@ package agent_test
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"maps"
 	"os"
@@ -21,6 +22,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/owned"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/threadview"
+	ledgermove "github.com/char2cs/crowbar/api/internal/domain/ledger/move"
 	ledgerturn "github.com/char2cs/crowbar/api/internal/domain/ledger/turn"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/domain/setting"
@@ -1337,6 +1339,24 @@ func TestThreadsApplyMove_AParentThatIsTheFolderPlacesItInThatFolder(t *testing.
 	assert.Equal(t, folder.Placement{Folder: targetKey}, w.placement.placed[len(w.placement.placed)-1].placement)
 }
 
+func TestThreadsApplyMove_AfterAFailureTheUserCanMoveTheThreadAgain(t *testing.T) {
+	w := newWorld(t)
+	w.create(t, "t1")
+	w.requestMove(t)
+	w.placement.broken = errors.New("disk")
+	require.Error(t, w.agent.ThreadRelocator.ApplyMove(t.Context(), "t1", requestID, ""))
+	w.placement.broken = nil
+
+	ready, err := w.agent.ThreadRelocator.Move(t.Context(), "t1", runner.Move{RequestID: "again", To: targetKey, By: event.OriginKindUser})
+	require.NoError(t, err)
+	require.True(t, ready)
+	require.NoError(t, w.agent.ThreadRelocator.ApplyMove(t.Context(), "t1", "again", ""))
+
+	got, err := w.agent.ThreadReader.Get(t.Context(), "t1")
+	require.NoError(t, err)
+	assert.Equal(t, w.targetDir, got.Cwd)
+}
+
 func TestThreadsFailMove_ClosesTheRequestAndKeepsTheThreadWhereItIs(t *testing.T) {
 	w := newWorld(t)
 	w.create(t, "t1")
@@ -1456,7 +1476,8 @@ func TestThreadsMove_RequestsAMoveThatCancelMoveWithdraws(t *testing.T) {
 	state, err := w.ledger.State(t.Context(), "t1")
 	require.NoError(t, err)
 	_, requested := state.PendingMove()
-	require.NoError(t, w.agent.ThreadRelocator.CancelMove(t.Context(), "t1", "withdrawn"))
+	withdrawn, err := w.agent.ThreadRelocator.CancelMove(t.Context(), "t1", ledgermove.Withdrawal{Reason: "withdrawn"})
+	require.NoError(t, err)
 	state, err = w.ledger.State(t.Context(), "t1")
 	require.NoError(t, err)
 	_, stillOpen := state.PendingMove()
@@ -1464,6 +1485,7 @@ func TestThreadsMove_RequestsAMoveThatCancelMoveWithdraws(t *testing.T) {
 	assert.True(t, quiet)
 	assert.True(t, requested)
 	assert.False(t, stillOpen)
+	assert.Equal(t, requestID, withdrawn)
 }
 
 func TestThreads_SatisfyTheConsumerSideInterfacesOfTheFlows(t *testing.T) {

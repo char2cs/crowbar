@@ -1,12 +1,11 @@
 use daemonapi::{Call, Route};
 use serde_json::json;
 
-use crate::model::live::{Entities, Intent, Placing, PlanError, State, ThreadRecord};
+use crate::model::live::{Intent, Placing, PlanError, State};
 use crate::model::sidebar::plan::Plan;
-use crate::model::sidebar::plan::mutation::edit::cancel_move;
 use crate::model::sidebar::plan::mutation::relocate::slot::Slot;
 use crate::model::sidebar::reads::host_of;
-use crate::model::sidebar::reads::owner_of::{folder_of, lacks_checkout};
+use crate::model::sidebar::reads::owner_of::lacks_checkout;
 use crate::model::sidebar::rows::spaces::target::Target;
 
 pub(super) fn plan(
@@ -22,13 +21,6 @@ pub(super) fn plan(
     });
     let thread = moved.chat()?;
     let view = state.intents.view(held);
-    if view
-        .threads
-        .get(thread)
-        .is_some_and(|thread| comes_back(&view, thread, slot))
-    {
-        return cancel_move(state, thread);
-    }
     let enters = slot.parent != slot.from;
     if enters && lacks_checkout(&view, &slot.parent) {
         return Err(PlanError::ForkNotCheckedOut);
@@ -36,16 +28,6 @@ pub(super) fn plan(
     let path = format!("{}/placement", Route::thread(&moved.project, thread));
     let intent = placed(thread, slot);
     Ok(Plan::of(&held.spec.id, vec![Call::patch(path).json(body)]).intending(intent))
-}
-
-fn comes_back(
-    view: &Entities,
-    thread: &ThreadRecord,
-    slot: &Slot,
-) -> bool {
-    let folder = folder_of(view, &slot.parent).map(|folder| folder.id.as_str());
-    let filed = thread.parent();
-    thread.is_moving() && (filed == slot.parent || folder == Some(filed))
 }
 
 fn placed(

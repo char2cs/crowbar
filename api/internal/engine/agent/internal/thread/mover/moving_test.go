@@ -29,8 +29,22 @@ const (
 	requestID = "req-1"
 )
 
+type faults map[string]func() error
+
+func (f faults) at(
+	step string,
+) error {
+	fault, broken := f[step]
+	if !broken {
+		return nil
+	}
+	delete(f, step)
+	return fault()
+}
+
 type memory struct {
-	rows map[string]record.Record
+	rows   map[string]record.Record
+	faults faults
 }
 
 func (m *memory) Get(
@@ -40,6 +54,9 @@ func (m *memory) Get(
 	record.Record,
 	error,
 ) {
+	if err := m.faults.at("record"); err != nil {
+		return record.Record{}, err
+	}
 	row, ok := m.rows[id]
 	if !ok {
 		return record.Record{}, record.ErrNotFound
@@ -54,6 +71,9 @@ func (m *memory) Apply(
 	record.Record,
 	error,
 ) {
+	if err := m.faults.at("cwd"); err != nil {
+		return record.Record{}, err
+	}
 	var current *record.Record
 	if row, ok := m.rows[c.AggregateID()]; ok {
 		current = &row
@@ -70,6 +90,7 @@ type fakeLedger struct {
 	mu     sync.Mutex
 	states map[string]ledger.State
 	seq    int64
+	faults faults
 }
 
 func (l *fakeLedger) Do(
@@ -83,6 +104,9 @@ func (l *fakeLedger) Do(
 ) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
+	if err := l.faults.at("begin"); err != nil {
+		return nil, ledger.State{}, err
+	}
 	rows, err := decide(l.states[id].Clone())
 	if err != nil {
 		return nil, ledger.State{}, err
@@ -101,6 +125,9 @@ func (l *fakeLedger) Append(
 ) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
+	if err := l.faults.at("finish"); err != nil {
+		return nil, ledger.State{}, err
+	}
 	return rows, l.appendLocked(id, rows), nil
 }
 
@@ -141,6 +168,18 @@ type placement struct {
 	states map[string]folder.State
 	placed []placed
 	put    []placed
+	at     *folder.Placement
+	faults faults
+}
+
+func (p *placement) Standing(
+	context.Context,
+	domainthread.ID,
+) (
+	*folder.Placement,
+	error,
+) {
+	return p.at, p.faults.at("standing")
 }
 
 func (p *placement) Place(
@@ -149,7 +188,11 @@ func (p *placement) Place(
 	id domainthread.ID,
 	at folder.Placement,
 ) error {
+	if err := p.faults.at("place"); err != nil {
+		return err
+	}
 	p.placed = append(p.placed, placed{Space: space, Thread: id, Placement: at})
+	p.at = &at
 	return nil
 }
 
@@ -159,7 +202,11 @@ func (p *placement) Put(
 	id domainthread.ID,
 	at folder.Placement,
 ) error {
+	if err := p.faults.at("place"); err != nil {
+		return err
+	}
 	p.put = append(p.put, placed{Space: space, Thread: id, Placement: at})
+	p.at = &at
 	return nil
 }
 
@@ -173,7 +220,7 @@ func (p *placement) Path(
 	if folderID == "" {
 		return "", errNoSuchFolder
 	}
-	return p.paths[folderID], nil
+	return p.paths[folderID], p.faults.at("path")
 }
 
 func (p *placement) State(
@@ -186,6 +233,9 @@ func (p *placement) State(
 	if folderID == "" {
 		return folder.State{}, errNoSuchFolder
 	}
+	if err := p.faults.at("target"); err != nil {
+		return folder.State{}, err
+	}
 	if state, ok := p.states[folderID]; ok {
 		return state, nil
 	}
@@ -193,6 +243,7 @@ func (p *placement) State(
 }
 
 type world struct {
+	faults    faults
 	records   *memory
 	ledger    *fakeLedger
 	placement *placement
@@ -206,10 +257,12 @@ func newWorld(
 ) (
 	w *world,
 ) {
+	broken := faults{}
 	w = &world{
-		records:   &memory{rows: map[string]record.Record{threadID: {ID: threadID, SpaceID: spaceID, Cwd: folderDir, State: state}}},
-		ledger:    &fakeLedger{states: map[string]ledger.State{}},
-		placement: &placement{paths: map[string]string{targetKey: targetDir}, states: map[string]folder.State{}},
+		faults:    broken,
+		records:   &memory{rows: map[string]record.Record{threadID: {ID: threadID, SpaceID: spaceID, Cwd: folderDir, State: state}}, faults: broken},
+		ledger:    &fakeLedger{states: map[string]ledger.State{}, faults: broken},
+		placement: &placement{paths: map[string]string{targetKey: targetDir}, states: map[string]folder.State{}, faults: broken},
 	}
 	w.moving = mover.New(
 		w.ledger,

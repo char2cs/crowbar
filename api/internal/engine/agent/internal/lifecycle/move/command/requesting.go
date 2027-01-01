@@ -6,6 +6,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/submission"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/progress"
 
 	ledgerport "github.com/char2cs/crowbar/api/internal/engine/agent/port/ledger"
@@ -66,7 +67,13 @@ func requestRows(
 	ready bool,
 	err error,
 ) {
-	if prior, ok := st.PendingMove(); ok && prior.RequestID != move.RequestID {
+	prior, ok := st.PendingMove()
+	replaces := ok && prior.RequestID != move.RequestID
+	underWay := replaces && prior.Phase == runner.MoveApplying
+	if underWay && move.IsByUser() {
+		return nil, false, submission.ErrMoveUnderWay
+	}
+	if replaces {
 		replaced, err := ledger.NewRow(ledger.KindMove, "", "", closedMove(prior, runner.MoveCancelled, replacedMoveReason))
 		if err != nil {
 			return nil, false, err

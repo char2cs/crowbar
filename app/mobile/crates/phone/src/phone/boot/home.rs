@@ -134,6 +134,7 @@ fn voice(shell: &Shell) -> impl Voice + 'static {
     ShellVoice {
         show: move |message: &str| shell.show(message),
         bar: status_bar::stand_on,
+        keyboard: platform::choose_keyboard,
     }
 }
 

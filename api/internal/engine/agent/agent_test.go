@@ -123,6 +123,17 @@ type fakePlacement struct {
 	placed []placed
 	paths  map[string]string
 	owners map[string]string
+	broken error
+}
+
+func (p *fakePlacement) Standing(
+	context.Context,
+	thread.ID,
+) (
+	*folder.Placement,
+	error,
+) {
+	return nil, nil
 }
 
 func (p *fakePlacement) Place(
@@ -133,6 +144,9 @@ func (p *fakePlacement) Place(
 ) error {
 	p.mu.Lock()
 	defer p.mu.Unlock()
+	if p.broken != nil {
+		return p.broken
+	}
 	p.placed = append(p.placed, placed{thread: id, placement: placement})
 	return nil
 }

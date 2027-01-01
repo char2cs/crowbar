@@ -182,7 +182,9 @@ type threadsFake struct {
 	ready   bool
 	moves   []ledgermove.Move
 	applied []string
-	kept    []string
+	waiting map[string]string
+	moving  error
+	lands   string
 	err     error
 }
 
@@ -221,10 +223,26 @@ func (f *threadsFake) ApplyMove(
 func (f *threadsFake) CancelMove(
 	_ context.Context,
 	id string,
-	_ string,
-) error {
-	f.kept = append(f.kept, id)
-	return f.err
+	withdrawal ledgermove.Withdrawal,
+) (
+	withdrawn string,
+	err error,
+) {
+	if f.lands != "" {
+		landed := f.records[id]
+		landed.Cwd = f.lands
+		f.records[id] = landed
+		delete(f.waiting, id)
+	}
+	pending := ledgermove.Move{RequestID: f.waiting[id]}
+	if pending.RequestID == "" || !withdrawal.Concerns(pending) {
+		return "", f.err
+	}
+	if f.moving != nil {
+		return "", f.moving
+	}
+	delete(f.waiting, id)
+	return pending.RequestID, f.err
 }
 
 type spacesFake struct {
@@ -263,7 +281,7 @@ func newMoveWorld(
 ) *moveWorld {
 	return &moveWorld{
 		repo:       &treeRepo{tree: tree.Load(spaceID, folders, placements)},
-		threads:    &threadsFake{records: map[string]agent.Thread{}},
+		threads:    &threadsFake{records: map[string]agent.Thread{}, waiting: map[string]string{}},
 		extensions: newExtensions(),
 		working:    workingSet{},
 	}

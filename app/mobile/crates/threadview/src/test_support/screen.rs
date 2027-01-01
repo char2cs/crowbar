@@ -10,6 +10,7 @@ use sheet::{Alert, Answer, Frame, Insets, Phase, Request, Tick};
 use stage::{Gesture, LevelPlace};
 use ui::{ReadPart, Readout, Surface, Theme, ToastPlacement, ToastQueue};
 
+use crate::page::slip;
 use crate::test_support::disk::Disk;
 use crate::test_support::rows::home;
 use crate::test_support::shell::{Shell, project};
@@ -19,6 +20,7 @@ use crate::view::parts::Parts;
 use crate::view::stand::Stand;
 
 pub(crate) const WIDTH: f32 = 402.0;
+pub(crate) const SETTLE: Duration = slip::SPAN;
 const HEIGHT: f32 = 874.0;
 
 pub(crate) struct Screen<'a> {

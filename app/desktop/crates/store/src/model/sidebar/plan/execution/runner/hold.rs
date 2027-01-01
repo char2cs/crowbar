@@ -78,6 +78,7 @@ mod tests {
     };
 
     const FOLDER: &str = "/w/app";
+    const PLACEMENT: &str = "/v1/spaces/p/threads/t/placement";
 
     type Seen = Arc<Mutex<Vec<bool>>>;
 
@@ -118,6 +119,44 @@ mod tests {
         assert_eq!(state.intents.placings("local").len(), 2, "kept in order");
         answered(&mut state, ("local", first), &Err(PlanError::NoSpaceOpen));
         assert_eq!(state.intents.placings("local").len(), 0, "none sticks");
+    }
+
+    type Listed = (usize, Vec<(RowId, u8)>);
+
+    fn listed(state: &State) -> Listed {
+        let rows = tree(state, &ProjectId::from("p")).rows;
+        let order = rows.iter().map(|row| (row.id.clone(), row.depth)).collect();
+        (state.intents.placings("local").len(), order)
+    }
+
+    fn listed_by(reader: &Weak<Hub>) -> Option<Listed> {
+        reader.upgrade().map(|hub| hub.read(listed))
+    }
+
+    #[tokio::test]
+    async fn a_refused_move_is_taken_back_before_the_refusal_is_told() {
+        let (state, daemon) = state();
+        let refusal = r#"{"success":false,"error":"still working","code":"tree_subtree_working"}"#;
+        daemon.answer(("PATCH", PLACEMENT), 409, refusal);
+        let before = listed(&state);
+        let drop = Command::Drop {
+            row: RowId::from("t"),
+            target: RowId::from("f"),
+            mode: DropMode::Into,
+        };
+        let plan = plan((&state, &FakeFiles::default()), Follower::MAIN, &drop).unwrap();
+        let (hub, _) = watched_hub(state);
+        let reader = Arc::downgrade(&hub);
+        let told = Arc::new(Mutex::new(Vec::new()));
+        let keep = Arc::clone(&told);
+        let sink: OutcomeSink =
+            Arc::new(move |outcome| keep.lock().unwrap().push((outcome, listed_by(&reader))));
+        run(&hub, plan, &sink).await;
+        let refused = Outcome::Refused {
+            title: "Move".into(),
+            reason: "still working".into(),
+        };
+        assert_eq!(*told.lock().unwrap(), [(refused, Some(before))]);
     }
 
     #[tokio::test]

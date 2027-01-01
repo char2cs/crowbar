@@ -7,6 +7,7 @@ use gpui::{
     TouchId, TouchPhase, VisualTestContext, Window, WindowBounds, WindowHandle, WindowOptions,
     point, px, size,
 };
+use platform::KeyboardKind;
 use settings::{FakeBackend, Read as _, Write as _};
 use sheet::{Alert, Answer, Capsule, GlassButton, Request, Scheme};
 use sidebar::{Command, DemoShell, HostState, Sink as _};
@@ -625,6 +626,10 @@ impl Opened {
             Request::Look { scheme, .. } => Some(*scheme),
             _ => None,
         })
+    }
+
+    pub(crate) fn keyboards(&self) -> Vec<KeyboardKind> {
+        self.spoken.keyboards()
     }
 
     pub(crate) fn grounds(&self) -> Vec<Appearance> {

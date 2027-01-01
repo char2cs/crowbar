@@ -9680,6 +9680,7 @@ dependencies = [
  "futures-util",
  "gpui-pre",
  "gradient",
+ "platform",
  "protocol",
  "rcgen",
  "rustls",

@@ -101,7 +101,7 @@ func threadPorts(
 	reader, editor, runs, files, feed := agents.ThreadReader, agents.ThreadEditor, agents.Runs, agents.Attachments, agents.Feed
 	return threadusecase.Ports{
 		Creator: flows.Newthread.Flows.Create, Submitter: flows.Newthread.Provision, Retrier: flows.Newthread.Reprovision, Mover: flows.Structure.Move, Deleter: flows.Structure.Delete,
-		Registry: reader, Settings: editor, SurfaceSetter: editor, MoveCanceller: agents.ThreadRelocator,
+		Registry: reader, Settings: editor, SurfaceSetter: editor, MoveCanceller: flows.Structure.Move,
 		Prompter: runs, Answerer: runs, Stopper: runs, Resumer: runs,
 		Storage: files, Chunker: files,
 		Snapshots: feed, Pages: feed, Evidence: feed, Surface: feed,

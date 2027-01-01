@@ -3,7 +3,6 @@ package repair
 import (
 	"context"
 	"fmt"
-	"log/slog"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/problem"
@@ -37,9 +36,7 @@ func (r *moving) Repair(
 	}
 	err = r.applier.ApplyMove(ctx, threadID, move.RequestID, move.Note)
 	if problem.Refused(err) {
-		slog.WarnContext(ctx, "lifecycle: closed a move that can no longer be carried out", "thread", threadID, "move", move.RequestID, "err", err)
-		reason, _ := problem.Said(err)
-		err = r.applier.FailMove(ctx, threadID, move.RequestID, reason)
+		return nil
 	}
 	if err != nil {
 		return fmt.Errorf("lifecycle: boot reconcile moves: thread %s: %w", threadID, err)

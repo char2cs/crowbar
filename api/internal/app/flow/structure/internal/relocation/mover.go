@@ -19,4 +19,9 @@ type Mover interface {
 		ctx context.Context,
 		req request.MoveThread,
 	) error
+	CancelMove(
+		ctx context.Context,
+		id string,
+		reason string,
+	) error
 }

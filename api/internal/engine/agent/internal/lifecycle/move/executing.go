@@ -126,9 +126,5 @@ func (e *executing) settle(
 	if err == nil {
 		return true, nil
 	}
-	if errors.Is(err, asynxmodels.ErrShuttingDown) {
-		return false, err
-	}
-	failed := e.applier.FailMove(ctx, threadID, move.RequestID, err.Error())
-	return true, errors.Join(err, failed)
+	return !errors.Is(err, asynxmodels.ErrShuttingDown), err
 }

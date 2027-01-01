@@ -3,6 +3,7 @@ package move
 import (
 	"slices"
 
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 )
@@ -26,6 +27,9 @@ type Move struct {
 	By            string `json:"by,omitempty"`
 	From          string `json:"from,omitempty"`
 	FromDir       string `json:"fromDir,omitempty"`
+	FromFolder    string `json:"fromFolder,omitempty"`
+	FromParentID  string `json:"fromParentId,omitempty"`
+	FromOrder     *int   `json:"fromOrder,omitempty"`
 	ToDir         string `json:"toDir,omitempty"`
 	Note          string `json:"note,omitempty"`
 	Prepare       string `json:"prepare,omitempty"`
@@ -38,6 +42,10 @@ type Move struct {
 
 func (m Move) Open() bool {
 	return m.Phase == Requested || m.Phase == Applying
+}
+
+func (m Move) IsByUser() bool {
+	return m.By == event.OriginKindUser
 }
 
 func (m Move) Placement() (
