@@ -4,7 +4,7 @@ use gpui::{
     AnyElement, App, ClickEvent, Div, ElementId, InteractiveElement, IntoElement, ParentElement,
     SharedString, Stateful, StatefulInteractiveElement, Styled, Window, div,
 };
-use sidebar::{Command, Intent, OperationId, Row};
+use sidebar::{Command, Intent, Row, RowVerb};
 use ui::{ClickTarget as _, Icon, IconName, Palette, Tooltip};
 
 use crate::panels::chats::row_elements::ClusterSpec;
@@ -12,46 +12,44 @@ use crate::panels::chats::row_elements::own_action_buttons;
 use crate::panels::chats::row_elements::report;
 use crate::sidebar::ICON_SMALL;
 use crate::sidebar::{RowAction, RowHandler};
-use sidebar::owner_discards_failure;
 
 pub(super) fn dismiss_control(
     row: &Row,
     (handler, palette): (&RowHandler, &Palette),
 ) -> Option<Tooltip> {
-    row.operation.as_ref().filter(|held| held.dismissible)?;
-    if owner_discards_failure(row) {
-        return None;
-    }
+    let verb = RowVerb::dismissal_of(row)?;
     let id = format!("dismiss-{}", row.id.as_str());
-    let command = Command::Dismiss(row.id.clone());
-    let click = report(handler, sending(command));
+    let click = report(handler, RowAction::Intent(verb.intent(row)?));
     let dismiss = glyph_button((id.clone(), IconName::XBold), click, palette)
         .debug_selector(|| "operation-dismiss".into());
-    Some(Tooltip::new(SharedString::from(id), "Dismiss", dismiss))
+    Some(Tooltip::new(
+        SharedString::from(id),
+        verb.tooltip(row),
+        dismiss,
+    ))
 }
 
 pub(super) fn retry_control(
     row: &Row,
     (handler, palette): (&RowHandler, &Palette),
 ) -> Option<AnyElement> {
-    let operation = row.operation.as_ref()?;
-    match operation.id.clone() {
-        Some(id) => Some(retry_button(row, id, (handler, palette))),
-        None => own_retry(row, (handler, palette)),
-    }
+    let Some(verb) = RowVerb::retry_of(row) else {
+        return own_retry(row, (handler, palette));
+    };
+    let click = RowAction::Intent(verb.intent(row)?);
+    Some(retry_button(row, click, (handler, palette)))
 }
 
 fn retry_button(
     row: &Row,
-    operation: OperationId,
+    click: RowAction,
     (handler, palette): (&RowHandler, &Palette),
 ) -> AnyElement {
     let id = format!("retry-{}", row.id.as_str());
-    let command = Command::RetryOperation(operation);
-    let click = report(handler, sending(command));
+    let click = report(handler, click);
     let retry = glyph_button((id.clone(), IconName::ArrowClockwiseBold), click, palette)
         .debug_selector(|| "operation-retry".into());
-    let named = format!("Retry {}", row.shown_label());
+    let named = RowVerb::Retry.tooltip(row);
     Tooltip::new(SharedString::from(id), named, retry).into_any_element()
 }
 

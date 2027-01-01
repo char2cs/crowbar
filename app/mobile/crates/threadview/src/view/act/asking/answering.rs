@@ -86,10 +86,15 @@ impl View {
 #[cfg(test)]
 mod tests {
     use gpui::TestAppContext;
-    use sidebar::{Command, ProjectId, RowId};
+    use sidebar::{Command, Operation, OperationPhase, ProjectId, Row, RowId};
+    use slotview::Action;
+    use store::extensions::RowOpening;
+    use store::footer::Mode;
+    use store::{DraftThread, Outcome};
 
     use super::*;
     use crate::ask::asked::GO;
+    use crate::test_support::rows::home;
     use crate::test_support::screen::Screen;
     use crate::view::event::Event;
 
@@ -151,6 +156,95 @@ mod tests {
             pick(&mut screen, id, title);
             screen.say(GO, Some("Later"));
             assert_eq!(screen.shell.sent.borrow().last(), Some(&wanted), "{title}");
+        }
+    }
+
+    const HOVERING: &str = r#"[
+        {"id":"one.again","placement":"hover","on":"always","label":"Again"},
+        {"id":"one.start","placement":"hover","on":"always","label":"Start"},
+        {"id":"one.leave","placement":"hover","on":"always","label":"Leave","hold":true},
+        {"id":"one.free","placement":"hover","on":"always","label":"Free",
+         "confirm":{"title":"Free it?","body":"It is held","confirmLabel":"Free"}}
+    ]"#;
+
+    fn hovering(row: &mut Row) {
+        row.actions = Action::read_all(HOVERING).unwrap_or_default();
+    }
+
+    fn failing(row: &mut Row) {
+        let reason = "no".to_owned();
+        row.operation = Some(Operation {
+            label: row.label.clone(),
+            phase: OperationPhase::Failed { reason },
+            id: Some("op".into()),
+            detail: None,
+            dismissible: true,
+        });
+    }
+
+    fn with_rows(
+        cx: &mut TestAppContext,
+        dress: fn(&mut Row),
+    ) -> Screen<'_> {
+        let mut screen = screen(cx);
+        let mut rows = home();
+        rows.iter_mut().for_each(dress);
+        screen.shell.put("home", &rows);
+        screen.refresh();
+        screen
+    }
+
+    fn ran(action: &str) -> Command {
+        Command::RunRowAction {
+            row: RowId::from("locks"),
+            extension: String::new(),
+            action: action.to_owned(),
+        }
+    }
+
+    #[gpui::test]
+    fn what_hovers_on_a_desktop_runs_from_the_menu_or_asks_first(cx: &mut TestAppContext) {
+        let mut screen = with_rows(cx, hovering);
+        pick(&mut screen, "row home locks", "Again");
+        pick(&mut screen, "row home locks", "Free");
+        assert_eq!(screen.alert().title, "Free it?");
+        assert_eq!(*screen.shell.sent.borrow(), [ran("one.again")]);
+        screen.say(GO, None);
+        assert_eq!(screen.shell.sent.borrow().last(), Some(&ran("one.free")));
+    }
+
+    #[gpui::test]
+    fn what_hovers_on_a_desktop_leads_to_its_page_or_lets_the_row_leave(cx: &mut TestAppContext) {
+        let mut screen = with_rows(cx, hovering);
+        let draft = DraftThread {
+            id: String::new(),
+            space: "home".to_owned(),
+            folder: "locks".to_owned(),
+            parent: String::new(),
+            mode: Mode::Import,
+        };
+        let opening = RowOpening::NewThread(draft.clone());
+        screen.shell.opens.replace(opening);
+        pick(&mut screen, "row home locks", "Start");
+        let page = Event::Follow(Box::new(Outcome::OpenDraft(draft)));
+        assert_eq!(screen.last(), Some(page));
+        screen.shell.opens.replace(RowOpening::Held);
+        pick(&mut screen, "row home locks", "Leave");
+        screen.refresh();
+        assert!(!screen.ids("row").contains(&"home locks".to_owned()));
+        assert_eq!(*screen.shell.sent.borrow(), [], "it can still be kept");
+    }
+
+    #[gpui::test]
+    fn a_failed_row_is_run_again_or_dismissed_from_its_menu(cx: &mut TestAppContext) {
+        let mut screen = with_rows(cx, failing);
+        let cases = [
+            ("Retry", Command::RetryOperation("op".into())),
+            ("Dismiss", Command::Dismiss(RowId::from("locks"))),
+        ];
+        for (title, command) in cases {
+            pick(&mut screen, "row home locks", title);
+            assert_eq!(screen.shell.sent.borrow().last(), Some(&command), "{title}");
         }
     }
 
