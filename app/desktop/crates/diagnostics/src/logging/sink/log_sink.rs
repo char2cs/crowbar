@@ -1,43 +1,48 @@
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
-use crate::logging::file::rotating_log::RotatingLog;
+use crate::logging::sink::outlet::Outlet;
 
 #[derive(Clone)]
 pub(crate) struct LogSink {
-    file: Arc<Mutex<RotatingLog>>,
+    outlets: Arc<Mutex<[Outlet; 2]>>,
 }
 
 impl LogSink {
-    pub(crate) fn new(file: RotatingLog) -> Self {
+    pub(crate) fn new(outlets: [Outlet; 2]) -> Self {
         Self {
-            file: Arc::new(Mutex::new(file)),
+            outlets: Arc::new(Mutex::new(outlets)),
         }
     }
 
-    pub(crate) fn file(&self) -> MutexGuard<'_, RotatingLog> {
-        self.file.lock().unwrap_or_else(PoisonError::into_inner)
+    pub(crate) fn say(
+        &self,
+        line: &[u8],
+    ) {
+        self.outlets()
+            .iter_mut()
+            .for_each(|outlet| outlet.say(line));
+    }
+
+    pub(crate) fn flush(&self) {
+        self.outlets().iter_mut().for_each(Outlet::flush);
+    }
+
+    fn outlets(&self) -> MutexGuard<'_, [Outlet; 2]> {
+        self.outlets.lock().unwrap_or_else(PoisonError::into_inner)
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use std::io::Write;
-    use std::path::Path;
-    use std::sync::Arc;
-
     use super::*;
-    use crate::logging::test_support::InMemoryLogStore;
+    use crate::logging::test_support::FaultyWriter;
 
     #[test]
-    fn clones_write_into_the_same_file() {
-        let store = Arc::new(InMemoryLogStore::default());
-        let shared: Arc<dyn crate::logging::file::log_store::LogStore> =
-            Arc::<InMemoryLogStore>::clone(&store);
-        let path = Path::new("crowbar.log");
-        let sink = LogSink::new(RotatingLog::open(shared, path, (1024, 1)).unwrap());
-        let clone = sink.clone();
-        clone.file().write_all(b"from the clone\n").unwrap();
-        sink.file().flush().unwrap();
-        assert_eq!(store.text(path).as_deref(), Some("from the clone\n"));
+    fn clones_say_into_the_same_outlets() {
+        let (file, echo) = (FaultyWriter::default(), FaultyWriter::default());
+        let sink = LogSink::new([Outlet::new(file.clone()), Outlet::new(echo.clone())]);
+        sink.clone().say(b"from the clone\n");
+        assert_eq!(file.text(), "from the clone\n");
+        assert_eq!(echo.text(), "from the clone\n");
     }
 }
