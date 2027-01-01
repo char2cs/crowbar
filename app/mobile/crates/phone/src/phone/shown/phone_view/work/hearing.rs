@@ -60,11 +60,19 @@ impl PhoneView {
             Event::Act { pane, action } => self.act_for(pane, action),
             Event::Changed => {
                 self.keep_the_tabs(cx);
-                self.follow_places(cx);
-                self.name_the_shown_file(cx);
+                self.follow_what_is_shown(cx);
             },
+            Event::Shown => self.follow_what_is_shown(cx),
             Event::Command { .. } => tell_unanswered(event),
         }
+    }
+
+    fn follow_what_is_shown(
+        &mut self,
+        cx: &mut Context<'_, Self>,
+    ) {
+        self.follow_places(cx);
+        self.name_the_shown_file(cx);
     }
 
     pub(crate) fn pass_to_the_work(

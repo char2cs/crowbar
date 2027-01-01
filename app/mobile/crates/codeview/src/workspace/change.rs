@@ -1,3 +1,4 @@
+mod keeping;
 mod memory;
 mod threads;
 
@@ -46,12 +47,20 @@ impl Workspace {
         );
         self.tell_full(&full, cx);
         let closes = full.into_iter().map(|pane| Command::ClosePane { pane });
-        for command in closes.chain(commands).collect::<Vec<_>>() {
+        let commands: Vec<_> = closes.chain(commands).collect();
+        self.change_tabs(|this| this.carry_out(commands), cx);
+        self.refresh(cx);
+        cx.emit(Event::Shown);
+    }
+
+    fn carry_out(
+        &mut self,
+        commands: Vec<Command>,
+    ) {
+        for command in commands {
             self.remember_closed(&command);
             self.layout.apply(command).or_tell("changing the tabs");
         }
-        self.refresh(cx);
-        cx.emit(Event::Changed);
     }
 
     pub(crate) fn refresh(

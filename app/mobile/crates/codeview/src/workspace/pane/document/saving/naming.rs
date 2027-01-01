@@ -91,9 +91,7 @@ impl Workspace {
         };
         let was_closing = self.closing.remove(untitled);
         let commands = spec.in_place_of(self.layout(), (untitled, opened.clone()));
-        for command in commands {
-            self.layout.apply(command).or_tell("naming a new file");
-        }
+        self.keep(commands, "naming a new file", cx);
         self.editors.discard_draft(untitled);
         self.editors.rebind((untitled, opened.clone()), saved, cx);
         self.dirty.clear(untitled);
@@ -138,6 +136,7 @@ mod tests {
         assert_eq!(screen.tabs(), ["new.rs", "b.rs"]);
         assert_eq!(screen.written().as_deref(), Some("hello"));
         assert!(!screen.is_marked("new.rs"));
+        assert!(screen.saved().pane(&screen.shown_pane()).is_some());
     }
 
     #[gpui::test]

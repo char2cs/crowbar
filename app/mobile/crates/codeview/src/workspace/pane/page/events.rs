@@ -56,17 +56,15 @@ impl Workspace {
     ) {
         let chat = self.chat();
         let changes: Vec<_> = events.iter().filter_map(HostEvent::layout_change).collect();
-        let has_changed = !changes.is_empty();
-        for change in changes {
-            self.layout.apply(change).or_tell("keeping a page's state");
+        for event in &events {
+            self.follow_the_chat(chat.as_ref(), event, cx);
+        }
+        if !changes.is_empty() {
+            self.keep(changes, "keeping a page's state", cx);
+            cx.notify();
         }
         for event in events {
-            self.follow_the_chat(chat.as_ref(), &event, cx);
             self.page_did(event, cx);
-        }
-        if has_changed {
-            cx.emit(Event::Changed);
-            cx.notify();
         }
     }
 
@@ -126,7 +124,7 @@ impl Workspace {
             },
             HostEvent::DockChanged { pane, height } => {
                 self.pages.docks.insert(pane, height);
-                cx.emit(Event::Changed);
+                cx.notify();
             },
             HostEvent::OpenRefused {
                 pane,
@@ -147,11 +145,12 @@ impl Workspace {
         cx: &mut Context<'_, Self>,
     ) {
         self.show_toast(&format!("refused:{pane}"), said, cx);
-        self.layout
-            .withdraw(pane)
-            .or_tell("taking back a refused tab");
+        let take_back = |this: &mut Self| {
+            let taken = this.layout.withdraw(pane);
+            taken.or_tell("taking back a refused tab");
+        };
+        self.change_tabs(take_back, cx);
         self.refresh(cx);
-        cx.emit(Event::Changed);
     }
 
     fn page_calls(
