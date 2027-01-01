@@ -84,6 +84,7 @@ describe('the files of a draft', () => {
     await moveDraftFiles('d1', 't2')
 
     expect(heldBy('d1').current).toBeUndefined()
+    expect(heldBy('t1').current).toEqual([notes()])
     await expect(reopened('d1')).resolves.toBeUndefined()
     await expect(storedDraftFiles('t1')).resolves.toEqual([notes()])
     await expect(storedDraftFiles('t2')).resolves.toBeUndefined()

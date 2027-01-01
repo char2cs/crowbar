@@ -1,6 +1,7 @@
 import type { ChatDraft } from '@/features/agent/chat/input/chat-draft'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { finishUnsentFiles } from '@/components/layout/draft/draft-thread'
+import { openDraftFiles, useDraftFiles } from '@/features/agent/composer/draft/persist/draft-file'
 import { useDraftSendingStore } from '@/features/agent/lib/chat/draft-chat'
 import { resolveChatProjectId } from '@/features/panes/lib/chat/chat-project'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
@@ -23,12 +24,24 @@ import {
   useComposerFacts,
 } from '@/features/agent/chat/input/use-composer-facts'
 import { useDock } from '@/features/agent/chat/dock/use-dock'
-import { useChatFeed, useFeedError } from '@/features/agent/hooks/chat/use-chat-feed'
+import {
+  useChatFeed,
+  useFeedError,
+  type useFeedStatus,
+} from '@/features/agent/hooks/chat/use-chat-feed'
 import { useChatTelemetry } from '@/features/agent/hooks/chat/use-chat-entity'
 import { getScrollPosition } from '@/features/agent/stores/chat-store'
 import { usePromptHistory } from '@/features/agent/hooks/prompt-assist/use-prompt-history'
 
-function useChatFeedState(chatId: string) {
+function useUnsentFiles(chatId: string, status: ReturnType<typeof useFeedStatus> | 'offline') {
+  useEffect(() => void openDraftFiles(chatId), [chatId])
+  useEffect(() => {
+    if (status === 'live') void finishUnsentFiles(chatId)
+  }, [chatId, status])
+  return useDraftFiles(chatId)
+}
+
+function useChatFeedState({ chatId, offline = false }: AgentChatViewProps) {
   useChatFeed(chatId)
   const facts = useComposerFacts(chatId)
   const feedError = useFeedError(chatId)
@@ -36,15 +49,12 @@ function useChatFeedState(chatId: string) {
   const telemetry = useChatTelemetry(chatId)
   const [initialScrollPosition] = useState(() => getScrollPosition(chatId))
   useChatOpenMark(facts.status)
-  const isLive = facts.status === 'live'
-  useEffect(() => {
-    if (isLive) void finishUnsentFiles(chatId)
-  }, [chatId, isLive])
+  const unsentFiles = useUnsentFiles(chatId, offline ? 'offline' : facts.status)
   const unfollowed =
     facts.status === 'error'
       ? feedError || 'Couldn’t reach this chat. Crowbar keeps trying.'
       : undefined
-  return { facts, unfollowed, handingOver, telemetry, initialScrollPosition }
+  return { facts, unfollowed, handingOver, unsentFiles, telemetry, initialScrollPosition }
 }
 
 export function useChatDraft(props: AgentChatViewProps) {
@@ -145,7 +155,7 @@ function useRowActions(
 }
 
 export function useChatState(props: AgentChatViewProps) {
-  const feed = useChatFeedState(props.chatId)
+  const feed = useChatFeedState(props)
   const draft = useChatDraft(props)
   const view = useProviderView(props, feed)
   const blank = useChatBlank(props, feed, draft)

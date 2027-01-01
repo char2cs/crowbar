@@ -3,10 +3,12 @@ import { UserFacingError } from '@/lib/errors/user-facing-error'
 import {
   forgetDraftFiles,
   moveDraftFiles,
+  openDraftFiles,
   storedDraftFiles,
   whileSendingFiles,
   type DraftFile,
 } from '@/features/agent/composer/draft/persist/draft-file'
+import { forgetDraftAttempt } from '@/features/agent/composer/draft/persist/draft-attempt'
 import { forgetDraftPick } from '@/features/agent/composer/draft/persist/draft-pick'
 import { forgetFooterValues } from '@/features/agent/composer/new-thread-footer/feed/footer-values'
 import { readDraft, writeDraft } from '@/features/agent/composer/draft/persist/draft-persistence'
@@ -65,6 +67,14 @@ export function acceptDraft(
   void moveDraftFiles(draftId, chatId)
 }
 
+export function forgetDraft(draftId: string): void {
+  writeDraft(draftId, '')
+  forgetDraftPick(draftId)
+  forgetFooterValues(draftId)
+  forgetDraftAttempt(draftId)
+  void forgetDraftFiles(draftId)
+}
+
 export function showSentThread(draft: DraftSpec, chatId: string, sent: SentThread): void {
   if (sent.text) recordCarriedPrompt(chatId, sent.text)
   presetChatLandingPresentation(chatId, sent.presentation)
@@ -95,6 +105,7 @@ export function finishDraftThread(chatId: string, prompt: DraftPrompt): Promise<
 }
 
 async function finishLeftFiles(chatId: string): Promise<void> {
+  await openDraftFiles(chatId)
   const files = await storedDraftFiles(chatId)
   if (!files?.length) return
   await whileLocked(chatId, async () => {

@@ -96,7 +96,7 @@ impl Drawing<'_> {
 #[cfg(test)]
 mod tests {
     use gpui::{Edges, TestAppContext, px};
-    use ui::ReadPart;
+    use ui::{ReadPart, Theme};
 
     use crate::journey::step::Step;
     use crate::meeting::computer::Computer;
@@ -106,8 +106,7 @@ mod tests {
 
     type Screen = (Device, f32);
 
-    const LARGEST: f32 = 53.0 / 17.0;
-    const SCALES: [f32; 4] = [1.15, 1.5, 2.0, LARGEST];
+    const SCALES: [f32; 4] = [1.15, 1.5, 2.0, Theme::LARGEST_TEXT_SCALE];
     const DEVICES: [Screen; 2] = [(PHONE, 0.0), (DUO, 84.0)];
     const KEYBOARD: f32 = 336.0;
     const FAR: f32 = 5000.0;
@@ -229,7 +228,7 @@ mod tests {
     fn the_keyboard_leaves_the_field_in_sight(cx: &mut TestAppContext) {
         const CASES: [(Step, &str); 2] = [(Step::Address, "address"), (Step::Code, "code")];
         let mut opened = Opened::first(cx);
-        opened.scale_text(LARGEST);
+        opened.scale_text(Theme::LARGEST_TEXT_SCALE);
         opened.stand_at(Step::Address);
         let cases = DEVICES.map(|device| CASES.map(|case| (device, case)));
         for ((device, right), (step, field)) in cases.concat() {

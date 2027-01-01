@@ -17,6 +17,12 @@ pub fn tab_chats(layout: &Layout) -> BTreeSet<String> {
     chats.map(|(_, chat)| chat).collect()
 }
 
+pub(crate) fn held_chats(layout: &Layout) -> BTreeSet<String> {
+    let composing = layout.composers().map(|(_, held)| held.clone());
+    let composing = composing.filter_map(chat_of).map(|(_, chat)| chat);
+    tab_chats(layout).into_iter().chain(composing).collect()
+}
+
 pub fn panes_showing(
     layout: &Layout,
     chats: &[String],
@@ -140,5 +146,20 @@ mod tests {
             [PaneId::new("c2").unwrap()],
             "the panes of the named chats"
         );
+    }
+
+    #[test]
+    fn a_chat_is_held_in_a_tab_and_while_it_is_composed() {
+        let chat = |name| pane(name, (chat_type().unwrap(), chat_params(name).unwrap()));
+        let mut layout = Layout::default();
+        let compose = Command::Compose {
+            space: layout::SpaceId::default(),
+            instance: chat("draft-a"),
+        };
+        for command in [add(1), open(1, chat("t1")), compose] {
+            layout.apply(command).unwrap();
+        }
+        let held: Vec<String> = held_chats(&layout).into_iter().collect();
+        assert_eq!(held, ["draft-a", "t1"]);
     }
 }

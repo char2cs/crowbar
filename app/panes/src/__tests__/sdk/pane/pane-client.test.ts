@@ -1,18 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { PaneChannel } from '@/sdk/pane/pane-channel'
+import { fakeChannel } from '@/__tests__/__fixtures__/shell/fake-channel'
 import { PaneClient } from '@/sdk/pane/pane-client'
 import { PaneRequestError } from '@/sdk/pane/pane-request-error'
 import { REQUEST_TIMEOUT_MS } from '@/sdk/sdk-limits'
-
-function fakeChannel() {
-  const posted: Record<string, unknown>[] = []
-  const channel: PaneChannel = {
-    post: (text) => posted.push(JSON.parse(text) as Record<string, unknown>),
-    onmessage: null,
-  }
-  const deliver = (frame: object) => channel.onmessage?.(JSON.stringify(frame))
-  return { channel, posted, deliver }
-}
 
 let pane: ReturnType<typeof fakeChannel>
 beforeEach(() => {
@@ -514,6 +504,7 @@ describe('PaneClient', () => {
     ['breakpoints', { cleared: ['sm'] }, ['sm'], (c) => c.onBreakpoints.bind(c)],
     ['chat.zoom', { percent: 120 }, 120, (c) => c.onChatZoom.bind(c)],
     ['settings', { version: 1, values: { a: 1 } }, { a: 1 }, (c) => c.onSettings.bind(c)],
+    ['chats.held', { chats: ['c1'] }, ['c1'], (c) => c.onChatsHeld.bind(c)],
     ['hosts', { hosts: [] }, [], (c) => c.onHosts.bind(c)],
     ['panel.context', { threadId: 't1' }, { threadId: 't1' }, (c) => c.onPanelContext.bind(c)],
   ])('tells the last %s once to a listener that joins late', (kind, body, told, listen) => {

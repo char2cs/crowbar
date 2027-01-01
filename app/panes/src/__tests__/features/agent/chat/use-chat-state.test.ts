@@ -6,6 +6,7 @@ import * as uploads from '@/features/agent/composer/attach/upload-draft-files'
 import { changeDraftFiles } from '@/features/agent/composer/draft/persist/draft-file'
 import { readDraft } from '@/features/agent/composer/draft/persist/draft-persistence'
 import { chatStore } from '@/features/agent/stores/chat-store'
+import { ApiError } from '@/lib/errors/problem/api-error'
 import { applyFeedFrame, openFeed } from '@/features/agent/stores/feed/feed-folds'
 import { ledger } from '@/__tests__/__fixtures__/transcript/ledger-rows'
 
@@ -63,5 +64,20 @@ describe('useChatState', () => {
 
     await waitFor(() => expect(readDraft('chat-1')).toBe('[a.txt](ref)'))
     expect(uploaded).toHaveBeenCalledOnce()
+  })
+  it('sends what is left again each time the computer is back', async () => {
+    await changeDraftFiles('chat-1', () => [{ path: '/tmp/a.txt', name: 'a.txt' }])
+    const away = new ApiError('away', 503, 'host_unreachable')
+    const upload = vi.spyOn(uploads, 'uploadDraftFiles').mockRejectedValueOnce(away)
+    upload.mockResolvedValue(['[a.txt](ref)'])
+    const { result, rerender } = renderHook(useChatState, { initialProps: propsOf() })
+    await waitFor(() => expect(upload).toHaveBeenCalledOnce())
+    await waitFor(() => expect(result.current.feed.unsentFiles).toHaveLength(1))
+
+    rerender(propsOf({ offline: true }))
+    rerender(propsOf({ offline: false }))
+
+    await waitFor(() => expect(readDraft('chat-1')).toBe('[a.txt](ref)'))
+    await waitFor(() => expect(result.current.feed.unsentFiles).toBeUndefined())
   })
 })

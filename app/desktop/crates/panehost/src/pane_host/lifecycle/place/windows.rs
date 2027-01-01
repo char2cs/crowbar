@@ -343,14 +343,16 @@ mod tests {
         register(&mut f, "b", "core.chat");
         let (a, b) = (f.view_of("a"), f.view_of("b"));
         assert_eq!(born_in(&f), [Some(colour(20)), Some(colour(240))]);
+        let chats = vec!["a".to_owned(), "b".to_owned()];
+        let held = vec![ShellFrame::ChatsHeld { chats }];
         assert_eq!(
             frames_to(&f, a, 0),
-            worn(&dark),
+            [worn(&dark), held.clone()].concat(),
             "a mounts in the main window's look"
         );
         assert_eq!(
             frames_to(&f, b, 0),
-            worn(&light),
+            [worn(&light), held].concat(),
             "b mounts in its own window's look"
         );
         let before = f.mock.calls().len();
