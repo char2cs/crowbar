@@ -33,16 +33,8 @@ impl PhoneView {
         };
         let paint = move |_, (), window: &mut Window, _: &mut App| {
             window.on_mouse_event(feel);
-            window.on_mouse_event(|event: &TouchDragEvent, phase, _, _| {
-                if phase == DispatchPhase::Capture {
-                    tracing::info!("TOUCHLOG gpui drag {:?} {:?}", event.phase, event.position);
-                }
-            });
-            window.on_mouse_event(|event: &MouseDownEvent, phase, _, _| {
-                if phase == DispatchPhase::Capture {
-                    tracing::info!("TOUCHLOG gpui tap {:?}", event.position);
-                }
-            });
+            window.on_mouse_event(dragged);
+            window.on_mouse_event(tapped);
         };
         let ground = canvas(|_, _, _| {}, paint);
         ground.absolute().size_0().into_any_element()
@@ -106,6 +98,28 @@ fn has_room(
         return reach.before > 0.0;
     }
     reach.after > 0.0
+}
+
+fn dragged(
+    event: &TouchDragEvent,
+    phase: DispatchPhase,
+    _: &mut Window,
+    _: &mut App,
+) {
+    if phase == DispatchPhase::Capture {
+        tracing::info!("TOUCHLOG gpui drag {:?} {:?}", event.phase, event.position);
+    }
+}
+
+fn tapped(
+    event: &MouseDownEvent,
+    phase: DispatchPhase,
+    _: &mut Window,
+    _: &mut App,
+) {
+    if phase == DispatchPhase::Capture {
+        tracing::info!("TOUCHLOG gpui tap {:?}", event.position);
+    }
 }
 
 #[cfg(test)]
