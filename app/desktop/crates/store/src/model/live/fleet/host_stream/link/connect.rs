@@ -292,12 +292,12 @@ mod tests {
     async fn dials_after(
         dial: &Watched,
         count: usize,
-    ) -> Vec<u64> {
+    ) -> Vec<u128> {
         let lost = tokio::time::Instant::now();
         let mut waited = Vec::new();
         for _ in 0..count {
             dial.dialled.acquire().await.unwrap().forget();
-            waited.push(lost.elapsed().as_secs());
+            waited.push(lost.elapsed().as_millis());
         }
         waited
     }
@@ -306,15 +306,80 @@ mod tests {
     async fn a_connection_that_stood_is_dialled_at_once_and_then_ever_later() {
         let (first, one) = pair();
         let (rig, dial) = watched([first]);
-        let clock = Clock::new(|| tokio::time::Instant::now().into_std());
-        rig.hub.edit(|state| state.clock = clock);
+        set_clock(&rig);
         dial.dialled.acquire().await.unwrap().forget();
         one.frames.send(READY.into()).await.unwrap();
         rig.until(|state| state.hosts[0].link == LinkState::Live)
             .await;
         tokio::time::sleep(Duration::from_secs(60)).await;
         drop(one);
-        assert_eq!(dials_after(&dial, 5).await, [0, 1, 3, 7, 15]);
+        assert_eq!(dials_after(&dial, 5).await, [0, 250, 750, 1750, 3750]);
+    }
+
+    fn test_now() -> std::time::Instant {
+        tokio::time::Instant::now().into_std()
+    }
+
+    fn set_clock(rig: &Rig) {
+        rig.hub.edit(|state| state.clock = Clock::new(test_now));
+    }
+
+    struct CutOff {
+        first: Mutex<Option<Connection>>,
+        back_at: OnceLock<tokio::time::Instant>,
+        peers: Mutex<Vec<Peer>>,
+        is_back: Semaphore,
+    }
+
+    impl Dial for CutOff {
+        fn open(&self) -> Opening<'_> {
+            let first = self.first.lock().unwrap().take();
+            let next = first.or_else(|| self.after_the_cut());
+            Box::pin(std::future::ready(refused_when_empty(next)))
+        }
+    }
+
+    impl CutOff {
+        fn after_the_cut(&self) -> Option<Connection> {
+            let back_at = self.back_at.get();
+            back_at.filter(|at| **at <= tokio::time::Instant::now())?;
+            self.is_back.add_permits(1);
+            let (connection, peer) = pair();
+            peer.frames.try_send(READY.into()).unwrap();
+            self.peers.lock().unwrap().push(peer);
+            Some(connection)
+        }
+    }
+
+    async fn lost_for(cut: u64) -> u128 {
+        let (first, one) = pair();
+        let dial = Arc::new(CutOff {
+            first: Mutex::new(Some(first)),
+            back_at: OnceLock::new(),
+            peers: Mutex::default(),
+            is_back: Semaphore::new(0),
+        });
+        let shared: Arc<CutOff> = Arc::clone(&dial);
+        let rig = start_dialling(shared, FakeDaemon::shared());
+        set_clock(&rig);
+        one.frames.send(READY.into()).await.unwrap();
+        rig.until(|state| state.hosts[0].link == LinkState::Live)
+            .await;
+        tokio::time::sleep(Duration::from_secs(60)).await;
+        let lost = tokio::time::Instant::now();
+        dial.back_at.set(lost + Duration::from_millis(cut)).unwrap();
+        drop(one);
+        dial.is_back.acquire().await.unwrap().forget();
+        rig.until(|state| state.hosts[0].link == LinkState::Live)
+            .await;
+        lost.elapsed().as_millis()
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn after_a_cut_of_up_to_half_a_second_the_connection_stands_within_one() {
+        let cuts = [0, 100, 300, 500, 1500].map(lost_for);
+        let lost = futures_util::future::join_all(cuts).await;
+        assert_eq!(lost, [0, 250, 750, 750, 1750]);
     }
 
     struct Fickle(Semaphore);
@@ -333,6 +398,6 @@ mod tests {
         let dial = Arc::new(Fickle(Semaphore::new(0)));
         let _rig = start_dialling(Arc::clone(&dial) as Arc<dyn Dial>, FakeDaemon::shared());
         tokio::time::sleep(Duration::from_millis(60_500)).await;
-        assert_eq!(dial.0.available_permits(), 6, "at 0, 1, 3, 7, 15 and 31 s");
+        assert_eq!(dial.0.available_permits(), 8, "at 0, 0.25, 0.75 … 31.75 s");
     }
 }
