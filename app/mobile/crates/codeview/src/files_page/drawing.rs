@@ -27,6 +27,7 @@ const GAP: f32 = 8.0;
 const EDGE: f32 = 12.0;
 const UNREADABLE: &str = "Can't be read";
 const FOLDER: &str = "Folder";
+const LETTERS: &str = "file letters";
 
 pub(super) struct Drawing {
     pub(super) workspace: Entity<Workspace>,
@@ -54,6 +55,7 @@ impl Drawing {
             .flex()
             .items_center()
             .gap(px(GAP))
+            .w_full()
             .h(px(height))
             .pl(px(EDGE + f32::from(row.depth) * self.view.indent))
             .pr(px(EDGE))
@@ -65,7 +67,7 @@ impl Drawing {
             .child(framing((&row.path, row.kind), &self.frames))
             .child(turn(row.kind, &palette))
             .child(of_file(glyph, px(PICTURE), palette.muted_foreground()))
-            .child(div().flex_1().min_w_0().truncate().child(name_of(row)))
+            .child(div().min_w_0().truncate().child(name_of(row)))
             .child(letters(&badges, window, cx))
             .readable(told_of(row, id))
             .on_click(press)
@@ -95,6 +97,7 @@ fn letters(
         Some(div().text_color(ink).child(badge.text.clone()?))
     });
     div()
+        .debug_selector(|| LETTERS.into())
         .flex()
         .flex_none()
         .font_family(theme.mono_family())
@@ -162,11 +165,12 @@ fn words_of(row: &FileRow) -> SharedString {
 
 #[cfg(test)]
 mod tests {
-    use gpui::TestAppContext;
+    use gpui::{TestAppContext, px};
     use sidebar::FileKind;
     use ui::PartState;
 
-    use crate::test_support::folder::file;
+    use super::{EDGE, LETTERS};
+    use crate::test_support::folder::{file, some_files};
     use crate::test_support::screen::Screen;
 
     #[gpui::test]
@@ -196,6 +200,51 @@ mod tests {
                 "at {scale}: {folder:?}"
             );
             assert!(folder.y + folder.height <= inner.y + 0.5, "at {scale}");
+        }
+    }
+
+    #[gpui::test]
+    fn a_tap_at_either_edge_of_a_row_is_a_tap_on_it(cx: &mut TestAppContext) {
+        let mut screen = Screen::open(cx);
+        screen.turn_to_files();
+        let page = screen.frame_of("files heading").width;
+        for (across, shown) in [(page - EDGE / 2.0, 2), (EDGE / 2.0, 3)] {
+            let row = screen.frame_of("file src");
+            assert_eq!((row.x, row.width), (0.0, page), "what is read is the row");
+            screen.tap((across, row.y + 1.0));
+            assert_eq!(screen.files().len(), shown, "the folder at {across}");
+        }
+        screen.press("filter");
+        screen.keys("l i b");
+        let row = screen.frame_of("file src/lib.rs");
+        screen.tap((page - EDGE / 2.0, row.y + row.height - 1.0));
+        assert_eq!(screen.turned(), Some(stage::Page::Code));
+    }
+
+    #[gpui::test]
+    fn the_letter_of_a_file_follows_its_name(cx: &mut TestAppContext) {
+        let changed = some_files().remove(1);
+        let mut screen = Screen::with_files(cx, vec![changed]);
+        screen.turn_to_files();
+        let letters = screen.cx.debug_bounds(LETTERS).unwrap();
+        assert!(letters.left() < px(200.0), "{letters:?}");
+    }
+
+    #[gpui::test]
+    fn the_letters_of_a_file_stand_whole_on_the_page(cx: &mut TestAppContext) {
+        let mut row = some_files().remove(1);
+        row.name = "a-file-with-quite-a-long-name.md".to_owned();
+        let mut screen = Screen::with_files(cx, vec![row]);
+        screen.turn_to_files();
+        let page = screen.frame_of("files heading").width;
+        for scale in [1.0, 2.0, 3.0] {
+            screen.scale_text(scale);
+            let letters = screen.cx.debug_bounds(LETTERS).unwrap();
+            assert!(letters.size.width > px(0.0), "at {scale}");
+            assert!(
+                letters.right() <= px(page - EDGE),
+                "at {scale}: {letters:?}"
+            );
         }
     }
 

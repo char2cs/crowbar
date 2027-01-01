@@ -1,10 +1,13 @@
 import { SPACES } from '../../computer/household.mjs'
+import { fits } from '../../driver/fits.mjs'
 import { id, says } from '../../driver/target.mjs'
 import { assert, assertEqual } from '../../../lib/wait.mjs'
 import { start } from '../../moves/connect.mjs'
 import { openHosts } from '../../moves/walk.mjs'
 
 const LEVEL = id('row:defaultPermissionLevel/value')
+const AGENTS = id('root:providers')
+const OF_THE_DESKTOP = id('root:general')
 const SECOND_COLOUR = id('dot-1')
 const PAGES = {
   theme: 'Theme',
@@ -12,8 +15,10 @@ const PAGES = {
   extensions: 'Extensions',
   terminal: 'Terminal',
   appearance: 'Fonts & display',
-  general: 'General',
   editor: 'Editor',
+  'file-explorer': 'Files',
+  devices: 'Devices',
+  'active-sessions': 'Active sessions',
 }
 
 export default {
@@ -25,8 +30,8 @@ export default {
     await openHosts(phone)
     await phone.tap(id('rail-settings'))
     await phone.see(id('root:mode/open'))
-    await listsItsPages(phone)
     await chooseTheMode(phone)
+    await listsItsPages(phone)
     await shareTheLevel(scene)
     await phone.tap(id('close'))
     await phone.seeGone(id('close'))
@@ -35,10 +40,20 @@ export default {
 }
 
 async function listsItsPages(phone) {
+  phone.step('the settings list their pages')
   for (const [page, name] of Object.entries(PAGES)) {
-    await phone.see(id(`root:${page}`))
+    await scrollTo(phone, id(`root:${page}`), 'up')
     await phone.see(says(name))
   }
+  assert(!(await phone.has(OF_THE_DESKTOP)), 'the settings of a window stay on the desktop')
+}
+
+async function scrollTo(phone, target, way) {
+  const { area, parts } = await phone.list()
+  const isWhole = ({ y, height }) => y >= area.y && y + height <= area.y + area.height
+  const isShown = parts.some((part) => fits(target, part) && isWhole(part.area))
+  if (!isShown) await phone.pull(way)
+  await phone.see(target)
 }
 
 async function chooseTheMode(phone) {
@@ -53,7 +68,8 @@ async function shareTheLevel({ phone, computer }) {
   phone.step('change what the computer keeps')
   const level = async () => (await computer.daemon.get('/v1/providers/permission-level')).level
   assertEqual(await level(), 'full-auto', 'the level the computer begins with')
-  await phone.tap(id('root:providers'))
+  await scrollTo(phone, AGENTS, 'down')
+  await phone.tap(AGENTS)
   await phone.see(LEVEL)
   await phone.tap(LEVEL)
   await phone.see('Guarded')

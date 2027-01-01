@@ -75,8 +75,9 @@ fn verb_button(
 fn verb_icon(verb: RowVerb) -> IconName {
     match verb {
         RowVerb::RepoMenu => IconName::DotsThreeBold,
-        RowVerb::Remove => IconName::XBold,
+        RowVerb::Remove | RowVerb::Dismiss => IconName::XBold,
         RowVerb::Thread => IconName::ArrowElbowDownRightBold,
+        RowVerb::Retry => IconName::ArrowClockwiseBold,
     }
 }
 

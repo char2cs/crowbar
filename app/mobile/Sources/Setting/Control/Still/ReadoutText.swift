@@ -5,6 +5,6 @@ struct ReadoutText: View {
   @Environment(Look.self) private var look
 
   var body: some View {
-    Text(text).crowbarUI(.subheadline).foregroundStyle(look.quiet)
+    WholeText(text: text).crowbarUI(.subheadline).foregroundStyle(look.quiet)
   }
 }

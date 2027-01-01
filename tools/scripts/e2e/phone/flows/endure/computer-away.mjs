@@ -1,10 +1,11 @@
 import { freePort } from '../../../lib/instance.mjs'
 import { assertEqual } from '../../../lib/wait.mjs'
 import { SPACES, THREADS } from '../../computer/household.mjs'
-import { button, id, note, row, says } from '../../driver/target.mjs'
+import { button, id, note, row, says, title } from '../../driver/target.mjs'
 import { WELCOME, connectByLink, nameIn, openSpace, pairedPhones } from '../../moves/connect.mjs'
 
 const NEWS = ['Feed the cat', 'Close the windows', 'Water the lawn', 'Lock the shed']
+const REMOVED = note('This device was removed there. Pair it again to go on.')
 const PAIR_AGAIN = id('press pair-again')
 
 export default {
@@ -38,10 +39,10 @@ async function fallAsleep({ phone, computer }, name) {
   await phone.see(row(THREADS.resting))
 }
 
-async function isBack({ phone, agent, household }, title) {
+async function isBack({ phone, agent, household }, news) {
   await phone.seeGone(id('capsule'))
-  await agent.rest({ spaceId: household.spaces[SPACES[0]] }, title)
-  await phone.see(row(title))
+  await agent.rest({ spaceId: household.spaces[SPACES[0]] }, news)
+  await phone.see(row(news))
 }
 
 async function loseTheKey(scene, name) {
@@ -60,7 +61,8 @@ async function loseTheKeyWhileClosed(scene, name) {
   await phone.terminate()
   await computer.forgetDevices()
   await phone.launch()
-  await phone.see(noKey(name))
+  await phone.see({ ...title(name), value: 'Needs pairing again' })
+  await phone.see(REMOVED)
   await phone.seeGone(says('Reconnecting'))
   await phone.tap(PAIR_AGAIN)
   await pairAgain(scene, NEWS[3])
@@ -68,11 +70,11 @@ async function loseTheKeyWhileClosed(scene, name) {
 
 const noKey = (name) => note(`${name} no longer knows this device.`)
 
-async function pairAgain(scene, title) {
+async function pairAgain(scene, news) {
   const { phone, computer } = scene
   await connectByLink(scene, await computer.link())
   await phone.tap(button(`Open ${SPACES[0]}`))
   await phone.seeGone(PAIR_AGAIN)
-  await isBack(scene, title)
+  await isBack(scene, news)
   assertEqual(await pairedPhones(computer), 1, 'the computer lists the phone once')
 }

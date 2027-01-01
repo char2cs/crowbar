@@ -1,9 +1,12 @@
+use std::collections::BTreeSet;
+
 use protocol::{ShellFrame, ShellPart, Surroundings};
 
 #[derive(Debug, Clone, Default, PartialEq)]
 pub(crate) struct ShellAround {
     pub(crate) parts: Vec<ShellPart>,
     pub(crate) surroundings: Option<Surroundings>,
+    pub(crate) held_chats: BTreeSet<String>,
 }
 
 impl ShellAround {
@@ -33,6 +36,7 @@ mod tests {
         let speaking = ShellAround {
             parts: parts.clone(),
             surroundings: Some(surroundings.clone()),
+            ..ShellAround::default()
         };
         let said = vec![
             ShellFrame::ShellDraws { parts },

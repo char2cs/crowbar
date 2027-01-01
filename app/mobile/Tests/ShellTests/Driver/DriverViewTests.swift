@@ -22,7 +22,7 @@ final class DriverViewTests: XCTestCase {
     let rust = Rust(answering: try Contract.example("requests", "elements"))
     let host = UIView()
     let header = HeaderView(over: host, symbols: SymbolShelf(.main), say: rust.say)
-    let view = DriverView(over: host, answers: Answers(ask: rust.ask), header: header)
+    let view = DriverView(over: host, wire: Wire(ask: rust.ask, say: rust.say), header: header)
     let item = HeaderItem(
       spot: "leading",
       frame: Frame(left: 12, top: 68, width: 44, height: 44),
@@ -39,11 +39,22 @@ final class DriverViewTests: XCTestCase {
   }
 
   @MainActor
+  func testAnElementOfARowHasTheActionsOfItsMenu() throws {
+    let elements = try Contract.example("requests", "elements")
+    let row = try Contract.example("requests", "row")
+    let rust = Rust(each: { $0 == .findElements ? elements : row })
+    let stage = Stage.lit()
+    let view = driver(over: stage.view, asking: rust)
+    let read = try XCTUnwrap(view.accessibilityElements?.first as? UIAccessibilityElement)
+    XCTAssertFalse(try XCTUnwrap(read.accessibilityCustomActions).isEmpty)
+  }
+
+  @MainActor
   func testTheEscapeGestureOfVoiceOverLeadsBack() {
     let rust = Rust()
     let host = UIView()
     let header = HeaderView(over: host, symbols: SymbolShelf(.main), say: rust.say)
-    let driver = DriverView(over: host, answers: Answers(ask: rust.ask), header: header)
+    let driver = DriverView(over: host, wire: Wire(ask: rust.ask, say: rust.say), header: header)
     let cases: [UIView] = [header, driver]
     for view in cases {
       XCTAssertTrue(view.accessibilityPerformEscape())
@@ -57,6 +68,6 @@ final class DriverViewTests: XCTestCase {
     asking rust: Rust
   ) -> DriverView {
     let header = HeaderView(over: host, symbols: SymbolShelf(.main), say: rust.say)
-    return DriverView(over: host, answers: Answers(ask: rust.ask), header: header)
+    return DriverView(over: host, wire: Wire(ask: rust.ask, say: rust.say), header: header)
   }
 }

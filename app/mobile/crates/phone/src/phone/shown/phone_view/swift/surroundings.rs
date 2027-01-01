@@ -87,8 +87,6 @@ mod tests {
         }
     }
 
-    const LARGEST: f32 = 53.0 / 17.0;
-
     type Stood = (Vec<(String, [Pixels; 4])>, Option<Frame>);
 
     fn grow(
@@ -138,12 +136,12 @@ mod tests {
         for page in [Page::Threads, Page::Thread, Page::Code, Page::Files] {
             let mut opened = on_the(cx, (page, 1.0));
             let before = stood(&mut opened);
-            grow(&mut opened, LARGEST);
+            grow(&mut opened, Theme::LARGEST_TEXT_SCALE);
             let grown = stood(&mut opened);
             assert_ne!(grown, before, "{page:?}");
             grow(&mut opened, 1.0);
             assert_eq!(stood(&mut opened), before, "{page:?} and back");
-            let mut fresh = on_the(cx, (page, LARGEST));
+            let mut fresh = on_the(cx, (page, Theme::LARGEST_TEXT_SCALE));
             assert_eq!(stood(&mut fresh), grown, "{page:?} from the start");
         }
     }
@@ -152,7 +150,7 @@ mod tests {
     fn the_threads_grow_with_the_header_over_them(cx: &mut TestAppContext) {
         let mut opened = open(cx, (Route::default(), px(402.0)));
         let plain = opened.part("row inv demo").size.height;
-        for scale in [LARGEST, 1.0] {
+        for scale in [Theme::LARGEST_TEXT_SCALE, 1.0] {
             grow(&mut opened, scale);
             let (button, row) = (opened.part("hosts"), opened.part("row inv demo"));
             let space = opened.part("space inv");

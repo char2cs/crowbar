@@ -1,80 +1,62 @@
 import { describe, expect, test } from 'bun:test'
-import { edgeIn, tellTrails, trailsIn, worstOf } from './trail.mjs'
+import { movingIn, tellTrails, trailsIn, worstOf, wrongIn } from './trail.mjs'
 
 const SIDES = { width: 120, rows: 6 }
-const SHORT_LINES = 4
+const WORD = { from: 30, to: 60 }
+const MOST = 1
+const isInk = (x, row) => (x * 7 + row * 5) % 11 < 4
 
-function picture(edge, { letter } = {}) {
+function picture(shift, { covered = SIDES.width } = {}) {
   const pixels = new Uint8Array(SIDES.width * SIDES.rows).fill(240)
   for (let at = 0; at < pixels.length; at += 1) {
     const [x, row] = [at % SIDES.width, Math.floor(at / SIDES.width)]
-    if (edge !== null && x < edge) pixels[at] = 210
-    if (x === letter && row < SHORT_LINES) pixels[at] = 0
+    const inWord = shift !== null && x - shift >= WORD.from && x - shift < WORD.to
+    if (inWord && x < covered && isInk(x - shift, row)) pixels[at] = 20
   }
   return pixels
 }
 
 const film = (...pictures) => Buffer.concat(pictures)
-
-describe('the edge of a page', () => {
-  test.each([
-    ['where the page begins', picture(40), 40],
-    ['not at a letter, which is shorter', picture(40, { letter: 80 }), 40],
-    ['nowhere while the page fills the screen', picture(null, { letter: 80 }), null],
-  ])('%s', (_, pixels, edge) => {
-    expect(edgeIn(pixels, SIDES)).toBe(edge)
-  })
-})
+const seen = (ours, webs) =>
+  trailsIn([film(...ours), film(...webs)], { ...SIDES, scale: 3, spans: [WORD, WORD] })
 
 describe('how far a web page trails behind ours', () => {
-  const seen = (ours, webs) => trailsIn(ours, webs, { ...SIDES, scale: 3 })
-  const trails = (ours, webs) => seen(ours, webs).map((trail) => trail.apart)
-
-  test('frame by frame, in points', () => {
-    const ours = film(picture(30), picture(60), picture(90))
-    const webs = film(picture(30), picture(57), picture(60))
-    expect(trails(ours, webs)).toEqual([0, 1, 10])
-  })
-
-  test('one that has left the screen or not begun is compared with the side of the screen, and no edge is no frame', () => {
-    const ours = film(picture(null), picture(12), picture(null), picture(117))
-    const webs = film(picture(null), picture(null), picture(60), picture(null))
-    expect(trails(ours, webs)).toEqual([4, 20, 1])
-  })
-
-  test('it is told which of the two is ahead, and when one was not seen', () => {
-    const ours = film(picture(30), picture(60), picture(90))
-    const webs = film(picture(30), picture(30), picture(null))
-    expect(tellTrails(seen(ours, webs), 1)).toBe(
-      [
-        '2 of 3 frames are apart, in 1 one edge was not seen',
-        '  frame 1: our edge at 20.0, the web page’s at 10.0',
-        '  frame 2: our edge at 30.0, the web page’s at not seen',
-      ].join('\n'),
-    )
-  })
+  const still = picture(0)
 
   test.each([
+    ['both move as one', [picture(30), picture(30)], 0],
+    ['the web page trails', [picture(30), picture(21)], 3],
+    ['the web page is ahead', [picture(12), picture(18)], 2],
     [
-      'the farthest of those with both edges',
-      [
-        [10, 30],
-        [10, 12],
-        [90, null],
-      ],
+      'both lie under a page that came over them',
+      [picture(-9, { covered: 90 }), picture(-9, { covered: 90 })],
       0,
     ],
-    [
-      'the farthest when none has both',
+    ['the web page is gone where ours is', [picture(30), picture(null)], null],
+    ['our title is gone where the web page is', [picture(null), picture(30)], null],
+  ])('%s', (_, [ours, web], apart) => {
+    expect(seen([still, ours], [still, web]).map((trail) => trail.apart)).toEqual([0, apart])
+  })
+
+  test('a page that left the screen is no frame', () => {
+    expect(seen([still, picture(100)], [still, picture(100)])).toHaveLength(1)
+  })
+
+  test('a film without the words says so', () => {
+    expect(() => seen([picture(null)], [still])).toThrow('nothing is drawn between 30 and 60')
+  })
+
+  test('what is wrong is told frame by frame, and not measured is not apart', () => {
+    const trails = seen([still, picture(30), picture(30)], [still, picture(21), picture(null)])
+    expect(wrongIn(trails, MOST).map((trail) => trail.frame)).toEqual([1, 2])
+    expect(movingIn(trails).map((trail) => trail.frame)).toEqual([1])
+    expect(worstOf(trails).frame).toBe(1)
+    expect(tellTrails(trails, MOST)).toBe(
       [
-        [20, null],
-        [45, null],
-        [null, 30],
-      ],
-      1,
-    ],
-  ])('the picture to look at is %s', (_, edges, wanted) => {
-    const [ours, webs] = [0, 1].map((side) => film(...edges.map((pair) => picture(pair[side]))))
-    expect(worstOf(seen(ours, webs)).frame).toBe(wanted)
+        'of 3 frames 1 are apart and 1 are not measured',
+        '  frame 1: our title moved 10.0, the web page’s words 7.0',
+        '  frame 2: our title moved 10.0, the web page’s words not measured',
+      ].join('\n'),
+    )
   })
 })

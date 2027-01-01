@@ -15,13 +15,16 @@ struct TouchEvent {
   private static let title = "Crowbar"
 
   private let paths: [NSObject]
+  private let pace: Pace
 
   init(_ fingers: [Finger]) throws {
     paths = try fingers.map(TouchPath.moving)
+    pace = try Pace(of: fingers)
   }
 
   init(typing text: String) throws {
     paths = [try TouchPath.typing(text)]
+    pace = Pace(lasts: 0)
   }
 
   func happen() throws {
@@ -35,7 +38,10 @@ struct TouchEvent {
     for path in paths { add.call(record, add.selector, path) }
     let happen = try PrivateObject.method("synthesizeWithError:", of: record, as: Happen.self)
     var failure: Unmanaged<NSError>?
-    guard !happen.call(record, happen.selector, &failure) else { return }
-    throw failure?.takeUnretainedValue() ?? Problem(what: "iOS did not take the touches")
+    let began = ProcessInfo.processInfo.systemUptime
+    guard happen.call(record, happen.selector, &failure) else {
+      throw failure?.takeUnretainedValue() ?? Problem(what: "iOS did not take the touches")
+    }
+    try pace.check(took: ProcessInfo.processInfo.systemUptime - began)
   }
 }

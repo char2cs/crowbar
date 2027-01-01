@@ -97,6 +97,7 @@ export class PaneClient {
   private readonly saves = new Set<() => void>()
   private readonly shellSettings = new StateFeed<SettingValues>()
   private readonly pairedHosts = new StateFeed<PairedHost[]>()
+  private readonly heldChats = new StateFeed<string[]>()
   private readonly agentChanges = new Set<() => void>()
   private readonly events = new Map<string, EventSubscription>()
   private readonly documentTexts = new Set<DocumentTextListener>()
@@ -147,6 +148,10 @@ export class PaneClient {
 
   onHosts(listener: Listener<PairedHost[]>): () => void {
     return this.pairedHosts.subscribe(listener)
+  }
+
+  onChatsHeld(listener: Listener<string[]>): () => void {
+    return this.heldChats.subscribe(listener)
   }
 
   onAgentsChanged(listener: () => void): () => void {
@@ -472,6 +477,7 @@ export class PaneClient {
   }
 
   private dispatchAround(frame: ShellFrame): void {
+    if (frame.kind === 'chats.held') this.heldChats.set(frame.chats)
     if (frame.kind === 'hosts') this.pairedHosts.set(frame.hosts)
     if (frame.kind === 'shell.draws') this.shellParts.set(frame.parts)
     if (frame.kind === 'surroundings') {

@@ -1,4 +1,7 @@
 import { useState, type KeyboardEvent } from 'react'
+import { finishUnsentFiles } from '@/components/layout/draft/draft-thread'
+import { unsentFilesRefusal } from '@/features/agent/chat/send/unsent-files'
+import type { DraftFile } from '@/features/agent/composer/draft/persist/draft-file'
 import { OFFLINE_SEND_REASON } from '@/features/agent/composer/draft/composer-state'
 import type { PickerItem } from '@/features/agent/composer/draft/stash/picker-item'
 import type { CaretEdges } from '@/features/agent/composer/plate/caret-edges'
@@ -30,14 +33,15 @@ export function missingAgentNote(props: AgentChatViewProps) {
 interface SendingDeps {
   noteArrival: () => void
   memo: SendMemo
+  unsentFiles: DraftFile[] | undefined
 }
 
 function blockOf(props: AgentChatViewProps): string | undefined {
   return missingAgentNote(props) ?? (props.offline ? OFFLINE_SEND_REASON : undefined)
 }
 
-function canSend(props: AgentChatViewProps, words: string): boolean {
-  const isBlocked = props.threadBlocked || blockOf(props) !== undefined
+function canSend(props: AgentChatViewProps, words: string, files?: DraftFile[]): boolean {
+  const isBlocked = props.threadBlocked || blockOf(props) !== undefined || !!files?.length
   return !isBlocked && refusal(words) === null
 }
 
@@ -52,6 +56,11 @@ function enqueueDraft(
   if (props.threadBlocked) return
   const blocked = blockOf(props)
   if (blocked) return composer.setError(blocked)
+  const waiting = unsentFilesRefusal(sending.unsentFiles)
+  if (waiting) {
+    composer.setError(waiting)
+    return void finishUnsentFiles(props.chatId)
+  }
   const result = prompts.send({
     text: chatPromptToSend(sending.memo, text ?? composer.read()),
     provider: provider === providerId ? '' : provider,
@@ -89,7 +98,7 @@ function useSend(
   return (text?: string) => {
     if (isRefusing) return
     const words = chatPromptToSend(sending.memo, text ?? draft.composer.read())
-    const isInstead = takesWordsInstead(asks) && canSend(props, words.trim())
+    const isInstead = takesWordsInstead(asks) && canSend(props, words.trim(), sending.unsentFiles)
     if (isInstead) return sendInstead(text)
     enqueueDraft(props, draft, sending, text)
   }
@@ -122,8 +131,13 @@ export function useChatInput(props: AgentChatViewProps, state: ChatState) {
   const working = state.feed.facts.working
   const scope = useChatPlace(chatId).route?.name
   const [memo] = useState(() => new SendMemo())
-  const { asks } = state.feed.facts
-  const send = useSend(props, state.draft, asks, { noteArrival: state.blank.noteArrival, memo })
+  const { unsentFiles, facts } = state.feed
+  const { asks } = facts
+  const send = useSend(props, state.draft, asks, {
+    noteArrival: state.blank.noteArrival,
+    memo,
+    unsentFiles,
+  })
   const { stop, retract } = usePromptTakeBack({
     wsId,
     chatId,

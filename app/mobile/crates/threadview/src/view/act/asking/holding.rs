@@ -1,6 +1,6 @@
 use gpui::{Pixels, Point};
 use sheet::HeldRow;
-use sidebar::{Command, Intent, MenuContext, MenuEntry, Row, row_menu, space_menu};
+use sidebar::{Command, Intent, MenuContext, MenuEntry, Row, space_menu, whole_row_menu};
 
 use crate::ask::menu::groups;
 use crate::look::sight::frame_of;
@@ -38,11 +38,12 @@ impl View {
         if let Thing::Space(space) | Thing::FoundSpace(space) = thing {
             let theme = MenuEntry::action(THEME, Intent::Send(Command::EditTheme));
             let more = space_menu(&**self.shelf.data(), space);
-            return Some([theme].into_iter().chain(more).collect());
+            let entries = [theme].into_iter().chain(more).collect();
+            return Some(MenuEntry::destructive_last(entries));
         }
         let row = self.row_of(thing)?;
         let context = MenuContext::of(&**self.shelf.data(), &row.id);
-        Some(row_menu(&row, &context))
+        Some(MenuEntry::destructive_last(whole_row_menu(&row, &context)))
     }
 
     pub(crate) fn row_of(
@@ -75,6 +76,8 @@ mod tests {
     use gpui::TestAppContext;
 
     use gpui::{point, px};
+    use sheet::{Entry, Role};
+    use slotview::Action;
 
     use super::*;
     use crate::test_support::rows::{home, working};
@@ -130,6 +133,65 @@ mod tests {
         screen.shell.put("home", &home());
         screen.refresh();
         assert_eq!(screen.element("row home locks").value, None);
+    }
+
+    type Told = (String, Role, bool);
+
+    fn told(
+        screen: &mut Screen<'_>,
+        id: &str,
+    ) -> Vec<Vec<Told>> {
+        let at = screen.part_of(id, 0.5);
+        let held = screen.view.update(screen.cx, |view, _| view.row_at(at));
+        let groups = held.expect("it can be held").groups;
+        let entry = |entry: Entry| (entry.title, entry.role, entry.enabled);
+        let told = groups.into_iter();
+        told.map(|group| group.entries.into_iter().map(entry).collect())
+            .collect()
+    }
+
+    fn hovering(rows: Vec<Row>) -> Vec<Row> {
+        const DECLARED: &str = r#"[
+            {"id":"one.look","placement":"hover","on":"always","label":"Look"},
+            {"id":"one.leave","placement":"hover","on":"always","label":"Leave…","hold":true},
+            {"id":"one.fix","placement":"hover","on":"always","label":"Fix"}
+        ]"#;
+        let mut rows = rows;
+        for row in &mut rows {
+            row.actions = Action::read_all(DECLARED).unwrap_or_default();
+            row.actions
+                .iter_mut()
+                .for_each(|action| action.enabled = action.id != "one.fix");
+        }
+        rows
+    }
+
+    #[gpui::test]
+    fn what_hovers_on_a_desktop_is_in_the_menu_with_what_destroys_last(cx: &mut TestAppContext) {
+        let mut screen = Screen::at_home(cx);
+        screen
+            .shell
+            .put("home", &hovering(working(home(), &["drafts"])));
+        screen.refresh();
+        screen.wait(std::time::Duration::from_secs(1));
+        let ids = ["row home crowbar", "row home ideas", "row home locks"];
+        for id in ids.into_iter().chain(["working home drafts"]) {
+            let told = told(&mut screen, id);
+            let all: Vec<_> = told.iter().flatten().collect();
+            let at = |title: &str| all.iter().position(|entry| entry.0 == title);
+            let looks = all.iter().filter(|entry| entry.0 == "Look");
+            assert_eq!(looks.count(), 1, "{id}");
+            assert!(at("Rename") < at("Look") && at("Look") < at("Fix"), "{id}");
+            assert!(all.contains(&&("Fix".to_owned(), Role::Plain, false)));
+            let last = told.last().expect("something destroys");
+            assert!(last.iter().all(|entry| entry.1 == Role::Dangerous), "{id}");
+            assert!(last.contains(&("Leave…".to_owned(), Role::Dangerous, true)));
+            let dangers = all.iter().filter(|entry| entry.1 == Role::Dangerous);
+            assert_eq!(dangers.count(), last.len(), "{id}");
+        }
+        let space = told(&mut screen, "space home");
+        let last = space.last().expect("a space can be deleted");
+        assert_eq!(*last, [("Delete Space…".to_owned(), Role::Dangerous, true)]);
     }
 
     #[gpui::test]
