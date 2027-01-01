@@ -62,6 +62,19 @@ describe('useReviewThreads', () => {
       },
     },
     {
+      name: 'lists again when the computer is back',
+      run: async () => {
+        requestMock.mockRejectedValueOnce(new Error('offline'))
+        const { result } = renderHook(() => useReviewThreads('ws-1'))
+        await act(async () => {})
+
+        requestMock.mockResolvedValueOnce([wireThread('t1')])
+        act(() => onMock.mock.calls.find(([name]) => name === 'computer.back')?.[1](null))
+
+        await waitFor(() => expect(result.current.map((t) => t.id)).toEqual(['t1']))
+      },
+    },
+    {
       name: 'drops the previous workspace threads when the workspace changes',
       run: async () => {
         requestMock.mockImplementation(async (_action, args) =>
@@ -101,7 +114,7 @@ describe('useReviewThreads', () => {
         unmount()
         await act(async () => land([wireThread('late')]))
 
-        expect(stop).toHaveBeenCalledTimes(1)
+        expect(stop).toHaveBeenCalledTimes(onMock.mock.calls.length)
         expect(result.current).toEqual([])
       },
     },

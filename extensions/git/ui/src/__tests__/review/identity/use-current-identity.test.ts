@@ -1,4 +1,4 @@
-import { request } from '@crowbar/pane-sdk'
+import { events, request } from '@crowbar/pane-sdk'
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { resolveIdentity, useCurrentIdentity } from '@/review/identity/use-current-identity'
@@ -14,6 +14,8 @@ function identity(login: string): IdentityDto {
 
 beforeEach(() => {
   requestMock.mockReset()
+  vi.mocked(events.on).mockReset()
+  vi.mocked(events.on).mockReturnValue(vi.fn())
 })
 
 describe('useCurrentIdentity', () => {
@@ -40,6 +42,21 @@ describe('useCurrentIdentity', () => {
 
         expect(result.current).toEqual({ identity: null, failed: true })
         expect(requestMock).toHaveBeenCalledTimes(1)
+      },
+    },
+    {
+      name: 'asks again when the computer is back',
+      run: async () => {
+        requestMock.mockRejectedValueOnce(new Error('offline'))
+        const { result } = renderHook(() => useCurrentIdentity('ws-back'))
+        await waitFor(() => expect(result.current.failed).toBe(true))
+
+        requestMock.mockResolvedValue(identity('octocat'))
+        act(() => vi.mocked(events.on).mock.calls.forEach(([, handler]) => handler(null)))
+
+        await waitFor(() =>
+          expect(result.current).toEqual({ identity: identity('octocat'), failed: false }),
+        )
       },
     },
     {

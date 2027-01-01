@@ -1,4 +1,5 @@
 import { events } from '@crowbar/pane-sdk'
+import { followComputer } from '@/frame/follow-computer'
 import { STATUS_CHANGED_EVENT } from '@/frame/status-changed-event'
 
 interface StatusChanged {
@@ -11,7 +12,12 @@ function names(payload: StatusChanged | null, id: string): boolean {
 }
 
 export function followStatus(id: string, changed: () => void): () => void {
-  return events.on(STATUS_CHANGED_EVENT, (payload) => {
+  const stopComputer = followComputer(changed)
+  const stopStatus = events.on(STATUS_CHANGED_EVENT, (payload) => {
     if (names(payload as StatusChanged | null, id)) changed()
   })
+  return () => {
+    stopComputer()
+    stopStatus()
+  }
 }

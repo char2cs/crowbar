@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { followComputer } from '@/frame/follow-computer'
 import { followStatus } from '@/frame/follow-status'
 import type { DiffScope } from '@/listing/diff-scope'
 import type { FollowedListing } from './followed-listing'
@@ -20,10 +21,10 @@ function followListing(scope: DiffScope, show: (listing: Listing) => void): Foll
   const feed = new ListingFeed((from) => getFilePage(scope, from), show)
   const refresh = () => feed.refresh()
   refresh()
-  const unfollow = scope.commit ? undefined : followStatus(scope.wsId, refresh)
+  const unfollow = scope.commit ? followComputer(refresh) : followStatus(scope.wsId, refresh)
   const stop = () => {
     feed.stop()
-    unfollow?.()
+    unfollow()
   }
   return { refresh, stop }
 }

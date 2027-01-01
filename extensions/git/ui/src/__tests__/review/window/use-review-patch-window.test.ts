@@ -79,10 +79,25 @@ describe('useReviewPatchWindow', () => {
     expect(loadMock).toHaveBeenCalledTimes(4)
   })
 
-  it('follows no branch while one commit is shown', async () => {
+  it('follows no branch while one commit is shown, only its computer', async () => {
     await setup({ commit: 'abc' })
-    expect(onMock).not.toHaveBeenCalled()
+    expect(onMock.mock.calls.map(([name]) => name)).toEqual(['computer.back'])
   })
+
+  it.each([undefined, 'abc'])(
+    'loads what failed when the computer is back (commit %s)',
+    async (commit) => {
+      loadMock.mockRejectedValue(new Error('offline'))
+      const { hook } = await setup({ commit })
+      expect(hook.result.current.patchStates).toEqual({ 'a.ts': 'failed', 'b.ts': 'failed' })
+
+      loadMock.mockResolvedValue({ text: TEXT, whole: false })
+      const heard = onMock.mock.calls.filter(([name]) => name === 'computer.back')
+      await act(async () => heard.forEach(([, handler]) => handler(null)))
+
+      expect(hook.result.current.patchStates).toEqual({})
+    },
+  )
 
   it('opens where the same review was left', async () => {
     const scrollMemory = new ScrollMemory()
