@@ -1,9 +1,5 @@
-use std::future::Future;
-use std::time::Duration;
-
 use http::{Request, Response, StatusCode, header};
 use protocol::{HostId, PaneOrigin};
-use tokio::time::error::Elapsed;
 
 use crate::error::Error;
 use crate::host::hosts::Target;
@@ -46,7 +42,7 @@ impl Transport {
         };
         strip_pane_headers(request.headers_mut());
         access_scope::stamp_extension_header(request.headers_mut(), origin);
-        self.within(&target, PROXY_TIMEOUT, self.forward_to(&target, request))
+        tokio::time::timeout(PROXY_TIMEOUT, self.forward_to(&target, request))
             .await
             .unwrap_or_else(|_| proxy_answer(timed_out()))
     }
@@ -59,18 +55,6 @@ impl Transport {
         match target {
             Target::Local => self.forward_to_local(request).await,
             Target::Remote(id) => self.remote.forward(id, request).await,
-        }
-    }
-
-    pub(crate) async fn within<T>(
-        &self,
-        target: &Target,
-        limit: Duration,
-        answer: impl Future<Output = T>,
-    ) -> Result<T, Elapsed> {
-        match target {
-            Target::Local => tokio::time::timeout(limit, answer).await,
-            Target::Remote(id) => self.remote.within(id, limit, answer).await,
         }
     }
 

@@ -9,13 +9,12 @@ mod shell;
 pub use access_scope::EXTENSION_HEADER;
 pub(crate) use channel::http_conn::{Channel, open_channel, send};
 pub use channel::websocket::TextStream;
-pub(crate) use channel::websocket::{OpenedStream, UpstreamRequest, UpstreamSocket, ws_config};
+pub(crate) use channel::websocket::{UpstreamRequest, UpstreamSocket, ws_config};
 pub use local::{SocketLocator, local_get};
 #[cfg(feature = "os-keychain")]
 pub use remote::OsKeychain;
 pub use remote::{
-    CachedTokenStore, HostEvent, HostLink, Keychain, MemoryTokenStore, ReadError, TokenStore,
-    fingerprint_of,
+    CachedTokenStore, Keychain, MemoryTokenStore, ReadError, TokenStore, fingerprint_of,
 };
 pub(crate) use remote::{
     CertificateDigest, Credential, DIGEST_BYTES, Host, Pin, REMOTE_BODY_LIMIT, RemoteHosts,
@@ -104,26 +103,12 @@ impl Transport {
         if self.removed.send(host_id.clone()).is_err() {
             crate::proxy::journal_sink::emit(&RemovalEvent::Unfollowed);
         }
-        self.remote.links().forget(host_id);
         credential_io::forget(self.tokens(), host_id)
             .await
             .map_err(|source| Error::CredentialRemains {
                 host: host_id.clone(),
                 source: Box::new(source),
             })
-    }
-
-    #[must_use]
-    pub fn host_events(&self) -> broadcast::Receiver<HostEvent> {
-        self.remote.links().follow()
-    }
-
-    #[must_use]
-    pub fn host_link(
-        &self,
-        host_id: &HostId,
-    ) -> Option<HostLink> {
-        self.remote.links().standing(host_id).link
     }
 
     pub fn resume(&self) -> impl Future<Output = ()> + Send + 'static {

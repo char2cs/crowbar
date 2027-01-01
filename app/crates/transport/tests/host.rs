@@ -9,8 +9,8 @@ use futures_util::FutureExt;
 use http::{Method, Request};
 use protocol::{HostId, PaneOrigin};
 use transport::{
-    Endpoint, Error, HostLink, HostRegistry, MemoryTokenStore, PairRequest, TokenStore, Transport,
-    fingerprint_of, greet_remote_host, pair_remote_host,
+    Endpoint, Error, HOST_IDENTITY_CHANGED, HostRegistry, MemoryTokenStore, PairRequest,
+    TokenStore, Transport, fingerprint_of, greet_remote_host, marker_of, pair_remote_host,
 };
 
 use crate::http_daemon::{Handler, NEVER_ANSWERS, arrival, telling};
@@ -196,7 +196,7 @@ async fn a_host_that_changes_its_certificate_after_pairing_never_sees_the_token(
         .transport
         .handle(&PaneOrigin::Core, get("crowbar://host-1/v1/projects"))
         .await;
-    assert_eq!(transport::marker_of(&answer), Some("host-identity-changed"));
+    assert_eq!(marker_of(&answer), Some("host-identity-changed"));
     assert_eq!(
         impostor.requests().len(),
         0,
@@ -237,7 +237,7 @@ async fn an_unreachable_host_is_marked_unreachable() -> TestResult {
         .transport
         .handle(&PaneOrigin::Core, get("crowbar://host-1/v1/projects"))
         .await;
-    assert_eq!(transport::marker_of(&answer), Some("host-unreachable"));
+    assert_eq!(marker_of(&answer), Some("host-unreachable"));
     Ok(())
 }
 
@@ -356,32 +356,29 @@ async fn ask(
 
 #[tokio::test]
 #[ignore = "real-infra: pairs and dials a fake host over a loopback TLS socket"]
-async fn a_follower_hears_how_the_connection_to_a_host_is() -> TestResult {
+async fn an_answer_says_how_the_connection_to_a_host_is() -> TestResult {
     let (tell, mut arrived) = tokio::sync::mpsc::unbounded_channel();
     let versions = [&rustls::version::TLS13];
     let host = TlsHost::start(identity()?, &versions, telling(tell, handler())).await?;
     let impostor = TlsHost::start(identity()?, &versions, handler()).await?;
     let rig = rig();
     pair(&rig, &host, &fingerprint_of(&host.cert_der), "good").await?;
-    let mut events = rig.transport.host_events();
 
-    ask(&rig, "/v1/projects").await;
-    assert_eq!(events.recv().await?.link, HostLink::Connected);
-    ask(&rig, "/v1/refused").await;
-    assert_eq!(events.recv().await?.link, HostLink::KeyRefused);
-    ask(&rig, "/v1/projects").await;
-    assert_eq!(events.recv().await?.link, HostLink::Connected);
+    for (path, status) in [
+        ("/v1/projects", 200),
+        ("/v1/refused", 401),
+        ("/v1/projects", 200),
+    ] {
+        assert_eq!(ask(&rig, path).await.status(), status, "{path}");
+    }
     let hang_up = arrival(&mut arrived, "/v1/silent").map(|()| host.close_connections());
     let (cut_off, ()) = tokio::join!(ask(&rig, "/v1/silent"), hang_up);
     assert_eq!(cut_off.status(), 502);
-    assert_eq!(events.recv().await?.link, HostLink::Unreachable);
     let elsewhere = Endpoint::parse(&impostor.endpoint())?;
     rig.registry
         .insert(HostId::new("host-1")?, elsewhere)
         .await?;
-    ask(&rig, "/v1/projects").await;
-    let last = events.recv().await?;
-    assert_eq!(last.link, HostLink::IdentityChanged);
-    assert_eq!(rig.transport.host_link(&last.host), Some(last.link));
+    let other = ask(&rig, "/v1/projects").await;
+    assert_eq!(marker_of(&other), Some(HOST_IDENTITY_CHANGED));
     Ok(())
 }
