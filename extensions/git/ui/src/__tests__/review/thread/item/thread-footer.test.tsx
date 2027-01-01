@@ -40,4 +40,13 @@ describe('ThreadFooter', () => {
     await waitFor(() => expect(onReply).toHaveBeenCalledWith('thanks'))
     await waitFor(() => expect(screen.getByRole('button', { name: 'Resolve' })).toBeTruthy())
   })
+
+  it('opens a composer on a tap beside the reply box', () => {
+    renderFooter('open')
+    const { parentElement } = screen.getByRole('textbox', { name: 'Reply' })
+
+    fireEvent.click(parentElement as HTMLElement)
+
+    expect(screen.getByRole('button', { name: 'Reply' })).toBeTruthy()
+  })
 })

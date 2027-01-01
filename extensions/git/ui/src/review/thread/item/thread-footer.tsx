@@ -43,6 +43,20 @@ function ResolveButton({ isResolved, hasHeader, busy, onResolve, onReopen }: Res
   )
 }
 
+function ReplyField({ onOpen }: { onOpen(): void }) {
+  return (
+    <label className="rv-reply">
+      <input
+        readOnly
+        aria-label="Reply"
+        placeholder="Reply…"
+        className="rv-input"
+        onClick={onOpen}
+      />
+    </label>
+  )
+}
+
 export function ThreadFooter({
   isResolved,
   hasHeader,
@@ -70,15 +84,7 @@ export function ThreadFooter({
   }
   return (
     <div className="rv-thread-footer">
-      {!isResolved && (
-        <input
-          readOnly
-          aria-label="Reply"
-          placeholder="Reply…"
-          className="rv-input"
-          onClick={() => setIsReplying(true)}
-        />
-      )}
+      {!isResolved && <ReplyField onOpen={() => setIsReplying(true)} />}
       <ResolveButton
         isResolved={isResolved}
         hasHeader={hasHeader}
