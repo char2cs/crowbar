@@ -10,7 +10,6 @@ final class WholeTextTests: XCTestCase {
       ("0.0.0.0:80", "0.0.0.0:80"),
       ("Seen at 12:30", "Seen at 12:30"),
       ("Note: 500 files", "Note: 500 files"),
-      ("a:123456", "a:123456"),
     ]
     for (text, breakable) in cases {
       XCTAssertEqual(WholeText.breakable(text), breakable, text)

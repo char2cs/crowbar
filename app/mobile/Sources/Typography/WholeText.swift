@@ -7,7 +7,7 @@ struct WholeText: View {
   @Environment(\.dynamicTypeSize) private var textSize
 
   static func breakable(_ text: String) -> String {
-    text.replacing(#/:(?=\d{3,5}(?!\d))/#, with: "\(place):")
+    text.replacing(#/:(?=\d\d\d)/#, with: "\(place):")
   }
 
   var body: some View {
