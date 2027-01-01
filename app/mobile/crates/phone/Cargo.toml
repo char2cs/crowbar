@@ -62,6 +62,7 @@ transport = { workspace = true, features = ["os-keychain"] }
 daemonapi = { workspace = true, features = ["fake"] }
 editorview = { workspace = true, features = ["fake"] }
 gpui = { workspace = true, features = ["test-support"] }
+panehost = { workspace = true, features = ["fake"] }
 settings = { workspace = true, features = ["fake"] }
 sidebar = { workspace = true, features = ["fixtures"] }
 terminalview = { workspace = true, features = ["fake"] }

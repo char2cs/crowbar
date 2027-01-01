@@ -58,12 +58,10 @@ impl Workspace {
 #[cfg(test)]
 mod tests {
     use gpui::TestAppContext;
+    use panehost::{FOLLOWS, PRESSED};
 
     use super::*;
     use crate::test_support::screen::Screen;
-
-    const FOLLOWS: &str = r#"{"sdk":1,"kind":"visible.height.follow"}"#;
-    const PRESSED: &str = r#"{"sdk":1,"kind":"shell.focus"}"#;
 
     #[gpui::test]
     fn the_chat_moves_with_the_keyboard_and_stays_there(cx: &mut TestAppContext) {
