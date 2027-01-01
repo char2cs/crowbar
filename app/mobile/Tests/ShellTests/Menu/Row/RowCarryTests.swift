@@ -155,7 +155,7 @@ final class RowCarryTests: XCTestCase {
     return RowCarry(
       in: host,
       pictures: RowPictures { _, _ in nil },
-      fingers: Fingers(on: host, pan: pan, answers: answers, tell: rust.say),
+      fingers: Fingers(on: UIViewController(), pan: pan, answers: answers, tell: rust.say),
       wire: Wire(ask: rust.ask, say: rust.say)
     )
   }

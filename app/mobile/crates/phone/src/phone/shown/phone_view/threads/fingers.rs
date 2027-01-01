@@ -160,7 +160,7 @@ mod tests {
 
     use super::*;
     use crate::phone::route::Route;
-    use crate::phone::shown::test_support::opened::open;
+    use crate::phone::shown::test_support::opened::{Opened, open};
 
     const PHONE: Pixels = px(402.0);
 
@@ -218,6 +218,28 @@ mod tests {
         opened.search("spike");
         opened.open_the_found_thread();
         assert_eq!(opened.route().thread_id(), Some("child"));
+    }
+
+    #[gpui::test]
+    fn beside_the_open_hosts_a_pull_does_nothing_and_a_swipe_or_a_tap_shuts_them(
+        cx: &mut TestAppContext
+    ) {
+        let mut opened = open(cx, (Route::default(), PHONE));
+        let resting = opened.left_of("page-threads");
+        let ways: [fn(&mut Opened); 2] = [
+            |opened| assert!(opened.swipe((-300.0, 0.0))),
+            |opened| opened.press("shut-strip"),
+        ];
+        for shut in ways {
+            assert!(opened.swipe((300.0, 0.0)));
+            assert!(opened.left_of("page-threads") > resting);
+            assert!(!opened.swipe((0.0, 200.0)));
+            let focused = opened.window.update(|window, cx| window.focused(cx));
+            assert!(focused.is_none(), "no search waits for words");
+            shut(&mut opened);
+            opened.settle();
+            assert_eq!(opened.left_of("page-threads"), resting);
+        }
     }
 
     #[gpui::test]

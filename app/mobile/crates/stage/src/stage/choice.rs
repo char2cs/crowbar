@@ -31,6 +31,7 @@ impl Stage {
         let is_on_the_list = page == Some(Page::Threads);
         let swipe = Swipe { touch, way, list };
         match way {
+            Way::Down if self.shows_strip() => None,
             Way::Down | Way::Up if is_on_the_list => search(swipe),
             Way::Down | Way::Up => None,
             Way::Left | Way::Right if is_on_the_strip => Some(Gesture::Strip),
@@ -291,6 +292,23 @@ mod tests {
         for (x, movement) in cases {
             let found = stage.gesture(at(x, movement), SECOND_SPACE, at_rest(began));
             assert_eq!(found, STRIP, "{movement:?} at {x}");
+        }
+    }
+
+    #[test]
+    fn a_pull_beside_an_open_strip_opens_no_search_and_an_open_one_can_still_be_shut() {
+        let first = List::default();
+        let cases = [
+            (200.0, DOWN, first, None),
+            (40.0, DOWN, first, None),
+            (200.0, UP, SEARCHING, SEARCH),
+        ];
+        for (room, (x, movement, list, expected)) in each_with([PHONE, UPRIGHT], cases) {
+            let began = start(room);
+            let mut stage = Stage::resting(Threads, 0, room);
+            stage.open_strip(began);
+            let found = stage.gesture(at(x, movement), list, at_rest(began));
+            assert_eq!(found, expected, "{movement:?} at {x} in {room:?}");
         }
     }
 
