@@ -14,7 +14,9 @@ pub(crate) type Scope = (HostId, ExtensionId, String);
 pub(crate) type Fetched = Box<dyn FnOnce(protocol::Result<Option<BundleAsset>>) + Send + 'static>;
 
 const OK: u16 = 200;
+const NOT_FOUND: u16 = 404;
 const ETAG: &str = "etag";
+const AWAY: &str = "a bundle file was answered with";
 const REFUSED: &str = "bundle file does not match the digest its host recorded";
 
 pub(crate) struct RemoteBundle {
@@ -80,8 +82,10 @@ fn verified(
     response: DaemonResponse,
     path: &str,
 ) -> protocol::Result<Option<BundleAsset>> {
-    if response.status() != OK {
-        return Ok(None);
+    match response.status() {
+        OK => {},
+        NOT_FOUND => return Ok(None),
+        status => return Err(Error::HostUnavailable(format!("{AWAY} {status}").into())),
     }
     let recorded = response
         .headers()
@@ -251,5 +255,8 @@ mod tests {
         assert!(matches!(missing, Ok(None)), "{missing:?}");
         let down = fetch(&engine, &cache, ("a", "d1"), Some(Err(Error::Timeout)));
         assert!(matches!(down, Err(Error::Timeout)), "{down:?}");
+        let away = Some(Ok(reply(503, None, b"")));
+        let away = fetch(&engine, &cache, ("a", "d1"), away);
+        assert!(matches!(away, Err(Error::HostUnavailable(_))), "{away:?}");
     }
 }

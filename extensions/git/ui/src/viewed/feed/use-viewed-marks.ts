@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { followComputer } from '@/frame/follow-computer'
 import { followMarks } from '@/frame/follow-review'
 import type { ViewedChange } from '@/viewed/viewed-change'
 import type { ShownMarks } from './shown-marks'
@@ -11,10 +12,12 @@ interface FollowedMarks extends ShownMarks {
 
 function followFeed(feed: ViewedFeed): () => void {
   void feed.read()
-  const unfollow = followMarks((changed) => feed.hear(changed))
+  const stopMarks = followMarks((changed) => feed.hear(changed))
+  const stopComputer = followComputer(() => void feed.read())
   return () => {
     feed.stop()
-    unfollow()
+    stopMarks()
+    stopComputer()
   }
 }
 

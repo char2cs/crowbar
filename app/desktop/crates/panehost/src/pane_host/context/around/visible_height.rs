@@ -115,10 +115,10 @@ mod tests {
 
     use super::*;
     use crate::pane_host::reconcile::{LayoutSnapshot, PaneWindow};
+    use crate::panehost::fake::FOLLOWS;
     use crate::test_support::*;
 
     const CHAT: &str = "core.chat";
-    const FOLLOWS: &str = r#"{"sdk":1,"kind":"visible.height.follow"}"#;
     const MOTION: KeyboardMotion = KeyboardMotion {
         seconds: 0.25,
         curve: 7,

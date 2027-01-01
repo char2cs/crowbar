@@ -83,14 +83,12 @@ fn room_for(
 #[cfg(test)]
 mod tests {
     use gpui::{TestAppContext, px};
+    use panehost::{FOLLOWS, PRESSED};
 
     use super::*;
     use crate::phone::route::Route;
     use crate::phone::shown::phone_view::dialog::test_support::asked;
     use crate::phone::shown::test_support::opened::{Opened, open};
-
-    const FOLLOWS: &str = r#"{"sdk":1,"kind":"visible.height.follow"}"#;
-    const PRESSED: &str = r#"{"sdk":1,"kind":"shell.focus"}"#;
 
     fn raised(holder: &str) -> String {
         format!(

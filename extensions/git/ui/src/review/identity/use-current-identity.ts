@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { followComputer } from '@/frame/follow-computer'
 import { getIdentity } from '@/review/identity/identity-api'
 import { deliverRead } from '@/review/read/deliver-read'
 import { IdentityCache } from './identity-cache'
@@ -15,23 +16,29 @@ export function resolveIdentity(wsId: string): Promise<IdentityDto> {
 
 function followIdentity(wsId: string, sink: ReadSink<IdentityDto | null>): () => void {
   const watch = { cancelled: false }
-  void deliverRead(identities.resolve(wsId), sink, watch)
+  const load = () => void deliverRead(identities.resolve(wsId), sink, watch)
+  load()
+  const stop = followComputer(load)
   return () => {
     watch.cancelled = true
+    stop()
   }
 }
 
 export function useCurrentIdentity(wsId: string): CurrentIdentity {
-  const [identity, setIdentity] = useState<IdentityDto | null>(() => identities.cached(wsId))
-  const [failed, setFailed] = useState(false)
+  const [current, setCurrent] = useState<CurrentIdentity>(() => ({
+    identity: identities.cached(wsId),
+    failed: false,
+  }))
 
   useEffect(() => {
-    setFailed(false)
-    return followIdentity(
-      wsId,
-      foundSink(setIdentity, () => setFailed(true)),
+    setCurrent(({ identity }) => ({ identity, failed: false }))
+    const sink = foundSink<IdentityDto>(
+      (identity) => setCurrent({ identity, failed: false }),
+      () => setCurrent(({ identity }) => ({ identity, failed: true })),
     )
+    return followIdentity(wsId, sink)
   }, [wsId])
 
-  return { identity, failed }
+  return current
 }

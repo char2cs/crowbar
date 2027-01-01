@@ -8,6 +8,7 @@ import {
   useState,
   type Ref,
 } from 'react'
+import { followComputer } from '@/frame/follow-computer'
 import { followStatus } from '@/frame/follow-status'
 import type { ListedFile } from '@/listing/listed-file'
 import type { ReviewCodeViewHandle } from '@/review/code/review-code-view-handle'
@@ -42,7 +43,8 @@ function usePatchWindowInputs(patchWindow: ReviewPatchWindow, options: PatchWind
   }, [patchWindow, wsId, commit, active, list, complete, annotationsByPath])
   useEffect(() => () => patchWindow.dispose(), [patchWindow])
   useEffect(() => {
-    if (!commit) return followStatus(wsId, () => patchWindow.refresh())
+    const refresh = () => patchWindow.refresh()
+    return commit ? followComputer(refresh) : followStatus(wsId, refresh)
   }, [patchWindow, wsId, commit])
 }
 

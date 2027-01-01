@@ -1,7 +1,7 @@
 use gpui::{ClipboardItem, Context};
 use layout::{Command, PaneGroup};
 use panehost::{ExtensionEvent, IdeTab};
-use protocol::{EventName, ExtensionId, ExtensionStatus, PaneId, Params, SpaceId};
+use protocol::{EventName, ExtensionId, ExtensionStatus, HostId, PaneId, Params, SpaceId};
 use stage::Page;
 use store::{Origin, Outcome};
 
@@ -50,8 +50,20 @@ impl Workspace {
                 self.pages_did(events, cx);
             },
             Outcome::ExtensionEvent { .. } => self.tell_the_news(outcome),
+            Outcome::HostBack(host) => self.computer_back(&host, cx),
             _ => {},
         }
+    }
+
+    fn computer_back(
+        &mut self,
+        host: &str,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let host = HostId::new(host).map_err(panehost::Error::from);
+        let told = host.and_then(|host| self.pages.host.computer_back(&host));
+        told.or_tell("loading the pages of a computer that is back");
+        self.sync(cx);
     }
 
     pub fn show_status(
@@ -222,6 +234,19 @@ mod tests {
         assert_ne!(screen.tabs(), ["New tab"], "it waits where it was asked");
         screen.hear(asked_from("t1", diff()));
         assert_eq!(screen.turned(), Some(stage::Page::Code));
+    }
+
+    #[gpui::test]
+    fn a_panel_opened_while_its_computer_was_away_loads_when_it_is_back(cx: &mut TestAppContext) {
+        let mut screen = Screen::with_panel(cx);
+        let panel = screen.show_panel();
+        let first = screen.view_of(&panel);
+        screen.hear(Outcome::HostBack("local".to_owned()));
+        let second = screen.view_of(&panel);
+        assert!(second.is_some() && second != first);
+        screen.say_ready(&panel);
+        screen.hear(Outcome::HostBack("local".to_owned()));
+        assert_eq!(screen.view_of(&panel), second, "what is there stays");
     }
 
     #[gpui::test]

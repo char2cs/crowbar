@@ -1,12 +1,10 @@
 use browser::{PageUpdate, PageUrl, resolve_address};
 use browserbar::{BrowserBar, Event as Pressed};
 use gpui::{AppContext as _, Context, Entity};
-use layout::Command;
 use panehost::BrowseAction;
 use protocol::{PaneId, PaneState, PaneTitle};
 
 use crate::workspace::Workspace;
-use crate::workspace::part::event::Event;
 use crate::workspace::part::trouble::Trouble as _;
 
 const URL: &str = "url";
@@ -78,11 +76,7 @@ impl Workspace {
         let Some(state) = state.or_tell("remembering an address") else {
             return;
         };
-        let pane = pane.clone();
-        self.layout
-            .apply(Command::SetPaneState { pane, state })
-            .or_tell("remembering an address");
-        cx.emit(Event::Changed);
+        self.keep_state((pane, state), "remembering an address", cx);
     }
 
     fn bar_pressed(

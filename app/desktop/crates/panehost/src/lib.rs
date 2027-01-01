@@ -23,7 +23,7 @@ pub use panehost::core::core_panes::{
 };
 pub use panehost::core::serials::Serials;
 #[cfg(feature = "fake")]
-pub use panehost::fake::{host_chat, terminal_layout};
+pub use panehost::fake::{FOLLOWS, PRESSED, host_chat, terminal_layout};
 pub use panehost::find::focused_chat::{chat_of_pane, chat_of_tab, chat_pane, focused_chat};
 pub use panehost::find::open_chats::{
     chat_panes, composers_showing, open_chats, panes_showing, tab_chats,

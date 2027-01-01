@@ -1,5 +1,4 @@
 use gpui::{Context, Window};
-use layout::Command;
 use panehost::with_session;
 use protocol::PaneId;
 use ptysession::Report;
@@ -7,8 +6,6 @@ use terminalview::{Event as Told, TerminalRequest};
 use ui::{ToastContent, ToastKind};
 
 use crate::workspace::Workspace;
-use crate::workspace::part::event::Event;
-use crate::workspace::part::trouble::Trouble as _;
 use crate::workspace::question::inquiry::Inquiry;
 
 pub(crate) const TERMINAL: &str = "terminal";
@@ -82,12 +79,8 @@ impl Workspace {
         let Some(state) = state else {
             return;
         };
-        let pane = pane.clone();
-        self.layout
-            .apply(Command::SetPaneState { pane, state })
-            .or_tell("remembering a terminal");
+        self.keep_state((pane, state), "remembering a terminal", cx);
         self.ids.follow(self.layout.layout());
-        cx.emit(Event::Changed);
     }
 
     pub(crate) fn refuses_loopback(
