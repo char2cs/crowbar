@@ -16,7 +16,6 @@ final class CapsuleView: GlassLayer {
     super.init(over: host)
     autoresizingMask = []
     clipsToBounds = true
-    isUserInteractionEnabled = false
     card.accessibilityIdentifier = "capsule"
     words.frame = card.contentView.bounds
     card.contentView.addSubview(words)
