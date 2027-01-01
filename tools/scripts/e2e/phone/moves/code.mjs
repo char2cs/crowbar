@@ -36,13 +36,17 @@ export async function pressKey(phone, name) {
   const screen = await phone.list()
   const key = screen.parts.find((part) => part.id === name)
   assert(key, `the row of keys has “${name}”`)
-  if (!isWhole(key, screen)) await slideKeys(phone, key, screen)
+  if (!isWhole(key, screen)) await bringKey(phone, key, screen)
   await phone.tap(id(name))
 }
 
-function slideKeys(phone, key, { area }) {
+async function bringKey(phone, key, { area }) {
   const way = key.area.x < area.x ? 'right' : 'left'
-  return phone.slide(way, { at: (middleOf(key).y - area.y) / area.height })
+  await phone.slide(way, { at: (middleOf(key).y - area.y) / area.height })
+  const screen = await phone.list()
+  const now = screen.parts.find((part) => part.id === key.id)
+  const moved = `it stood at ${key.area.x} and stands at ${now?.area.x}`
+  assert(now && isWhole(now, screen), `the row of keys follows a finger to “${key.id}”: ${moved}`)
 }
 
 export async function run(phone, command) {
