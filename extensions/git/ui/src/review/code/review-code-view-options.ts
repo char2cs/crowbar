@@ -1,6 +1,7 @@
 import type { CodeViewOptions, FileDiffLoadedFiles, FileDiffMetadata } from '@pierre/diffs'
 import { MAX_MATERIALIZED_LINES } from '@/review/window/plan/patch-window'
 import type { ReviewThread } from '@/review/thread/review-thread'
+import TOUCHED_SEPARATORS from './touched-separators.css?raw'
 
 export const REVIEW_TOKENIZE_MAX_LINE_LENGTH = 2_000
 
@@ -13,7 +14,8 @@ const FILE_CARD_CSS = `[data-diffs-header] {
 [data-separator-wrapper] [data-separator-content] {
   min-width: 0;
   width: calc(100cqi - ${EXPAND_BUTTON_ROOM});
-}`
+}
+${TOUCHED_SEPARATORS}`
 
 const FILE_CARD_GAP = 12
 

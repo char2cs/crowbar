@@ -42,22 +42,6 @@
 .agent-chat-pane[data-touch] .markdown-image {
   max-height: 128px;
 }
-.agent-chat-pane[data-touch] .attachment-controls {
-  top: 6px;
-  gap: 12px;
-  opacity: 1;
-}
-.agent-chat-pane[data-touch] .attachment-controls button {
-  position: relative;
-  width: 32px;
-  height: 32px;
-  border-radius: 9999px;
-}
-.agent-chat-pane[data-touch] .attachment-controls button::after {
-  content: '';
-  position: absolute;
-  inset: -6px;
-}
 .agent-chat .composer-note {
   text-align: center;
 }

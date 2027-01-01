@@ -1,0 +1,169 @@
+@media (pointer: coarse) {
+  :root {
+    --reach: 44px;
+  }
+
+  .agent-chat-pane :is(.chip, .send, button.ctx-pill, .tray-stop, .tray-remove),
+  .agent-chat-pane :is(.choice-request-more, .harness summary, .provider-switch),
+  .chat-header .provider-switch,
+  :is(.attach-x, .attach-btn, .attach-retry, .attach-link) {
+    position: relative;
+  }
+  .agent-chat-pane :is(.chip, .send, button.ctx-pill, .tray-stop, .tray-remove)::after,
+  .agent-chat-pane :is(.choice-request-more, .harness summary, .provider-switch)::after,
+  .chat-header .provider-switch::after,
+  :is(.attach-x, .attach-btn, .attach-close, .attach-retry, .attach-link)::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, var(--reach));
+    height: max(100%, var(--reach));
+    transform: translate(-50%, -50%);
+  }
+
+  .agent-chat .underbar {
+    min-height: var(--reach);
+  }
+  .agent-chat .underbar :is(.left, .right, .selpos) {
+    align-self: stretch;
+  }
+  .viewswitch [role='tab'],
+  .chat-header .viewswitch [role='tab'] {
+    min-width: var(--reach);
+  }
+  .viewswitch [role='tab']::before {
+    inset-block: -9px;
+  }
+  .chat-header .viewswitch [role='tab']::before {
+    inset-block: -12px;
+  }
+
+  .agent-chat .pill:not([data-touch]) {
+    --pill-stack-gap: 14px;
+  }
+  .agent-chat .pill:not([data-touch]) .handle {
+    gap: 14px;
+  }
+  .agent-chat .pill:not([data-touch], [data-multi]) .field {
+    padding-right: 68px;
+  }
+  .agent-chat .dochandle:not([data-touch]) .side:last-child,
+  .new-thread .thread-bar .thread-actions {
+    gap: 14px;
+  }
+  .agent-chat .pill.halted:not([data-touch]) {
+    row-gap: 12px;
+  }
+  .new-thread .thread-bar {
+    row-gap: 14px;
+  }
+  .agent-chat .underbar .viewswitch {
+    margin-block: 5px;
+  }
+  .agent-chat .dochandle .viewswitch {
+    margin-right: 2px;
+  }
+  .new-thread .thread-files {
+    gap: 16px 6px;
+  }
+
+  .agent-chat .attachment-controls {
+    top: 6px;
+    gap: 12px;
+    opacity: 1;
+  }
+  .agent-chat .attachment-controls button {
+    position: relative;
+    width: 32px;
+    height: 32px;
+    border-radius: 9999px;
+  }
+  .agent-chat .attachment-controls button::after {
+    content: '';
+    position: absolute;
+    inset: -6px;
+  }
+
+  .agent-chat .dock :is(.tray-top, .tray-bottom) {
+    --tray-row-h: var(--reach);
+  }
+  .agent-chat .tray-list li:has(:is(.tray-stop, .tray-remove)),
+  .agent-chat .tray-more button {
+    min-height: var(--reach);
+  }
+  .agent-chat .tray-list li:has(.tray-remove + .tray-remove) {
+    gap: 20px;
+  }
+
+  .agent-chat :is(.queued, .firstq) .acts {
+    gap: 16px;
+    padding-bottom: 4px;
+  }
+
+  .agent-chat .rq-step button {
+    position: relative;
+    z-index: 1;
+  }
+
+  .agent-chat .activity:has(.live-toggle:enabled) {
+    padding-bottom: 7px;
+  }
+  .agent-chat .work-group {
+    padding-bottom: 11px;
+  }
+  .agent-chat .live-toggle:enabled {
+    min-height: 37px;
+  }
+  .agent-chat :is(.live-toggle:enabled, .work-group-toggle) {
+    position: relative;
+    z-index: 1;
+  }
+  .agent-chat .live-toggle:enabled::after,
+  .agent-chat .work-group-toggle::after {
+    content: '';
+    position: absolute;
+    inset: -10px 0 -11px;
+  }
+  .agent-chat .live-toggle:enabled::after {
+    inset: 0 0 -8px;
+  }
+  .agent-chat .work-group-fold > div > :first-child {
+    margin-top: 11px;
+  }
+  .agent-chat .work-group-fold .reasoning-toggle,
+  .agent-chat .tool-row:has(> .tool-row-toggle) .tool-call-summary {
+    min-height: var(--reach);
+  }
+  .agent-chat .reasoning-toggle {
+    position: relative;
+    z-index: 1;
+  }
+  .agent-chat button.subagent-head {
+    min-height: var(--reach);
+  }
+  .agent-chat button.subagent-head[aria-expanded='true'] {
+    margin-bottom: 10px;
+  }
+  .agent-chat .reasoning-toggle::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 0;
+    width: max(100%, var(--reach));
+    height: max(100%, var(--reach));
+    transform: translateY(-50%);
+  }
+  .agent-chat .tool-row-toggle::after {
+    content: '';
+    position: absolute;
+    inset: -12px -2px -12px -330px;
+  }
+
+  .agent-chat .stash-picker-item,
+  .plus-menu .plus-item,
+  .lvl-row {
+    align-items: center;
+    min-height: var(--reach);
+  }
+}

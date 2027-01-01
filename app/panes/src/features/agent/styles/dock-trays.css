@@ -266,15 +266,8 @@
   margin-right: -10px;
 }
 .agent-chat .dock:has(.pill[data-touch]) .tray-head {
-  position: relative;
-  min-height: 32px;
   padding: 0 16px 0 18px;
   font-size: calc(13px * var(--app-ui-scale));
-}
-.agent-chat .dock:has(.pill[data-touch]) button.tray-head::after {
-  content: '';
-  position: absolute;
-  inset: -6px 0;
 }
 .agent-chat .dock:has(.pill[data-touch]) .tray-list {
   padding: 2px 8px 10px;
