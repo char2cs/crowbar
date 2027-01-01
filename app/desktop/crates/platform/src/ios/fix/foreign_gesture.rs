@@ -1,7 +1,8 @@
 use objc2::runtime::{AnyClass, AnyObject, Bool, Sel};
-use objc2::{ClassType as _, msg_send, sel};
-use objc2_ui_kit::{UIGestureRecognizer, UIScreenEdgePanGestureRecognizer, UIView};
+use objc2::{msg_send, sel};
+use objc2_ui_kit::{UIGestureRecognizer, UIScreenEdgePanGestureRecognizer};
 
+use crate::ios::fix::overriding::overriding;
 use crate::ios::page::uikit_parent::UikitParent;
 use crate::macos::apple::{replace, untyped};
 
@@ -23,11 +24,7 @@ pub fn finds_gestures(parent: &UikitParent) -> bool {
 }
 
 fn drawn(parent: &UikitParent) -> Option<&'static AnyClass> {
-    let view: &AnyObject = parent.view();
-    let class = view.class();
-    let own = class.instance_method(sel!(gestureRecognizerShouldBegin:));
-    let inherited = UIView::class().instance_method(sel!(gestureRecognizerShouldBegin:));
-    (own != inherited).then_some(class)
+    overriding(parent, sel!(gestureRecognizerShouldBegin:))
 }
 
 #[expect(unsafe_code, reason = "calls the method this one replaced")]
@@ -48,10 +45,10 @@ extern "C-unwind" fn should_begin(
 
 #[cfg(test)]
 mod tests {
-    use objc2::MainThreadMarker;
     use objc2::rc::{Allocated, Retained};
     use objc2::runtime::ClassBuilder;
-    use objc2_ui_kit::UIPanGestureRecognizer;
+    use objc2::{ClassType as _, MainThreadMarker};
+    use objc2_ui_kit::{UIPanGestureRecognizer, UIView};
 
     use super::*;
     use crate::ios::page::test_support::parentless;

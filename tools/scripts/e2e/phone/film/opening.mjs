@@ -10,6 +10,9 @@ export function openingIn(film, { size, times }) {
   return times[last + 1] - times[begun]
 }
 
+export const usualOf = (seconds) =>
+  seconds.toSorted((one, other) => one - other)[Math.floor(seconds.length / 2)]
+
 function isOther(one, other) {
   let apart = 0
   for (let at = 0; at < one.length; at += 1) apart += Math.abs(one[at] - other[at])

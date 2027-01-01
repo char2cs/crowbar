@@ -45,13 +45,13 @@ impl TapWatch {
         on_press: OnPress,
     ) -> Retained<Self> {
         let view = frame.page.view();
-        let this = Self::alloc(view.mtm()).set_ivars(on_press);
+        let this = Self::alloc(frame.main_thread).set_ivars(on_press);
         // SAFETY: `init` is NSObject's designated initializer.
         let this: Retained<Self> = unsafe { msg_send![super(this), init] };
         // SAFETY: the target has the selector, which takes the recognizer.
         let tap = unsafe {
             UITapGestureRecognizer::initWithTarget_action(
-                UITapGestureRecognizer::alloc(view.mtm()),
+                UITapGestureRecognizer::alloc(frame.main_thread),
                 Some(&this),
                 Some(sel!(tapped:)),
             )

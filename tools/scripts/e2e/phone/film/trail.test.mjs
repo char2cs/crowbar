@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { movingIn, tellTrails, trailsIn, worstOf, wrongIn } from './trail.mjs'
+import { lostIn, measuredIn, tellTrails, trailsIn, worstOf, wrongIn } from './trail.mjs'
 
 const SIDES = { width: 120, rows: 6 }
 const WORD = { from: 30, to: 60 }
@@ -46,17 +46,36 @@ describe('how far a web page trails behind ours', () => {
     expect(() => seen([picture(null)], [still])).toThrow('nothing is drawn between 30 and 60')
   })
 
-  test('what is wrong is told frame by frame, and not measured is not apart', () => {
+  test('a slide counts its frames at the beginning, in the middle and at the end', () => {
+    const ways = [3, 30, 33, 45, 60, 69, null, 100]
+    const pictures = [still, ...ways.map((way) => picture(way))]
+    expect(measuredIn(seen(pictures, pictures))).toEqual([1, 3, 2])
+    const gone = [still, ...ways.map((way) => picture(way > 24 && way < 50 ? null : way))]
+    expect(measuredIn(seen(pictures, gone))).toEqual([1, 0, 2])
+  })
+
+  test('a page that goes under another counts by the way it can be seen', () => {
+    const covered = (way) => picture(way, { covered: 120 + Math.ceil(way / 0.3) })
+    const pictures = [still, ...[-2, -12, -15, -25].map(covered)]
+    expect(measuredIn(seen(pictures, pictures))).toEqual([1, 2, 1])
+  })
+
+  test('what is apart and what is not measured are told one by one', () => {
     const trails = seen([still, picture(30), picture(30)], [still, picture(21), picture(null)])
-    expect(wrongIn(trails, MOST).map((trail) => trail.frame)).toEqual([1, 2])
-    expect(movingIn(trails).map((trail) => trail.frame)).toEqual([1])
-    expect(worstOf(trails).frame).toBe(1)
+    expect(wrongIn(trails, MOST).map((trail) => trail.frame)).toEqual([1])
+    expect(lostIn(trails).map((trail) => trail.frame)).toEqual([2])
     expect(tellTrails(trails, MOST)).toBe(
       [
         'of 3 frames 1 are apart and 1 are not measured',
+        'measured at the beginning, in the middle and at the end: 0, 1, 0',
         '  frame 1: our title moved 10.0, the web page’s words 7.0',
         '  frame 2: our title moved 10.0, the web page’s words not measured',
       ].join('\n'),
     )
+  })
+
+  test('the frame that is farthest apart is the worst', () => {
+    const trails = seen([still, picture(30), picture(30)], [still, picture(21), picture(12)])
+    expect(worstOf(wrongIn(trails, MOST)).frame).toBe(2)
   })
 })
