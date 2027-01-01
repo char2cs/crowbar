@@ -315,11 +315,6 @@
   right: 0;
   bottom: calc(100% + 14px);
 }
-.agent-chat :is(.pill, .dochandle, .thread-bar)[data-touch] :is(.send, .plusbtn)::after {
-  content: '';
-  position: absolute;
-  inset: -6px;
-}
 .agent-chat .dock:has(.pill[data-touch]) {
   padding-bottom: 7px;
 }
