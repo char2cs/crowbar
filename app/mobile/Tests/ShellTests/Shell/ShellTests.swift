@@ -18,12 +18,32 @@ final class ShellTests: XCTestCase {
       (type(of: view), "crowbarGestureRecognizerShouldBegin:"),
       (type(of: buffer), "crowbarPresentDrawable:"),
       (type(of: buffer), "crowbarCommit"),
+      (NSClassFromString("GPUITextInputView"), "crowbarKeyboardType"),
     ]
     for (owner, method): (AnyClass?, String) in kept {
       let found: AnyClass = try XCTUnwrap(owner, method)
       XCTAssertNotNil(class_getInstanceMethod(found, Selector(method)), method)
     }
     XCTAssertEqual(layers.map(\.presentsWithTransaction), [true])
+  }
+
+  @MainActor
+  func testTheOneFieldOfTheWindowAnswersWithTheKeyboardThatWasChosen() throws {
+    let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+    let views = scenes.flatMap(\.windows).compactMap { $0.rootViewController?.view }
+    let fields = views.flatMap(\.subviews).filter { $0.conforms(to: UITextInput.self) }
+    let field = try XCTUnwrap(fields.first)
+    let traits = try XCTUnwrap(field as? any UITextInputTraits)
+    XCTAssertEqual(fields.count, 1)
+    let before = field.tag
+    defer { field.tag = before }
+    let cases: [UIKeyboardType] = [.default, .URL, .asciiCapableNumberPad, .default]
+    for kind in cases {
+      field.tag = kind.rawValue
+      XCTAssertEqual(traits.keyboardType, kind)
+      XCTAssertEqual(traits.autocapitalizationType, UITextAutocapitalizationType.none)
+      XCTAssertEqual(traits.autocorrectionType, .no)
+    }
   }
 
   @MainActor

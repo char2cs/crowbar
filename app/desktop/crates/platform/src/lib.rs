@@ -10,7 +10,8 @@ mod platform;
 
 pub use error::Error;
 pub use intent::card::Card;
-pub use intent::keyboard_motion::KeyboardMotion;
+pub use intent::keyboard::keyboard_kind::KeyboardKind;
+pub use intent::keyboard::keyboard_motion::KeyboardMotion;
 pub use intent::motion_preference::MotionPreference;
 #[cfg(any(target_os = "macos", target_os = "ios"))]
 pub use intent::on_press::OnPress;
@@ -19,8 +20,9 @@ pub use intent::touches::Touches;
 #[cfg(target_os = "ios")]
 pub use ios::{
     Done, Listener, OnWindow, PageAsks, PageFrame, PagePlace, Shell, Show, UikitParent,
-    allow_foreign_gestures, device_machine, device_name, draw_at_full_rate, draw_in_step,
-    finds_frame_end, finds_frame_timer, finds_gestures, follow_motion, start,
+    allow_foreign_gestures, choose_keyboard, device_machine, device_name, draw_at_full_rate,
+    draw_in_step, finds_frame_end, finds_frame_timer, finds_gestures, finds_text_field,
+    follow_motion, let_fields_choose_the_keyboard, start,
 };
 #[cfg(target_os = "linux")]
 pub use linux::{

@@ -12,6 +12,7 @@ publish.workspace = true
 backdrop.workspace = true
 gpui.workspace = true
 gradient.workspace = true
+platform.workspace = true
 protocol.workspace = true
 sheet.workspace = true
 stage.workspace = true

@@ -8,6 +8,7 @@ use gpui::{
     Pixels, Render, ScrollDelta, ScrollEvent, Styled as _, TestAppContext, VisualTestContext,
     Window, div, point, px, size,
 };
+use platform::KeyboardKind;
 use protocol::HostId;
 use sheet::{Answer, Frame, GlassButton, KeyboardHolder, Phase, Point, Request};
 use tokio::runtime::Runtime;
@@ -410,6 +411,15 @@ impl<'a> Opened<'a> {
             _ => None,
         });
         shown.collect()
+    }
+
+    pub(crate) fn keyboards(&self) -> Vec<KeyboardKind> {
+        let told = self.events().into_iter();
+        let chosen = told.filter_map(|event| match event {
+            Event::Keyboard(kind) => Some(kind),
+            _ => None,
+        });
+        chosen.collect()
     }
 
     pub(crate) fn cameras(&self) -> Vec<Request> {
