@@ -3,6 +3,7 @@ import UIKit
 final class DriverView: UIView {
   private static let rest = "crowbar.rest"
 
+  private let wire: Wire
   private let answers: Answers
   private let header: HeaderView
   private lazy var quiet = UIAccessibilityElement(accessibilityContainer: self)
@@ -10,10 +11,11 @@ final class DriverView: UIView {
 
   init(
     over host: UIView,
-    answers: Answers,
+    wire: Wire,
     header: HeaderView
   ) {
-    self.answers = answers
+    self.wire = wire
+    answers = Answers(ask: wire.ask)
     self.header = header
     super.init(frame: host.bounds)
     isUserInteractionEnabled = false
@@ -54,7 +56,7 @@ final class DriverView: UIView {
   private func take(_ list: ElementList) -> [UIAccessibilityElement] {
     let known = kept
     let elements = list.items.map { item in
-      let element = known[item.id] ?? UIAccessibilityElement(accessibilityContainer: self)
+      let element = known[item.id] ?? RowElement(in: self, over: superview, wire: wire)
       item.dress(element)
       return element
     }

@@ -9,7 +9,7 @@ pub use frame::{
 };
 pub use menu::{
     Check, MenuContext, MenuEntry, RowVerb, off_tooltip, owner_discards_failure, row_menu,
-    space_menu,
+    space_menu, whole_row_menu,
 };
 pub use tree::{
     Confirmation, Deadline, DragArm, DropHint, DropModes, DropRefusal, EdgeScroll, Editing,

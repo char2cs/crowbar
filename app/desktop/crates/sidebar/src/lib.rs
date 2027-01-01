@@ -31,7 +31,7 @@ pub use session::{HitKind, HitTarget, SearchHit, SearchIndex, SearchSource, Sear
 pub use test_support::DemoShell;
 pub use view::{
     Check, MenuContext, MenuEntry, RowVerb, off_tooltip, owner_discards_failure, row_menu,
-    space_menu,
+    space_menu, whole_row_menu,
 };
 pub use view::{Confirmation, Deadline, RowTree};
 pub use view::{
