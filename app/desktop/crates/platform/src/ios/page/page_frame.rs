@@ -15,6 +15,7 @@ pub struct PageFrame {
     pub(super) seen: Retained<UIView>,
     pub(in crate::ios) page: UikitParent,
     pub(super) shade: Retained<UIView>,
+    pub(in crate::ios) main_thread: MainThreadMarker,
 }
 
 impl PageFrame {
@@ -39,6 +40,7 @@ impl PageFrame {
             seen,
             page: UikitParent::of(page),
             shade,
+            main_thread,
         }
     }
 
@@ -47,7 +49,7 @@ impl PageFrame {
         place: PagePlace,
     ) {
         let moves = StackBlock::new(|| self.move_to(place));
-        UIView::performWithoutAnimation(&moves, self.seen.mtm());
+        UIView::performWithoutAnimation(&moves, self.main_thread);
     }
 
     pub fn place_with_keyboard(
@@ -63,7 +65,7 @@ impl PageFrame {
             options(motion),
             &moves,
             None,
-            self.seen.mtm(),
+            self.main_thread,
         );
     }
 
