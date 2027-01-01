@@ -147,7 +147,17 @@ export function AgentEmptyDocument(props: AgentEmptyDocumentProps) {
   const touch = isPhone()
   const handleRef = useHandlePlacement({ docRef, headerClearancePx, isFixed: touch })
 
-  useEffect(() => tellMessageBoxRoom(handleRef.current), [handleRef])
+  const attach = useCallback(
+    (handle: HTMLDivElement) => {
+      handleRef.current = handle
+      const forgetRoom = tellMessageBoxRoom(handle)
+      return () => {
+        handleRef.current = null
+        forgetRoom?.()
+      }
+    },
+    [handleRef],
+  )
 
   useImperativeHandle(
     ref,
@@ -158,7 +168,7 @@ export function AgentEmptyDocument(props: AgentEmptyDocumentProps) {
   )
 
   return (
-    <div ref={handleRef} className="dochandle" data-touch={touch || undefined}>
+    <div ref={attach} className="dochandle" data-touch={touch || undefined}>
       <div className="inner">
         {banner ? <div className="banner">{banner}</div> : <DocumentControls {...props} />}
       </div>
