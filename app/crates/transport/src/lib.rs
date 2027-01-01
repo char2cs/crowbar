@@ -7,7 +7,7 @@ mod transport;
 pub use error::Error;
 pub use host::hosts::{Endpoint, HostRegistry, KnownHost};
 pub use host::pairing::{
-    LinkError, LinkPairRequest, PairRequest, PairingLink, greet_remote_host, pair_by_link,
+    Joined, LinkError, LinkPairRequest, PairRequest, PairingLink, greet_remote_host, pair_by_link,
     pair_remote_host, probe_fingerprint,
 };
 pub use host::recognition::recognized_host;
@@ -21,9 +21,8 @@ pub use relay::{
     RelayConfig, TOKEN_SUBPROTOCOL_PREFIX,
 };
 pub use transport::{
-    CachedTokenStore, EXTENSION_HEADER, HostEvent, HostLink, Keychain, MemoryTokenStore, ReadError,
-    ShellTransport, SocketLocator, StreamAccess, TextStream, TokenStore, Transport, fingerprint_of,
-    local_get,
+    CachedTokenStore, EXTENSION_HEADER, Keychain, MemoryTokenStore, ReadError, ShellTransport,
+    SocketLocator, StreamAccess, TextStream, TokenStore, Transport, fingerprint_of, local_get,
 };
 
 #[cfg(feature = "os-keychain")]

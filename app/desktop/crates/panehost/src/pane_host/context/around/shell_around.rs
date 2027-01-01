@@ -1,10 +1,9 @@
-use protocol::{ShellFrame, ShellPart, Surroundings, VisibleHeight};
+use protocol::{ShellFrame, ShellPart, Surroundings};
 
 #[derive(Debug, Clone, Default, PartialEq)]
 pub(crate) struct ShellAround {
     pub(crate) parts: Vec<ShellPart>,
     pub(crate) surroundings: Option<Surroundings>,
-    pub(crate) visible_height: Option<VisibleHeight>,
 }
 
 impl ShellAround {
@@ -13,11 +12,7 @@ impl ShellAround {
             parts: self.parts.clone(),
         });
         let surroundings = self.surroundings.clone().map(ShellFrame::Surroundings);
-        let visible_height = self.visible_height.map(ShellFrame::VisibleHeight);
-        [parts, surroundings, visible_height]
-            .into_iter()
-            .flatten()
-            .collect()
+        [parts, surroundings].into_iter().flatten().collect()
     }
 }
 
@@ -38,7 +33,6 @@ mod tests {
         let speaking = ShellAround {
             parts: parts.clone(),
             surroundings: Some(surroundings.clone()),
-            visible_height: None,
         };
         let said = vec![
             ShellFrame::ShellDraws { parts },

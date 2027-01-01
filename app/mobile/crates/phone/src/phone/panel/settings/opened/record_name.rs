@@ -7,6 +7,10 @@ pub(in crate::phone::panel::settings) struct RecordName {
 }
 
 impl RecordName {
+    pub(in crate::phone::panel::settings) fn row(&self) -> String {
+        format!("{}:{}", self.source, self.record)
+    }
+
     pub(in crate::phone::panel::settings) fn told(
         self,
         command: RecordCommand,

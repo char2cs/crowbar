@@ -129,7 +129,7 @@ pub(crate) fn fleet_and_desk(
     let fleet = crate::model::live::Fleet::new(
         &tokio::runtime::Handle::current(),
         hub,
-        (&transport, std::sync::Arc::new(|_| {})),
+        crate::test_support::quiet_wiring(&transport),
     );
     (fleet, desk())
 }

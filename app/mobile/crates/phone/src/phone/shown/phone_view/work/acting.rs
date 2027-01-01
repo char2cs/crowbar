@@ -8,6 +8,7 @@ use store::extensions::SlotAction;
 use crate::phone::shown::phone_view::PhoneView;
 use crate::phone::shown::phone_view::work::page::code_page::{TO_SAVE, TO_THE_FILES};
 use crate::phone::shown::phone_view::work::page::thread_page::filling::TO_THE_CODE;
+use crate::phone::shown::phone_view::work::page::words;
 
 impl PhoneView {
     pub(crate) fn press_the_title(
@@ -16,10 +17,10 @@ impl PhoneView {
         cx: &mut Context<'_, Self>,
     ) {
         let slots = self.slots().filter(|_| page == Page::Thread);
-        let chips = slots.into_iter().flat_map(|slots| slots.chips.0);
-        let mut actions = chips.filter_map(|it| action_of(it.extension_id.as_str(), &it.item));
+        let pressed = slots.as_ref().and_then(words::pressed);
+        let action = pressed.and_then(|it| action_of(it.extension_id.as_str(), &it.item));
         let chat = self.work.desk.read(cx).chat();
-        let Some((chat, action)) = chat.zip(actions.next()) else {
+        let Some((chat, action)) = chat.zip(action) else {
             return;
         };
         self.work

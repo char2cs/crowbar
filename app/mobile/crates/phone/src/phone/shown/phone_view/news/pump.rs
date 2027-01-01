@@ -1,6 +1,6 @@
 use async_channel::Receiver;
 use gpui::{AsyncWindowContext, Context, WeakEntity, Window};
-use sheet::Answer;
+use sidebar::RowId;
 use store::Outcome;
 use ui::{ToastContent, ToastKind, ToastLifetime};
 
@@ -8,7 +8,7 @@ use crate::phone::link::inbox::Inbox;
 use crate::phone::shown::phone_view::PhoneView;
 use crate::phone::swift::said::problem::problem;
 
-const NOTE: &str = "command";
+pub(crate) const NOTE: &str = "command";
 
 impl PhoneView {
     pub fn listen(
@@ -50,13 +50,15 @@ impl PhoneView {
                 self.compose(draft, window, cx);
             },
             Outcome::EnterFolder(folder) => self.enter_folder(&folder, window, cx),
-            Outcome::AskedFrom { then, .. } => self.hear_outcome(*then, window, cx),
+            Outcome::AskedFrom { ref then, .. } if belongs_to_a_thread(then) => {
+                self.pass_to_the_work(outcome, cx);
+            },
+            Outcome::AskedFrom { then, .. } | Outcome::Answered { then, .. } => {
+                self.hear_outcome(*then, window, cx);
+            },
             Outcome::Failed(reason) => self.ports.fail(&reason),
-            Outcome::Refused {
-                title,
-                reason: message,
-            }
-            | Outcome::Alert { title, message } => {
+            Outcome::Refused { title, reason } => self.tell_refusal((title, reason), cx),
+            Outcome::Alert { title, message } => {
                 self.ports.voice.say(&problem((&title, &message)));
             },
             Outcome::RemovalRefused { row, reason } => self
@@ -70,6 +72,20 @@ impl PhoneView {
                 .update(cx, |threads, cx| threads.also_removed(&titles, cx)),
             Outcome::Noted(text) => self.show_note(text, cx),
             other => self.hear_for_the_pages(other, cx),
+        }
+    }
+
+    fn tell_refusal(
+        &self,
+        words: (String, String),
+        cx: &mut Context<'_, Self>,
+    ) {
+        let (title, reason) = words.clone();
+        let is_of_a_drop = self
+            .threads
+            .update(cx, |threads, cx| threads.turned_down(words, cx));
+        if !is_of_a_drop {
+            self.ports.voice.say(&problem((&title, &reason)));
         }
     }
 
@@ -91,8 +107,20 @@ impl PhoneView {
                 type_id,
                 blob_key,
             } => self.attach_to_the_page((&pane, &type_id, &blob_key), cx),
+            Outcome::RevealFolder(row) => self.take_the_move(row, cx),
             other => self.pass_to_the_work(other, cx),
         }
+    }
+
+    fn take_the_move(
+        &self,
+        row: String,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let taken = RowId::from(row.as_str());
+        self.threads
+            .update(cx, |threads, _| threads.accepted(&taken));
+        self.pass_to_the_work(Outcome::RevealFolder(row), cx);
     }
 
     pub(crate) fn show_note(
@@ -107,6 +135,10 @@ impl PhoneView {
         self.toasts
             .update(cx, |toasts, cx| toasts.show(NOTE, note, cx));
     }
+}
+
+fn belongs_to_a_thread(outcome: &Outcome) -> bool {
+    matches!(outcome, Outcome::OpenIdeTab { .. } | Outcome::ShowPanel(_))
 }
 
 async fn follow_changes(
@@ -135,8 +167,11 @@ async fn hear_links(
     cx: &mut AsyncWindowContext,
 ) {
     while let Ok(link) = links.recv().await {
-        let link = Answer::OpenLink { link };
-        pass_on(view, |view, window, cx| view.hear(&link, window, cx), cx);
+        pass_on(
+            view,
+            |view, window, cx| view.follow_link(&link, window, cx),
+            cx,
+        );
     }
 }
 
@@ -159,11 +194,74 @@ fn pass_on(
 
 #[cfg(test)]
 mod tests {
-    use gpui::{TestAppContext, px};
+    use gpui::{Pixels, Point, TestAppContext, px};
 
     use super::*;
     use crate::phone::route::Route;
     use crate::phone::shown::test_support::opened::{Opened, open};
+
+    #[gpui::test]
+    fn a_drop_the_computer_refuses_is_said_once_the_row_is_back(cx: &mut TestAppContext) {
+        let mut opened = open(cx, (Route::default(), px(402.0)));
+        opened.press_part("row inv demo");
+        let rows = opened.ids_of("row inv");
+        let [onto, .., held] = &rows[..] else {
+            panic!("two rows: {rows:?}");
+        };
+        let from = opened.part(held).center();
+        let onto = opened.part(onto).center();
+        let carry = |at: Point<Pixels>, phase: &str| {
+            format!(
+                r#"{{"kind":"carry","row":"{held}","at":{{"x":{},"y":{}}},"phase":"{phase}"}}"#,
+                f32::from(at.x),
+                f32::from(at.y)
+            )
+        };
+        opened.tell(&carry(from, "began"));
+        assert!(opened.ear.asked(&carry(onto, "ended")).is_some());
+        opened.send(Outcome::Refused {
+            title: "Move".into(),
+            reason: "It is still working".into(),
+        });
+        assert_eq!(
+            opened.problem(),
+            None,
+            "nothing is put up while the picture flies"
+        );
+        opened.tell(r#"{"kind":"landed"}"#);
+        opened.settle();
+        let said = ("Move".to_owned(), "It is still working".to_owned());
+        assert_eq!(opened.problem(), Some(said));
+    }
+
+    #[gpui::test]
+    fn after_a_drop_the_computer_took_a_refusal_is_said_at_once(cx: &mut TestAppContext) {
+        let mut opened = open(cx, (Route::default(), px(402.0)));
+        opened.press_part("row inv demo");
+        let rows = opened.ids_of("row inv");
+        let [onto, .., held] = &rows[..] else {
+            panic!("two rows: {rows:?}");
+        };
+        let from = opened.part(held).center();
+        let onto = opened.part(onto).center();
+        let carry = |at: Point<Pixels>, phase: &str| {
+            format!(
+                r#"{{"kind":"carry","row":"{held}","at":{{"x":{},"y":{}}},"phase":"{phase}"}}"#,
+                f32::from(at.x),
+                f32::from(at.y)
+            )
+        };
+        opened.tell(&carry(from, "began"));
+        assert!(opened.ear.asked(&carry(onto, "ended")).is_some());
+        let row = held.rsplit(' ').next().expect("the row");
+        opened.send(Outcome::RevealFolder(row.to_owned()));
+        opened.send(Outcome::Refused {
+            title: "Delete".into(),
+            reason: "It has changes".into(),
+        });
+        let said = ("Delete".to_owned(), "It has changes".to_owned());
+        assert_eq!(opened.problem(), Some(said));
+    }
 
     #[gpui::test]
     fn what_goes_wrong_is_said_in_an_alert(cx: &mut TestAppContext) {
@@ -188,6 +286,23 @@ mod tests {
             let (title, message) = opened.problem().expect("an alert");
             assert_eq!((title.as_str(), message.as_str()), want);
         }
+    }
+
+    #[gpui::test]
+    fn a_late_answer_does_not_turn_the_page_of_another_thread(cx: &mut TestAppContext) {
+        let mut opened = open(cx, (Route::default(), px(402.0)));
+        opened.hear_outcome("chat");
+        opened.settle();
+        let before = opened.standing();
+        let origin = store::Origin {
+            window: store::Follower::MAIN,
+            thread: Some("other".to_owned()),
+        };
+        let then = Outcome::ShowPanel(sidebar::ExtensionPanel::new("git", "changes"));
+        let then = Box::new(then);
+        opened.send(Outcome::AskedFrom { origin, then });
+        opened.settle();
+        assert_eq!(opened.standing(), before);
     }
 
     #[gpui::test]
@@ -219,9 +334,9 @@ mod tests {
         for (width, left, right) in [(466.0, 0.0, 84.0), (874.0, 59.0, 59.0)] {
             opened.stand_on((width, 678.0), (left, right));
             opened.send(Outcome::Noted("Moved".into()));
-            let note = opened.window.debug_bounds("ui-toast").expect("a note");
-            assert!(note.left() >= px(left), "{note:?}");
-            assert!(note.right() <= px(width - right), "{note:?}");
+            let area = opened.said_notes().pop().expect("a note").area;
+            assert!(area.x >= left, "{area:?}");
+            assert!(area.x + area.width <= width - right, "{area:?}");
         }
     }
 }

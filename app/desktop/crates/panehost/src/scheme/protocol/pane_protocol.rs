@@ -18,6 +18,7 @@ use crate::scheme::menu::pane_menus::PaneMenus;
 use crate::scheme::protocol::forwarding::{
     build_request, bundle_response, daemon_response, relay_response,
 };
+use crate::scheme::protocol::page_words;
 use crate::scheme::protocol::pane_tables::PaneTables;
 use crate::scheme::protocol::route::{Route, parse};
 
@@ -148,23 +149,46 @@ impl PaneProtocol {
 }
 
 impl PaneProtocol {
+    fn readable(
+        &self,
+        request: &ProtocolRequest,
+        respond: ProtocolResponder,
+    ) -> ProtocolResponder {
+        let route = parse(&self.scheme, &request.uri);
+        if !route.as_ref().is_some_and(page_words::is_page) {
+            return respond;
+        }
+        let page = self.origins.get(request.web_view);
+        Box::new(move |answer| {
+            let origin = page.as_ref().map(|page| &page.origin);
+            respond(page_words::in_words(answer, origin));
+        })
+    }
+
     fn caller_of(
         &self,
         request: &ProtocolRequest,
     ) -> PageCaller {
-        let caller = cross_host::caller_of(request);
-        if caller != PageCaller::Sandboxed {
-            return caller;
+        match cross_host::caller_of(request) {
+            PageCaller::Sandboxed if !self.loads_a_frame(request) => PageCaller::Stranger,
+            PageCaller::Stranger => self
+                .origins
+                .get(request.web_view)
+                .and_then(|page| cross_host::own_page(request, (&self.scheme, &page)))
+                .unwrap_or(PageCaller::Stranger),
+            caller => caller,
         }
+    }
+
+    fn loads_a_frame(
+        &self,
+        request: &ProtocolRequest,
+    ) -> bool {
         let assignment = self.origins.get(request.web_view);
         let route = parse(&self.scheme, &request.uri);
-        let loads_a_bundle = assignment
+        assignment
             .zip(route)
-            .is_some_and(|(assignment, route)| frame_loads(&assignment, &request.method, &route));
-        if loads_a_bundle {
-            return caller;
-        }
-        PageCaller::Stranger
+            .is_some_and(|(assignment, route)| frame_loads(&assignment, &request.method, &route))
     }
 }
 
@@ -174,12 +198,13 @@ impl ProtocolHandler for PaneProtocol {
         request: ProtocolRequest,
         respond: ProtocolResponder,
     ) {
+        let respond = self.readable(&request, respond);
         let caller = self.caller_of(&request);
         if caller == PageCaller::Stranger {
             return respond(status::error(status::FORBIDDEN, "origin not allowed"));
         }
         let respond: ProtocolResponder =
-            Box::new(move |answer| respond(cross_host::readable_by(caller, answer)));
+            Box::new(move |answer| respond(cross_host::readable_by(&caller, answer)));
         let Some(assignment) = self.origins.get(request.web_view) else {
             return respond(status::error(status::FORBIDDEN, "unknown web view"));
         };

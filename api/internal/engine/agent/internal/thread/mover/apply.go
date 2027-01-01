@@ -12,11 +12,27 @@ import (
 
 	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
 
-	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 )
 
 func (o *moving) ApplyMove(
+	ctx context.Context,
+	id string,
+	requestID string,
+	note string,
+) (
+	err error,
+) {
+	ctx = context.WithoutCancel(ctx)
+	err = modelrecord.ErrMoveBroken
+	defer func() {
+		err = o.end(ctx, id, requestID, err)
+	}()
+	err = o.carryOut(ctx, id, requestID, note)
+	return err
+}
+
+func (o *moving) carryOut(
 	ctx context.Context,
 	id string,
 	requestID string,
@@ -45,18 +61,11 @@ func (o *moving) place(
 	record modelrecord.Record,
 	applying runner.Move,
 ) error {
-	placement := folder.Placement{Folder: applying.To, Order: folder.NoPosition}
-	if applying.ParentID != applying.To {
-		placement.ParentThread = domainthread.ID(applying.ParentID)
-	}
-	if applying.Order != nil {
-		placement.Order = *applying.Order
-	}
 	write := o.placement.Place
-	if applying.By == event.OriginKindUser {
+	if applying.IsByUser() {
 		write = o.placement.Put
 	}
-	if err := write(ctx, record.SpaceID, domainthread.ID(record.ID), placement); err != nil {
+	if err := write(ctx, record.SpaceID, domainthread.ID(record.ID), applying.Placement()); err != nil {
 		return fmt.Errorf("thread: apply move %s: place: %w", record.ID, err)
 	}
 	if record.Cwd == applying.ToDir {
@@ -84,7 +93,11 @@ func (o *moving) begin(
 	if err != nil {
 		return runner.Move{}, err
 	}
-	applying := move
+	from, err := o.placement.Standing(ctx, domainthread.ID(record.ID))
+	if err != nil {
+		return runner.Move{}, fmt.Errorf("thread: apply move %s: place it leaves: %w", record.ID, err)
+	}
+	applying := move.Leaving(from)
 	applying.Phase, applying.FromDir, applying.ToDir, applying.Note = runner.MoveApplying, record.Cwd, dir, note
 	row, err := modelledger.NewRow(modelledger.KindMove, "", "", applying)
 	if err != nil {

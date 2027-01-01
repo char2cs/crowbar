@@ -22,13 +22,23 @@ export function trailsIn(ours, webs, { width, rows, scale }) {
   return trails.filter((trail) => trail.apart !== null)
 }
 
+const isWhole = ({ ours, web }) => ours !== null && web !== null
+
+export function worstOf(trails) {
+  const whole = trails.filter(isWhole)
+  const told = whole.length ? whole : trails
+  return told.reduce((worst, trail) => (trail.apart > worst.apart ? trail : worst))
+}
+
 export function tellTrails(trails, most) {
   const late = trails.filter((trail) => trail.apart > most)
   const lines = late.slice(0, FRAMES_TOLD).map(({ frame, ours, web }) => {
     const [our, theirs] = [ours, web].map((edge) => edge?.toFixed(1) ?? 'not seen')
     return `  frame ${frame}: our edge at ${our}, the web page’s at ${theirs}`
   })
-  return [`${late.length} of ${trails.length} frames are apart`, ...lines].join('\n')
+  const half = late.filter((trail) => !isWhole(trail)).length
+  const count = `${late.length} of ${trails.length} frames are apart, in ${half} one edge was not seen`
+  return [count, ...lines].join('\n')
 }
 
 function steadyStep(pixels, { x, width, rows }) {

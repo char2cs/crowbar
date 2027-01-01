@@ -1,4 +1,5 @@
 import {
+  useEffect,
   useId,
   useRef,
   useState,
@@ -14,6 +15,7 @@ import {
 import type { PermissionLevel } from '@/core/entities/wire/chat/permission-level'
 import { promoteDraftThread } from '@/components/layout/draft/draft-promote'
 import { useDraftSendingStore } from '@/features/agent/lib/chat/draft-chat'
+import { tellMessageBoxRoom } from '@/features/agent/chat/dock/message-box-room'
 import { DndScope } from '@/features/agent/chat/dock/dnd-scope'
 import { isPipSendKey, isSendKey } from '@/features/agent/chat/keyboard/send-key'
 import { NewThreadHints } from '@/features/agent/chat/empty/new-thread-hints'
@@ -23,14 +25,14 @@ import { DraftAttachments } from '@/features/agent/composer/attach/staged/draft-
 import { NewThreadFooter } from '@/features/agent/composer/new-thread-footer/new-thread-footer'
 import { LIMIT_MB } from '@/features/agent/composer/attach/staged/attach-staged'
 import {
-  holdDraftFiles,
-  useDraftFilesStore,
+  changeDraftFiles,
+  openDraftFiles,
+  useDraftFiles,
   type DraftFile,
 } from '@/features/agent/composer/draft/persist/draft-file'
 import {
-  NO_PICK,
   pickForDraft,
-  useDraftPickStore,
+  useDraftPick,
   type DraftPick,
 } from '@/features/agent/composer/draft/persist/draft-pick'
 import { report, UNREACHED } from '@/lib/errors/report'
@@ -86,20 +88,20 @@ function useDraftAttachments(
   { chatId, sending }: { chatId: string; sending: boolean },
   setError: (error: string) => void,
 ) {
-  const files = useDraftFilesStore((s) => s[chatId]) ?? NO_FILES
+  const files = useDraftFiles(chatId) ?? NO_FILES
 
-  const attach = (chosen: DraftFile[]) => {
+  useEffect(() => void openDraftFiles(chatId), [chatId])
+
+  const attach = async (chosen: DraftFile[]) => {
     if (sending) return
-    const held = useDraftFilesStore.getState()[chatId] ?? NO_FILES
     const oversize = chosen.find(tooLarge)
     setError(oversize ? `${oversize.name} is too large, the limit is ${LIMIT_MB} MB` : '')
-    holdDraftFiles(chatId, [...held, ...chosen.filter((file) => !tooLarge(file))])
+    await changeDraftFiles(chatId, (held) => [...held, ...chosen.filter((file) => !tooLarge(file))])
   }
 
   const detach = (index: number) => {
     if (sending) return
-    const kept = files.filter((_, at) => at !== index)
-    holdDraftFiles(chatId, kept)
+    void changeDraftFiles(chatId, (held) => held.filter((_, at) => at !== index))
   }
 
   const attachPaths = (paths: string[]) =>
@@ -155,7 +157,7 @@ function useDraftSurface(props: DraftChatPaneProps) {
   const surfaceRef = useRef<HTMLElement>(null)
   const [hasText, setHasText] = useState(false)
   const [entrance] = useState(props.surface === 'welcome')
-  const pick = useDraftPickStore((s) => s[props.chatId]) ?? NO_PICK
+  const pick = useDraftPick(props.chatId)
   const draft = useDraftPromotion(props, pick)
   const greeting = useNewThreadGreeting(props)
   useFileDrop(surfaceRef, draft.attachPaths)
@@ -305,7 +307,7 @@ function DraftBar({
           {draft.error}
         </p>
       )}
-      <div className="thread-bar" data-touch={touch || undefined}>
+      <div ref={tellMessageBoxRoom} className="thread-bar" data-touch={touch || undefined}>
         <DraftSelection
           {...selection}
           sending={draft.sending}

@@ -77,6 +77,7 @@ fn motion(cx: &App) -> Motion {
 #[cfg(test)]
 mod tests {
     use gpui::TestAppContext;
+    use sheet::{Answer, Phase};
 
     use crate::test_support::screen::Screen;
 
@@ -95,5 +96,31 @@ mod tests {
             let middle = frame.x + frame.width / 2.0;
             assert!((middle - bar).abs() < 12.0, "{name}: {middle} of {bar}");
         }
+    }
+
+    #[gpui::test]
+    fn the_shown_tab_comes_back_to_the_middle_once_a_carried_one_landed(cx: &mut TestAppContext) {
+        let mut screen = Screen::open(cx);
+        for nth in 0..9 {
+            screen.open_file(&format!("file-{nth}.rs"));
+        }
+        screen.show_tab("file-4.rs");
+        screen.come_to_rest();
+        let middle = screen.frame_of("tab file-4.rs").x;
+        let held = screen.held_at("tab file-4.rs").expect("a tab is held");
+        for (onto, phase) in [
+            ("file-4.rs", Phase::Began),
+            ("file-5.rs", Phase::Moved),
+            ("file-4.rs", Phase::Ended),
+        ] {
+            screen.carry(&held.id, &format!("tab {onto}"), phase);
+        }
+        screen.come_to_rest();
+        let dropped = screen.frame_of("tab file-4.rs").x;
+        assert!(dropped > middle + 40.0, "it stays while iOS drops it");
+        screen.answer(&Answer::Landed);
+        screen.come_to_rest();
+        let landed = screen.frame_of("tab file-4.rs").x;
+        assert!((landed - middle).abs() < 2.0, "{landed} of {middle}");
     }
 }

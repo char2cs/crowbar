@@ -30,9 +30,33 @@ enum SettingsControl: Decodable, Equatable {
     }
   }
 
+  var isStill: Bool {
+    switch self {
+    case .readout, .mark, .open: true
+    default: false
+    }
+  }
+
   var opens: String? {
     guard case .open(let open) = self else { return nil }
     return open.id
+  }
+
+  var beside: Self? {
+    switch self {
+    case .mark: self
+    case .open(let open): .open(OpenSetting(id: open.id, text: nil))
+    default: nil
+    }
+  }
+
+  var below: Self? {
+    switch self {
+    case .mark: nil
+    case .open(let open): open.text.map { .readout(ReadoutSetting(text: $0)) }
+    case .readout(let readout): readout.text.isEmpty ? nil : self
+    default: self
+    }
   }
 
   init(from decoder: any Decoder) throws {

@@ -5,6 +5,7 @@ const NO_LOCAL_NETWORK: &str =
     "Crowbar may not use the local network. Allow it in iOS Settings, then try again.";
 const SILENT: &str = "It may be asleep, on another network, or have device connections off. Check it, then try again.";
 const ANOTHER: &str = "Then this address leads to another computer. Check it.";
+const ANSWERED: &str = "Another computer answered in its place. Check that both are on the same network, or get a new code.";
 const NEW_CODE: &str = "It may be mistyped or too old. Get a new one on the computer.";
 const CODE_FAILED: &str = "That code didn\u{2019}t work";
 const OUTDATED: &str = "Crowbar on the computer is too old. Update it there, then try again.";
@@ -42,7 +43,7 @@ impl Trouble {
         match self {
             Self::NoLocalNetwork => NO_LOCAL_NETWORK,
             Self::Silent => SILENT,
-            Self::AnotherComputer => ANOTHER,
+            Self::AnotherComputer => ANSWERED,
             Self::CodeRefused => NEW_CODE,
             Self::Outdated => OUTDATED,
             Self::TurnedAway => TURNED_AWAY,
@@ -66,14 +67,11 @@ impl Trouble {
         self,
         name: &str,
     ) -> String {
-        if self.is_said_in_full() {
-            return self.reason().to_owned();
+        match self {
+            Self::AnotherComputer => ANOTHER.to_owned(),
+            Self::Mistyped(_) => self.reason().to_owned(),
+            _ => format!("{}. {}", self.title(name), self.reason()),
         }
-        format!("{}. {}", self.title(name), self.reason())
-    }
-
-    fn is_said_in_full(self) -> bool {
-        matches!(self, Self::AnotherComputer | Self::Mistyped(_))
     }
 
     pub(crate) fn is_worth_another_try(self) -> bool {

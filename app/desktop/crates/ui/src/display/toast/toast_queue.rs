@@ -22,6 +22,7 @@ mod timer;
 mod toast_hold;
 pub(crate) mod view;
 
+pub use record::standing_toast::StandingToast;
 pub use record::toast_content::ToastContent;
 pub use record::toast_id::ToastId;
 pub use record::toast_lifetime::ToastLifetime;

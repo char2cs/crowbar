@@ -4,7 +4,7 @@ use crate::model::live::Placing;
 use crate::model::sidebar::rows::forest::item_kind::ItemKind;
 use crate::model::sidebar::rows::forest::tree::Tree;
 
-type Owners = HashMap<String, String>;
+pub(super) type Owners = HashMap<String, String>;
 
 pub(crate) fn placed(
     mut trees: Vec<Tree>,
@@ -39,7 +39,7 @@ fn position(
     level.iter().position(follows).unwrap_or(level.len())
 }
 
-fn width(
+pub(super) fn width(
     node: &Tree,
     gone: &HashSet<String>,
 ) -> usize {
@@ -49,7 +49,7 @@ fn width(
     node.children.iter().map(|child| width(child, gone)).sum()
 }
 
-fn can_go_under(
+pub(super) fn can_go_under(
     trees: &[Tree],
     owners: &Owners,
     placing: &Placing,
@@ -71,12 +71,21 @@ fn reachable(
     trees: &[Tree],
     wanted: &dyn Fn(&Tree) -> bool,
 ) -> bool {
-    trees
-        .iter()
-        .any(|tree| wanted(tree) || reachable(&tree.children, wanted))
+    seek(trees, wanted).is_some()
 }
 
-fn is_row(
+pub(super) fn seek<'a>(
+    trees: &'a [Tree],
+    wanted: &dyn Fn(&Tree) -> bool,
+) -> Option<&'a Tree> {
+    let reached = |tree: &'a Tree| {
+        let itself = wanted(tree).then_some(tree);
+        itself.or_else(|| seek(&tree.children, wanted))
+    };
+    trees.iter().find_map(reached)
+}
+
+pub(super) fn is_row(
     tree: &Tree,
     owners: &Owners,
     row: &str,
@@ -85,7 +94,7 @@ fn is_row(
     tree.id == row || (tree.kind == ItemKind::Owned && keyed())
 }
 
-fn taken(
+pub(super) fn taken(
     trees: &mut Vec<Tree>,
     owners: &Owners,
     row: &str,
@@ -98,7 +107,7 @@ fn taken(
         .find_map(|tree| taken(&mut tree.children, owners, row))
 }
 
-fn find<'a>(
+pub(super) fn find<'a>(
     trees: &'a mut [Tree],
     owners: &Owners,
     row: &str,

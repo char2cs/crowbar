@@ -7,8 +7,9 @@ use gpui::{
     TouchId, TouchPhase, VisualTestContext, Window, WindowBounds, WindowHandle, WindowOptions,
     point, px, size,
 };
+use platform::KeyboardKind;
 use settings::{FakeBackend, Read as _, Write as _};
-use sheet::{Alert, Answer, GlassButton, Request, Scheme};
+use sheet::{Alert, Answer, Capsule, GlassButton, Request, Scheme};
 use sidebar::{Command, DemoShell, HostState, Sink as _};
 use stage::Page;
 use stageview::SafeArea;
@@ -325,6 +326,22 @@ impl Opened {
         glass.unwrap_or_default()
     }
 
+    pub(crate) fn capsule(&self) -> Option<Capsule> {
+        let capsule = self.spoken.last(|said| match said {
+            Request::Capsule(capsule) => Some(Some(capsule.clone())),
+            Request::HideCapsule => Some(None),
+            _ => None,
+        });
+        capsule.flatten()
+    }
+
+    pub(crate) fn announced(&self) -> Vec<String> {
+        self.spoken.all(|said| match said {
+            Request::Announce { text } => Some(text.clone()),
+            _ => None,
+        })
+    }
+
     fn press_glass(
         &mut self,
         id: &str,
@@ -381,6 +398,14 @@ impl Opened {
         let at = self.part(part).center();
         self.touch((2, TouchPhase::Started), at);
         self.touch((2, TouchPhase::Ended), at);
+        self.settle();
+    }
+
+    pub(crate) fn rest_a_finger(
+        &mut self,
+        at: Point<Pixels>,
+    ) {
+        self.touch((3, TouchPhase::Started), at);
         self.settle();
     }
 
@@ -492,10 +517,12 @@ impl Opened {
     }
 
     pub(crate) fn alert(&self) -> Option<Alert> {
-        self.spoken.last(|said| match said {
-            Request::Alert(alert) => Some(alert.clone()),
+        let alert = self.spoken.last(|said| match said {
+            Request::Alert(alert) => Some(Some(alert.clone())),
+            Request::CloseSheets => Some(None),
             _ => None,
-        })
+        });
+        alert.flatten()
     }
 
     pub(crate) fn press_alert(
@@ -553,8 +580,8 @@ impl Opened {
         self.desk.asked.borrow().contains(command)
     }
 
-    pub(crate) fn woken(&self) -> usize {
-        self.desk.woken.get()
+    pub(crate) fn left_and_woken(&self) -> (usize, usize) {
+        (self.desk.left.get(), self.desk.woken.get())
     }
 
     pub(crate) fn button_at(&self) -> Option<f32> {
@@ -599,6 +626,10 @@ impl Opened {
             Request::Look { scheme, .. } => Some(*scheme),
             _ => None,
         })
+    }
+
+    pub(crate) fn keyboards(&self) -> Vec<KeyboardKind> {
+        self.spoken.keyboards()
     }
 
     pub(crate) fn grounds(&self) -> Vec<Appearance> {

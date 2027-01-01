@@ -44,6 +44,10 @@ final class Keyboard: NSObject, UIGestureRecognizerDelegate {
     tell()
   }
 
+  func follow(_ words: UIColor) {
+    row.follow(words)
+  }
+
   func hide() {
     host?.window?.endEditing(true)
   }
@@ -56,9 +60,9 @@ final class Keyboard: NSObject, UIGestureRecognizerDelegate {
   private func tell() {
     guard let host, let motion else { return }
     let covered = room.bounds.height
-    row.isHidden = covered == 0
-    let height = covered > 0 ? covered + row.height : 0
-    let move = KeyboardMove(motion, to: height, over: host)
+    let keys = covered > 0 ? row.height : 0
+    row.isHidden = keys == 0
+    let move = KeyboardMove(motion, to: covered + keys, over: host)
     guard move != told else { return }
     told = move
     say(.keyboard(move))

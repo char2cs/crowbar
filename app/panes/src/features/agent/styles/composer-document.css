@@ -138,13 +138,13 @@
   .doc:has(+ .dochandle[data-touch])
   [data-slate-node='element']:has([data-slate-placeholder]) {
   font-family: var(--app-heading-font-family, 'Instrument Serif', serif);
-  font-size: 32px;
-  line-height: 38px;
+  font-size: calc(32px * var(--text-scale, 1));
+  line-height: calc(38px * var(--text-scale, 1));
   letter-spacing: -0.005em;
 }
 .agent-chat .doc:has(+ .dochandle[data-touch]) .blk > h1:first-child {
-  font-size: 32px;
-  line-height: 38px;
+  font-size: calc(32px * var(--text-scale, 1));
+  line-height: calc(38px * var(--text-scale, 1));
 }
 .agent-chat .doc:has(+ .dochandle[data-touch]) [data-slate-placeholder] {
   opacity: 0.42 !important;

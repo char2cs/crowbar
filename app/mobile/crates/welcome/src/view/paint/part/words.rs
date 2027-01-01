@@ -25,12 +25,13 @@ pub(crate) fn titled(
 pub(crate) fn note(
     text: impl IntoElement,
     color: Hsla,
+    look: &Look,
 ) -> Div {
     let (size, line) = NOTE;
     div()
         .relative()
-        .text_size(px(size))
-        .line_height(px(line))
+        .text_size(px(size * look.scale))
+        .line_height(px(line * look.scale))
         .text_color(color)
         .child(text)
 }

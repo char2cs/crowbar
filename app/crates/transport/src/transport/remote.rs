@@ -7,8 +7,7 @@ pub(crate) mod secrets;
 mod tls;
 
 pub(crate) use dial::{Host, SERVER_NAME, bearer, dial_any};
-pub(crate) use link::{Attempt, until_one_era};
-pub use link::{HostEvent, HostLink};
+pub(crate) use link::until_one_era;
 pub(crate) use remote_hosts::{REMOTE_BODY_LIMIT, RemoteHosts};
 pub(crate) use secrets::Credential;
 #[cfg(feature = "os-keychain")]

@@ -3,11 +3,11 @@ enum ThemeStep: String, Codable, CaseIterable {
 
   var icon: Symbol {
     switch self {
-    case .addDot: .named("Plus")
-    case .removeDot: .named("Minus")
-    case .nextHarmony: .named("ShareNetwork")
-    case .nextSwatches: .named("CaretRight")
-    case .previousSwatches: .named("CaretLeft")
+    case .addDot: .own(.plus)
+    case .removeDot: .own(.minus)
+    case .nextHarmony: .own(.network)
+    case .nextSwatches: .own(.caretRight)
+    case .previousSwatches: .own(.caretLeft)
     }
   }
 

@@ -1,7 +1,6 @@
 package limit
 
 import (
-	"cmp"
 	"context"
 	"fmt"
 
@@ -33,7 +32,7 @@ func (l declaredLimits) List(
 	for _, d := range listed {
 		limits = append(limits, tool.Limits{
 			ProviderID:  d.ID,
-			DisplayName: cmp.Or(d.DisplayName, d.ID),
+			DisplayName: d.Name(),
 			Servers:     d.MCPWire.ServerLimit(),
 			Wait:        d.MCPWire.ToolWait(),
 		})

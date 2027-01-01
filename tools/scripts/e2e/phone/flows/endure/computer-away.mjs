@@ -5,7 +5,6 @@ import { button, id, note, row, says } from '../../driver/target.mjs'
 import { WELCOME, connectByLink, nameIn, openSpace, pairedPhones } from '../../moves/connect.mjs'
 
 const NEWS = ['Feed the cat', 'Close the windows', 'Water the lawn', 'Lock the shed']
-const TRY_AGAIN = id('press retry-host')
 const PAIR_AGAIN = id('press pair-again')
 
 export default {
@@ -35,15 +34,12 @@ export default {
 async function fallAsleep({ phone, computer }, name) {
   phone.step('the computer falls asleep')
   await computer.sleep()
-  await phone.see({ id: 'notice', label: `Reconnecting to ${name}` })
-  await phone.see(note(`${name} can't be reached.`))
-  await phone.see(TRY_AGAIN)
+  await phone.see({ id: 'capsule', label: `Reconnecting to ${name}` })
   await phone.see(row(THREADS.resting))
 }
 
 async function isBack({ phone, agent, household }, title) {
-  await phone.seeGone(id('notice'))
-  await phone.seeGone(TRY_AGAIN)
+  await phone.seeGone(id('capsule'))
   await agent.rest({ spaceId: household.spaces[SPACES[0]] }, title)
   await phone.see(row(title))
 }

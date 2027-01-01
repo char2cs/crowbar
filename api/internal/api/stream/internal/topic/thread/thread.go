@@ -18,6 +18,7 @@ type Thread struct {
 	CreatedAt    time.Time `json:"createdAt"`
 	LastTurn     *Turn     `json:"lastTurn,omitempty"`
 	PendingMove  string    `json:"pendingMove,omitempty"`
+	MovingTo     *Place    `json:"movingTo,omitempty"`
 	MoveFailed   string    `json:"moveFailed,omitempty"`
 }
 
@@ -37,6 +38,7 @@ func Of(
 		LiveRunnerID: info.LiveRunnerID,
 		CreatedAt:    info.CreatedAt,
 		PendingMove:  string(info.PendingMove),
+		MovingTo:     placeOf(view, info.MovingTo),
 		MoveFailed:   info.MoveFailed,
 	}
 	if info.LastTurn != nil {

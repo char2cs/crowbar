@@ -52,13 +52,17 @@ impl PhoneView {
 
 #[cfg(test)]
 mod tests {
-    use gpui::{TestAppContext, px};
-    use sheet::Scheme;
+    use std::time::Duration;
+
+    use gpui::{Pixels, TestAppContext, px};
+    use sheet::{Frame, Scheme};
+    use sidebar::DemoShell;
     use stage::Page;
+    use ui::Readout;
 
     use super::*;
     use crate::phone::route::Route;
-    use crate::phone::shown::test_support::opened::open;
+    use crate::phone::shown::test_support::opened::{Opened, open, open_with};
 
     fn surroundings(
         look: &str,
@@ -80,6 +84,82 @@ mod tests {
             let theme = opened.window.update(|window, cx| Theme::of(window, cx));
             assert_eq!(theme.appearance(), system);
             assert!((theme.ui_scale() - scale).abs() < 0.01, "{scale}");
+        }
+    }
+
+    const LARGEST: f32 = 53.0 / 17.0;
+
+    type Stood = (Vec<(String, [Pixels; 4])>, Option<Frame>);
+
+    fn grow(
+        opened: &mut Opened,
+        scale: f32,
+    ) {
+        let look = format!(r#""dark":false,"textScale":{scale}"#);
+        opened.tell(&surroundings(&look, ""));
+    }
+
+    fn stood(opened: &mut Opened) -> Stood {
+        let parts = opened.window.update(Readout::of).into_iter();
+        let frames = parts.map(|part| {
+            let (at, size) = (part.frame.origin, part.frame.size);
+            (part.id.into(), [at.x, at.y, size.width, size.height])
+        });
+        let capsule = opened.capsule().map(|capsule| capsule.frame);
+        (frames.collect(), capsule)
+    }
+
+    fn on_the(
+        cx: &mut TestAppContext,
+        (page, scale): (Page, f32),
+    ) -> Opened {
+        let mut opened = open_with(cx, (Route::default(), px(402.0)), DemoShell::on_down_host());
+        grow(&mut opened, scale);
+        opened.wait(Duration::from_millis(500));
+        if page > Page::Threads {
+            opened.hear_outcome("chat");
+            opened.settle();
+        }
+        if page > Page::Thread {
+            opened.press("open-code-thread");
+            opened.settle();
+            opened.at_the_desk(|desk, cx| desk.open_file("a.rs", cx));
+            opened.settle();
+        }
+        if page > Page::Code {
+            opened.press("open-files-code");
+            opened.settle();
+        }
+        opened
+    }
+
+    #[gpui::test]
+    fn a_new_size_of_text_reaches_every_page_as_a_fresh_start_would(cx: &mut TestAppContext) {
+        for page in [Page::Threads, Page::Thread, Page::Code, Page::Files] {
+            let mut opened = on_the(cx, (page, 1.0));
+            let before = stood(&mut opened);
+            grow(&mut opened, LARGEST);
+            let grown = stood(&mut opened);
+            assert_ne!(grown, before, "{page:?}");
+            grow(&mut opened, 1.0);
+            assert_eq!(stood(&mut opened), before, "{page:?} and back");
+            let mut fresh = on_the(cx, (page, LARGEST));
+            assert_eq!(stood(&mut fresh), grown, "{page:?} from the start");
+        }
+    }
+
+    #[gpui::test]
+    fn the_threads_grow_with_the_header_over_them(cx: &mut TestAppContext) {
+        let mut opened = open(cx, (Route::default(), px(402.0)));
+        let plain = opened.part("row inv demo").size.height;
+        for scale in [LARGEST, 1.0] {
+            grow(&mut opened, scale);
+            let (button, row) = (opened.part("hosts"), opened.part("row inv demo"));
+            let space = opened.part("space inv");
+            assert!((row.size.height - plain * scale).abs() < px(1.0), "{scale}");
+            assert!(button.bottom() <= row.top(), "{scale}");
+            let apart = (button.center().y - space.center().y).abs();
+            assert!(apart <= px(1.0), "{scale}");
         }
     }
 

@@ -6,6 +6,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/submission"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/progress"
 
 	ledgerport "github.com/char2cs/crowbar/api/internal/engine/agent/port/ledger"
@@ -26,21 +27,32 @@ func NewCancel(
 func (c *cancelling) Cancel(
 	ctx context.Context,
 	threadID string,
-	reason string,
-) error {
-	_, _, err := c.store.Do(ctx, threadID, func(
+	withdrawal runner.Withdrawal,
+) (
+	withdrawn string,
+	err error,
+) {
+	_, _, err = c.store.Do(ctx, threadID, func(
 		st ledger.State,
 	) (
 		[]ledger.Row,
 		error,
 	) {
-		return c.CancelPending(st, reason)
+		move, ok := st.PendingMove()
+		if !ok || !withdrawal.Concerns(move) {
+			return nil, nil
+		}
+		if move.Phase == runner.MoveApplying {
+			return nil, submission.ErrMoveUnderWay
+		}
+		withdrawn = move.RequestID
+		return c.CancelPending(st, withdrawal.Reason)
 	})
 	if err != nil {
-		return fmt.Errorf("lifecycle: cancel move: %w", err)
+		return "", fmt.Errorf("lifecycle: cancel move: %w", err)
 	}
 	c.touch.Touch(ctx, threadID)
-	return nil
+	return withdrawn, nil
 }
 
 func (c *cancelling) CancelPending(

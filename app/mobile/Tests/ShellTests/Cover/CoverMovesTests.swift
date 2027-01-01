@@ -4,10 +4,15 @@ import XCTest
 @testable import Crowbar
 
 final class CoverMovesTests: XCTestCase {
+  private static let patience: TimeInterval = 10
+
   @MainActor
-  func testWhatIOSRefusesIsSeenAtOnceAndNobodyWaitsForIt() {
+  func testWhatIOSRefusesIsDroppedAndNobodyWaitsForIt() async {
     let (nowhere, cover) = (UIViewController(), UIViewController())
-    CoverMoves.animated.present(cover, nowhere) { XCTFail("There is no window") }
+    let dropped = expectation(description: "iOS lets go of what it will never show")
+    let end = { CoverEnd { if $0 == .dropped { dropped.fulfill() } } }
+    CoverMoves.animated.present(cover, nowhere, end().reach)
+    await fulfillment(of: [dropped], timeout: Self.patience)
     XCTAssertNil(nowhere.presentedViewController)
     XCTAssertFalse(CoverMoves.animated.wait(nowhere) { XCTFail("Nothing moves") })
   }

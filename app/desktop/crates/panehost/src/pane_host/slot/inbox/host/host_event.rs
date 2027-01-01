@@ -33,6 +33,10 @@ pub enum HostEvent {
         pane: PaneId,
         height: u32,
     },
+    DockChanged {
+        pane: PaneId,
+        height: u32,
+    },
     OpenRequested {
         from: PaneId,
         open: PaneOpen,

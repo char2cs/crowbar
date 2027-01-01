@@ -31,6 +31,10 @@ pub enum Event {
         rows: Vec<RowId>,
     },
     Ask(Box<Request>),
+    Problem {
+        title: String,
+        reason: String,
+    },
     OpenDialog(Box<ModalOpening>),
     CloseDialog,
     Follow(Box<Outcome>),

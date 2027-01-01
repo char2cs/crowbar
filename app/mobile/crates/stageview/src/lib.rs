@@ -6,6 +6,7 @@ mod stage_view;
 mod test_support;
 mod web;
 
+pub use glass::column::Column;
 pub use page::body::Body;
 pub use page::drawing::foot::Foot;
 pub use page::filling::Filling;
@@ -24,3 +25,4 @@ pub use stage_view::stage_event::StageEvent;
 pub use stage_view::stage_parts::StageParts;
 pub use web::web_frame::WebFrame;
 pub use web::web_page::WebPage;
+pub use web::web_place::WebPlace;

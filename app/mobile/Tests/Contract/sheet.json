@@ -207,6 +207,11 @@
       }
     },
     {
+      "kind": "drop",
+      "operation": "move",
+      "frame": {"x": 16.0, "y": 294.0, "width": 370.0, "height": 50.0}
+    },
+    {
       "kind": "elements",
       "timesAtRest": 7,
       "items": [
@@ -220,6 +225,7 @@
         }
       ]
     },
+    {"kind": "screenChanged"},
     {"kind": "swipe", "begins": true},
     {
       "kind": "alert",
@@ -244,6 +250,7 @@
       "corner": 44.0,
       "ink": {"red": 1.0, "green": 1.0, "blue": 1.0, "alpha": 1.0}
     },
+    {"kind": "closeSheets"},
     {"kind": "closeCamera"},
     {
       "kind": "pickPicture",
@@ -251,6 +258,7 @@
       "types": ["image/png", "image/jpeg", "image/webp"],
       "maxBytes": 2097152
     },
+    {"kind": "dropFiles", "paths": ["/tmp/picked/1/photo.jpg"]},
     {
       "kind": "newThread",
       "title": "New thread",
@@ -273,6 +281,29 @@
         }
       ]
     },
+    {
+      "kind": "capsule",
+      "link": "reconnecting",
+      "frame": {"x": 21.0, "y": 122.0, "width": 360.0, "height": 44.0},
+      "clip": {"x": 0.0, "y": 0.0, "width": 402.0, "height": 874.0},
+      "word": "Reconnecting",
+      "name": "Studio",
+      "label": "Reconnecting to Studio"
+    },
+    {"kind": "hideCapsule"},
+    {
+      "kind": "notes",
+      "notes": [
+        {
+          "id": "7",
+          "color": {"red": 0.75, "green": 0.25, "blue": 0.25, "alpha": 1.0},
+          "title": "Push failed",
+          "text": "The remote has commits this branch lacks.",
+          "area": {"x": 12.0, "y": 122.0, "width": 378.0, "height": 600.0}
+        }
+      ]
+    },
+    {"kind": "announce", "text": "Reconnecting to Studio"},
     {"kind": "tick", "tick": "selection"},
     {
       "kind": "shortcuts",
@@ -297,6 +328,7 @@
         "text": {"red": 1.0, "green": 1.0, "blue": 1.0, "alpha": 1.0},
         "quiet": {"red": 1.0, "green": 1.0, "blue": 1.0, "alpha": 0.5},
         "accent": {"red": 0.25, "green": 0.5, "blue": 0.75, "alpha": 1.0},
+        "onAccent": {"red": 1.0, "green": 0.75, "blue": 1.0, "alpha": 1.0},
         "danger": {"red": 1.0, "green": 0.25, "blue": 0.25, "alpha": 1.0}
       }
     }
@@ -331,6 +363,7 @@
     {"kind": "findRow", "at": {"x": 200.0, "y": 260.0}},
     {"kind": "findElements"},
     {"kind": "carry", "row": "thread-1", "at": {"x": 210.0, "y": 300.0}, "phase": "began"},
+    {"kind": "landed"},
     {
       "kind": "findSwipe",
       "at": {"x": 12.0, "y": 400.0},
@@ -355,6 +388,7 @@
     {"kind": "newThread"},
     {"kind": "escape"},
     {"kind": "pressHeaderButton", "id": "back-thread"},
+    {"kind": "dismissNote", "id": "7"},
     {"kind": "keyboard", "height": 336.0, "duration": 0.25, "curve": 7, "holder": "gpui"},
     {
       "kind": "surroundings",
@@ -363,7 +397,6 @@
       "textScale": 1.25,
       "traits": ["increasedContrast", "hardwareKeyboard"]
     },
-    {"kind": "openLink", "link": "crowbar://pair?a=studio.local:3737&c=482913"},
     {"kind": "leave"},
     {"kind": "return"},
     {"kind": "shortcut", "id": "new-thread"},
@@ -994,11 +1027,16 @@
   "ticks": ["selection", "light", "success", "refusal"],
   "schemes": ["auto", "light", "dark"],
   "opens": ["camera", "photos", "files", "nothing"],
+  "links": ["reconnecting", "connected"],
   "tones": ["neutral", "success", "warning", "error", "pending"],
   "themeSteps": ["addDot", "removeDot", "nextHarmony", "nextSwatches", "previousSwatches"],
-  "elementRoles": ["button", "heading", "text", "field", "tab", "image"],
-  "elementStates": ["selected", "disabled"],
+  "elementRoles": ["button", "heading", "text", "field", "search", "tab", "image"],
+  "elementStates": ["selected", "disabled", "expanded", "collapsed"],
+  "dropOperations": ["move", "forbidden", "cancel"],
   "modifiers": ["command", "shift", "option", "control"],
   "deviceTraits": ["increasedContrast", "boldText", "reducedMotion", "hardwareKeyboard"],
-  "keyboardHolders": ["gpui", "web", "sheet", "nobody"]
+  "keyboardHolders": ["gpui", "web", "sheet", "nobody"],
+  "ownSymbols": [
+    "CaretDown", "CaretLeft", "CaretRight", "Check", "CircleHalfFill", "Minus", "MoonFill", "Plus", "ShareNetwork", "Sun", "X"
+  ]
 }

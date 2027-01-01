@@ -7,7 +7,7 @@ use gpui::TestAppContext;
 use protocol::{DaemonTransport, PaneId};
 use store::extensions::HostExtensionSet;
 
-use crate::shell::inbox::signal::data_signal::{callbacks, follow_extensions};
+use crate::shell::inbox::signal::data_signal::{LONGEST_WAIT, callbacks, follow_extensions};
 use crate::shell::ports::Ports;
 use crate::shell::shell_state::ShellState;
 use crate::shell::shell_view::ShellView;
@@ -155,6 +155,7 @@ impl Rig {
             desk,
             signal,
             outcome,
+            longest_wait: LONGEST_WAIT,
         };
         let (handle, hosts) = (self.streams.handle(), self.parts.link.hosts());
         self.parts.data = Rc::new(store::Store::start(handle, &transport, hosts, wiring));

@@ -14,6 +14,7 @@ import type { ChatDraft } from '@/features/agent/chat/input/chat-draft'
 import { answerChoice } from '@/features/agent/api/chat/agent-chat-commands'
 import { refusalsOf, takesWordsInstead } from '@/features/agent/composer/choice/ask/refusal'
 import type { AskItem } from '@/features/agent/stores/item/work/ask-item'
+import { refusal } from '@/features/agent/stores/outbox/outbox'
 import { UNREACHED } from '@/lib/errors/report'
 import { actionErrorMessage } from '@/features/hosts/lib/host-failure-notice'
 import type { ChatState } from '@/features/agent/chat/chat-state'
@@ -31,6 +32,15 @@ interface SendingDeps {
   memo: SendMemo
 }
 
+function blockOf(props: AgentChatViewProps): string | undefined {
+  return missingAgentNote(props) ?? (props.offline ? OFFLINE_SEND_REASON : undefined)
+}
+
+function canSend(props: AgentChatViewProps, words: string): boolean {
+  const isBlocked = props.threadBlocked || blockOf(props) !== undefined
+  return !isBlocked && refusal(words) === null
+}
+
 function enqueueDraft(
   props: AgentChatViewProps,
   draft: ChatDraft,
@@ -38,9 +48,9 @@ function enqueueDraft(
   text?: string,
 ) {
   const { composer, prompts, history } = draft
-  const { provider, providerId, selectionKnown = true, model, effort, offline } = props
+  const { provider, providerId, selectionKnown = true, model, effort } = props
   if (props.threadBlocked) return
-  const blocked = missingAgentNote(props) ?? (offline ? OFFLINE_SEND_REASON : undefined)
+  const blocked = blockOf(props)
   if (blocked) return composer.setError(blocked)
   const result = prompts.send({
     text: chatPromptToSend(sending.memo, text ?? composer.read()),
@@ -78,9 +88,8 @@ function useSend(
   }
   return (text?: string) => {
     if (isRefusing) return
-    const words = text ?? draft.composer.read()
-    const isHeard = !props.offline && !props.threadBlocked && words.trim() !== ''
-    const isInstead = isHeard && takesWordsInstead(asks)
+    const words = chatPromptToSend(sending.memo, text ?? draft.composer.read())
+    const isInstead = takesWordsInstead(asks) && canSend(props, words.trim())
     if (isInstead) return sendInstead(text)
     enqueueDraft(props, draft, sending, text)
   }

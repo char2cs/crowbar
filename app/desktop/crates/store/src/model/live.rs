@@ -5,10 +5,12 @@ pub(crate) mod panel_loader;
 pub(crate) mod results;
 mod state;
 
-pub use fleet::{BookError, BookFuture, HostBook, HostDesk, HostNotes, Note, PairingRequest};
+pub use fleet::{
+    BookError, BookFuture, HostBook, HostDesk, HostNotes, Note, PairingRequest, Presence,
+};
 pub(crate) use fleet::{
-    Dialled, Fleet, Provider, Roster, SlotWiring, StreamControl, Surface, id_words, relay_for,
-    slot_for,
+    Dialled, Fleet, FleetWiring, Provider, Roster, SlotWiring, StreamControl, Surface, id_words,
+    relay_for, slot_for,
 };
 #[cfg(feature = "fake")]
 pub(crate) use held::SPACES_SCOPE;
@@ -23,6 +25,7 @@ pub(crate) use intents::{HeldAction, Intent, Placing};
 pub(crate) use panel_loader::{
     DocumentBody, FileTarget, ReloadTarget, load_all, load_directory, tree_path,
 };
+pub use results::asked::Asked;
 pub use results::draft_thread::DraftThread;
 pub use results::file_move::FileMove;
 pub use results::origin::Origin;

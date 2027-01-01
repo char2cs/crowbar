@@ -10,12 +10,37 @@ use crate::model::live::ThreadRecord;
 use crate::model::sidebar::rows::appearance::decor::Decor;
 use crate::model::sidebar::rows::emission::emitter::Emitter;
 use crate::model::sidebar::rows::forest::{self, Item, ItemKind};
+use crate::model::sidebar::rows::spaces::waiting_moves;
+
+pub(crate) type Held<'a> = (&'a [PendingRow], &'a [&'a Placing]);
 
 pub(crate) fn of(
     store: &Entities,
     (pending, placings): (&[PendingRow], &[&Placing]),
     decor: &Decor<'_>,
 ) -> Vec<Row> {
+    let owners = owners_of(store, decor.space());
+    let waiting = waiting_moves::of(store, decor.space(), &owners);
+    let free = |waits: &Placing| !placings.iter().any(|held| held.row == waits.row);
+    let waiting: Vec<Placing> = waiting.into_iter().filter(free).collect();
+    with(store, (pending, placings), decor, &waiting)
+}
+
+pub(crate) fn recorded(
+    store: &Entities,
+    held: Held<'_>,
+    decor: &Decor<'_>,
+) -> Vec<Row> {
+    with(store, held, decor, &[])
+}
+
+fn with(
+    store: &Entities,
+    held: Held<'_>,
+    decor: &Decor<'_>,
+    waiting: &[Placing],
+) -> Vec<Row> {
+    let (pending, placings) = held;
     let space = decor.space();
     let owners = owners_of(store, space);
     let items = items_of(store, space, pending);
@@ -24,7 +49,8 @@ pub(crate) fn of(
     let moved = placings.iter().fold(folded, |trees, placing| {
         forest::placed(trees, (&owners, &gone), placing)
     });
-    let trees = forest::spliced(moved, &gone);
+    let stands = forest::standing(moved, (&owners, &gone), waiting);
+    let trees = forest::spliced(stands, &gone);
     let emitter = Emitter {
         store,
         pending,
@@ -244,6 +270,62 @@ mod tests {
         assert_eq!(rows[1].nesting, Nesting::Parent);
         assert_eq!(rows[1].activity, Activity::Working);
         assert_eq!(rows[4].titling, Titling::Provisional);
+    }
+
+    fn waiting(
+        thread: &str,
+        to: &Value,
+    ) -> Frame {
+        thread_row(json!({"thread": thread, "order": 9, "movingTo": to}))
+    }
+
+    #[test]
+    fn a_thread_that_waits_stands_where_it_goes_unless_that_is_not_drawn() {
+        const ORDER: [&str; 6] = ["main", "owner", "talk", "notes", "a", "b"];
+        let into = |folder: &str, order: usize| json!({"folderId": folder, "order": order});
+        let cases = [
+            ([into("notes", 0), into("notes", 1)], ORDER),
+            ([into("notes", 0), into("gone", 0)], ORDER),
+            (
+                [into("wt", 0), into("repo", 1)],
+                ["main", "owner", "a", "talk", "b", "notes"],
+            ),
+        ];
+        for (to, order) in cases {
+            let waits = [waiting("a", &to[0]), waiting("b", &to[1])];
+            let rows = drawn(&held(plus(waits)), "p", &[]);
+            let ids: Vec<&str> = rows.iter().map(|row| row.id.as_str()).collect();
+            let shown: Vec<&str> = ids.into_iter().filter(|id| *id != "loose").collect();
+            assert_eq!(shown, order, "{to:?}");
+        }
+    }
+
+    #[test]
+    fn a_waiting_thread_that_is_dropped_again_stands_where_it_was_dropped() {
+        let store = held(plus([waiting(
+            "a",
+            &json!({"folderId": "repo", "order": 0}),
+        )]));
+        let placing = Placing {
+            row: "a".into(),
+            under: "notes".into(),
+            parent: "notes".into(),
+            index: 0,
+        };
+        let (slots, icons) = (SlotStore::default(), IconCache::default());
+        let decor = Decor::new(("p", &slots, &icons), BTreeSet::new());
+        let rows = of(&store, (&[], &[&placing]), &decor);
+        let at = |id: &str| rows.iter().position(|row| row.id.as_str() == id);
+        assert_eq!(at("a"), at("notes").map(|notes| notes + 1));
+    }
+
+    #[test]
+    fn a_thread_that_holds_its_folder_keeps_it_while_it_waits() {
+        let still = drawn(&held(worktree_and_threads()), "p", &[]);
+        let owner = json!({"thread": "owner", "folderId": "wt", "title": "Fix it",
+            "state": "running", "movingTo": {"folderId": "notes", "order": 0}});
+        let rows = drawn(&held(plus([thread_row(owner)])), "p", &[]);
+        assert_eq!(lines(&rows), lines(&still));
     }
 
     fn a_folder_without_its_thread_frames() -> Vec<Frame> {

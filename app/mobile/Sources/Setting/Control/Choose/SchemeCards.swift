@@ -6,7 +6,7 @@ struct SchemeCards: View {
   let say: Message.Say
 
   var body: some View {
-    HStack(spacing: Spacing.medium) { cards }
+    GrowingStack(spacing: Spacing.medium) { cards }
       .accessibilityElement(children: .contain)
       .accessibilityLabel(setting.label)
       .accessibilityIdentifier(setting.id)

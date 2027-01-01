@@ -24,8 +24,8 @@ import { followShellHosts } from '../shell/follow-shell-hosts'
 import { followShellSettings } from '../shell/follow-shell-settings'
 import { followShellSheets } from '../shell/follow-shell-sheets'
 import { followLongPress } from '../surface/follow-long-press'
+import { followTextScale } from '../surface/follow-text-scale'
 import { followSurroundings } from '../surface/follow-surroundings'
-import { followVisibleHeight } from '../surface/follow-visible-height'
 import { forwardToastsToShell } from '../shell/forward-toasts-to-shell'
 import { paintPaneSurface } from './paint-pane-surface'
 import { sharedTheme } from './shared-theme'
@@ -50,13 +50,13 @@ export function bootPane(typeId: string): BootedPane {
   followTheme(sharedTheme(client))
   followBreakpoints(client)
   followChatZoom(client)
+  followTextScale(client)
   followShellAppearance(client)
   followShellSettings(client)
   followShellHosts(client)
   followShellSheets(client)
   followSurroundings(client)
   followLongPress(client)
-  followVisibleHeight(client)
   followShellAgents(client)
   forwardToastsToShell(client)
   followFileDrops(client)

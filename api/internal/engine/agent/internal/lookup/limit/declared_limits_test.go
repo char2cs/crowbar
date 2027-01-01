@@ -15,7 +15,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lookup/limit"
 )
 
-const added = `id: added
+const added = `id: added-agent
 spawn: {cmd: "true", interactive_required: true}
 hooks_injection: [{set_env: {name: H, value: "{hook_curl} {hook_url}"}}]
 events: {session_start: {in: s, map: {session_id: s}}, user_prompt: {in: u, map: {session_id: s, message: p}}, turn_stop: {in: t, map: {session_id: s, message: m}}}
@@ -28,14 +28,14 @@ func TestToolLimits_AreWhatEachDescriptorDeclares(t *testing.T) {
 	home := t.TempDir()
 	dir := filepath.Join(home, "descriptors")
 	require.NoError(t, os.MkdirAll(dir, 0o700))
-	require.NoError(t, os.WriteFile(filepath.Join(dir, "added.yaml"), []byte(added), 0o600))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "added-agent.yaml"), []byte(added), 0o600))
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "hermes.yaml"), []byte("id: hermes\n"), 0o600))
 
 	limits, err := limit.New(descriptor.New(home)).List(t.Context())
 
 	require.NoError(t, err)
 	assert.Equal(t, []tool.Limits{
-		{ProviderID: "added", DisplayName: "added", Servers: 4, Wait: 10 * time.Second},
+		{ProviderID: "added-agent", DisplayName: "Added Agent", Servers: 4, Wait: 10 * time.Second},
 		{ProviderID: "claude", DisplayName: "Claude"},
 		{ProviderID: "codex", DisplayName: "Codex"},
 		{ProviderID: "hermes", DisplayName: "Hermes", Servers: 16, Wait: 25 * time.Second},

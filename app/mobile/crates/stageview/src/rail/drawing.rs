@@ -11,6 +11,8 @@ use crate::stage_view::StageView;
 use crate::stage_view::stage_event::StageEvent;
 
 const EDGE: f32 = 8.0;
+const NAME: f32 = 12.0;
+const MOST_OF_A_NAME: f32 = 1.15;
 
 impl StageView {
     pub(crate) fn rail(
@@ -105,8 +107,10 @@ fn pressable(
     cx: &Context<'_, StageView>,
 ) -> Stateful<Div> {
     const REACH: f32 = 44.0;
-    let palette = Theme::of(window, cx).palette(Surface::Chrome);
+    let theme = Theme::of(window, cx);
+    let palette = theme.palette(Surface::Chrome);
     face.relative()
+        .text_size(px(NAME * theme.ui_scale().min(MOST_OF_A_NAME)))
         .min_h(px(REACH))
         .child(touch_wash(palette.accent(), radius::LG))
 }

@@ -41,8 +41,8 @@
 .agent-chat .underbar[data-touch] {
   min-height: 48px;
   transition:
-    min-height var(--visible-duration, 0s) cubic-bezier(0.2, 0.8, 0.2, 1),
-    margin-top var(--visible-duration, 0s) cubic-bezier(0.2, 0.8, 0.2, 1),
+    min-height var(--visible-duration, 0s) var(--visible-curve),
+    margin-top var(--visible-duration, 0s) var(--visible-curve),
     opacity var(--visible-duration, 0s),
     visibility var(--visible-duration, 0s);
 }

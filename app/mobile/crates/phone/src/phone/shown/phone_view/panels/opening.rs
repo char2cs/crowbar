@@ -23,7 +23,7 @@ impl PhoneView {
         let shortcuts = KeyCommand::rebindable();
         self.panels.settings.open(Opening {
             host: host.map(|host| host.as_str().to_owned()),
-            space: space.map(|space| self.space_name(&space)),
+            space: space.map(|space| self.name_of(&space)),
             client: Client::Touch { shortcuts },
             page,
         });
@@ -45,18 +45,9 @@ impl PhoneView {
         let backing = backdrop::conditions_of(&Theme::app(cx)).backing();
         self.panels.theme.open(ThemeOpening {
             space: space.as_str().to_owned(),
-            title: self.space_name(space),
+            title: self.name_of(space),
             backing,
         });
-    }
-
-    fn space_name(
-        &self,
-        space: &ProjectId,
-    ) -> String {
-        let mut spaces = self.ports.places.projects().into_iter();
-        let listed = spaces.find(|listed| &listed.id == space);
-        listed.map_or_default(|listed| listed.name)
     }
 
     pub(crate) fn open_the_shown_theme(

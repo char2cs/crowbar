@@ -5,7 +5,7 @@ use objc2_core_foundation::CGRect;
 use objc2_ui_kit::{UIColor, UIView, UIViewAutoresizing};
 use raw_window_handle::{HandleError, HasWindowHandle, WindowHandle};
 
-use crate::intent::keyboard_motion::KeyboardMotion;
+use crate::intent::keyboard::keyboard_motion::KeyboardMotion;
 use crate::ios::page::keyboard_curve::options;
 use crate::ios::page::page_place::PagePlace;
 use crate::ios::page::uikit_parent::UikitParent;
@@ -34,7 +34,7 @@ impl PageFrame {
         );
         seen.addSubview(&page);
         seen.addSubview(&shade);
-        parent.view().addSubview(&seen);
+        lay(&seen, parent.view());
         Self {
             seen,
             page: UikitParent::of(page),
@@ -86,8 +86,19 @@ impl PageFrame {
         &self,
         parent: &UikitParent,
     ) {
-        parent.view().addSubview(&self.seen);
+        lay(&self.seen, parent.view());
     }
+}
+
+fn lay(
+    seen: &UIView,
+    parent: &UIView,
+) {
+    let raised = |view: &Retained<UIView>| view.layer().zPosition() > 0.0;
+    let Some(glass) = parent.subviews().iter().find(raised) else {
+        return parent.addSubview(seen);
+    };
+    parent.insertSubview_belowSubview(seen, &glass);
 }
 
 fn put(
@@ -135,6 +146,24 @@ mod tests {
         assert_eq!(page.origin, CGPoint::new(-90.0, 0.0));
         assert_eq!(page.size, CGSize::new(390.0, 700.0));
         assert_eq!(frame.shade.frame().size, frame.seen.frame().size);
+    }
+
+    #[test]
+    fn a_page_lies_over_other_pages_and_below_what_stands_on_glass() {
+        const CASES: [(f64, [usize; 3]); 2] = [(1.0, [1, 0, 2]), (0.0, [2, 1, 0])];
+        for (height, want) in CASES {
+            let (parent, main_thread) = parentless();
+            let (other, _) = parentless();
+            other.view().layer().setZPosition(height);
+            let first = PageFrame::within(&parent, main_thread);
+            parent.view().addSubview(other.view());
+            let second = PageFrame::within(&parent, main_thread);
+            first.move_into(&parent);
+            let views = [&*first.seen, &*second.seen, other.view()].map(std::ptr::from_ref);
+            let found = parent.view().subviews().to_vec();
+            let found: Vec<_> = found.iter().map(Retained::as_ptr).collect();
+            assert_eq!(found, want.map(|at| views[at]), "{height}");
+        }
     }
 
     #[test]

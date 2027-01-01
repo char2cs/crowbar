@@ -69,7 +69,7 @@ func (t *transporting) ForSurface(
 		return nil, &flow.ApiserveFailure{Cause: err}
 	}
 	slog.WarnContext(ctx, "lifecycle: api transport: not connected", "err", err, "runner_id", runnerID)
-	t.divide(ctx, tctx.ChatID, modelsession.MarkerWarning, notConnected(d.DisplayName, err))
+	t.divide(ctx, tctx.ChatID, modelsession.MarkerWarning, notConnected(d.Name(), err))
 	return nil, nil
 }
 

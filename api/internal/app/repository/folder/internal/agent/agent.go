@@ -6,4 +6,5 @@ type Agent struct {
 	Roots     *Roots
 	Folders   *Folders
 	Owned     *Owned
+	Names     *Names
 }

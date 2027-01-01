@@ -3,7 +3,7 @@ use gpui::{AnyElement, Context, Div, StatefulInteractiveElement as _};
 use crate::view::View;
 use crate::view::paint::drawing::Drawing;
 use crate::view::paint::part::weight::Weight;
-use crate::view::paint::part::wide_button::{WideButton, beside};
+use crate::view::paint::part::wide_button::{WideButton, below, beside};
 use crate::view::paint::part::words::{note, with_command};
 
 pub(crate) const NO_CAMERA: &str = "Allow it for Crowbar in iOS Settings, or type the address.";
@@ -21,20 +21,19 @@ impl View {
         drawing: &Drawing<'_>,
         cx: &mut Context<'_, Self>,
     ) -> Vec<AnyElement> {
-        let place = drawing.easel.layout.at(|blocks| blocks.under_camera);
-        let heading = drawing.heading(&self.scan_title());
-        let texts = drawing.titled(heading, self.scan_words(drawing), place);
+        let place = drawing.easel.layout.under_camera();
+        let texts = drawing.titled(&self.scan_title(), self.scan_words(drawing), place);
         let is_idle = !self.meeting.is_busy();
         let settings = (is_idle && self.is_without_camera())
-            .then(|| beside([Self::settings(drawing, Weight::Main, cx)]));
+            .then(|| beside([Self::settings(drawing, Weight::Main, cx)], drawing.look));
         let again = self.again(drawing, cx);
         let by_hand = is_idle.then(|| {
             let by_hand = WideButton::new("type", "Type the address", Weight::Quiet);
             let press = cx.listener(|view, _, _, cx| view.type_address(cx));
-            beside([drawing.button(by_hand).on_click(press)])
+            beside([drawing.button(by_hand).on_click(press)], drawing.look)
         });
         let buttons = [settings, again, by_hand].into_iter().flatten();
-        vec![texts, drawing.foot(2.0, buttons)]
+        drawing.laid(vec![texts], Some((2.0, below(buttons))))
     }
 
     fn scan_title(&self) -> String {
@@ -65,7 +64,7 @@ impl View {
             return drawing.words(NO_CAMERA);
         }
         let look = drawing.look;
-        let how = note(with_command(HOW, look), look.quiet);
+        let how = note(with_command(HOW, look), look.quiet, look);
         let (before, command, after) = HOW;
         drawing.noted_words(how, &[before, command, after].concat())
     }

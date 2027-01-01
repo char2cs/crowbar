@@ -13,7 +13,7 @@ pub(crate) fn at_home(cx: &mut TestAppContext) -> Opened {
 pub(crate) fn sheet(opened: &Opened) -> Option<Sheet> {
     let sheet = opened.spoken.last(|said| match said {
         Request::Show { sheet, .. } | Request::Change { sheet, .. } => Some(Some(sheet.clone())),
-        Request::Close { .. } => Some(None),
+        Request::Close { .. } | Request::CloseSheets => Some(None),
         _ => None,
     });
     sheet.flatten()

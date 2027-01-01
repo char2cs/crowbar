@@ -67,7 +67,6 @@ type moveExecuteCase struct {
 	wantErr     string
 	wantApplied []string
 	wantNotes   []string
-	wantFailed  []string
 	wantQuits   []string
 	wantFacts   int
 }
@@ -109,7 +108,6 @@ func (c moveExecuteCase) run(
 	require.Equal(t, c.wantRan, ran)
 	require.Equal(t, c.wantApplied, applier.Applied)
 	require.Equal(t, c.wantNotes, applier.Notes)
-	require.Equal(t, c.wantFailed, applier.Failed)
 	require.Equal(t, c.wantQuits, ender.quits)
 	require.Len(t, emitter.Payloads, c.wantFacts)
 }
@@ -147,8 +145,8 @@ func TestMoveExecuteExecute(t *testing.T) {
 			ApplyErr: record.ErrMoveTargetBusy, wantApplied: []string{"t1/m1"}, wantNotes: []string{""},
 		},
 		{
-			name: "a refused move ends failed", phase: modelrunner.MoveRequested, ApplyErr: errors.New("target gone"),
-			wantRan: true, wantErr: "target gone", wantApplied: []string{"t1/m1"}, wantNotes: []string{""}, wantFailed: []string{"t1/m1/target gone"},
+			name: "a move that failed is reported", phase: modelrunner.MoveRequested, ApplyErr: errors.New("target gone"),
+			wantRan: true, wantErr: "target gone", wantApplied: []string{"t1/m1"}, wantNotes: []string{""},
 		},
 		{
 			name: "a move cut short by the engine shutting down stays pending", phase: modelrunner.MoveRequested,

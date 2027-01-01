@@ -1,3 +1,4 @@
+pub(super) mod fetching;
 pub(super) mod file_collapse;
 pub(super) mod file_copy;
 pub(super) mod file_listing;

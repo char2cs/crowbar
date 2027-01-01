@@ -1,13 +1,16 @@
 use std::collections::VecDeque;
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
 use daemonapi::{Connection, Dial, Opening};
 use tokio::sync::{Notify, mpsc, oneshot};
 
+use crate::model::live::FleetWiring;
 use crate::model::live::HostSpec;
 use crate::model::live::StreamControl;
 use crate::model::live::fleet::host_stream::HostStream;
 use crate::model::live::{Hub, State};
+use crate::model::live::{Outcome, Presence};
 use crate::test_support::{FakeDaemon, local};
 
 const FRAME_BUFFER: usize = 64;
@@ -57,6 +60,7 @@ pub(crate) fn pair() -> (Connection, Peer) {
     (connection, peer)
 }
 
+pub(crate) const LONGEST_WAIT: Duration = Duration::from_secs(30);
 pub(crate) const READY: &str = r#"{"t":"ready","epoch":"e"}"#;
 pub(crate) const SYNCED: &str = r#"{"t":"synced","scope":"spaces","unread":[]}"#;
 
@@ -71,6 +75,16 @@ pub(crate) struct Rig {
     pub(crate) changed: Arc<Notify>,
     pub(crate) controls: mpsc::UnboundedSender<StreamControl>,
     pub(crate) redial: Arc<Notify>,
+    pub(crate) presence: Presence,
+    pub(crate) outcomes: mpsc::UnboundedReceiver<Outcome>,
+}
+
+pub(crate) fn quiet_wiring(transport: &Arc<dyn protocol::DaemonTransport>) -> FleetWiring<'_> {
+    FleetWiring {
+        transport,
+        outcome: Arc::new(|_| {}),
+        longest_wait: LONGEST_WAIT,
+    }
 }
 
 pub(crate) fn start(connections: Vec<Connection>) -> Rig {
@@ -84,6 +98,14 @@ pub(crate) fn start_on(
     start_dialling(Arc::new(Script(Mutex::new(connections.into()))), daemon)
 }
 
+fn spec() -> HostSpec {
+    HostSpec {
+        id: "local".into(),
+        name: "L".into(),
+        endpoint: None,
+    }
+}
+
 pub(crate) fn start_dialling(
     dial: Arc<dyn Dial>,
     daemon: Arc<FakeDaemon>,
@@ -91,28 +113,25 @@ pub(crate) fn start_dialling(
     let changed = Arc::new(Notify::new());
     let wake = Arc::clone(&changed);
     let client = daemonapi::Client::new(daemon, local());
-    let spec = HostSpec {
-        id: "local".into(),
-        name: "L".into(),
-        endpoint: None,
-    };
-    let hub = Hub::new(
-        State::new(vec![crate::test_support::slot_on(spec, client.clone())]),
-        Arc::new(move || wake.notify_one()),
-    );
+    let slot = crate::test_support::slot_on(spec(), client.clone());
+    let hub = Hub::new(State::new(vec![slot]), Arc::new(move || wake.notify_one()));
     let (controls, inbox) = mpsc::unbounded_channel();
     let redial = Arc::new(Notify::new());
+    let presence = Presence::default();
+    let (told, outcomes) = mpsc::unbounded_channel();
     let stream = HostStream {
         hub: Arc::clone(&hub),
         host: "local".into(),
         dial,
         client,
-        outcome: Arc::new(|_| {}),
+        outcome: Arc::new(move |outcome| told.send(outcome).unwrap_or_default()),
         footers: Arc::new(crate::footer::Footers::new(
             &tokio::runtime::Handle::current(),
             Arc::new(|_| {}),
         )),
         redial: Arc::clone(&redial),
+        presence: presence.clone(),
+        longest_wait: LONGEST_WAIT,
     };
     tokio::spawn(stream.run(inbox));
     Rig {
@@ -120,6 +139,8 @@ pub(crate) fn start_dialling(
         changed,
         controls,
         redial,
+        presence,
+        outcomes,
     }
 }
 

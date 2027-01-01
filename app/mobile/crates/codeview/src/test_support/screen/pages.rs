@@ -4,10 +4,10 @@ use protocol::PaneId;
 use serde_json::Value;
 use sheet::Frame;
 use stage::Page;
+use stageview::WebPlace;
 use webview::{Call, Id, MenuEntry, Visibility};
 
 use crate::test_support::screen::Screen;
-use crate::workspace::pane::page::pages::Place;
 use crate::workspace::part::event::Event;
 use crate::workspace::part::section::Section;
 
@@ -236,13 +236,13 @@ impl Screen<'_> {
         page: Page,
     ) -> Frame {
         self.settle();
-        let place: Option<Place> = self
-            .workspace
-            .read_with(self.cx, |workspace, _| match page {
-                Page::Code => workspace.pages.code,
-                _ => workspace.pages.panel,
-            });
-        let (bounds, _) = place.expect("the page is shown");
+        let place: Option<WebPlace> =
+            self.workspace
+                .read_with(self.cx, |workspace, _| match page {
+                    Page::Code => workspace.pages.code,
+                    _ => workspace.pages.panel,
+                });
+        let bounds = place.expect("the page is shown").page;
         Frame {
             x: bounds.origin.x.into(),
             y: bounds.origin.y.into(),

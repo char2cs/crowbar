@@ -62,7 +62,9 @@ impl PaneHost {
             instance_of(&self.panels, layout, pane),
         );
         runtime.discard_state = false;
+        runtime.told_height = None;
         self.send_around(pane)?;
+        self.tell_height(pane, 0.0)?;
         self.send(pane, &mount)?;
         self.send_context(pane)?;
         self.route_activation(layout)

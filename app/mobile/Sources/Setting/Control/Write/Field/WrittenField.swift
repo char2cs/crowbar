@@ -3,10 +3,9 @@ import SwiftUI
 struct WrittenField: View {
   let label: String
   let placeholder: String?
-  let place: WrittenPlace
+  @Bindable var draft: Draft
   @Environment(Look.self) private var look
   @Environment(Pen.self) private var pen
-  @State private var draft = Draft()
   @FocusState private var writing: Bool
 
   var body: some View {
@@ -20,7 +19,6 @@ struct WrittenField: View {
       .frame(minHeight: Metric.tapTarget)
       .background(look.surface, in: .capsule)
       .accessibilityLabel(label)
-      .onChange(of: place, initial: true) { draft.follow(place) }
       .onChange(of: writing) { hold() }
       .onDisappear { pen.leave(draft) }
   }

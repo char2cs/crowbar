@@ -1,5 +1,7 @@
 use std::time::Duration;
 
+use crate::daemon::stream::unsaid::Unsaid;
+
 const MAX_ATTEMPTS: u32 = 8;
 const FIRST_DELAY: Duration = Duration::from_millis(500);
 const LONGEST_DELAY: Duration = Duration::from_secs(8);
@@ -7,6 +9,7 @@ const LONGEST_DELAY: Duration = Duration::from_secs(8);
 #[derive(Debug, Default)]
 pub(crate) struct Reconnect {
     failures: u32,
+    pub(crate) unsaid: Unsaid,
 }
 
 impl Reconnect {

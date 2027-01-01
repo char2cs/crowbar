@@ -68,7 +68,7 @@ impl Leaving<'_> {
             .flex_none()
             .items_center()
             .justify_center()
-            .size(look.points(FINGER))
+            .size(px(FINGER))
             .on_click(move |_, _, cx| tell(&view, cx, |view, cx| view.keep(&id, cx)))
             .child(Icon::new(IconName::ArrowUUpLeft).color(look.ink()));
         let named = Sight::button(

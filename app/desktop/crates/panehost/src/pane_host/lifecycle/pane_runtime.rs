@@ -3,7 +3,7 @@ use std::collections::BTreeMap;
 use layout::PaneInstance;
 use protocol::{
     EventName, Lifecycle, PaneId, PaneState, PaneTypeId, Params, RequestId, ShellFrame,
-    WindowHeader,
+    VisibleHeight, WindowHeader,
 };
 use webview::Bounds;
 
@@ -28,6 +28,7 @@ pub(crate) struct PaneRuntime {
     pub(crate) freeze: Freeze,
     pub(crate) shown_at: Option<VisiblePane>,
     pub(crate) hole: Option<Bounds>,
+    pub(crate) told_height: Option<VisibleHeight>,
     pub(crate) discard_state: bool,
     pub(crate) violations: u32,
     pub(crate) page_params: Option<Params>,
@@ -48,6 +49,7 @@ impl PaneRuntime {
             freeze: Freeze::Live,
             shown_at: None,
             hole: None,
+            told_height: None,
             discard_state: false,
             violations: 0,
             page_params: None,
@@ -88,8 +90,14 @@ impl PaneRuntime {
         event: &ExtensionEvent,
     ) -> bool {
         let own = self.type_id.extension().as_ref() == Some(&event.extension_id);
-        let subscribed = self.subscriptions.values().any(|name| name == &event.name);
-        own && subscribed && self.slot.is_some()
+        own && self.awaits(&event.name) && self.slot.is_some()
+    }
+
+    pub(crate) fn awaits(
+        &self,
+        event: &EventName,
+    ) -> bool {
+        self.subscriptions.values().any(|name| name == event)
     }
 
     pub(crate) fn reveal(&mut self) {

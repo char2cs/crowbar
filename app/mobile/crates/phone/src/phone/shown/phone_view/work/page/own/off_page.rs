@@ -67,7 +67,7 @@ impl Render for OffPage {
             .relative()
             .flex()
             .items_center()
-            .h(px(REACH))
+            .min_h(px(REACH))
             .px(px(EDGE))
             .rounded_full()
             .border_1()
@@ -98,6 +98,7 @@ impl Render for OffPage {
 mod tests {
     use gpui::{TestAppContext, px};
     use sidebar::DemoShell;
+    use ui::Theme;
 
     use crate::phone::route::Route;
     use crate::phone::shown::phone_view::panels::test_support::pages;
@@ -150,5 +151,20 @@ mod tests {
         opened.settle();
         assert!(opened.find_part("page-off").is_none());
         assert!(opened.web.address().contains("/panes/ext/flows/"));
+    }
+
+    #[gpui::test]
+    fn the_way_to_the_settings_holds_its_words_in_large_text(cx: &mut TestAppContext) {
+        let mut opened = unopened(cx);
+        with_a_page(&mut opened, Standing::On);
+        opened.press_part("row inv demo");
+        opened.press_part(ROW);
+        with_a_page(&mut opened, Standing::Off);
+        opened
+            .window
+            .update(|_, cx| Theme::app(cx).with_text_scale(3.0).install(cx));
+        opened.settle();
+        let button = opened.window.debug_bounds("page-off-settings").expect("it");
+        assert!(button.size.height >= px(82.0), "{button:?}");
     }
 }

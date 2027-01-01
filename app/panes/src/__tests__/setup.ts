@@ -191,6 +191,24 @@ if (typeof globalThis.ClipboardItem === 'undefined') {
   }
   globalThis.ClipboardItem = ClipboardItemStub as unknown as typeof ClipboardItem
 }
+if (typeof navigator !== 'undefined' && !navigator.locks) {
+  const held = new Map<string, Promise<unknown>>()
+  const request = async (name: string, ...rest: unknown[]) => {
+    const run = rest.at(-1) as (lock: object | null) => unknown
+    const { ifAvailable = false } = (rest.length > 1 ? rest[0] : {}) as LockOptions
+    if (ifAvailable && held.has(name)) return run(null)
+    const before = held.get(name)
+    const running = before ? before.then(() => run({ name })) : (async () => run({ name }))()
+    const settled = running.then(
+      () => undefined,
+      () => undefined,
+    )
+    held.set(name, settled)
+    void settled.then(() => held.get(name) === settled && held.delete(name))
+    return running
+  }
+  Object.defineProperty(navigator, 'locks', { value: { request }, configurable: true })
+}
 if (typeof navigator !== 'undefined' && !navigator.clipboard) {
   let items: ClipboardItem[] = []
   const clipboard = {

@@ -49,6 +49,10 @@ impl Page {
         (was - scale).abs() < f32::EPSILON && (wide - width).abs() < f32::EPSILON
     }
 
+    pub(crate) fn scale(&self) -> f32 {
+        self.size.0
+    }
+
     pub(crate) fn is_heading(
         &self,
         row: &RowId,
@@ -60,12 +64,6 @@ impl Page {
         headings
             .filter_map(|line| self.row_of(line))
             .any(|heading| &heading.id == row)
-    }
-
-    pub(crate) fn last_row(&self) -> Option<&Row> {
-        let rows = || self.lines.iter().filter_map(|line| self.row_of(line));
-        let top = rows().map(|row| row.depth).min()?;
-        rows().rfind(|row| row.depth == top)
     }
 
     pub(crate) fn row_of(

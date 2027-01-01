@@ -2,10 +2,11 @@ import UIKit
 
 final class KeyRow: UIScrollView {
   private static let bar: CGFloat = 52
-  private static let key: CGFloat = 40
 
   private let keys = UIStackView()
   private let say: Message.Say
+  private var items: [ActionButton] = []
+  private var words: UIColor?
 
   var height: Double { keys.arrangedSubviews.isEmpty ? 0 : Self.bar }
 
@@ -47,15 +48,23 @@ final class KeyRow: UIScrollView {
   required init?(coder: NSCoder) { nil }
 
   func follow(_ items: [ActionButton]) {
+    self.items = items
     for key in keys.arrangedSubviews { key.removeFromSuperview() }
     for item in items { keys.addArrangedSubview(button(item)) }
-    isUserInteractionEnabled = !items.isEmpty
+  }
+
+  func follow(_ words: UIColor) {
+    guard words != self.words else { return }
+    self.words = words
+    follow(items)
   }
 
   private func button(_ item: ActionButton) -> UIButton {
     let say = say
-    var shape: UIButton.Configuration = item.role == .main ? .prominentGlass() : .glass()
+    let isMain = item.role == .main
+    var shape: UIButton.Configuration = isMain ? .prominentGlass() : .glass()
     shape.title = item.title
+    if isMain { shape.baseForegroundColor = words }
     let button = UIButton(
       configuration: shape,
       primaryAction: UIAction { _ in say(.press(id: item.id)) }
@@ -63,7 +72,9 @@ final class KeyRow: UIScrollView {
     button.isEnabled = item.enabled
     button.accessibilityIdentifier = item.id
     button.maximumContentSizeCategory = .extraExtraLarge
-    button.widthAnchor.constraint(greaterThanOrEqualToConstant: Self.key).isActive = true
+    for side in [button.widthAnchor, button.heightAnchor] {
+      side.constraint(greaterThanOrEqualToConstant: Metric.tapTarget).isActive = true
+    }
     return button
   }
 }

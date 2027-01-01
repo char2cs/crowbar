@@ -12,9 +12,9 @@ use crate::look::sight::Sight;
 use crate::look::thing::Thing;
 use crate::look::tile::tile;
 use crate::view::View;
-use crate::view::draw::HEADER;
 use crate::view::draw::header::SWITCHER;
 use crate::view::draw::header::chip::Chip;
+use crate::view::draw::{HEADER, grown};
 
 const END: f32 = 8.0;
 const CHIP: f32 = 44.0;
@@ -57,8 +57,8 @@ impl View {
             .absolute()
             .left(px(SWITCHER - EDGE))
             .right(px(END))
-            .top(px((HEADER - CHIP) / 2.0))
-            .h(px(CHIP))
+            .top(px(grown(HEADER - CHIP, look) / 2.0))
+            .h(px(grown(CHIP, look)))
             .overflow_x_hidden()
             .opacity((1.0 - self.stand.depth() * 2.0).max(0.0))
             .child(
@@ -82,14 +82,15 @@ impl View {
             .flex_none()
             .items_center()
             .justify_center()
-            .size(px(CHIP))
+            .w(px(CHIP))
+            .h(px(grown(CHIP, look)))
             .child(tile(&space.mark, px(GLYPH), look));
         let name = div()
             .min_w_0()
             .truncate()
             .font_family(look.heading)
             .text_size(Look::size(NAME))
-            .line_height(px(CHIP))
+            .line_height(px(grown(CHIP, look)))
             .opacity(near)
             .child(space.name.clone());
         let chip = div()
@@ -98,7 +99,7 @@ impl View {
             .flex()
             .flex_none()
             .w(px(width))
-            .h(px(CHIP))
+            .h(px(grown(CHIP, look)))
             .on_click(cx.listener(move |view, _, _, cx| view.open_space(&id, cx)))
             .child(icon)
             .child(name);
@@ -120,8 +121,8 @@ fn pill(
         .absolute()
         .left(px(left))
         .w(px(width))
-        .top(px(PILL_TOP))
-        .h(px(PILL))
+        .top(px(grown(PILL_TOP, look)))
+        .h(px(grown(PILL, look)))
         .rounded(px(PILL_CORNER))
         .bg(look.raised())
         .shadow(shadow::sm(PILL_SHADE))

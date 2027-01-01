@@ -92,6 +92,16 @@ type placement struct {
 	placed []placed
 }
 
+func (p *placement) Standing(
+	context.Context,
+	domainthread.ID,
+) (
+	*folder.Placement,
+	error,
+) {
+	return nil, nil
+}
+
 func (p *placement) Place(
 	_ context.Context,
 	space string,

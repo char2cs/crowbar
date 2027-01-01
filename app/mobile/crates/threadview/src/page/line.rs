@@ -55,6 +55,15 @@ impl Line {
         }
     }
 
+    pub(crate) fn indent(&self) -> u8 {
+        match self {
+            Self::Folder { indent, .. }
+            | Self::Thread { indent, .. }
+            | Self::Gone { indent, .. } => *indent,
+            _ => 0,
+        }
+    }
+
     pub(crate) fn row(&self) -> Option<usize> {
         match self {
             Self::Heading { at }

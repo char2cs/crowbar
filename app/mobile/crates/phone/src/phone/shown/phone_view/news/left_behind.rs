@@ -29,7 +29,6 @@ impl PhoneView {
         self.work
             .desk
             .update(cx, |desk, cx| desk.close_threads(&gone, cx));
-        self.keep_the_tabs(cx);
     }
 
     fn is_listed(
@@ -45,7 +44,7 @@ impl PhoneView {
         is_known.then(|| asked.iter().any(|host| self.has_row(host, row)))
     }
 
-    fn has_space(
+    pub(crate) fn has_space(
         &self,
         host: &HostId,
         space: &ProjectId,

@@ -1,4 +1,4 @@
-use protocol::{PaneId, ShellFrame, ShellPart, Surroundings, VisibleHeight};
+use protocol::{PaneId, ShellFrame, ShellPart, Surroundings};
 
 use crate::error::Result;
 use crate::pane_host::PaneHost;
@@ -24,17 +24,6 @@ impl PaneHost {
         }
         self.around.surroundings = Some(surroundings.clone());
         self.send_to_mounted(&ShellFrame::Surroundings(surroundings))
-    }
-
-    pub fn set_visible_height(
-        &mut self,
-        visible: VisibleHeight,
-    ) -> Result<()> {
-        if self.around.visible_height == Some(visible) {
-            return Ok(());
-        }
-        self.around.visible_height = Some(visible);
-        self.send_to_mounted(&ShellFrame::VisibleHeight(visible))
     }
 
     pub(crate) fn send_around(
@@ -66,22 +55,13 @@ mod tests {
         }
     }
 
-    fn visible(height: f32) -> VisibleHeight {
-        VisibleHeight {
-            height,
-            duration: 0.25,
-            keyboard: height < 800.0,
-        }
-    }
-
     fn surround(
         f: &mut Fixture,
-        height: f32,
+        surroundings: Surroundings,
     ) {
         let parts = vec![ShellPart::Header, ShellPart::Models];
         f.host.set_shell_parts(parts).unwrap();
-        f.host.set_surroundings(notched()).unwrap();
-        f.host.set_visible_height(visible(height)).unwrap();
+        f.host.set_surroundings(surroundings).unwrap();
     }
 
     fn is_mount(frame: &ShellFrame) -> bool {
@@ -91,9 +71,7 @@ mod tests {
     fn is_around(frame: &ShellFrame) -> bool {
         matches!(
             frame,
-            ShellFrame::ShellDraws { .. }
-                | ShellFrame::Surroundings(_)
-                | ShellFrame::VisibleHeight(_)
+            ShellFrame::ShellDraws { .. } | ShellFrame::Surroundings(_)
         )
     }
 
@@ -106,22 +84,21 @@ mod tests {
     fn a_page_hears_what_the_shell_draws_and_leaves_free_before_it_mounts_and_once_per_change() {
         let mut f = fixture();
         f.sync(&[instance("p1", "core.chat")], &["p1"], Some("p1"));
-        surround(&mut f, 800.0);
+        surround(&mut f, notched());
         assert!(told(&f).is_empty(), "not mounted yet");
         register(&mut f, "p1", "core.chat");
         let parts = vec![ShellPart::Header, ShellPart::Models];
         let mut expected = vec![
             ShellFrame::ShellDraws { parts },
             ShellFrame::Surroundings(notched()),
-            ShellFrame::VisibleHeight(visible(800.0)),
         ];
         assert_eq!(told(&f), expected);
         let sent = frames_sent(&f.mock);
-        assert_eq!(sent.iter().position(is_mount), Some(3), "before the mount");
-        surround(&mut f, 800.0);
-        surround(&mut f, 460.0);
-        expected.push(ShellFrame::VisibleHeight(visible(460.0)));
-        assert_eq!(told(&f), expected, "only the height changed");
+        assert_eq!(sent.iter().position(is_mount), Some(2), "before the mount");
+        surround(&mut f, notched());
+        surround(&mut f, Surroundings::default());
+        expected.push(ShellFrame::Surroundings(Surroundings::default()));
+        assert_eq!(told(&f), expected, "only the surroundings changed");
     }
 
     #[test]

@@ -30,6 +30,7 @@ const PLUS: Frame = Frame {
     height: 26.0,
 };
 const CONNECTED: &str = "Studio Mac is connected";
+const REVOKED: &str = "/v1/clients/c1";
 const PAIR: &str = "/v1/pair";
 const NEW_CODE: &str = "It may be mistyped or too old. Get a new one on the computer.";
 const LOOKING: &str = "Scan the code";
@@ -163,7 +164,7 @@ const FAILURES: [Failure; 4] = [
         addresses: &[Address::AnotherComputer],
         code: RIGHT,
         title: "Can\u{2019}t reach Studio Mac",
-        note: "Then this address leads to another computer. Check it.",
+        note: "Another computer answered in its place. Check that both are on the same network, or get a new code.",
         ways: &["again", "type"],
     },
     Failure {
@@ -283,6 +284,20 @@ async fn cancelling_while_it_connects_leaves_nothing_behind(cx: &mut TestAppCont
 
 #[gpui::test]
 #[ignore = "real-infra: fake computers on loopback TLS sockets"]
+async fn a_code_that_was_taken_while_one_leaves_leaves_no_device_behind(cx: &mut TestAppContext) {
+    let (tell, mut arrived) = unbounded_channel();
+    let town = Town::open(telling(tell, computer())).unwrap();
+    let mut walk = Walk::begin(Start::Add { from: PLUS }, &town, cx).unwrap();
+    walk.read(scanned(&town, &[Address::Right], RIGHT));
+    arrival(&mut arrived, PAIR).await;
+    walk.press("back");
+    assert!(walk.has_closed() && walk.paired().is_none());
+    arrival(&mut arrived, REVOKED).await;
+    assert_eq!(town.known(), []);
+}
+
+#[gpui::test]
+#[ignore = "real-infra: fake computers on loopback TLS sockets"]
 async fn a_computer_that_goes_away_is_tried_again(cx: &mut TestAppContext) {
     let (tell, mut arrived) = unbounded_channel();
     let town = Town::open(telling(tell, computer())).unwrap();
@@ -347,6 +362,59 @@ fn say(
     });
 }
 
+const OLD_KEY: &str =
+    r#"{"token":"tok-0","pin":"0000000000000000000000000000000000000000000000000000000000000000"}"#;
+
+type Come = fn(&mut Walk<'_>, &str);
+
+type Coming = (&'static str, Come, (&'static str, usize));
+
+const COMES: [Coming; 2] = [
+    (
+        "scanned",
+        |walk, link| walk.read(link.to_owned()),
+        ("tok-1", 1),
+    ),
+    ("sent from outside", follow, ("tok-0", 2)),
+];
+
+fn follow(
+    walk: &mut Walk<'_>,
+    link: &str,
+) {
+    walk.open_link(link);
+    say(walk, "Connect");
+}
+
+async fn pair_again_with_another_key(
+    (how, come, wanted): Coming,
+    cx: &mut TestAppContext,
+) -> Built<()> {
+    let town = Town::open(computer())?;
+    let host = HostId::new("host-1")?;
+    let old = Endpoint::parse(&town.street.right.endpoint())?;
+    let kept = town.registry.insert(host.clone(), old);
+    town.runtime.block_on(kept)?;
+    town.tokens.set("host-1", OLD_KEY)?;
+    let start = Start::Again { host, from: PLUS };
+    let mut walk = Walk::begin(start, &town, cx)?;
+    come(&mut walk, &scanned(&town, &[Address::Right], RIGHT));
+    walk.until_label("title", CONNECTED).await;
+    let key = town.tokens.load_entry("host-1")?.ok_or("no key")?;
+    let has_key = |token: &str| key.contains(token);
+    assert!(has_key(wanted.0), "{how}");
+    assert_eq!(town.known().len(), wanted.1, "{how}");
+    Ok(())
+}
+
+#[gpui::test]
+#[ignore = "real-infra: fake computers on loopback TLS sockets"]
+async fn only_a_scanned_code_may_bring_a_new_key(cx: &mut TestAppContext) {
+    for come in COMES {
+        pair_again_with_another_key(come, cx).await.unwrap();
+    }
+}
+
 #[gpui::test]
 #[ignore = "real-infra: fake computers on loopback TLS sockets"]
 async fn a_link_from_outside_asks_before_it_connects(cx: &mut TestAppContext) {
@@ -361,7 +429,7 @@ async fn a_link_from_outside_asks_before_it_connects(cx: &mut TestAppContext) {
     say(&mut walk, "Connect");
     walk.until_label("title", CONNECTED).await;
     let mut opened = Walk::begin(Start::First, &town, cx).unwrap();
-    opened.answer(&Answer::OpenLink { link: text });
+    opened.open_link(&text);
     say(&mut opened, "Connect");
     opened.until_label("title", CONNECTED).await;
     assert_eq!(town.known().len(), 1, "it is the same computer");

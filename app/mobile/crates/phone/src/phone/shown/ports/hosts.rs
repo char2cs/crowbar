@@ -32,6 +32,8 @@ pub trait Hosts {
         client: &str,
     ) -> Result<()>;
 
+    fn leave(&self);
+
     fn come_back(&self);
 
     fn deliver_settings(&self);

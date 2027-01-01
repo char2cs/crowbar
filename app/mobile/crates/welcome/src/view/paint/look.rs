@@ -5,11 +5,13 @@ use ui::{Appearance, Palette, Surface, Theme, Wordmark};
 
 const BRIGHT: f32 = 0.45;
 const ON_COLORS: f32 = 0.74;
+const LARGE: f32 = 1.6;
 const SOFT: f32 = 0.06;
 const SOFTER: f32 = 0.1;
 
 #[derive(Debug, Clone)]
 pub(crate) struct Look {
+    pub(crate) scale: f32,
     pub(crate) palette: Palette,
     pub(crate) text: &'static str,
     pub(crate) heading: &'static str,
@@ -40,6 +42,7 @@ impl Look {
             _ => (palette.primary(), palette.primary_foreground()),
         };
         Self {
+            scale: theme.ui_scale(),
             text: theme.ui_family(),
             heading: theme.heading_family(),
             mono: theme.mono_family(),
@@ -51,6 +54,14 @@ impl Look {
             mark: Wordmark::moss(theme.appearance()),
             palette,
         }
+    }
+
+    pub(crate) fn is_grown(&self) -> bool {
+        self.scale > 1.0
+    }
+
+    pub(crate) fn is_large(&self) -> bool {
+        self.scale > LARGE
     }
 
     pub(crate) fn soft(&self) -> Hsla {

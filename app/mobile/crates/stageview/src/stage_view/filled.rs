@@ -29,12 +29,12 @@ impl Filled {
 
     pub(crate) fn rise(
         &self,
-        by: Pixels,
+        covered: Pixels,
         motion: KeyboardMotion,
         cx: &mut App,
     ) {
         if let Some(page) = self.filling.body.web() {
-            page.update(cx, |page, cx| page.rise(by, motion, cx));
+            page.update(cx, |page, cx| page.rise(covered, motion, cx));
         }
     }
 

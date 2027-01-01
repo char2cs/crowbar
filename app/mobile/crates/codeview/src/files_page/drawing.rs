@@ -9,8 +9,8 @@ use ideshell::tone_color;
 use sidebar::{Expansion, FileKind, FileRow, FileTreeView};
 use slotview::Badges;
 use ui::{
-    ClickTarget as _, Icon, IconName, MaterialTable, Palette, ReadPart, Readable as _, Surface,
-    Theme, text_size, touch_wash,
+    ClickTarget as _, Icon, IconName, MaterialTable, Palette, PartState, ReadPart, Readable as _,
+    Surface, Theme, text_size, touch_wash,
 };
 
 use crate::files_page::framing::framing;
@@ -19,13 +19,14 @@ use crate::look::glyph::of_file;
 use crate::workspace::Workspace;
 use crate::workspace::file::offering::row_id;
 
-const TEXT: f32 = 16.0;
+pub(super) const ROW_TEXT: f32 = 16.0;
 const BADGE: f32 = 12.0;
 const PICTURE: f32 = 20.0;
 const TURN: f32 = 12.0;
 const GAP: f32 = 8.0;
 const EDGE: f32 = 12.0;
 const UNREADABLE: &str = "Can't be read";
+const FOLDER: &str = "Folder";
 
 pub(super) struct Drawing {
     pub(super) workspace: Entity<Workspace>,
@@ -56,7 +57,7 @@ impl Drawing {
             .h(px(height))
             .pl(px(EDGE + f32::from(row.depth) * self.view.indent))
             .pr(px(EDGE))
-            .text_size(text_size::of(TEXT))
+            .text_size(text_size::of(ROW_TEXT))
             .text_color(palette.foreground())
             .opacity(badges.opacity())
             .click_target()
@@ -66,7 +67,7 @@ impl Drawing {
             .child(of_file(glyph, px(PICTURE), palette.muted_foreground()))
             .child(div().flex_1().min_w_0().truncate().child(name_of(row)))
             .child(letters(&badges, window, cx))
-            .readable(ReadPart::button(id, words_of(row)))
+            .readable(told_of(row, id))
             .on_click(press)
             .into_any_element()
     }
@@ -138,6 +139,20 @@ fn name_of(row: &FileRow) -> SharedString {
     }
 }
 
+fn told_of(
+    row: &FileRow,
+    id: SharedString,
+) -> ReadPart {
+    let part = ReadPart::button(id, words_of(row));
+    let (value, state) = match row.kind {
+        FileKind::Directory(Expansion::Expanded) => (Some(FOLDER), Some(PartState::Expanded)),
+        FileKind::Directory(Expansion::Collapsed) => (Some(FOLDER), Some(PartState::Collapsed)),
+        FileKind::Unreadable => (Some(UNREADABLE), Some(PartState::Disabled)),
+        FileKind::File => (None, None),
+    };
+    part.valued(value).in_state(state)
+}
+
 fn words_of(row: &FileRow) -> SharedString {
     let badges = Badges::new(&row.badges);
     let told = badges.trailing().filter_map(|badge| badge.text.as_deref());
@@ -148,7 +163,10 @@ fn words_of(row: &FileRow) -> SharedString {
 #[cfg(test)]
 mod tests {
     use gpui::TestAppContext;
+    use sidebar::FileKind;
+    use ui::PartState;
 
+    use crate::test_support::folder::file;
     use crate::test_support::screen::Screen;
 
     #[gpui::test]
@@ -163,5 +181,49 @@ mod tests {
         let inner = screen.frame_of("file src/lib.rs");
         assert!(inner.height >= 44.0, "{inner:?}");
         assert_eq!(screen.words_of("file src/lib.rs"), "lib.rs, M");
+    }
+
+    #[gpui::test]
+    fn the_files_stand_apart_however_large_the_text_is(cx: &mut TestAppContext) {
+        let mut screen = Screen::open(cx);
+        screen.turn_to_files();
+        for (scale, height) in [(1.0, 44.0), (3.0, 78.0)] {
+            screen.scale_text(scale);
+            let folder = screen.frame_of("file src");
+            let inner = screen.frame_of("file src/lib.rs");
+            assert!(
+                (folder.height - height).abs() < 1.0,
+                "at {scale}: {folder:?}"
+            );
+            assert!(folder.y + folder.height <= inner.y + 0.5, "at {scale}");
+        }
+    }
+
+    #[gpui::test]
+    fn a_folder_is_read_as_one_and_tells_whether_it_is_open(cx: &mut TestAppContext) {
+        let mut screen = Screen::open(cx);
+        screen.turn_to_files();
+        for (id, value, states) in [
+            ("file src", Some("Folder"), vec![PartState::Expanded]),
+            ("file README.md", None, Vec::new()),
+        ] {
+            let part = screen.part(id);
+            assert_eq!(
+                (part.value.as_deref(), part.states),
+                (value, states),
+                "{id}"
+            );
+        }
+        screen.press("file src");
+        assert_eq!(screen.part("file src").states, [PartState::Collapsed]);
+    }
+
+    #[gpui::test]
+    fn what_cannot_be_read_is_told_as_unavailable(cx: &mut TestAppContext) {
+        let mut screen = Screen::with_files(cx, vec![file("locked", FileKind::Unreadable)]);
+        screen.turn_to_files();
+        let part = screen.part("file locked");
+        assert_eq!(part.value.as_deref(), Some("Can't be read"));
+        assert_eq!(part.states, [PartState::Disabled]);
     }
 }

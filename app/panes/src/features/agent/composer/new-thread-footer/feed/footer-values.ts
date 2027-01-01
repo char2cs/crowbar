@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { createLocalRecord } from '@/lib/persistence/local-record'
 import type { SlotField } from '@/sdk/slot/field/slot-field'
 import type { SlotFooter } from '@/sdk/slot/footer/slot-footer'
 import type { FieldValue } from '@/features/agent/composer/new-thread-footer/chip/field-value'
@@ -12,7 +13,10 @@ interface FooterEntry {
   values: Record<string, FieldValue>
 }
 
-export const useFooterValues = create<Record<string, Held | undefined>>()(() => ({}))
+const values = createLocalRecord<Held>('crowbar:draft-footer:v1')
+
+export const heldFooterValues = values.read
+export const useHeldFooterValues = values.useValue
 
 const useAutoOpened = create<Record<string, true | undefined>>()(() => ({}))
 
@@ -32,22 +36,14 @@ export function setFooterValue(
   fieldId: string,
   value: FieldValue,
 ): void {
-  useFooterValues.setState((all) => {
-    const held = all[draftId] ?? {}
-    const fields = { ...held[extensionId], [fieldId]: value }
-    return { [draftId]: { ...held, [extensionId]: fields } }
-  })
+  const held = values.read(draftId)
+  const fields = { ...held?.[extensionId], [fieldId]: value }
+  values.write(draftId, { ...held, [extensionId]: fields })
 }
 
 export function forgetFooterValues(draftId: string): void {
-  useFooterValues.setState({ [draftId]: undefined })
+  values.forget(draftId)
   releaseAutoOpen(draftId)
-}
-
-export function moveFooterValues(from: string, to: string): void {
-  const moved = useFooterValues.getState()[from]
-  if (moved) useFooterValues.setState({ [to]: moved })
-  forgetFooterValues(from)
 }
 
 export function resolvedValue(field: SlotField, chosen: FieldValue | undefined): FieldValue {
@@ -84,7 +80,7 @@ function valuesOf(
 }
 
 export function footerEntries(draftId: string): FooterEntry[] {
-  const held = useFooterValues.getState()[draftId]
+  const held = values.read(draftId)
   const { footers } = useFooterFeed.getState()
   return footers.map((footer) => ({
     ext: footer.extensionId,

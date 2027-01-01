@@ -23,7 +23,8 @@ func (c Relocate) Validate(
 	if err := record.Require(current, "relocate"); err != nil {
 		return err
 	}
-	if c.Cwd == "" {
+	works := record.StateOf(*current) == record.StateReady
+	if c.Cwd == "" && works {
 		return fmt.Errorf("relocate: missing directory: %w", asynxModels.ErrValidation)
 	}
 	return nil

@@ -2,7 +2,7 @@ import UIKit
 
 @MainActor
 final class NewThreadButton {
-  private static let icon = Symbol.named("Plus")
+  private static let icon = Symbol.own(.plus)
   private static let name = "new-thread"
   private static let wide: CGFloat = 2
 
@@ -37,6 +37,10 @@ final class NewThreadButton {
       button.frame = frame
       button.layoutIfNeeded()
     }
+  }
+
+  func follow(_ words: UIColor) {
+    button.configuration?.baseForegroundColor = words
   }
 
   func hide() {

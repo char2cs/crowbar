@@ -1,16 +1,22 @@
 package relocation
 
 import (
+	"cmp"
 	"context"
+	"fmt"
 
+	ledgermove "github.com/char2cs/crowbar/api/internal/domain/ledger/move"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/move/command"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/placement"
 )
 
 type relocating struct {
+	names   placement.Names
 	request command.Request
 	cancel  interface {
-		Cancel(ctx context.Context, threadID, reason string) error
+		Cancel(ctx context.Context, threadID string, withdrawal ledgermove.Withdrawal) (string, error)
 	}
 	thread interface {
 		ApplyMove(ctx context.Context, id, requestID, note string) error
@@ -26,15 +32,23 @@ func (r relocating) Move(
 	bool,
 	error,
 ) {
+	name, err := r.names.PlaceName(ctx, thread.ID(id), move.To)
+	if err != nil {
+		return false, fmt.Errorf("agent: move %s: %w", id, err)
+	}
+	move.Label = cmp.Or(move.Label, name, move.ToKey)
 	return r.request.Request(ctx, id, move)
 }
 
 func (r relocating) CancelMove(
 	ctx context.Context,
 	id string,
-	reason string,
-) error {
-	return r.cancel.Cancel(ctx, id, reason)
+	withdrawal ledgermove.Withdrawal,
+) (
+	withdrawn string,
+	err error,
+) {
+	return r.cancel.Cancel(ctx, id, withdrawal)
 }
 
 func (r relocating) ApplyMove(

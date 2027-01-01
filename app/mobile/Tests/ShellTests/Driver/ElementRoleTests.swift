@@ -10,11 +10,13 @@ final class ElementRoleTests: XCTestCase {
       (.tab, .button),
       (.heading, .header),
       (.text, .staticText),
-      (.field, .searchField),
+      (.field, []),
+      (.search, .searchField),
       (.image, .image),
     ]
     for (role, trait) in cases {
       XCTAssertEqual(role.trait, trait)
+      XCTAssertEqual(role.hint != nil, role == .field)
     }
     XCTAssertEqual(Set(cases.map(\.0.rawValue)), try Contract.names("elementRoles"))
   }

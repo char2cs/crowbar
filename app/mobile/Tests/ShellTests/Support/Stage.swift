@@ -21,4 +21,11 @@ struct Stage {
     window.addSubview(host.view)
     return Self(window: window, host: host)
   }
+
+  func size(_ category: UIContentSizeCategory) {
+    window.isHidden = false
+    window.traitOverrides.preferredContentSizeCategory = category
+    window.updateTraitsIfNeeded()
+    window.layoutIfNeeded()
+  }
 }

@@ -17,7 +17,7 @@ import { ThreadNoticesProvider } from '@/features/agent/transcript/rows/thread-n
 import { ChatPaneHost } from './chat-pane-host'
 import { chatSession, type ChatSession } from './chat-session'
 import { closeModelPickers } from '@/features/agent/controls/model/model-picker-open'
-import { draftOf } from '../document/draft-target'
+import { draftOf, paramsOf } from '../document/draft-target'
 import { followSlotFeed } from '@/features/agent/composer/slot/slot-feed'
 import { followFooterFeed } from '@/features/agent/composer/new-thread-footer/feed/footer-feed'
 import { FontStyleInjector } from '@/features/settings/components/font-style-injector'
@@ -63,7 +63,9 @@ export class ChatPaneMount {
 
   private takeNext(params: PaneParams): void {
     const next = params.threadId
-    if (next && next !== chatSession.getState().chatId) this.seat(next, params)
+    if (!next) return
+    if (next !== chatSession.getState().chatId) return this.seat(next, params)
+    holdTarget(next, params)
   }
 
   private seat(chatId: string, params: PaneParams): void {
@@ -131,14 +133,18 @@ function holdTarget(chatId: string, params: PaneParams): void {
   windowPaneStore.getState().paneActions.holdDraftTarget(chatId, draftOf(params))
 }
 
+function announced(chatId: string): PaneParams {
+  const { placement, draft } = windowPaneStore.getState().panes[ROOT_PANE_ID] ?? {}
+  return { threadId: chatId, ...(placement && { placement }), ...(draft && paramsOf(draft)) }
+}
+
 function AnnounceChat({ client }: { client: Pick<PaneClient, 'setParams'> }) {
   const chatId = useStore(chatSession, (state) => state.chatId)
-  const announced = useRef(chatId)
+  const told = useRef(chatId)
   useEffect(() => {
-    if (!chatId || chatId === announced.current) return
-    announced.current = chatId
-    const placement = windowPaneStore.getState().panes[ROOT_PANE_ID]?.placement
-    client.setParams({ threadId: chatId, ...(placement && { placement }) })
+    if (!chatId || chatId === told.current) return
+    told.current = chatId
+    client.setParams(announced(chatId))
   }, [client, chatId])
   return null
 }

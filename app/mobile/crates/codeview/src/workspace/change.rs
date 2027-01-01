@@ -1,3 +1,4 @@
+mod keeping;
 mod memory;
 mod threads;
 
@@ -20,7 +21,7 @@ impl Workspace {
     ) {
         self.editors.data_changed(cx);
         self.terminals.data_changed();
-        self.save_waiting(cx);
+        self.save_waiting();
         self.refresh(cx);
     }
 
@@ -46,12 +47,20 @@ impl Workspace {
         );
         self.tell_full(&full, cx);
         let closes = full.into_iter().map(|pane| Command::ClosePane { pane });
-        for command in closes.chain(commands).collect::<Vec<_>>() {
+        let commands: Vec<_> = closes.chain(commands).collect();
+        self.change_tabs(|this| this.carry_out(commands), cx);
+        self.refresh(cx);
+        cx.emit(Event::Shown);
+    }
+
+    fn carry_out(
+        &mut self,
+        commands: Vec<Command>,
+    ) {
+        for command in commands {
             self.remember_closed(&command);
             self.layout.apply(command).or_tell("changing the tabs");
         }
-        self.refresh(cx);
-        cx.emit(Event::Changed);
     }
 
     pub(crate) fn refresh(
@@ -64,14 +73,15 @@ impl Workspace {
         self.editors.follow(layout, None);
         self.titles.retain(|pane| layout.pane(pane).is_some());
         self.dirty.retain(|pane| layout.pane(pane).is_some());
-        self.terminal_pages
+        self.pages
+            .docks
             .retain(|pane, _| layout.pane(pane).is_some());
         self.pages
             .bars
             .retain(|pane, _| layout.pane(pane).is_some());
-        self.waiting.retain(|pane| layout.pane(pane).is_some());
         self.closing.retain(|pane| layout.pane(pane).is_some());
         self.ids.name_into(&self.titles);
+        self.drop_closed_terminals(cx);
         self.sync(cx);
         cx.notify();
     }

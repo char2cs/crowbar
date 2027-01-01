@@ -1,3 +1,4 @@
+pub(crate) mod chords;
 pub(crate) mod key_row;
 pub(crate) mod said;
 mod touching;
@@ -7,16 +8,18 @@ use gpui::{
     IntoElement, ParentElement as _, Render, StatefulInteractiveElement as _, Styled as _,
     Subscription, Window, div, px,
 };
+use sheet::Shortcut;
 use terminalview::{HeldControl, TerminalView};
 use ui::{PartRole, ReadPart, Readable as _};
 
+use crate::terminal_page::chords::chords;
 use crate::terminal_page::said::Said;
 
 const NAME: &str = "terminal";
 const WORDS: &str = "Terminal";
 const MARGIN: (f32, f32) = (16.0, 10.0);
 
-pub struct TerminalPage {
+pub(crate) struct TerminalPage {
     view: Entity<TerminalView>,
     control: HeldControl,
     _heard: Vec<Subscription>,
@@ -45,6 +48,16 @@ impl TerminalPage {
             control: HeldControl::Up,
             _heard: heard,
         }
+    }
+
+    pub(crate) fn chords(
+        &self,
+        cx: &App,
+    ) -> Vec<Shortcut> {
+        if self.view.read(cx).is_composing() {
+            return Vec::new();
+        }
+        chords()
     }
 
     pub(crate) fn claim_size(
@@ -105,5 +118,21 @@ mod tests {
         assert!(daemon.sizes().is_empty(), "the desktop can take it now");
         screen.turn_to_code();
         assert_eq!(daemon.sizes().last(), first.last(), "it is taken again");
+    }
+
+    #[gpui::test]
+    fn a_shown_terminal_takes_its_size_back_after_the_app_was_away(cx: &mut TestAppContext) {
+        let mut screen = Screen::open(cx);
+        screen.press("open terminal");
+        let daemon = screen.connect_terminal();
+        let first = daemon.sizes();
+        screen.return_to_the_app();
+        assert_eq!(daemon.sizes().last(), first.last());
+        screen.session_told(ptysession::Report::Reattaching);
+        assert_eq!(daemon.sizes().last(), first.last(), "over the new stream");
+        screen.turn_away(stage::Page::Code);
+        screen.return_to_the_app();
+        screen.session_told(ptysession::Report::Reattaching);
+        assert!(daemon.sizes().is_empty(), "it is not shown");
     }
 }

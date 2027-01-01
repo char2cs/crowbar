@@ -8,15 +8,15 @@ pub(crate) mod turns;
 
 use std::rc::Rc;
 
-use gpui::{App, Hsla, Pixels, Rems, SharedString, TextRun, Window, WindowTextSystem, font, px};
+use gpui::{App, Hsla, Pixels, Rems, Window, WindowTextSystem, px};
 use ideshell::tone_color;
 use slotview::Tone;
 use ui::{Palette, Surface, Theme, text_size};
 
-use crate::look::along::along;
 use crate::look::turns::Turns;
 
-const PLAIN_REM: f32 = 16.0;
+pub(crate) const PLAIN_REM: f32 = 16.0;
+const MOST_OF_A_PICTURE: f32 = 1.5;
 const PRESSED: f32 = 0.09;
 const MARKED: f32 = 0.11;
 
@@ -27,6 +27,7 @@ pub(crate) struct Look {
     pub(crate) heading: &'static str,
     pub(crate) mono: &'static str,
     pub(crate) scale: f32,
+    pub(crate) height: f32,
     pub(crate) turns: Turns,
     letters: Rc<WindowTextSystem>,
 }
@@ -44,6 +45,7 @@ impl Look {
             heading: theme.heading_family(),
             mono: theme.mono_family(),
             scale: f32::from(window.rem_size()) / PLAIN_REM,
+            height: f32::from(window.viewport_size().height),
             turns,
             letters: Rc::clone(window.text_system()),
         }
@@ -56,32 +58,11 @@ impl Look {
         px(count * self.scale)
     }
 
-    pub(crate) fn lines(
+    pub(crate) fn picture(
         &self,
-        text: &str,
-        (size, room): (f32, f32),
-    ) -> f32 {
-        let run = TextRun {
-            len: text.len(),
-            font: font(self.text),
-            color: self.quiet(),
-            background_color: None,
-            underline: None,
-            strikethrough: None,
-        };
-        let size = Self::size(size).to_pixels(px(PLAIN_REM * self.scale));
-        let text = SharedString::from(text.to_owned());
-        let shaped = self
-            .letters
-            .shape_text(text, size, &[run], Some(px(room)), None);
-        let counted = shaped.map(|shaped| {
-            let lines = shaped.iter().map(|line| line.wrap_boundaries().len() + 1);
-            along(lines.sum())
-        });
-        counted.unwrap_or_else(|error| {
-            tracing::warn!(%error, "a text could not be measured");
-            1.0
-        })
+        count: f32,
+    ) -> Pixels {
+        px(count * self.scale.min(MOST_OF_A_PICTURE))
     }
 
     pub(crate) fn size(count: f32) -> Rems {

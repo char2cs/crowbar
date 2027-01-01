@@ -1,7 +1,7 @@
 use gpui::{Pixels, px};
 
 use crate::foundation::design::theme::Theme;
-use crate::foundation::design::theme::variant::DEFAULT_UI_FONT_SIZE;
+use crate::foundation::design::theme::variant::{DEFAULT_UI_FONT_SIZE, MIN_UI_FONT_SIZE};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ScaledText {
@@ -17,6 +17,8 @@ const SIZE_SM: f32 = 12.0;
 const SIZE_BASE: f32 = 14.0;
 const SIZE_LG: f32 = 16.0;
 const SIZE_XL: f32 = 20.0;
+const LEAST_TEXT_SCALE: f32 = MIN_UI_FONT_SIZE / DEFAULT_UI_FONT_SIZE;
+const LARGEST_TEXT_SCALE: f32 = 53.0 / 17.0;
 
 impl ScaledText {
     pub fn size(
@@ -40,7 +42,10 @@ impl Theme {
         self,
         scale: f32,
     ) -> Self {
-        self.with_ui_font_size(scale * DEFAULT_UI_FONT_SIZE)
+        Self {
+            ui_scale: scale.clamp(LEAST_TEXT_SCALE, LARGEST_TEXT_SCALE),
+            ..self
+        }
     }
 }
 
@@ -50,7 +55,15 @@ mod tests {
 
     #[test]
     fn a_scale_is_kept_within_what_can_be_read() {
-        for (scale, want) in [(1.0, 1.0), (1.2, 1.2), (3.0, 1.6)] {
+        let largest = 53.0 / 17.0;
+        for (scale, want) in [
+            (1.0, 1.0),
+            (1.2, 1.2),
+            (3.0, 3.0),
+            (largest, largest),
+            (4.0, largest),
+            (0.1, 10.0 / 15.0),
+        ] {
             let found = Theme::default().with_text_scale(scale).ui_scale();
             assert!((found - want).abs() < 1e-4, "{scale}: {found}");
         }

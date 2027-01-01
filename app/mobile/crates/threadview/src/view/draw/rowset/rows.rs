@@ -2,9 +2,9 @@ use gpui::{
     AnyElement, Div, InteractiveElement, IntoElement, ParentElement, Stateful,
     StatefulInteractiveElement, Styled, div, prelude::FluentBuilder as _, px,
 };
-use sidebar::{DropMode, Row};
+use sidebar::Row;
 use slotview::Badges;
-use ui::{Icon, IconName};
+use ui::{Icon, IconName, PartState};
 
 use crate::look::Look;
 use crate::look::face::Face;
@@ -14,21 +14,20 @@ use crate::page::tally::Tally;
 use crate::view::draw::rowset::leaving::{KEEP, Leaving};
 use crate::view::draw::rowset::{Rowset, tell};
 
-const ROW: f32 = 50.0;
-const PLACE: f32 = 54.0;
+pub(crate) const ROW: f32 = 50.0;
+pub(crate) const PLACE: f32 = 54.0;
 const HEAD: f32 = 40.0;
-const FINGER: f32 = 44.0;
-const SIDE: f32 = 8.0;
-const STEP: f32 = 18.0;
-const GAP: f32 = 12.0;
+pub(crate) const FINGER: f32 = 44.0;
+pub(crate) const SIDE: f32 = 8.0;
+pub(crate) const STEP: f32 = 18.0;
+pub(crate) const GAP: f32 = 12.0;
 const CORNER: f32 = 15.0;
-const COUNT: f32 = 15.0;
-const SMALL: f32 = 14.0;
+pub(crate) const COUNT: f32 = 15.0;
+pub(crate) const SMALL: f32 = 14.0;
+const MARGINS: f32 = 2.0;
 const ICON: f32 = 16.0;
-const LIFTED: f32 = 0.35;
-const LINE: f32 = 3.0;
-const BETWEEN: f32 = -3.5;
-const BAR: f32 = 2.0;
+const FADED: f32 = 0.35;
+pub(crate) const BAR: f32 = 2.0;
 
 impl Rowset {
     pub(super) fn heading(
@@ -39,7 +38,7 @@ impl Rowset {
         let lead = Badges::new(&row.badges).lead();
         let named = lead.and_then(|badge| IconName::named(badge.icon.as_deref()?));
         let icon = Icon::new(named.unwrap_or(IconName::GitFork))
-            .size(look.points(ICON))
+            .size(look.picture(ICON))
             .color(look.quiet());
         let head = self
             .shell(row, 0, HEAD)
@@ -60,40 +59,38 @@ impl Rowset {
         &self,
         row: &Row,
         indent: u8,
+        line: usize,
     ) -> AnyElement {
         let face = Face::of(row);
-        let shell = self.pressable(row, indent, ROW);
+        let shell = self.pressable(row, indent, self.shell_height(line, ROW));
         let shell = shell.children(face.parts(&self.look));
         let sight = Sight::button(row.shown_label(), self.thing(row))
             .valued(face.words())
-            .in_state(self.selection(&row.id));
+            .in_state(self.selection(&row.id))
+            .in_state(unavailable(row));
         self.sights.note(shell, sight).into_any_element()
     }
 
     pub(super) fn folder(
         &self,
         row: &Row,
-        indent: u8,
+        (indent, line): (u8, usize),
         tally: Tally,
     ) -> AnyElement {
         let look = &self.look;
-        let face = Face {
-            activity: tally.activity,
-            attention: tally.attention,
-            ..Face::of(row)
-        };
+        let face = Face::tallied(row, tally);
         let count = (tally.threads > 0).then(|| tally.threads.to_string());
         let end = div()
             .flex()
             .flex_none()
             .items_center()
-            .gap(look.points(GAP))
+            .gap(px(GAP))
             .text_size(Look::size(COUNT))
             .text_color(look.quiet())
             .children(count.clone())
             .child(
                 Icon::new(IconName::CaretRight)
-                    .size(look.points(SMALL))
+                    .size(look.picture(SMALL))
                     .color(look.quiet()),
             );
         let end = match (&row.view, tally.threads) {
@@ -101,7 +98,7 @@ impl Rowset {
             _ => self.inside(row, end),
         };
         let shell = self
-            .pressable(row, indent, PLACE)
+            .pressable(row, indent, self.shell_height(line, PLACE))
             .children(face.parts(look))
             .child(end);
         let threads = count.map(|count| match tally.threads {
@@ -110,7 +107,8 @@ impl Rowset {
         });
         let told: Vec<String> = threads.into_iter().chain(face.words()).collect();
         let sight = Sight::button(row.shown_label(), self.thing(row))
-            .valued((!told.is_empty()).then(|| told.join(", ")));
+            .valued((!told.is_empty()).then(|| told.join(", ")))
+            .in_state(unavailable(row));
         self.sights.note(shell, sight).into_any_element()
     }
 
@@ -133,6 +131,15 @@ impl Rowset {
             .into_any_element()
     }
 
+    fn shell_height(
+        &self,
+        line: usize,
+        usual: f32,
+    ) -> f32 {
+        let tall = self.page.heights.get(line).filter(|_| self.look.is_huge());
+        tall.map_or(usual, |tall| BAR.mul_add(-MARGINS, tall / self.look.scale))
+    }
+
     fn inside(
         &self,
         row: &Row,
@@ -145,7 +152,7 @@ impl Rowset {
             .relative()
             .justify_end()
             .h_full()
-            .min_w(self.look.points(FINGER))
+            .min_w(px(FINGER))
             .on_click(move |_, _, cx| {
                 cx.stop_propagation();
                 tell(&view, cx, |view, cx| view.open_rows((&id, page), cx));
@@ -184,16 +191,7 @@ impl Rowset {
         let look = &self.look;
         let marks = self.marks.as_ref();
         let wash = marks.map_or(0.0, |marks| marks.wash(&row.id));
-        let is_lifted = marks.is_some_and(|marks| marks.lifted.as_ref() == Some(&row.id));
-        let hint = marks.and_then(|marks| marks.hint.as_ref());
-        let landing = hint.filter(|hint| hint.row == row.id).map(|hint| hint.mode);
-        let line = div()
-            .absolute()
-            .left_0()
-            .right_0()
-            .h(px(LINE))
-            .rounded(px(LINE))
-            .bg(look.palette.sidebar_drop_line());
+        let nest = marks.and_then(|marks| marks.nest.as_ref());
         let shell = div()
             .id(gpui::SharedString::from(row.id.as_str().to_owned()))
             .relative()
@@ -203,17 +201,15 @@ impl Rowset {
             .my(look.points(BAR))
             .mr(look.points(SIDE))
             .ml(look.points(STEP.mul_add(f32::from(indent), SIDE)))
-            .px(look.points(GAP))
-            .gap(look.points(GAP))
+            .px(px(GAP))
+            .gap(px(GAP))
             .rounded(look.points(CORNER))
             .when(wash > 0.0, |shell| shell.bg(look.marked(wash)))
-            .when(is_lifted || row.greyed, |shell| shell.opacity(LIFTED));
-        match landing {
-            Some(DropMode::Before) => shell.child(line.top(px(BETWEEN))),
-            Some(DropMode::After) => shell.child(line.bottom(px(BETWEEN))),
-            Some(DropMode::Into) => shell.bg(look.palette.sidebar_drop_nest()),
-            None => shell,
+            .when(row.greyed, |shell| shell.opacity(FADED));
+        if nest != Some(&row.id) {
+            return shell;
         }
+        shell.bg(look.palette.sidebar_drop_nest())
     }
 
     fn thing(
@@ -224,11 +220,16 @@ impl Rowset {
     }
 }
 
+fn unavailable(row: &Row) -> Option<PartState> {
+    row.greyed.then_some(PartState::Disabled)
+}
+
 #[cfg(test)]
 mod tests {
-    use gpui::TestAppContext;
+    use gpui::{TestAppContext, px};
 
-    use sidebar::{Attention, RowId};
+    use sheet::Insets;
+    use sidebar::{Attention, Row, RowId};
     use ui::PartState;
 
     use crate::test_support::rows::{home, working};
@@ -252,6 +253,30 @@ mod tests {
     }
 
     #[gpui::test]
+    fn a_folder_holds_all_it_shows_in_the_largest_text_on_a_narrow_phone(cx: &mut TestAppContext) {
+        let mut screen = Screen::at_home(cx);
+        let mut rows = working(home(), &["dark"]);
+        rows.iter_mut()
+            .filter(|row| row.id.as_str() == "crowbar")
+            .for_each(|row| row.view = Some("board".to_owned()));
+        screen.shell.put("home", &rows);
+        let bare = Insets {
+            top: 0.0,
+            left: 0.0,
+            bottom: 0.0,
+            right: 0.0,
+        };
+        screen.stand_on(0, (320.0, bare));
+        screen
+            .cx
+            .update(|window, _| window.set_rem_size(px(16.0 * 53.0 / 17.0)));
+        screen.refresh();
+        let row = screen.element("row home crowbar").frame;
+        let end = screen.element("inside crowbar").frame;
+        assert!(end.right() < row.right(), "{end:?} in {row:?}");
+    }
+
+    #[gpui::test]
     fn the_open_thread_is_marked_and_a_branch_is_a_heading(cx: &mut TestAppContext) {
         let mut screen = Screen::at_home(cx);
         screen.shell.current.replace(Some(RowId::from("locks")));
@@ -264,5 +289,78 @@ mod tests {
         screen.press("row home crowbar");
         let role = screen.element("row home main").role;
         assert_eq!(role, ui::PartRole::Heading);
+    }
+
+    #[gpui::test]
+    fn a_greyed_row_is_read_as_one_that_cannot_be_opened(cx: &mut TestAppContext) {
+        let mut screen = Screen::at_home(cx);
+        let mut rows = home();
+        let greyed = |row: &&mut Row| ["locks", "ideas"].contains(&row.id.as_str());
+        rows.iter_mut()
+            .filter(greyed)
+            .for_each(|row| row.greyed = true);
+        screen.shell.put("home", &rows);
+        screen.refresh();
+        for id in ["row home locks", "row home ideas"] {
+            assert_eq!(screen.element(id).states, [PartState::Disabled], "{id}");
+        }
+        assert_eq!(screen.element("row home crowbar").states, []);
+    }
+
+    const LARGEST: f32 = 53.0 / 17.0;
+    const LARGE: f32 = 23.0 / 17.0;
+    const LONG: &str = "Open the gate of the old lighthouse";
+
+    fn sized(
+        cx: &mut TestAppContext,
+        scale: f32,
+    ) -> Screen<'_> {
+        let mut screen = Screen::at_home(cx);
+        let mut rows = home();
+        let locks = rows.iter_mut().find(|row| row.id.as_str() == "locks");
+        let locks = locks.expect("the thread");
+        (locks.label, locks.pending_move) = (LONG.to_owned(), Some("feature".to_owned()));
+        screen.shell.put("home", &rows);
+        screen
+            .cx
+            .update(|window, _| window.set_rem_size(px(16.0 * scale)));
+        screen.refresh();
+        screen
+    }
+
+    fn lines_of(
+        screen: &mut Screen<'_>,
+        selector: &'static str,
+        (line, scale): (f32, f32),
+    ) -> f32 {
+        let bounds = screen.cx.debug_bounds(selector).expect("a line of the row");
+        let lines = f32::from(bounds.size.height) / (line * scale);
+        lines.round()
+    }
+
+    #[gpui::test]
+    fn at_an_accessibility_size_a_row_is_as_high_as_its_lines(cx: &mut TestAppContext) {
+        let mut screen = sized(cx, LARGEST);
+        let row = screen.element("row home locks").frame;
+        let name = screen.cx.debug_bounds("name locks").expect("the name");
+        let detail = screen.cx.debug_bounds("detail locks").expect("the detail");
+        assert_eq!(lines_of(&mut screen, "name locks", (22.0, LARGEST)), 2.0);
+        assert_eq!(lines_of(&mut screen, "detail locks", (18.0, LARGEST)), 2.0);
+        assert!(name.top() >= row.top(), "{name:?} in {row:?}");
+        assert!(detail.bottom() <= row.bottom(), "{detail:?} in {row:?}");
+    }
+
+    #[gpui::test]
+    fn below_the_accessibility_sizes_a_row_keeps_its_one_line(cx: &mut TestAppContext) {
+        for scale in [1.0, LARGE] {
+            let mut screen = sized(cx, scale);
+            let row = screen.element("row home locks").frame.size.height;
+            assert!(
+                (f32::from(row) - 50.0 * scale).abs() < 0.5,
+                "{scale}: {row:?}"
+            );
+            assert_eq!(lines_of(&mut screen, "name locks", (22.0, scale)), 1.0);
+            assert_eq!(lines_of(&mut screen, "detail locks", (18.0, scale)), 1.0);
+        }
     }
 }

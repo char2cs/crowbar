@@ -2,14 +2,14 @@ import UIKit
 
 final class Fingers: NSObject, UIGestureRecognizerDelegate {
   let pan: UIPanGestureRecognizer
-  private weak var host: UIView?
+  private weak var host: UIViewController?
   private let answers: Answers
   private let tell: (Message) -> Void
   private var landed = CGPoint.zero
   private var covered = CGPoint.zero
 
   init(
-    on host: UIView,
+    on host: UIViewController,
     pan: UIPanGestureRecognizer = UIPanGestureRecognizer(),
     answers: Answers,
     tell: @escaping (Message) -> Void
@@ -22,11 +22,20 @@ final class Fingers: NSObject, UIGestureRecognizerDelegate {
     pan.addTarget(self, action: #selector(slide))
     pan.maximumNumberOfTouches = 1
     pan.delegate = self
-    host.addGestureRecognizer(pan)
+    host.view.addGestureRecognizer(pan)
+  }
+
+  private var open: UIView? {
+    host?.presentedViewController == nil ? host?.view : nil
+  }
+
+  func letGo() {
+    pan.isEnabled = false
+    pan.isEnabled = true
   }
 
   @objc func slide() {
-    guard let host, let slide = Slide(pan, after: covered, in: host) else { return }
+    guard let view = host?.view, let slide = Slide(pan, after: covered, in: view) else { return }
     tell(.slide(slide))
   }
 
@@ -34,12 +43,14 @@ final class Fingers: NSObject, UIGestureRecognizerDelegate {
     _ gesture: UIGestureRecognizer,
     shouldReceive touch: UITouch
   ) -> Bool {
+    let views = touch.view.map { Array(sequence(first: $0) { $0.superview }) } ?? []
+    guard let host = open, !views.contains(where: { $0 is NoteView }) else { return false }
     if gesture.numberOfTouches == 0 { landed = touch.location(in: host) }
     return true
   }
 
   func gestureRecognizerShouldBegin(_ gesture: UIGestureRecognizer) -> Bool {
-    guard let host else { return false }
+    guard let host = open else { return false }
     covered = pan.translation(in: host)
     let now = gesture.location(in: host)
     let touch = FingerTouch(

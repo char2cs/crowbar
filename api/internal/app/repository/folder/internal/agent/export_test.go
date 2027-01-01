@@ -148,6 +148,8 @@ func (Idle) IsWorking(
 
 const SpaceRoot = "/work"
 
+const SpaceName = "Work"
+
 var ErrSpaceGone = errors.New("space is gone")
 
 type Roots map[string]string
@@ -163,5 +165,5 @@ func (f Roots) Get(
 	if !found {
 		return domainspace.Space{}, ErrSpaceGone
 	}
-	return domainspace.Space{ID: id, Root: root}, nil
+	return domainspace.Space{ID: id, Name: SpaceName, Root: root}, nil
 }

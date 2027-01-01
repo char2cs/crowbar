@@ -6,6 +6,7 @@ mod listed;
 mod switch;
 mod tree;
 
+use std::cell::Cell;
 use std::rc::Rc;
 
 use gpui::{
@@ -17,7 +18,7 @@ use ui::{
 };
 use ui::{Theme, text_size};
 
-use crate::files_page::framing::framing;
+use crate::files_page::framing::{ending, framing};
 use crate::files_page::listed::Listed;
 use crate::look::frame::Frames;
 use crate::workspace::Workspace;
@@ -36,6 +37,7 @@ pub struct FilesPage {
     listed: Option<Listed>,
     scroll: ScrollHandle,
     frames: Frames,
+    filter_end: Rc<Cell<Option<f32>>>,
     _heard: [Subscription; 2],
 }
 
@@ -65,8 +67,14 @@ impl FilesPage {
             listed: None,
             scroll: ScrollHandle::new(),
             frames,
+            filter_end: Rc::default(),
             _heard: heard,
         }
+    }
+
+    #[must_use]
+    pub fn filter_ends_at(&self) -> Option<f32> {
+        self.filter_end.get()
     }
 
     fn tell(
@@ -126,6 +134,7 @@ impl Render for FilesPage {
         cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
         self.frames.borrow_mut().clear();
+        self.filter_end.set(None);
         let page = div().flex().flex_col().size_full();
         let page = page.children(self.switch(window, cx));
         if let Some(shown) = self.workspace.read(cx).shown_panel() {
@@ -134,13 +143,20 @@ impl Render for FilesPage {
                 .child(self.heading(shown.title, window, cx))
                 .child(div().relative().flex_1().min_h_0().child(place));
         }
+        let line = text_size::LINE_HEIGHT.to_pixels(window.rem_size());
+        let line = line.max(TextInputStyle::Touch.height());
         let field = div()
             .relative()
+            .flex()
+            .flex_col()
+            .justify_center()
             .flex_none()
+            .min_h(line + px(PADDING))
             .px(px(PADDING))
             .pb(px(PADDING))
             .child(self.filter.clone())
-            .readable(ReadPart::new("filter", FILTER, PartRole::Field));
+            .child(ending(&self.filter_end))
+            .readable(ReadPart::new("filter", FILTER, PartRole::Search));
         let heading = self.heading(FILES.to_owned(), window, cx);
         page.child(heading.child(framing(ROOT, &self.frames)))
             .child(field)
@@ -175,5 +191,19 @@ mod tests {
         screen.keys("x");
         assert_eq!(screen.files(), [] as [String; 0]);
         assert_eq!(screen.words_of("files message"), "No matching files");
+    }
+
+    #[gpui::test]
+    fn the_filter_holds_the_line_that_is_typed(cx: &mut TestAppContext) {
+        let mut screen = Screen::open(cx);
+        screen.turn_to_files();
+        for (scale, height) in [(1.0, 56.0), (3.0, 72.0)] {
+            screen.scale_text(scale);
+            let filter = screen.frame_of("filter");
+            assert!(
+                (filter.height - height).abs() < 0.5,
+                "at {scale}: {filter:?}"
+            );
+        }
     }
 }

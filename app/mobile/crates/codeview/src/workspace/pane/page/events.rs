@@ -56,17 +56,15 @@ impl Workspace {
     ) {
         let chat = self.chat();
         let changes: Vec<_> = events.iter().filter_map(HostEvent::layout_change).collect();
-        let has_changed = !changes.is_empty();
-        for change in changes {
-            self.layout.apply(change).or_tell("keeping a page's state");
+        for event in &events {
+            self.follow_the_chat(chat.as_ref(), event, cx);
+        }
+        if !changes.is_empty() {
+            self.keep(changes, "keeping a page's state", cx);
+            cx.notify();
         }
         for event in events {
-            self.follow_the_chat(chat.as_ref(), &event, cx);
             self.page_did(event, cx);
-        }
-        if has_changed {
-            cx.emit(Event::Changed);
-            cx.notify();
         }
     }
 
@@ -86,6 +84,7 @@ impl Workspace {
             HostEvent::DirtyChanged { pane, dirty: true } => self.turned_dirty(pane, cx),
             HostEvent::DirtyChanged { pane, dirty: false } => self.turned_clean(&pane, cx),
             HostEvent::Mounted { ref pane } => {
+                self.pages.docks.remove(pane);
                 self.send_page_text(pane, cx);
                 cx.emit(Event::Page(Box::new(event)));
             },
@@ -123,6 +122,10 @@ impl Workspace {
                 let key = toast_key(&pane, &key);
                 self.toasts.update(cx, |toasts, cx| toasts.clear(&key, cx));
             },
+            HostEvent::DockChanged { pane, height } => {
+                self.pages.docks.insert(pane, height);
+                cx.notify();
+            },
             HostEvent::OpenRefused {
                 pane,
                 title,
@@ -135,16 +138,18 @@ impl Workspace {
         }
     }
 
-    fn withdraw(
+    pub(crate) fn withdraw(
         &mut self,
         pane: &PaneId,
         said: ToastContent,
         cx: &mut Context<'_, Self>,
     ) {
         self.show_toast(&format!("refused:{pane}"), said, cx);
-        self.layout
-            .withdraw(pane)
-            .or_tell("taking back a refused tab");
+        let take_back = |this: &mut Self| {
+            let taken = this.layout.withdraw(pane);
+            taken.or_tell("taking back a refused tab");
+        };
+        self.change_tabs(take_back, cx);
         self.refresh(cx);
     }
 
@@ -223,5 +228,17 @@ mod tests {
         let close = r#"{"sdk":1,"kind":"shell.toastClose","key":"k"}"#;
         screen.page_says(&panel, close);
         assert_eq!(screen.toasts(), [] as [String; 0]);
+    }
+
+    #[gpui::test]
+    fn a_page_that_refuses_to_open_leaves_no_tab_over_a_restart(cx: &mut TestAppContext) {
+        let mut screen = Screen::open(cx);
+        screen.open_file("notes.md");
+        let page = screen.shown_page();
+        assert!(screen.saved().pane(&page).is_some());
+        let refused = r#"{"sdk":1,"kind":"pane.openRefused","message":"It is too large"}"#;
+        screen.page_says(&page, refused);
+        assert_eq!(screen.toasts(), ["It is too large"]);
+        assert!(screen.saved().pane(&page).is_none());
     }
 }

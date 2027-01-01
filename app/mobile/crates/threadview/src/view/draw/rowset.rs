@@ -3,6 +3,7 @@ pub(crate) mod leaving;
 pub(crate) mod marks;
 pub(crate) mod plain;
 pub(crate) mod rows;
+pub(crate) mod tall;
 pub(crate) mod turning;
 
 use std::ops::Range;
@@ -18,6 +19,8 @@ use crate::look::sights::Sights;
 use crate::page::Page;
 use crate::page::line::Line;
 use crate::view::View;
+use crate::view::carry::slot::Slot;
+use crate::view::carry::spread::Spread;
 use crate::view::draw::nothing;
 use crate::view::draw::rowset::marks::Marks;
 use crate::view::spot::Spot;
@@ -29,6 +32,7 @@ pub(crate) struct Rowset {
     sights: Sights,
     view: WeakEntity<View>,
     marks: Option<Marks>,
+    spread: Option<Rc<Spread>>,
 }
 
 impl Rowset {
@@ -46,6 +50,7 @@ impl Rowset {
             sights: sights.clone(),
             view,
             marks: None,
+            spread: None,
         }
     }
 
@@ -58,6 +63,15 @@ impl Rowset {
         self
     }
 
+    #[must_use]
+    pub(crate) fn spread(
+        mut self,
+        spread: Option<Rc<Spread>>,
+    ) -> Self {
+        self.spread = spread;
+        self
+    }
+
     pub(crate) fn whole(&self) -> Div {
         div().children(self.built(0..self.page.lines.len()))
     }
@@ -66,21 +80,36 @@ impl Rowset {
         &self,
         range: Range<usize>,
     ) -> Vec<AnyElement> {
-        let lines = self.page.lines.get(range.clone()).unwrap_or_default();
-        lines
-            .iter()
-            .zip(range)
-            .map(|(line, at)| {
-                let height = px(self.page.heights.get(at).copied().unwrap_or_default());
-                let drawn = self.drawn(at, line);
-                div()
-                    .w_full()
-                    .h(height)
-                    .flex_none()
-                    .child(drawn)
-                    .into_any_element()
-            })
-            .collect()
+        range.filter_map(|at| self.slot(at)).collect()
+    }
+
+    fn slot(
+        &self,
+        at: usize,
+    ) -> Option<AnyElement> {
+        let (slot, height) = match &self.spread {
+            Some(spread) => spread.slot(at)?,
+            None => (Slot::Line(at), *self.page.heights.get(at)?),
+        };
+        let tall = div().w_full().h(px(height)).flex_none();
+        let shown = match slot {
+            Slot::Line(line) => tall.child(self.line(line)?),
+            Slot::Gap => tall.child(nothing()),
+            Slot::Coming(line) => {
+                let share = height / self.page.heights.get(line)?;
+                tall.overflow_hidden()
+                    .opacity(share)
+                    .child(self.line(line)?)
+            },
+        };
+        Some(shown.into_any_element())
+    }
+
+    fn line(
+        &self,
+        at: usize,
+    ) -> Option<AnyElement> {
+        Some(self.drawn(at, self.page.lines.get(at)?))
     }
 
     fn drawn(
@@ -103,8 +132,10 @@ impl Rowset {
             ) => self.press(id, (label, *icon), intent),
             (Line::Loading, _) => self.loading(at),
             (Line::Heading { .. }, Some(row)) => self.heading(row),
-            (Line::Folder { indent, tally, .. }, Some(row)) => self.folder(row, *indent, *tally),
-            (Line::Thread { indent, .. }, Some(row)) => self.thread(row, *indent),
+            (Line::Folder { indent, tally, .. }, Some(row)) => {
+                self.folder(row, (*indent, at), *tally)
+            },
+            (Line::Thread { indent, .. }, Some(row)) => self.thread(row, *indent, at),
             (Line::Gone { indent, .. }, Some(row)) => self.gone(row, *indent),
             _ => nothing(),
         }

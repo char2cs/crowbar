@@ -1,18 +1,22 @@
 import { useDraftSendingStore } from '@/features/agent/lib/chat/draft-chat'
 import { act, createElement, createRef } from 'react'
-import { render } from '@testing-library/react'
+import { render, renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { deferred } from '@/__tests__/__fixtures__/deferred'
 import { seedChatPaneRecord } from '@/__tests__/__fixtures__/panes/view-state'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
 import { readDraft, writeDraft } from '@/features/agent/composer/draft/persist/draft-persistence'
 import {
-  holdDraftFiles,
-  useDraftFilesStore,
+  changeDraftFiles,
+  forgetDraftFiles,
+  storedDraftFiles,
+  useDraftFiles,
 } from '@/features/agent/composer/draft/persist/draft-file'
-import { pickForDraft, useDraftPickStore } from '@/features/agent/composer/draft/persist/draft-pick'
+import { pickForDraft, useDraftPick } from '@/features/agent/composer/draft/persist/draft-pick'
 import { ChatMarkdownEditor } from '@/features/agent/composer/plate/editor/chat-markdown-editor'
 import type { ChatMarkdownEditorHandle } from '@/features/agent/composer/plate/editor/chat-markdown-editor-handle'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
+import { ApiError } from '@/lib/errors/problem/api-error'
 import { toastManager } from '@/lib/interaction/toast-manager'
 
 const { sendPrompt, uploadDraftFiles } = vi.hoisted(() => ({
@@ -27,9 +31,11 @@ vi.mock('@/features/agent/stores/outbox/chat-outbox', () => ({
 vi.mock('@/features/agent/composer/attach/upload-draft-files', () => ({ uploadDraftFiles }))
 
 import {
+  acceptDraft,
   draftLanding,
   draftOfPane,
   finishDraftThread,
+  finishUnsentFiles,
   showSentThread,
   takeBackSentThread,
 } from '@/components/layout/draft/draft-thread'
@@ -49,11 +55,12 @@ const held: DraftSpec = { ...draft, paneId: 'pane-1' }
 
 let calls: string[] = []
 
-beforeEach(() => {
+beforeEach(async () => {
   calls = []
   localStorage.clear()
   resetWindowPaneStoreForTests()
-  useDraftFilesStore.setState({}, true)
+  await forgetDraftFiles(held.draftId)
+  await forgetDraftFiles('c1')
   useDraftSendingStore.setState({}, true)
   vi.restoreAllMocks()
   sendPrompt.mockReset().mockImplementation(() => {
@@ -67,14 +74,10 @@ beforeEach(() => {
   })
 })
 
-function watchLeave(): void {
-  pickForDraft('c1', { model: 'sonnet' })
-  const stop = useDraftPickStore.subscribe((picks) => {
-    if (picks.c1) return
-    calls.push('leave')
-    stop()
-  })
-}
+const holdingsOf = (draftId: string) => ({
+  files: renderHook(() => useDraftFiles(draftId)).result.current,
+  model: renderHook(() => useDraftPick(draftId)).result.current.model,
+})
 
 function sendFromPane(chatId: string): void {
   seedChatPaneRecord(windowPaneStore, held.paneId, held.draftId, null)
@@ -116,10 +119,7 @@ describe('finishDraftThread', () => {
     expect(sendPrompt).toHaveBeenCalledWith('c1', 'c1', prompt)
   })
 
-  it('uploads to the new chat, sends the links with the prompt, then leaves the draft', async () => {
-    watchLeave()
-    holdDraftFiles(held.draftId, files)
-
+  it('uploads to the new chat, sends the links with the prompt, and sends the rest later', async () => {
     writeDraft('c1', 'and more')
     await finishDraftThread('c1', { ...prompt, files })
 
@@ -128,10 +128,8 @@ describe('finishDraftThread', () => {
       ...prompt,
       text: 'hello\n\n[a.txt](ref)',
     })
-    expect(calls).toEqual(['upload', 'send', 'leave'])
+    expect(calls).toEqual(['upload', 'send'])
     expect(readDraft('c1')).toBe('and more')
-    expect(useDraftFilesStore.getState().c1).toBeUndefined()
-    expect(useDraftPickStore.getState().c1).toBeUndefined()
   })
 
   it('keeps the words in storage while the upload is open, and clears them once accepted', async () => {
@@ -157,22 +155,14 @@ describe('finishDraftThread', () => {
     return () => release()
   }
 
-  it('locks the new chat’s composer for the hand-over, and unlocks it before leaving', async () => {
+  it('locks the new chat’s composer for the hand-over, and unlocks it after', async () => {
     const release = holdUpload()
-    pickForDraft('c1', { model: 'sonnet' })
-    const lockedAtLeave: unknown[] = []
-    const stop = useDraftPickStore.subscribe((picks) => {
-      if (picks.c1) return
-      lockedAtLeave.push(useDraftSendingStore.getState().c1)
-      stop()
-    })
-
     const finished = finishDraftThread('c1', { ...prompt, files })
 
     expect(useDraftSendingStore.getState().c1).toBe(true)
     release()
     await finished
-    expect(lockedAtLeave).toEqual([false])
+    expect(useDraftSendingStore.getState().c1).toBe(false)
   })
 
   it('keeps text already in the new chat’s draft, behind the prompt until it is sent', async () => {
@@ -261,12 +251,10 @@ describe('finishDraftThread', () => {
 
   it('sends nothing when an upload fails or the chat opens on its terminal', async () => {
     uploadFails()
-    watchLeave()
     await finishDraftThread('c1', { ...prompt, files })
     await finishDraftThread('c2', { ...terminal, files })
 
     expect(sendPrompt).not.toHaveBeenCalled()
-    expect(calls).toEqual(['leave'])
   })
 
   it('opens on the terminal without sending when the draft chose it', async () => {
@@ -306,36 +294,28 @@ describe('a second thread begun at the same place while the first is still uploa
 })
 
 describe('what a sent draft was holding', () => {
-  const send = () => {
+  const HELD = { files, model: 'sonnet' }
+  const send = async () => {
     seedChatPaneRecord(windowPaneStore, held.paneId, held.draftId, null)
-    holdDraftFiles(held.draftId, files)
+    await changeDraftFiles(held.draftId, () => files)
     pickForDraft(held.draftId, { model: 'sonnet' })
-    useDraftSendingStore.setState({ [held.draftId]: true })
     showSentThread(held, 'c1', { text: 'hello', presentation: 'chat' })
   }
 
-  it('is free for the next thread of the place while the first still uploads', async () => {
-    let release = () => {}
-    uploadDraftFiles.mockImplementation(
-      () => new Promise<string[]>((resolve) => (release = () => resolve([]))),
-    )
-    send()
-    expect(useDraftFilesStore.getState()[held.draftId]).toBeUndefined()
-    expect(useDraftPickStore.getState()[held.draftId]).toBeUndefined()
-    const finished = finishDraftThread('c1', { ...prompt, files })
-    holdDraftFiles(held.draftId, files)
-    pickForDraft(held.draftId, { model: 'opus' })
-    release()
-    await finished
-    expect(useDraftFilesStore.getState()[held.draftId]).toEqual(files)
-    expect(useDraftPickStore.getState()[held.draftId]?.model).toBe('opus')
+  it('stays with the draft until the thread is there, which then has the files', async () => {
+    await send()
+    expect(holdingsOf(held.draftId)).toEqual(HELD)
+
+    acceptDraft(held, 'c1', 'hello', 'chat')
+
+    await waitFor(() => expect(holdingsOf(held.draftId)).toEqual({ files: undefined, model: '' }))
+    await expect(storedDraftFiles('c1')).resolves.toEqual(files)
   })
 
-  it('comes back to the draft when the thread cannot be created', () => {
-    send()
+  it('is still the draft’s when the thread cannot be created', async () => {
+    await send()
     takeBackSentThread(held, 'c1')
-    expect(useDraftFilesStore.getState()[held.draftId]).toEqual(files)
-    expect(useDraftPickStore.getState()[held.draftId]?.model).toBe('sonnet')
+    expect(holdingsOf(held.draftId)).toEqual(HELD)
   })
 
   it('brings terminal text back to the draft when the thread cannot be created', () => {
@@ -344,6 +324,53 @@ describe('what a sent draft was holding', () => {
     showSentThread(held, 'c1', { text: '', presentation: 'terminal' })
     takeBackSentThread(held, 'c1')
     expect(readDraft(held.draftId)).toBe('typed')
+  })
+})
+
+describe('the files of a thread that is there but has not got them yet', () => {
+  const offline = new ApiError('away', 503, 'host_unreachable')
+  const left = async () => {
+    await changeDraftFiles('c1', () => files)
+    writeDraft('c1', 'hello')
+  }
+
+  it('reach its message when the app ended while they were on their way', async () => {
+    await left()
+
+    await finishUnsentFiles('c1')
+    await finishUnsentFiles('c1')
+
+    expect(calls).toEqual(['upload'])
+    expect(readDraft('c1')).toBe('hello\n\n[a.txt](ref)')
+    expect(useDraftSendingStore.getState().c1).toBe(false)
+    await expect(storedDraftFiles('c1')).resolves.toBeUndefined()
+  })
+
+  it('are left to the page that is sending them', async () => {
+    await left()
+    const uploading = deferred<string[]>()
+    uploadDraftFiles.mockReturnValue(uploading.promise)
+    const sent = finishDraftThread('c1', { ...prompt, files })
+    const reopened = finishUnsentFiles('c1')
+    uploading.resolve(['[a.txt](ref)'])
+    await Promise.all([sent, reopened])
+
+    expect(uploadDraftFiles).toHaveBeenCalledOnce()
+    await expect(storedDraftFiles('c1')).resolves.toBeUndefined()
+  })
+
+  it.each([
+    { why: 'the host is away', error: offline, kept: files },
+    {
+      why: 'the host refuses them',
+      error: new ApiError('no', 413, 'too_large'),
+      kept: undefined,
+    },
+  ])('are kept only while they can still be sent: $why', async ({ error, kept }) => {
+    await left()
+    uploadDraftFiles.mockRejectedValue(error)
+    await finishDraftThread('c1', { ...prompt, files })
+    await expect(storedDraftFiles('c1')).resolves.toEqual(kept)
   })
 })
 

@@ -1,3 +1,4 @@
+import { atTextScale } from '@/features/settings/lib/appearance/text-scale'
 import type { ThemeDefinition } from '@/extensions/theme-definition'
 import { currentPlatform } from '@/lib/shell/platform'
 import {
@@ -141,10 +142,10 @@ function applyBootstrapTypography(cache: AppearanceBootstrapCache): void {
   )
   const normalizedUiFontSize = normalizeUiFontSize(cache.uiFontSize)
   root.style.setProperty('--app-ui-font-size', `${normalizedUiFontSize}px`)
-  root.style.setProperty('--app-ui-scale', `${getUiFontScale(normalizedUiFontSize)}`)
+  root.style.setProperty('--app-ui-scale', atTextScale(`${getUiFontScale(normalizedUiFontSize)}`))
   root.style.setProperty(
     '--md-base-font-size',
-    `${normalizeMarkdownFontSize(cache.markdownFontSize)}px`,
+    atTextScale(`${normalizeMarkdownFontSize(cache.markdownFontSize)}px`),
   )
 }
 

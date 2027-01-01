@@ -17,6 +17,7 @@ final class ShortcutTests: XCTestCase {
       Case(key: "n", modifiers: [.command, .shift], input: "n", flags: [.command, .shift]),
       Case(key: "enter", modifiers: [.command], input: "\r", flags: .command),
       Case(key: "escape", modifiers: [], input: UIKeyCommand.inputEscape, flags: []),
+      Case(key: "backspace", modifiers: [.option], input: "\u{8}", flags: .alternate),
       Case(key: "up", modifiers: [.option], input: UIKeyCommand.inputUpArrow, flags: .alternate),
     ]
     for item in cases {

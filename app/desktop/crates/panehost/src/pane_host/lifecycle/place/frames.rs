@@ -1,3 +1,4 @@
+mod document_frames;
 mod modal_frames;
 mod slot_frames;
 mod toast_frames;
@@ -6,9 +7,9 @@ mod wish_frames;
 use layout::Layout;
 use protocol::{PaneFrame, PaneId};
 
+use self::document_frames::document_events;
 use self::modal_frames::modal_events;
 use self::slot_frames::slot_events;
-use self::wish_frames::wish_events;
 use crate::error::Result;
 use crate::pane_host::PaneHost;
 use crate::pane_host::context::setting_event;
@@ -30,6 +31,7 @@ impl PaneHost {
             PaneFrame::SetState { state } => HostEvent::StateChanged { pane, state },
             PaneFrame::SetDirty { dirty } => HostEvent::DirtyChanged { pane, dirty },
             PaneFrame::SetHeight { height } => HostEvent::HeightWanted { pane, height },
+            PaneFrame::SetDock { height } => HostEvent::DockChanged { pane, height },
             PaneFrame::Open(open) => HostEvent::OpenRequested { from: pane, open },
             frame @ (PaneFrame::Request { .. }
             | PaneFrame::Subscribe { .. }
@@ -42,9 +44,7 @@ impl PaneHost {
             PaneFrame::RunCommand { command } => HostEvent::CommandRequested { pane, command },
             PaneFrame::OpenExternal { url } => HostEvent::OpenExternal { url },
             PaneFrame::Reveal { path } => HostEvent::Reveal { path },
-            PaneFrame::DocumentEdit { text, revision } => edited(pane, (text, revision)),
-            PaneFrame::DocumentShowSource => HostEvent::SourceRequested { pane },
-            PaneFrame::DocumentSave => HostEvent::DocumentSaveRequested { pane },
+            PaneFrame::FollowVisibleHeight => return self.follows_height(&pane),
             frame @ (PaneFrame::WindowMove | PaneFrame::WindowClose) => {
                 return self.window_asked(pane, &frame);
             },
@@ -56,20 +56,9 @@ impl PaneHost {
             | PaneFrame::ModalSetBusy { .. }
             | PaneFrame::ModalHandlesDismiss
             | PaneFrame::ModalDismissAnswer { .. }) => return Ok(modal_events(pane, frame)),
-            wish => return Ok(wish_events(pane, wish)),
+            frame => return Ok(document_events(pane, frame)),
         };
         Ok(vec![event])
-    }
-}
-
-fn edited(
-    pane: PaneId,
-    (text, revision): (String, u64),
-) -> HostEvent {
-    HostEvent::DocumentEdited {
-        pane,
-        text,
-        revision,
     }
 }
 
@@ -187,6 +176,14 @@ mod tests {
         let expected = HostEvent::HeightWanted { pane, height: 420 };
         let frame = PaneFrame::SetHeight { height: 420 };
         assert_events(vec![("a height frame", frame, expected)]);
+    }
+
+    #[test]
+    fn a_dock_frame_becomes_the_room_of_the_message_box() {
+        let pane = PaneId::new("p1").unwrap();
+        let expected = HostEvent::DockChanged { pane, height: 152 };
+        let frame = PaneFrame::SetDock { height: 152 };
+        assert_events(vec![("a dock frame", frame, expected)]);
     }
 
     #[test]

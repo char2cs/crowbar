@@ -258,6 +258,7 @@ export class PaneClient {
   }
 
   onVisibleHeight(listener: Listener<VisibleHeight>): () => void {
+    if (!this.visibleHeights.isFollowed()) this.send({ kind: 'visible.height.follow' })
     return this.visibleHeights.subscribe(listener)
   }
 

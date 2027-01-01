@@ -6,7 +6,6 @@ import XCTest
 final class MessageTests: XCTestCase {
   private static let link = "crowbar://pair?a=studio.local:3737&c=482913"
   private static let measured: Set<String> = ["findSwipe", "slide", "keyboard", "surroundings"]
-  private static let toldByGPUI: Set<String> = ["openLink"]
 
   private let sheets: [Message] = [
     .closed(id: "sheet-1"),
@@ -42,6 +41,7 @@ final class MessageTests: XCTestCase {
     .findRow(place: Spot(CGPoint(x: 200, y: 260))),
     .findElements,
     .carry(row: "thread-1", place: Spot(CGPoint(x: 210, y: 300)), phase: .began),
+    .landed,
     .readCode(text: link),
     .cameraRefused,
     .picture(
@@ -51,6 +51,7 @@ final class MessageTests: XCTestCase {
     .newThread,
     .escape,
     .pressHeaderButton(id: "back-thread"),
+    .dismissNote(id: "7"),
     .leave,
     .return,
     .shortcut(id: "new-thread"),
@@ -58,7 +59,7 @@ final class MessageTests: XCTestCase {
   ]
 
   func testEachMessageIsTheExampleOfTheContract() throws {
-    var kinds = Self.measured.union(Self.toldByGPUI)
+    var kinds = Self.measured
     for message in sheets + others {
       let written = try fields(message)
       let kind = try XCTUnwrap(written["kind"] as? String)

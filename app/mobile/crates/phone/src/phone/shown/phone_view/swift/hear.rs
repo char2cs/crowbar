@@ -14,8 +14,7 @@ impl PhoneView {
         cx: &mut Context<'_, Self>,
     ) {
         let is_kept = self.is_kept_from_the_pages(answer);
-        self.tell_the_arrival(answer, window, cx);
-        self.tell_the_panels(answer, window, cx);
+        self.tell_what_covers(answer, window, cx);
         if is_kept {
             return;
         }
@@ -23,34 +22,62 @@ impl PhoneView {
             return self.answer_wish(&wish, answer, cx);
         }
         match answer {
-            Answer::OpenLink { link } => self.follow_link(link, window, cx),
             Answer::Slide { .. } => self.slide(answer, window, cx),
             Answer::Keyboard { .. } => {
                 self.make_room(answer, window, cx);
                 self.tell_threads(answer, cx);
             },
             Answer::Surroundings { .. } => self.follow_the_device(answer, window, cx),
-            Answer::NewThread => self.tell_threads(answer, cx),
+            Answer::NewThread | Answer::Picture { .. } => self.tell_threads(answer, cx),
             Answer::Escape => self.stage.update(cx, |stage, cx| stage.escape(window, cx)),
+            Answer::DismissNote { id } => self.dismiss_note(id, cx),
             Answer::PressHeaderButton { id } => self.press_in_a_header(id, window, cx),
             Answer::PickEntry { .. }
             | Answer::PressButton { .. }
             | Answer::PickPlace { .. }
             | Answer::Closed { .. }
-            | Answer::Carry { .. } => {
-                self.tell_threads(answer, cx);
-                self.tell_the_code(answer, window, cx);
-            },
+            | Answer::Carry { .. }
+            | Answer::Landed => self.tell_both(answer, window, cx),
             Answer::MenuClosed { .. }
             | Answer::Press { .. }
             | Answer::AddFiles { .. }
             | Answer::RemoveFile { .. }
             | Answer::Attach => self.tell_the_code(answer, window, cx),
             Answer::Shortcut { id } => self.press_key(id, window, cx),
-            Answer::Leave => self.keep_the_tabs(cx),
-            Answer::Return => self.ports.hosts.come_back(),
+            Answer::CameraRefused => self.tell_the_camera_is_off(),
+            Answer::Leave => self.go_away(cx),
+            Answer::Return => self.come_back(answer, window, cx),
             other => tracing::debug!(?other, "no page of this app answers this yet"),
         }
+    }
+
+    fn go_away(
+        &self,
+        cx: &mut Context<'_, Self>,
+    ) {
+        self.work.desk.read(cx).keep_unsaved(cx);
+        self.ports.hosts.leave();
+    }
+
+    fn come_back(
+        &mut self,
+        answer: &Answer,
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) {
+        self.ports.hosts.come_back();
+        self.tell_the_code(answer, window, cx);
+    }
+
+    fn tell_what_covers(
+        &mut self,
+        answer: &Answer,
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) {
+        self.tell_the_arrival(answer, window, cx);
+        self.tell_the_panels(answer, window, cx);
+        self.answer_the_camera(answer);
     }
 
     fn is_kept_from_the_pages(
@@ -69,6 +96,16 @@ impl PhoneView {
     ) {
         self.threads
             .update(cx, |threads, cx| threads.answer(answer, cx));
+    }
+
+    fn tell_both(
+        &mut self,
+        answer: &Answer,
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) {
+        self.tell_threads(answer, cx);
+        self.tell_the_code(answer, window, cx);
     }
 
     fn follow_the_device(
@@ -119,6 +156,7 @@ mod tests {
     use std::time::Duration;
 
     use gpui::{TestAppContext, px};
+    use sidebar::Command;
     use stage::Page;
 
     use crate::phone::route::Route;
@@ -160,11 +198,22 @@ mod tests {
     }
 
     #[gpui::test]
-    fn the_app_that_comes_back_wakes_its_hosts(cx: &mut TestAppContext) {
+    fn the_hosts_hear_that_the_app_leaves_and_comes_back(cx: &mut TestAppContext) {
         let mut opened = open(cx, (Route::default(), px(402.0)));
         opened.tell(r#"{"kind":"leave"}"#);
-        assert_eq!(opened.woken(), 0);
+        assert_eq!(opened.left_and_woken(), (1, 0));
         opened.tell(r#"{"kind":"return"}"#);
-        assert_eq!(opened.woken(), 1);
+        assert_eq!(opened.left_and_woken(), (1, 1));
+    }
+
+    #[gpui::test]
+    fn a_picked_picture_reaches_the_space_that_asked_for_it(cx: &mut TestAppContext) {
+        const PICTURE: &str = r#"{"kind":"picture","id":"picture","file":{"name":"a.png","path":"/tmp/a.png","mime":"image/png","bytes":3}}"#;
+        let mut opened = open(cx, (Route::default(), px(402.0)));
+        opened.pick("space website", "Change icon…");
+        opened.press_alert("Choose a picture…", None);
+        opened.tell(PICTURE);
+        let sets_it = |command: &Command| matches!(command, Command::SetSpaceIcon { .. });
+        assert!(opened.asked_any(sets_it));
     }
 }

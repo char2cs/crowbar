@@ -1,29 +1,28 @@
 use std::collections::BTreeMap;
 
 use browserbar::BrowserBar;
-use gpui::{Bounds, Entity, Pixels, Subscription};
+use gpui::{Entity, Subscription};
 use panehost::{Keyboard, PaneHost, VisiblePane, WindowLook};
 use protocol::{PaneId, WishAnchor};
 use sheet::Frame;
 use stage::Page;
+use stageview::WebPlace;
 use webview::{Corners, ParentWindow, Touches};
-
-pub(crate) type Place = (Bounds<Pixels>, Bounds<Pixels>);
 
 pub(crate) type Cover = (f32, Touches);
 
 pub(crate) struct Pages {
     pub(crate) host: PaneHost,
     pub(crate) parent: ParentWindow,
-    pub(crate) code: Option<Place>,
-    pub(crate) panel: Option<Place>,
-    pub(crate) chat: Option<Place>,
-    pub(crate) dialog: Option<(VisiblePane, Option<Place>)>,
+    pub(crate) code: Option<WebPlace>,
+    pub(crate) panel: Option<WebPlace>,
+    pub(crate) chat: Option<WebPlace>,
+    pub(crate) dialog: Option<(VisiblePane, Option<WebPlace>)>,
     pub(crate) covers: BTreeMap<Page, Cover>,
     pub(crate) look: WindowLook,
     pub(crate) keys: Keyboard,
-    pub(crate) is_raised: bool,
     pub(crate) chat_corners: Corners,
+    pub(crate) docks: BTreeMap<PaneId, u32>,
     pub(crate) bars: BTreeMap<PaneId, (Entity<BrowserBar>, Subscription)>,
 }
 
@@ -44,8 +43,8 @@ impl Pages {
             covers: BTreeMap::new(),
             look,
             keys: Keyboard::Shell,
-            is_raised: false,
             chat_corners: Corners::default(),
+            docks: BTreeMap::new(),
             bars: BTreeMap::new(),
         }
     }
@@ -53,7 +52,7 @@ impl Pages {
     pub(crate) fn place_on(
         &mut self,
         page: Page,
-    ) -> Option<&mut Option<Place>> {
+    ) -> Option<&mut Option<WebPlace>> {
         match page {
             Page::Thread => Some(&mut self.chat),
             Page::Code => Some(&mut self.code),
@@ -81,7 +80,7 @@ impl Pages {
             Some(Page::Threads) => None,
             None => self.dialog.as_ref().and_then(|(_, place)| *place),
         };
-        let origin = place.map_or_default(|(page, _)| page.origin);
+        let origin = place.map_or_default(|place| place.page.origin);
         Frame {
             x: narrowed(within.x) + f32::from(origin.x),
             y: narrowed(within.y) + f32::from(origin.y),

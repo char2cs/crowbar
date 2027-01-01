@@ -1,47 +1,67 @@
 use std::time::Duration;
 
-use gpui::{Context, Pixels, Point, Task, point, px};
-use sheet::{Phase, Tick};
-use sidebar::{Command, DropMode, EdgeScroll, RowId};
+use gpui::{Context, Pixels, Point, Task, px};
+use sheet::{Phase, Request, Tick};
+use sidebar::{DropRefusal, EdgeScroll};
 use ui::Motion;
 
 use crate::look::thing::Thing;
 use crate::view::View;
+use crate::view::act::hand::refused::standing;
 use crate::view::carry::aim::Aim;
 use crate::view::carry::carried::Carried;
 use crate::view::carry::door::Door;
-use crate::view::carry::landing::Landing;
+use crate::view::carry::parting::Parting;
+use crate::view::carry::room::Room;
 
-const BETWEEN: Pixels = px(4.0);
-const DWELL: Duration = Duration::from_millis(640);
-pub(crate) const LIFT: Point<Pixels> = point(px(34.0), px(40.0));
+pub(crate) const DWELL: Duration = Duration::from_millis(640);
 
 impl View {
-    pub(crate) fn carry(
+    pub fn carry(
         &mut self,
         row: &str,
         (at, phase): (Point<Pixels>, Phase),
         cx: &mut Context<'_, Self>,
-    ) {
+    ) -> Option<Request> {
+        let thing = Thing::named(row).filter(|thing| matches!(thing, Thing::Row(..)))?;
         self.carried.iter_mut().for_each(|carried| carried.at = at);
+        cx.notify();
         match phase {
-            Phase::Began => self.lift(row, at, cx),
-            Phase::Moved => self.aim(cx),
+            Phase::Began => {
+                self.lift(&thing, at, cx);
+                None
+            },
+            Phase::Moved => {
+                self.lift_if_not_begun(&thing, at, cx);
+                self.aim(cx);
+                self.proposal()
+            },
             Phase::Ended => {
                 self.aim(cx);
-                self.put_down(cx);
+                Some(self.put_down(cx))
             },
-            Phase::Cancelled => self.drop_carried(cx),
+            Phase::Cancelled => Some(self.call_off(cx)),
         }
-        cx.notify();
     }
 
     pub(crate) fn drop_carried(
         &mut self,
         cx: &mut Context<'_, Self>,
     ) {
-        self.carried = None;
-        cx.notify();
+        self.put_away(cx);
+        if let Some(carried) = self.carried.take() {
+            self.say_no(DropRefusal::unnamed(&carried.row), cx);
+        }
+    }
+
+    #[must_use]
+    pub fn is_carrying(&self) -> bool {
+        self.carried.is_some()
+    }
+
+    pub(crate) fn parting(&self) -> Option<&Parting> {
+        let held = self.carried.as_ref().map(|carried| &carried.parting);
+        held.or(self.landing.as_ref())
     }
 
     pub(crate) fn aim(
@@ -50,6 +70,7 @@ impl View {
     ) {
         let aim = self.aimed();
         let door = aim.as_ref().and_then(|aim| aim.door.clone());
+        self.part(aim.as_ref(), cx);
         let Some(carried) = &mut self.carried else {
             return;
         };
@@ -64,6 +85,26 @@ impl View {
             return;
         }
         carried.rest = door.map(|door| (door.clone(), Self::rest_on(door, cx)));
+    }
+
+    fn part(
+        &mut self,
+        aim: Option<&Aim>,
+        cx: &Context<'_, Self>,
+    ) {
+        let Some(carried) = &self.carried else {
+            return;
+        };
+        if self.shown().is_none() {
+            return;
+        }
+        let gap = aim.and_then(|aim| aim.gap.clone());
+        let room = gap.filter(|room| self.has_room_for(&carried.parting, room));
+        let (now, motion) = (self.clock.now(), Motion::of(cx));
+        if let Some(carried) = &mut self.carried {
+            let wanted = room.unwrap_or(Room::Home);
+            carried.parting.open(Some(&wanted), now, motion);
+        }
     }
 
     fn rest_on(
@@ -90,19 +131,31 @@ impl View {
 
     fn lift(
         &mut self,
-        id: &str,
+        thing: &Thing,
         at: Point<Pixels>,
         cx: &mut Context<'_, Self>,
     ) {
-        let Some(thing @ Thing::Row(..)) = Thing::named(id) else {
+        let row = self.row_of(thing);
+        let space = self.shelf.active().map(|space| space.id.clone());
+        let Some((space, row)) = space.zip(row) else {
             return;
         };
-        let row = self.row_of(&thing);
-        let space = self.shelf.active().map(|space| space.id.clone());
-        if let Some((space, row)) = space.zip(row) {
-            self.landing = None;
-            self.carried = Some(Carried::new(space, row, at));
-            self.aim(cx);
+        let heights = self.heights_of(&row.id);
+        let mut parting = Parting::new(space.clone(), row.id.clone(), heights);
+        parting.from = standing(&self.shelf.tree(&space).rows, &row.id);
+        self.put_away(cx);
+        self.carried = Some(Carried::new(parting, row, at));
+        self.aim(cx);
+    }
+
+    fn lift_if_not_begun(
+        &mut self,
+        thing: &Thing,
+        at: Point<Pixels>,
+        cx: &mut Context<'_, Self>,
+    ) {
+        if self.parting().is_none() {
+            self.lift(thing, at, cx);
         }
     }
 
@@ -120,115 +173,18 @@ impl View {
             Door::Into(row) => self.open_rows((row, self.stand.level), cx),
         }
     }
-
-    fn aimed(&mut self) -> Option<Aim> {
-        let carried = self.carried.as_ref()?;
-        let (at, subject) = (carried.at, carried.row.id.clone());
-        let tree = self.active_tree()?;
-        let page = self.standing_in();
-        let below = at + point(px(0.0), BETWEEN);
-        let sight = self.sights.under(at);
-        let sight = sight.or_else(|| self.sights.under(below));
-        match sight.map(|sight| (sight.thing, sight.bounds)) {
-            Some((Thing::Back, _)) => Some(Aim::out_of(&tree.rows, &subject, page?)),
-            Some((Thing::Row(_, row), bounds)) => {
-                let ratio = (at.y - bounds.top()) / bounds.size.height;
-                let heading = self
-                    .is_heading(&row)
-                    .then(|| Aim::into(&tree.rows, &subject, &row));
-                heading.or_else(|| Some(Aim::over(&tree.rows, &subject, (&row, ratio))))
-            },
-            Some(_) => None,
-            None => self.aimed_at_the_end(at, &subject),
-        }
-    }
-
-    fn is_heading(
-        &self,
-        row: &RowId,
-    ) -> bool {
-        let spot = self.spot(self.stand.level);
-        let page = spot.and_then(|spot| self.pages.get(&spot));
-        page.is_some_and(|page| page.is_heading(row))
-    }
-
-    fn aimed_at_the_end(
-        &mut self,
-        at: Point<Pixels>,
-        subject: &RowId,
-    ) -> Option<Aim> {
-        let spot = self.spot(self.stand.level)?;
-        let list = self.scrolls.get(&spot)?.bounds();
-        let end = self.sights.rows_end();
-        let is_past = end.is_none_or(|end| at.y > end);
-        if !list.contains(&at) || !is_past {
-            return None;
-        }
-        let shown = self.pages.get(&spot)?;
-        let rows = &shown.tree.rows;
-        let page = self.standing_in();
-        match (shown.last_row(), page) {
-            (Some(last), _) if shown.is_heading(&last.id) => {
-                Some(Aim::into(rows, subject, &last.id))
-            },
-            (Some(last), _) => Some(Aim::after(rows, subject, &last.id)),
-            (None, Some(page)) => Some(Aim::into(rows, subject, page)),
-            (None, None) => None,
-        }
-    }
-
-    fn put_down(
-        &mut self,
-        cx: &mut Context<'_, Self>,
-    ) {
-        let Some(carried) = self.carried.take() else {
-            return;
-        };
-        let to = self.landing_place(&carried);
-        let (now, motion) = (self.clock.now(), Motion::of(cx));
-        let flight = (carried.at - LIFT, to);
-        self.landing = Some(Landing::new(carried.row.clone(), flight, now, motion));
-        let Some(aim) = carried.aim else {
-            return;
-        };
-        if let Some(refusal) = aim.refusal {
-            Self::feel(Tick::Refusal, cx);
-            return self.refuse(refusal.title.map(str::to_owned), refusal.reason, cx);
-        }
-        let Some(hint) = aim.hint else {
-            return;
-        };
-        let command = Command::Drop {
-            row: carried.row.id,
-            target: hint.row,
-            mode: hint.mode,
-        };
-        self.send(command, cx);
-    }
-
-    fn landing_place(
-        &self,
-        carried: &Carried,
-    ) -> Point<Pixels> {
-        let hint = carried.aim.as_ref().and_then(|aim| aim.hint.as_ref());
-        let target = hint.map_or(&carried.row.id, |hint| &hint.row);
-        let thing = Thing::Row(carried.space.clone(), target.clone());
-        let Some(sight) = self.sights.of(&thing) else {
-            return carried.at - LIFT;
-        };
-        match hint.map(|hint| hint.mode) {
-            Some(DropMode::After) => sight.bounds.bottom_left(),
-            _ => sight.bounds.origin,
-        }
-    }
 }
 
 #[cfg(test)]
 mod tests {
-    use gpui::TestAppContext;
+    use gpui::{Bounds, Pixels, Point, TestAppContext, point, px};
+    use sheet::{Answer, Request};
+    use sidebar::{Command, DropMode, ProjectId, RowId};
 
     use super::*;
-    use crate::test_support::screen::Screen;
+    use crate::test_support::rows::{home, thread};
+    use crate::test_support::screen::{SETTLE, Screen};
+    use crate::test_support::shell::{Shell, project};
 
     fn screen(cx: &mut TestAppContext) -> Screen<'_> {
         Screen::at_home(cx)
@@ -268,19 +224,6 @@ mod tests {
     }
 
     #[gpui::test]
-    fn between_two_rows_is_a_place_too(cx: &mut TestAppContext) {
-        let mut screen = screen(cx);
-        lift(&mut screen, "row home locks");
-        let above = screen.element("row home crowbar").frame;
-        let gap = above.bottom_left() + point(px(1.0), px(1.0));
-        screen.carry("row home locks", gap, Phase::Ended);
-        assert_eq!(
-            *screen.shell.sent.borrow(),
-            [dropped("locks", "ideas", DropMode::Before)]
-        );
-    }
-
-    #[gpui::test]
     fn a_folder_opens_under_a_row_that_rests_on_it(cx: &mut TestAppContext) {
         let mut screen = screen(cx);
         lift(&mut screen, "row home locks");
@@ -288,7 +231,8 @@ mod tests {
         screen.carry("row home locks", folder, Phase::Moved);
         screen.cx.executor().advance_clock(DWELL);
         screen.cx.run_until_parked();
-        screen.follow_level();
+        screen.wait(SETTLE);
+        screen.wait(SETTLE);
         assert_eq!(screen.ids("row"), ["home game", "home map"]);
         let below = screen.part_of("row home map", 0.9);
         screen.carry("row home locks", below, Phase::Moved);
@@ -318,6 +262,7 @@ mod tests {
         lift(&mut screen, "row home locks");
         screen.press("row home crowbar");
         assert_eq!(screen.element("title").label, "crowbar");
+        screen.wait(SETTLE);
         let end = screen.part_of("row home old", 0.5);
         screen.carry("row home locks", end, Phase::Ended);
         assert_eq!(
@@ -334,6 +279,7 @@ mod tests {
         let branch = screen.part_of("row home release", 0.5);
         screen.carry("row home later", branch, Phase::Ended);
         assert_eq!(*screen.shell.sent.borrow(), []);
+        screen.answer(&Answer::Landed);
         let said = screen
             .toasts
             .read_with(screen.cx, |toasts, _| toasts.shown());
@@ -343,26 +289,45 @@ mod tests {
 
     #[gpui::test]
     fn a_new_place_is_felt_once_and_a_landing_is_left_to_ios(cx: &mut TestAppContext) {
-        type Case = (&'static str, f32, usize);
-        const CASES: [Case; 6] = [
-            ("row home ideas", 0.5, 1),
-            ("row home ideas", 0.6, 1),
-            ("row home crowbar", 0.9, 2),
-            ("row home ideas", 0.1, 2),
-            ("row home locks", 0.5, 2),
-            ("row home ideas", 0.5, 3),
+        type Case = (&'static str, f32, usize, Duration);
+        const CASES: [Case; 5] = [
+            ("row home ideas", 0.5, 1, Duration::ZERO),
+            ("row home ideas", 0.6, 1, Duration::ZERO),
+            ("row home crowbar", 0.1, 2, SETTLE),
+            ("row home crowbar", 0.15, 2, Duration::ZERO),
+            ("row home ideas", 0.5, 3, SETTLE),
         ];
         let mut screen = screen(cx);
+        let rest = ["row home crowbar", "row home ideas"];
+        let rest = rest.map(|id| (id, screen.element(id).frame));
         lift(&mut screen, "row home locks");
         assert_eq!(screen.ticks(), [], "lifting is felt by itself");
-        for (row, ratio, felt) in CASES {
-            let at = screen.part_of(row, ratio);
+        for (row, ratio, felt, pause) in CASES {
+            let at = at_rest(&rest, row, ratio);
             screen.carry("row home locks", at, Phase::Moved);
+            screen.wait(pause);
             assert_eq!(screen.ticks(), vec![Tick::Selection; felt], "{row} {ratio}");
         }
-        let at = screen.part_of("row home ideas", 0.5);
+        let at = at_rest(&rest, "row home ideas", 0.5);
         screen.carry("row home locks", at, Phase::Ended);
         assert_eq!(screen.ticks(), [Tick::Selection; 3]);
+    }
+
+    #[gpui::test]
+    fn the_rows_move_apart_where_the_carried_one_will_land(cx: &mut TestAppContext) {
+        let mut screen = screen(cx);
+        let tops = |screen: &mut Screen<'_>| {
+            ["row home crowbar", "row home ideas"].map(|id| screen.element(id).frame.top())
+        };
+        let [first, second] = tops(&mut screen);
+        lift(&mut screen, "row home locks");
+        assert_eq!(screen.ids("row"), ["home crowbar", "home ideas"]);
+        let at = screen.part_of("row home ideas", 0.05);
+        screen.carry("row home locks", at, Phase::Moved);
+        screen.wait(SETTLE);
+        let [above, below] = tops(&mut screen);
+        assert_eq!(above, first);
+        assert_eq!(below, second + px(54.0));
     }
 
     #[gpui::test]
@@ -373,10 +338,130 @@ mod tests {
         let folder = screen.part_of("row home ideas", 0.5);
         screen.carry("row home locks", folder, Phase::Moved);
         screen.carry("row home locks", folder, Phase::Cancelled);
+        screen.answer(&Answer::Landed);
         screen.cx.executor().advance_clock(DWELL);
         screen.draw();
         assert_eq!(*screen.shell.sent.borrow(), []);
         assert_eq!(screen.elements(), before);
         assert_eq!(screen.told.borrow().len(), screen.ticks().len());
+    }
+
+    fn at_rest(
+        rest: &[(&str, Bounds<Pixels>)],
+        row: &str,
+        share: f32,
+    ) -> Point<Pixels> {
+        let found = rest.iter().find(|(id, _)| *id == row);
+        let (_, frame) = found.expect("a row that was measured");
+        point(frame.center().x, frame.top() + frame.size.height * share)
+    }
+
+    fn holes(screen: &mut Screen<'_>) -> usize {
+        let shown = screen.elements().into_iter();
+        let rows = shown.filter(|part| part.id.starts_with("row "));
+        let frames: Vec<_> = rows.map(|part| part.frame).collect();
+        let pairs = frames.iter().zip(frames.iter().skip(1));
+        let apart = pairs.filter(|(above, below)| below.top() - above.bottom() > px(10.0));
+        apart.count()
+    }
+
+    fn nests(screen: &mut Screen<'_>) -> Option<RowId> {
+        let hint = |view: &View, _: &gpui::App| view.carried.as_ref()?.aim.as_ref()?.hint.clone();
+        let hint = screen.view.read_with(screen.cx, hint)?;
+        (hint.mode == DropMode::Into).then_some(hint.row)
+    }
+
+    #[gpui::test]
+    fn a_row_is_lit_or_a_gap_is_open_but_never_both(cx: &mut TestAppContext) {
+        type Case = (&'static str, f32, Option<&'static str>);
+        const CASES: [Case; 6] = [
+            ("c", 0.05, None),
+            ("c", 0.5, Some("c")),
+            ("d", 0.5, Some("d")),
+            ("d", 0.95, None),
+            ("b", 0.5, Some("b")),
+            ("c", 0.05, None),
+        ];
+        let rows = ["a", "b", "c", "d", "e"].map(|id| thread(id, 0, id));
+        let shell = Shell::new(vec![(project("here", "home"), rows.to_vec())]);
+        let mut screen = Screen::open(cx, shell);
+        let ids = ["row home b", "row home c", "row home d"];
+        let rest = ids.map(|id| (id, screen.element(id).frame));
+        lift(&mut screen, "row home a");
+        for (row, ratio, lit) in CASES {
+            let id = format!("row home {row}");
+            let at = at_rest(&rest, &id, ratio);
+            screen.carry("row home a", at, Phase::Moved);
+            screen.wait(SETTLE);
+            assert_eq!(nests(&mut screen), lit.map(RowId::from), "{row} {ratio}");
+            assert_eq!(
+                holes(&mut screen),
+                usize::from(lit.is_none()),
+                "{row} {ratio}"
+            );
+            let is_under = lit.is_none() || screen.element(&id).frame.contains(&at);
+            assert!(is_under, "{row} stays under the finger");
+        }
+    }
+
+    #[gpui::test]
+    fn a_finger_that_moves_before_the_drag_has_begun_lifts_the_row(cx: &mut TestAppContext) {
+        let mut screen = screen(cx);
+        let at = screen.part_of("row home ideas", 0.05);
+        let reply = screen.carry("row home locks", at, Phase::Moved);
+        assert!(reply.is_some(), "{reply:?}");
+        assert!(
+            screen
+                .view
+                .read_with(screen.cx, |view, _| view.is_carrying())
+        );
+    }
+
+    #[gpui::test]
+    fn a_carry_that_loses_its_space_says_so(cx: &mut TestAppContext) {
+        let spaces = [("here", "home"), ("here", "away")];
+        let spaces = spaces.map(|(host, name)| (project(host, name), home()));
+        let mut screen = Screen::open(cx, Shell::new(spaces.to_vec()));
+        lift(&mut screen, "row home locks");
+        let away = ProjectId::from("away");
+        screen.shell.active.borrow_mut().insert("here".into(), away);
+        screen.refresh();
+        let toasts = screen
+            .toasts
+            .read_with(screen.cx, |toasts, _| toasts.shown());
+        assert_eq!(
+            toasts,
+            [("error", "Can't move Lock files there".to_owned())]
+        );
+        assert!(
+            !screen
+                .view
+                .read_with(screen.cx, |view, _| view.is_carrying())
+        );
+    }
+
+    #[gpui::test]
+    fn the_largest_text_is_carried_by_its_higher_rows(cx: &mut TestAppContext) {
+        let mut screen = screen(cx);
+        screen
+            .cx
+            .update(|window, _| window.set_rem_size(px(16.0 * 53.0 / 17.0)));
+        screen.refresh();
+        let row = screen.element("row home locks").frame;
+        let second = screen.element("row home ideas").frame;
+        lift(&mut screen, "row home locks");
+        let above = point(second.center().x, second.top() + px(4.0));
+        let reply = screen.carry("row home locks", above, Phase::Moved);
+        let Some(Request::Drop { frame, .. }) = reply else {
+            panic!("an answer: {reply:?}");
+        };
+        let frame = frame.expect("a place");
+        assert!((frame.height - f32::from(row.size.height)).abs() < 0.5);
+        screen.wait(SETTLE);
+        let moved = screen.element("row home ideas").frame.top();
+        assert!(moved >= second.top() + row.size.height, "{moved:?}");
+        screen.carry("row home locks", above, Phase::Ended);
+        let wanted = dropped("locks", "ideas", DropMode::Before);
+        assert_eq!(*screen.shell.sent.borrow(), [wanted]);
     }
 }

@@ -15,4 +15,5 @@ pub enum Event {
     Command { pane: PaneId, command: String },
     Act { pane: PaneId, action: SlotAction },
     Changed,
+    Shown,
 }

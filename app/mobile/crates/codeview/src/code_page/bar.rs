@@ -15,6 +15,7 @@ pub(super) struct Bar {
     pub(super) frames: Frames,
     pub(super) centred: Option<(Shown, usize)>,
     pub(super) slide: Option<Slide>,
+    pub(super) is_landing: bool,
 }
 
 impl Bar {
@@ -25,8 +26,24 @@ impl Bar {
         self.scroll.bounds().contains(&at)
     }
 
+    pub(super) fn landed(&mut self) {
+        if self.is_landing {
+            self.is_landing = false;
+            self.centred = None;
+        }
+    }
+
     pub(super) fn reach(&self) -> Reach {
         reach_of(&self.scroll)
+    }
+
+    pub(super) fn frame_of_tab(
+        &self,
+        pane: &PaneId,
+    ) -> Option<Bounds<Pixels>> {
+        let frames = self.frames.borrow();
+        let found = frames.iter().find(|(tab, _)| tab == pane);
+        found.map(|(_, frame)| *frame)
     }
 
     pub(super) fn tab_at(

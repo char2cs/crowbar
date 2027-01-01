@@ -8,7 +8,7 @@ mod tab_bar;
 
 use gpui::{
     AnyView, Bounds, Context, Div, Entity, IntoElement, ParentElement as _, Pixels, Point, Render,
-    Styled as _, Subscription, Window, div,
+    Styled as _, Subscription, Window, div, point, px,
 };
 use layout::{Reach as Scrolls, ScrollFacts};
 use panehost::IdeTab;
@@ -56,7 +56,12 @@ impl CodePage {
         cx: &mut Context<'_, Self>,
     ) {
         if let Answer::Carry { row, at, phase } = answer {
-            return self.carry(row, (*at, *phase), cx);
+            self.carry(row, (point(px(at.x), px(at.y)), *phase), cx);
+            return;
+        }
+        if matches!(answer, Answer::Landed) {
+            self.bar.landed();
+            return cx.notify();
         }
         self.workspace
             .update(cx, |workspace, cx| workspace.answer(answer, window, cx));
@@ -72,7 +77,7 @@ impl CodePage {
             return (self.bar.reach(), Reach::default());
         }
         let workspace = self.workspace.read(cx);
-        let area: Option<Bounds<Pixels>> = workspace.pages.code.map(|(page, _)| page);
+        let area: Option<Bounds<Pixels>> = workspace.pages.code.map(|place| place.page);
         let pane = workspace.shown_pane();
         let pane = pane.filter(|_| area.is_some_and(|area| area.contains(&at)));
         let facts = pane.map_or(ScrollFacts::STILL, |pane| {

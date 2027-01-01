@@ -1,6 +1,7 @@
 mod attachment;
 pub(crate) mod dial;
 mod recovery;
+mod unsaid;
 mod wire;
 
 pub use attachment::Ends;
@@ -20,31 +21,35 @@ use tokio::io::{AsyncRead, AsyncWrite};
 use tokio_tungstenite::WebSocketStream;
 use tokio_tungstenite::tungstenite::Message;
 
+use crate::daemon::stream::unsaid::Unsaid;
 use crate::daemon::stream::wire::{frame_of, message_of};
 
 pub(crate) async fn pump<S>(
     socket: WebSocketStream<S>,
     ends: Ends,
+    unsaid: &Unsaid,
 ) -> End
 where
     S: AsyncRead + AsyncWrite + Unpin,
 {
     let (sink, stream) = socket.split();
-    let incoming = pin!(deliver_frames(stream, ends.frames));
-    let outgoing = pin!(send_messages(sink, ends.messages));
+    let incoming = pin!(deliver_frames(stream, ends.frames, unsaid));
+    let outgoing = pin!(send_messages(sink, ends.messages, unsaid));
     select(incoming, outgoing).await.factor_first().0
 }
 
 async fn deliver_frames<S>(
     stream: SplitStream<WebSocketStream<S>>,
     frames: Sender<DaemonFrame>,
+    unsaid: &Unsaid,
 ) -> End
 where
     S: AsyncRead + AsyncWrite + Unpin,
 {
     let decoded = stream
         .take_while(|message| ready(!matches!(message, Ok(Message::Close(_)))))
-        .filter_map(|message| ready(message.ok().and_then(|m| frame_of(&m))));
+        .filter_map(|message| ready(message.ok().and_then(|m| frame_of(&m))))
+        .inspect(|_| unsaid.heard());
     match relay(decoded, &frames).await {
         ControlFlow::Break(end) => end,
         ControlFlow::Continue(()) => End::Lost,
@@ -78,40 +83,64 @@ async fn deliver(
 async fn send_messages<S>(
     mut sink: SplitSink<WebSocketStream<S>, Message>,
     messages: Receiver<ClientMessage>,
+    unsaid: &Unsaid,
 ) -> End
 where
     S: AsyncRead + AsyncWrite + Unpin,
 {
-    let mut sent = true;
-    while sent && let Ok(message) = messages.recv().await {
-        sent = sink.send(message_of(&message)).await.is_ok();
+    unsaid.gather(&messages);
+    let mut is_open = true;
+    while is_open && say_all(&mut sink, unsaid).await.is_ok() {
+        is_open = unsaid.wait_for_more(&messages).await;
     }
-    if sent {
-        return End::ViewGone;
+    if is_open {
+        return End::Lost;
     }
-    End::Lost
+    End::ViewGone
+}
+
+async fn say_all<S>(
+    sink: &mut SplitSink<WebSocketStream<S>, Message>,
+    unsaid: &Unsaid,
+) -> tokio_tungstenite::tungstenite::Result<()>
+where
+    S: AsyncRead + AsyncWrite + Unpin,
+{
+    while let Some(message) = unsaid.next() {
+        sink.send(message_of(&message)).await?;
+        unsaid.sent();
+    }
+    Ok(())
 }
 
 #[cfg(test)]
 mod tests {
     use async_channel::unbounded;
-    use tokio::io::duplex;
+    use tokio::io::{AsyncWriteExt as _, DuplexStream, duplex};
+    use tokio_tungstenite::tungstenite::protocol::Role;
     use tokio_tungstenite::{accept_async, client_async};
 
     use super::*;
 
     const PIPE: usize = 64 * 1024;
 
-    async fn serve_greeting(far: tokio::io::DuplexStream) -> Message {
+    async fn serve_greeting(far: DuplexStream) -> Message {
         let mut daemon = accept_async(far).await.unwrap();
         let greeting = Message::binary(vec![0, b'h', b'i']);
         daemon.send(greeting).await.unwrap();
         daemon.next().await.unwrap().unwrap()
     }
 
-    async fn serve_close(far: tokio::io::DuplexStream) {
+    async fn serve_close(far: DuplexStream) {
         let mut daemon = accept_async(far).await.unwrap();
         daemon.close(None).await.unwrap();
+    }
+
+    async fn pump_all(
+        socket: WebSocketStream<DuplexStream>,
+        ends: Ends,
+    ) -> End {
+        pump(socket, ends, &Unsaid::default()).await
     }
 
     #[tokio::test]
@@ -121,7 +150,7 @@ mod tests {
         let (socket, _) = client_async("ws://terminal/ws", near).await.unwrap();
         let (frames, view_frames) = unbounded();
         let (view_messages, messages) = unbounded();
-        tokio::spawn(pump(socket, Ends { frames, messages }));
+        tokio::spawn(pump_all(socket, Ends { frames, messages }));
         view_messages
             .send(ClientMessage::Input("ls".into()))
             .await
@@ -144,12 +173,12 @@ mod tests {
         let (socket, _) = client_async("ws://terminal/ws", near).await.unwrap();
         let (frames, _view_frames) = unbounded();
         let (_view_messages, messages) = unbounded();
-        let end = pump(socket, Ends { frames, messages }).await;
+        let end = pump_all(socket, Ends { frames, messages }).await;
         server.await.unwrap();
         assert_eq!(end, End::Lost);
     }
 
-    async fn serve_exit(far: tokio::io::DuplexStream) {
+    async fn serve_exit(far: DuplexStream) {
         let mut daemon = accept_async(far).await.unwrap();
         let exit = Message::text(r#"{"type":"exit","code":0}"#);
         daemon.send(exit).await.unwrap();
@@ -171,7 +200,7 @@ mod tests {
         let (frames, view_frames) = unbounded();
         let (view_messages, messages) = unbounded();
         let keep = matches!(view, View::Kept).then_some((view_frames, view_messages));
-        let end = pump(socket, Ends { frames, messages }).await;
+        let end = pump_all(socket, Ends { frames, messages }).await;
         drop(keep);
         end
     }
@@ -185,5 +214,29 @@ mod tests {
     #[tokio::test]
     async fn the_end_of_a_stream_says_whether_the_session_or_only_the_connection_ended() {
         check_all().await;
+    }
+    async fn type_when_heard(
+        (frames, messages): (&Receiver<DaemonFrame>, &Sender<ClientMessage>),
+        typed: ClientMessage,
+    ) {
+        frames.recv().await.unwrap();
+        messages.try_send(typed).unwrap();
+    }
+
+    #[tokio::test]
+    async fn a_key_that_finds_the_connection_broken_is_not_lost() {
+        let (reader, mut daemon) = duplex(PIPE);
+        let (writer, unread) = duplex(PIPE);
+        drop(unread);
+        let broken = tokio::io::join(reader, writer);
+        let socket = WebSocketStream::from_raw_socket(broken, Role::Client, None).await;
+        daemon.write_all(&[0x82, 2, 1, b'$']).await.unwrap();
+        let (frames, view_frames) = unbounded();
+        let (view_messages, messages) = unbounded();
+        let (ends, unsaid) = (Ends { frames, messages }, Unsaid::default());
+        let typed = ClientMessage::Input("l".into());
+        let typing = type_when_heard((&view_frames, &view_messages), typed.clone());
+        let (end, ()) = tokio::join!(pump(socket, ends, &unsaid), typing);
+        assert_eq!((end, unsaid.next()), (End::Lost, Some(typed)));
     }
 }

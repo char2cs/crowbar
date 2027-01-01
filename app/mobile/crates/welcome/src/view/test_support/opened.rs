@@ -5,10 +5,12 @@ use std::time::Duration;
 
 use gpui::{
     App, AppContext as _, Context, Edges, Entity, Hsla, IntoElement, Modifiers, ParentElement as _,
-    Pixels, Render, Styled as _, TestAppContext, VisualTestContext, Window, div, px, size,
+    Pixels, Render, ScrollDelta, ScrollEvent, Styled as _, TestAppContext, VisualTestContext,
+    Window, div, point, px, size,
 };
+use platform::KeyboardKind;
 use protocol::HostId;
-use sheet::{Answer, Frame, GlassButton, Phase, Point, Request};
+use sheet::{Answer, Frame, GlassButton, KeyboardHolder, Phase, Point, Request};
 use tokio::runtime::Runtime;
 use transport::{HostRegistry, MemoryTokenStore, Transport};
 use ui::{PartState, ReadPart, Readout, Surface, Theme};
@@ -190,6 +192,41 @@ impl<'a> Opened<'a> {
         }
     }
 
+    pub(crate) fn scale_text(
+        &mut self,
+        scale: f32,
+    ) {
+        self.cx
+            .update(|_, cx| Theme::app(cx).with_text_scale(scale).install(cx));
+        self.settle();
+    }
+
+    pub(crate) fn scroll(
+        &mut self,
+        way: f32,
+    ) {
+        let position = point(px(100.0), px(340.0));
+        self.cx.simulate_event(ScrollEvent {
+            position,
+            delta: ScrollDelta::Pixels(point(px(0.0), px(-way))),
+            ..ScrollEvent::default()
+        });
+        self.settle();
+    }
+
+    pub(crate) fn raise_keyboard(
+        &mut self,
+        height: f32,
+    ) {
+        self.answer(&Answer::Keyboard {
+            height,
+            duration: 0.25,
+            curve: 7,
+            holder: KeyboardHolder::Gpui,
+        });
+        self.settle();
+    }
+
     pub(crate) fn stand_on(
         &mut self,
         device: Device,
@@ -349,6 +386,15 @@ impl<'a> Opened<'a> {
         self.cx.run_until_parked();
     }
 
+    pub(crate) fn open_link(
+        &mut self,
+        link: &str,
+    ) {
+        self.view
+            .update(self.cx, |view, cx| view.open_link(link, cx));
+        self.cx.run_until_parked();
+    }
+
     pub(crate) fn reduce_motion(&mut self) {
         self.cx.update(|_, cx| cx.set_global(ui::Motion::reduced()));
         self.pass(Duration::ZERO);
@@ -365,6 +411,15 @@ impl<'a> Opened<'a> {
             _ => None,
         });
         shown.collect()
+    }
+
+    pub(crate) fn keyboards(&self) -> Vec<KeyboardKind> {
+        let told = self.events().into_iter();
+        let chosen = told.filter_map(|event| match event {
+            Event::Keyboard(kind) => Some(kind),
+            _ => None,
+        });
+        chosen.collect()
     }
 
     pub(crate) fn cameras(&self) -> Vec<Request> {

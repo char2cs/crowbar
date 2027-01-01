@@ -21,4 +21,12 @@ type MoveThreads interface {
 		requestID string,
 		note string,
 	) error
+	CancelMove(
+		ctx context.Context,
+		id string,
+		withdrawal ledgermove.Withdrawal,
+	) (
+		withdrawn string,
+		err error,
+	)
 }

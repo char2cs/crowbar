@@ -16,14 +16,14 @@ struct PartButton: View {
     switch button.role {
     case .main:
       pressable.buttonStyle(.glassProminent).tint(look.accent)
-    case .dangerous:
-      pressable.buttonStyle(.glass).foregroundStyle(look.danger)
-    case .plain, .cancel:
+    case .plain, .cancel, .dangerous:
       pressable.buttonStyle(.glass)
     }
   }
 
   private var pressable: some View {
-    Button(action: press) { Text(button.title).lineLimit(1) }
+    Button(action: press) {
+      Text(button.title).lineLimit(1).foregroundStyle(look.words(on: button))
+    }
   }
 }

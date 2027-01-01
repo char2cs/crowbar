@@ -245,13 +245,14 @@ func (u unkeyed) KeyOf(
 func TestThreadingGet_AThreadMovingWhereNoKeyNamesIsStillThere(t *testing.T) {
 	broken := errors.New("disk")
 	tests := []struct {
-		name string
-		to   string
-		err  error
-		want error
+		name  string
+		to    string
+		err   error
+		want  error
+		moves *folder.Placement
 	}{
-		{name: "to the space root", err: problem.ErrNotFound},
-		{name: "to a folder that is gone", to: "gone", err: problem.ErrNotFound},
+		{name: "to the space root", err: problem.ErrNotFound, moves: &folder.Placement{Order: folder.NoPosition}},
+		{name: "to a folder that is gone", to: "gone", err: problem.ErrNotFound, moves: &folder.Placement{Folder: "gone", Order: folder.NoPosition}},
 		{name: "a folder that cannot be read", to: "f1", err: broken, want: broken},
 	}
 	for _, tc := range tests {
@@ -267,6 +268,7 @@ func TestThreadingGet_AThreadMovingWhereNoKeyNamesIsStillThere(t *testing.T) {
 
 			require.ErrorIs(t, err, tc.want)
 			assert.Empty(t, got.PendingMove)
+			assert.Equal(t, tc.moves, got.MovingTo)
 		})
 	}
 }

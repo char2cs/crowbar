@@ -5,7 +5,7 @@ use gpui::{
     StatefulInteractiveElement, Styled, div, px,
 };
 use ui::PartRole;
-use ui::{Icon, IconName, VirtualRows};
+use ui::{Extents, Icon, IconName, VirtualRows};
 
 use crate::look::Look;
 use crate::look::sight::Sight;
@@ -16,6 +16,8 @@ use crate::view::draw::words;
 
 const TOP: f32 = 4.0;
 pub(crate) const FIELD: f32 = 52.0;
+const FIELD_LINE: f32 = 20.0;
+const FIELD_ROOM: f32 = 8.0;
 const SIDE: f32 = 12.0;
 const EDGE: f32 = 8.0;
 const STEP: f32 = 18.0;
@@ -52,6 +54,21 @@ impl View {
         Some(finder.into_any_element())
     }
 
+    fn found_extents(
+        &self,
+        hit: &Hit,
+    ) -> Extents {
+        if !hit.look.is_huge() {
+            return self.finder.extents(hit.look.scale);
+        }
+        let heights = self.finder.found.iter().map(|found| hit.points(found));
+        let ends = heights.scan(0.0, |end, height| {
+            *end += height * hit.look.scale;
+            Some(*end)
+        });
+        Extents::Stacked(std::iter::once(0.0).chain(ends).collect::<Vec<_>>().into())
+    }
+
     fn search_field(
         &self,
         look: &Look,
@@ -65,7 +82,7 @@ impl View {
         let text = self.finder.field.read(cx).text().to_owned();
         let field_sight = Sight::new(
             "Search threads",
-            PartRole::Field,
+            PartRole::Search,
             Thing::Other("search".to_owned()),
         )
         .valued(Some(text).filter(|text| !text.is_empty()));
@@ -73,7 +90,7 @@ impl View {
             .flex()
             .flex_none()
             .items_center()
-            .h(px(FIELD))
+            .h(px(FIELD).max(look.points(FIELD_LINE) + px(FIELD_ROOM)))
             .mx(px(SIDE))
             .pl(px(SIDE + TOP))
             .gap(px(EDGE))
@@ -148,9 +165,11 @@ impl View {
             found: Rc::clone(&self.finder.found),
             tray: self.tree.removals().tray().clone(),
             now: self.clock.now(),
+            width: self.width(),
         };
         let below = self.keyboard.max(self.stand.insets.bottom);
-        let rows = VirtualRows::new(self.finder.extents(look.scale), move |range, _, _| {
+        let extents = self.found_extents(&hit);
+        let rows = VirtualRows::new(extents, move |range, _, _| {
             let shown = hit.found.get(range).unwrap_or_default();
             shown.iter().map(|found| hit.drawn(found)).collect()
         });
@@ -176,6 +195,7 @@ mod tests {
 
     use crate::test_support::screen::Screen;
     use sheet::{Answer, KeyboardHolder};
+    use ui::{Theme, ThemeMode};
 
     #[gpui::test]
     fn it_is_not_there_until_it_is_pulled_and_then_the_lists_are_not(cx: &mut TestAppContext) {
@@ -197,5 +217,22 @@ mod tests {
         let last = screen.elements().into_iter().next_back();
         let end = last.map(|element| f32::from(element.frame.bottom()));
         assert!(end.is_some_and(|end| end <= 374.0), "{end:?}");
+    }
+
+    #[gpui::test]
+    fn the_search_field_holds_the_line_that_is_typed(cx: &mut TestAppContext) {
+        let mut screen = Screen::at_home(cx);
+        screen.cx.update(|_, cx| {
+            let dark = Theme::app(cx).with_mode(ThemeMode::Dark);
+            dark.install(cx);
+        });
+        screen.pull_search();
+        for (scale, field) in [(1.0, 52.0), (3.0, 68.0)] {
+            screen
+                .cx
+                .update(|window, _| window.set_rem_size(gpui::px(16.0 * scale)));
+            screen.refresh();
+            assert_eq!(screen.raised(), [field], "at {scale}");
+        }
     }
 }

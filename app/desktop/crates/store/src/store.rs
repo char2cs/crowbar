@@ -33,10 +33,13 @@ use tokio::runtime::Handle;
 
 use crate::model::live::DiskFiles;
 use crate::model::live::Fleet;
+use crate::model::live::FleetWiring;
 use crate::model::live::Follower;
 use crate::model::live::HostDesk;
 use crate::model::live::HostSpec;
 use crate::model::live::Hub;
+use crate::model::live::OutcomeSink;
+use crate::model::live::Presence;
 use crate::model::live::SettingsSlot;
 use crate::model::live::State;
 use crate::model::live::{Dialled, SlotWiring, relay_for, slot_for};
@@ -87,31 +90,33 @@ impl Store {
             desk,
             signal,
             outcome,
+            longest_wait,
         } = wiring;
         let (slots, dials) = slots_for(transport, &desk, hosts);
         let followed: Vec<(String, daemonapi::Client)> = slots
             .iter()
             .map(|slot| (slot.spec.id.clone(), slot.client.clone()))
             .collect();
-        let mut state = State::new(slots);
         let settings = SettingsSlot::default();
+        let mut state = State::new(slots);
         state.settings = settings.clone();
         state.keep_files_beside(&desk.notes);
         desk.extensions.wake(Arc::clone(&signal));
         let hub = Hub::new(state, signal);
-        let fleet = Fleet::new(handle, &hub, (transport, Arc::clone(&outcome)));
+        let fleet = Fleet::new(
+            handle,
+            &hub,
+            FleetWiring {
+                transport,
+                outcome: Arc::clone(&outcome),
+                longest_wait,
+            },
+        );
         followed
             .into_iter()
             .zip(dials)
             .for_each(|(followed, dial)| fleet.run(followed, dial));
-        let commands = SidebarCommands {
-            hub: Arc::clone(&hub),
-            handle: handle.clone(),
-            outcome,
-            fleet: Arc::clone(&fleet),
-            files: Arc::new(DiskFiles::default()),
-            follower: Follower::MAIN,
-        };
+        let commands = commands_on(&fleet, outcome);
         Self {
             hub,
             commands,
@@ -144,6 +149,10 @@ impl Store {
             follower,
             ..self.commands.clone()
         }
+    }
+
+    pub fn presence(&self) -> &Presence {
+        self.fleet.presence()
     }
 
     pub fn serves(command: &Command) -> bool {
@@ -186,6 +195,20 @@ fn slots_for(
 impl Drop for Store {
     fn drop(&mut self) {
         self.fleet.stop_all();
+    }
+}
+
+fn commands_on(
+    fleet: &Arc<Fleet>,
+    outcome: OutcomeSink,
+) -> SidebarCommands {
+    SidebarCommands {
+        hub: Arc::clone(fleet.hub()),
+        handle: fleet.handle().clone(),
+        outcome,
+        fleet: Arc::clone(fleet),
+        files: Arc::new(DiskFiles::default()),
+        follower: Follower::MAIN,
     }
 }
 
@@ -270,6 +293,7 @@ mod tests {
             desk,
             signal: Arc::new(move || wake.notify_one()),
             outcome: Arc::new(move |outcome| keep.lock().unwrap().push(outcome)),
+            longest_wait: crate::test_support::LONGEST_WAIT,
         };
         let data = Store::start_with(&Handle::current(), &transport, vec![(spec, dial)], wiring);
         Rig {

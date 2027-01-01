@@ -4,6 +4,8 @@ import XCTest
 @testable import Crowbar
 
 final class FingersTests: XCTestCase {
+  private static let begins = Data(#"{"kind":"swipe","begins":true}"#.utf8)
+
   private struct Case {
     let moved: CGPoint
     let speed: CGPoint
@@ -16,9 +18,16 @@ final class FingersTests: XCTestCase {
 
   private final class Landing: UITouch {
     private let place: CGPoint
+    private let touched: UIView?
 
-    init(at place: CGPoint) {
+    override var view: UIView? { touched }
+
+    init(
+      at place: CGPoint,
+      on touched: UIView? = nil
+    ) {
       self.place = place
+      self.touched = touched
       super.init()
     }
 
@@ -33,7 +42,7 @@ final class FingersTests: XCTestCase {
       Case(moved: CGPoint(x: 4, y: 1), speed: CGPoint(x: 900, y: 90)),
     ]
     for item in cases {
-      let (host, rust) = (UIView(), Rust())
+      let (host, rust) = (UIViewController(), Rust())
       let landed = CGPoint(x: 2, y: 400)
       let pan = SlideTests.HeldPan(
         .possible,
@@ -46,14 +55,27 @@ final class FingersTests: XCTestCase {
       pan.touches = 1
       _ = fingers.gestureRecognizer(pan, shouldReceive: Landing(at: CGPoint(x: 300, y: 9)))
       _ = fingers.gestureRecognizerShouldBegin(pan)
-      let touch = FingerTouch(at: landed, movement: CGPoint(x: 10, y: 1), in: host)
+      let touch = FingerTouch(at: landed, movement: CGPoint(x: 10, y: 1), in: host.view)
       XCTAssertEqual(rust.told, [.findSwipe(touch)])
     }
   }
 
   @MainActor
+  func testAFingerOnANoteBelongsToTheNote() {
+    let host = UIViewController()
+    let fingers = Fingers(on: host, answers: Answers(ask: { _ in Data() }), tell: { _ in })
+    let note = NoteView(strip: nil, say: { _ in })
+    host.view.addSubview(note)
+    let cases: [(UIView, Bool)] = [(host.view, true), (note, false), (note.words, false)]
+    for (touched, isHeard) in cases {
+      let touch = Landing(at: .zero, on: touched)
+      XCTAssertEqual(fingers.gestureRecognizer(fingers.pan, shouldReceive: touch), isHeard)
+    }
+  }
+
+  @MainActor
   func testASlideContainsWhatTheFingerCoveredBeforeItBegan() {
-    let (host, rust, pan) = (UIView(), Rust(), SlideTests.HeldPan(.possible))
+    let (host, rust, pan) = (UIViewController(), Rust(), SlideTests.HeldPan(.possible))
     let fingers = Fingers(on: host, pan: pan, answers: Answers(ask: rust.ask), tell: rust.say)
     let slides = [
       Travel(before: 309, during: 0), Travel(before: 0, during: 60), Travel(before: 3, during: 40),
@@ -61,7 +83,7 @@ final class FingersTests: XCTestCase {
     for slide in slides { move(pan, slide, over: fingers) }
     let wanted = [309, 309, 0, 60, 3, 43].map { Spot(CGPoint(x: $0, y: 0)) }
     XCTAssertEqual(rust.told.compactMap(\.travelled), wanted)
-    XCTAssertIdentical(pan.view, host)
+    XCTAssertIdentical(pan.view, host.view)
   }
 
   @MainActor
@@ -85,8 +107,8 @@ final class FingersTests: XCTestCase {
       (#"{"kind":"swipe","begins":false}"#, false),
       ("", false),
     ] {
-      let host = UIView()
-      let touch = FingerTouch(at: .zero, movement: .zero, in: host)
+      let host = UIViewController()
+      let touch = FingerTouch(at: .zero, movement: .zero, in: host.view)
       let fingers = Fingers(
         on: host,
         answers: Answers(ask: { $0 == .findSwipe(touch) ? Data(answer.utf8) : Data() }),
@@ -97,8 +119,32 @@ final class FingersTests: XCTestCase {
   }
 
   @MainActor
+  func testWhileSomethingStandsOverThePagesAFingerMovesNothingUnderIt() {
+    let (host, rust) = (HandController(), Rust(each: { _ in Self.begins }))
+    let fingers = Fingers(on: host, answers: Answers(ask: rust.ask), tell: rust.say)
+    let covers = Covers(over: host, moves: HandController.moves)
+    let cover = covers.put(HandController()) {}
+    XCTAssertFalse(fingers.gestureRecognizer(fingers.pan, shouldReceive: Landing(at: .zero)))
+    XCTAssertFalse(fingers.gestureRecognizerShouldBegin(fingers.pan))
+    XCTAssertEqual(rust.told, [])
+    host.arrive()
+    covers.take(cover)
+    XCTAssertTrue(fingers.gestureRecognizer(fingers.pan, shouldReceive: Landing(at: .zero)))
+    XCTAssertTrue(fingers.gestureRecognizerShouldBegin(fingers.pan))
+  }
+
+  @MainActor
+  func testAPanThatIsLetGoStaysReadyForTheNextFinger() {
+    let answers = Answers(ask: { _ in Data() })
+    let fingers = Fingers(on: UIViewController(), answers: answers, tell: { _ in })
+    fingers.letGo()
+    XCTAssertTrue(fingers.pan.isEnabled)
+  }
+
+  @MainActor
   func testScrollersWaitForThePan() {
-    let fingers = Fingers(on: UIView(), answers: Answers(ask: { _ in Data() }), tell: { _ in })
+    let answers = Answers(ask: { _ in Data() })
+    let fingers = Fingers(on: UIViewController(), answers: answers, tell: { _ in })
     let scroller = UIScrollView()
     let elsewhere = UIPanGestureRecognizer()
     UIView().addGestureRecognizer(elsewhere)

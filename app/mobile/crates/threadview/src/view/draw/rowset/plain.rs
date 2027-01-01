@@ -1,6 +1,6 @@
 use gpui::{
     AnyElement, InteractiveElement, IntoElement, ParentElement, StatefulInteractiveElement, Styled,
-    div,
+    div, px,
 };
 use sidebar::Intent;
 use ui::{Icon, IconName, Skeleton};
@@ -88,14 +88,14 @@ impl Rowset {
             .relative()
             .mx(look.points(NOTE_TOP))
             .h(look.points(ROW))
-            .px(look.points(TOP + NOTE_TOP))
-            .gap(look.points(TOP + NOTE_TOP))
+            .px(px(TOP + NOTE_TOP))
+            .gap(px(TOP + NOTE_TOP))
             .flex()
             .items_center()
             .rounded(look.points(CORNER))
             .active(move |style| style.bg(pressed))
             .on_click(move |_, _, cx| tell(&view, cx, |view, cx| view.perform(intent.clone(), cx)))
-            .child(Icon::new(icon).size(look.points(GLYPH)).color(look.ink()))
+            .child(Icon::new(icon).size(look.picture(GLYPH)).color(look.ink()))
             .child(
                 div()
                     .text_size(Look::size(NAME))
@@ -189,6 +189,7 @@ mod tests {
     fn a_long_error_ends_above_what_follows_it(cx: &mut TestAppContext) {
         let mut screen = Screen::at_home(cx);
         holds(&mut screen, &failed(&"it is not a repository ".repeat(8)));
+        screen.cx.simulate_resize(gpui::size(px(402.0), px(1200.0)));
         for scale in [1.0, 2.0] {
             let size = |window: &mut Window, _: &mut App| window.set_rem_size(px(16.0 * scale));
             screen.cx.update(size);
@@ -202,7 +203,7 @@ mod tests {
     #[gpui::test]
     fn each_thing_one_can_press_has_a_name_of_its_own(cx: &mut TestAppContext) {
         let mut screen = Screen::at_home(cx);
-        screen.shell.is(HostState::Down);
+        screen.shell.is(HostState::NotAvailable);
         holds(&mut screen, &failed("no"));
         let pressed = screen.ids("press");
         let mut names = pressed.clone();

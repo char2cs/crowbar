@@ -38,6 +38,7 @@ mod tests {
     use sidebar::{Command, OwnerValues, ProjectId, Sink as _};
 
     use super::*;
+    use crate::shell::inbox::signal::data_signal::LONGEST_WAIT;
 
     struct NoDaemon;
 
@@ -73,6 +74,7 @@ mod tests {
             desk: desk(),
             signal: Arc::new(|| {}),
             outcome: Arc::new(|_| {}),
+            longest_wait: LONGEST_WAIT,
         };
         store::Store::start(runtime.handle(), &transport, Vec::new(), wiring)
     }

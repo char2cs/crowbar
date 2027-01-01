@@ -1,12 +1,17 @@
 use std::cell::RefCell;
 
+use platform::KeyboardKind;
 use sheet::Request;
 use ui::Appearance;
 
 use crate::phone::swift::voice::Voice;
 
 #[derive(Debug, Default)]
-pub(crate) struct Spoken(RefCell<Vec<Request>>, RefCell<Vec<Appearance>>);
+pub(crate) struct Spoken(
+    RefCell<Vec<Request>>,
+    RefCell<Vec<Appearance>>,
+    RefCell<Vec<KeyboardKind>>,
+);
 
 impl Voice for Spoken {
     fn say(
@@ -22,6 +27,13 @@ impl Voice for Spoken {
     ) {
         self.1.borrow_mut().push(ground);
     }
+
+    fn choose_keyboard(
+        &self,
+        kind: KeyboardKind,
+    ) {
+        self.2.borrow_mut().push(kind);
+    }
 }
 
 impl Spoken {
@@ -32,8 +44,26 @@ impl Spoken {
         self.0.borrow().iter().rev().find_map(find)
     }
 
+    pub(crate) fn all<Found>(
+        &self,
+        find: impl Fn(&Request) -> Option<Found>,
+    ) -> Vec<Found> {
+        self.0.borrow().iter().filter_map(find).collect()
+    }
+
     pub(crate) fn grounds(&self) -> Vec<Appearance> {
         self.1.borrow().clone()
+    }
+
+    pub(crate) fn keyboards(&self) -> Vec<KeyboardKind> {
+        self.2.borrow().clone()
+    }
+
+    pub(crate) fn times(
+        &self,
+        is_meant: impl Fn(&Request) -> bool,
+    ) -> usize {
+        self.0.borrow().iter().filter(|said| is_meant(said)).count()
     }
 
     pub(crate) fn count(&self) -> usize {

@@ -1,5 +1,5 @@
 import { knowThread, resetKnownThreads } from '@/__tests__/__fixtures__/workspace/known-threads'
-import { act, render, screen } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import { createElement, createRef } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -42,6 +42,8 @@ vi.mock('@/lib/terminal/terminal-sessions', () => ({
 import { XtermTerminal } from '@/features/terminal/components/terminal'
 import type { TerminalFocusHandle } from '@/features/terminal/components/connection/terminal-focus-handle'
 import { useTerminalStore } from '@/features/terminal/stores/terminal-store'
+import * as platform from '@/lib/shell/platform'
+import { useDeviceTraits } from '@/lib/shell/device-traits'
 import { hostDotLabel } from '@/features/hosts/lib/probe/host-tone'
 import { getOrCreateHostRuntime } from '@/features/hosts/host-runtime-registry'
 import { reportChannelClosed, useConnectionStore } from '@/lib/ws/connection/connection-store'
@@ -58,6 +60,8 @@ beforeEach(() => {
   bridge.unreachable = false
   bridge.hung = false
   bridge.written = []
+  vi.restoreAllMocks()
+  useDeviceTraits.setState({ traits: [] })
   localStorage.clear()
   useTerminalStore.setState({ sessions: new Map() })
   resetKnownThreads()
@@ -132,6 +136,21 @@ describe('XtermTerminal', () => {
     await mount({ workspaceId: 'ws-1', ref })
     await act(async () => ref.current?.send('\x1b[A'))
     expect(bridge.written).toEqual(['\x1b[A'])
+  })
+
+  it.each([
+    ['takes the keyboard', ['hardwareKeyboard'] as const, true],
+    ['leaves the keys on the screen away', [] as const, false],
+  ])('on a phone it %s when shown', async (_case, traits, isTyped) => {
+    vi.spyOn(platform, 'isPhone').mockReturnValue(true)
+    useDeviceTraits.setState({ traits: [...traits] })
+    const room = new DOMRect(0, 0, 800, 600)
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(room)
+    knowThread({ projectId: 'p', repoId: 'r', wsId: 'ws-1' })
+    const { container } = await mount({ workspaceId: 'ws-1' })
+    await waitFor(() => expect(container.querySelector('.xterm')).not.toBeNull())
+    await act(async () => {})
+    expect(container.contains(document.activeElement)).toBe(isTyped)
   })
 
   describe('while its host is not there', () => {

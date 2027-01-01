@@ -1,3 +1,4 @@
+mod called_off;
 mod path;
 mod settling;
 
@@ -17,6 +18,7 @@ impl View {
         cx: &mut Context<'_, Self>,
     ) {
         let was = self.shelf.active().map(|space| space.id.clone());
+        let waited = self.waiting();
         self.shelf.refresh();
         let is = self.shelf.active().map(|space| space.id.clone());
         if was != is {
@@ -26,6 +28,7 @@ impl View {
             self.leave_for_home(cx);
         }
         self.follow_shelf(cx);
+        self.return_called_off(waited, cx);
     }
 
     fn follow_shelf(

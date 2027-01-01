@@ -1,24 +1,21 @@
 use gpui::{Bounds, Context, Pixels, WindowId};
 use panehost::{LayoutSnapshot, PaneWindow, SidebarPanel, VisiblePane};
-use protocol::PaneId;
 use sidebar::PanelEntry;
 use stage::Page;
-use webview::{Corners, Placement};
+use stageview::WebPlace;
+use webview::Corners;
 
 use crate::look::page_look::look_of;
 use crate::workspace::Workspace;
 use crate::workspace::pane::page::kinds::Kinds;
-use crate::workspace::pane::page::pages::Place;
 use crate::workspace::part::section::Section;
 use crate::workspace::part::trouble::Trouble as _;
-
-const OPAQUE: f32 = 1.0;
 
 impl Workspace {
     pub fn place(
         &mut self,
         page: Page,
-        place: Option<Place>,
+        place: Option<WebPlace>,
         cx: &mut Context<'_, Self>,
     ) {
         let Some(held) = self.pages.place_on(page) else {
@@ -27,7 +24,6 @@ impl Workspace {
         if *held != place {
             *held = place;
             self.sync(cx);
-            self.tell_the_chat_its_height(0.0);
         }
     }
 
@@ -92,24 +88,39 @@ impl Workspace {
         panels.into_iter().find(|entry| &entry.panel == shown)
     }
 
+    pub(super) fn visible_on(
+        &self,
+        page: Page,
+    ) -> Option<VisiblePane> {
+        match page {
+            Page::Thread => self.chat_place(),
+            Page::Code => self.tab_place(),
+            Page::Files => self.panel_place(),
+            Page::Threads => None,
+        }
+    }
+
     fn chat_place(&self) -> Option<VisiblePane> {
-        let nowhere = (Bounds::default(), Bounds::default());
-        let place = self.pages.chat.unwrap_or(nowhere);
-        Some(VisiblePane {
-            corners: self.pages.chat_corners,
-            ..placed(self.chat()?, place)
-        })
+        let corners = self.pages.chat_corners;
+        let nowhere = VisiblePane::whole(self.chat()?, within(Bounds::default()), corners);
+        let Some(place) = self.pages.chat else {
+            return Some(nowhere);
+        };
+        Some(placed(nowhere, place))
     }
 
     fn tab_place(&self) -> Option<VisiblePane> {
         let pane = self.shown_pane()?;
         let is_page = !self.editors.draws(&pane) && !self.terminals.is_terminal(&pane);
         let place = self.pages.code.filter(|_| is_page)?;
-        Some(placed(pane, place))
+        Some(placed(
+            VisiblePane::whole(pane, within(Bounds::default()), Corners::default()),
+            place,
+        ))
     }
 
     fn panel_place(&self) -> Option<VisiblePane> {
-        let (page, clip) = self.pages.panel?;
+        let place = self.pages.panel?;
         let entry = self.shown_panel()?;
         let context = self.folder.panel_context();
         let panel = SidebarPanel {
@@ -120,39 +131,30 @@ impl Workspace {
             folder_id: context.folder_id,
             window: None,
         };
-        let placed = VisiblePane::sidebar(panel, within(clip), Corners::default());
-        let placed = placed.or_tell("placing a panel")?;
-        Some(VisiblePane {
-            page: within(page),
-            ..placed
-        })
+        let nowhere = within(Bounds::default());
+        let panel = VisiblePane::sidebar(panel, nowhere, Corners::default());
+        Some(placed(panel.or_tell("placing a panel")?, place))
     }
 }
 
-fn placed(
-    pane: PaneId,
-    (page, clip): Place,
+pub(super) fn placed(
+    visible: VisiblePane,
+    place: WebPlace,
 ) -> VisiblePane {
     VisiblePane {
-        page: within(page),
-        ..VisiblePane::whole(pane, within(clip), Corners::default())
+        bounds: within(place.seen),
+        page: within(place.page),
+        keyboard: Some(place.covered.into()),
+        ..visible
     }
 }
 
-pub(super) fn within(bounds: Bounds<Pixels>) -> webview::Bounds {
+fn within(bounds: Bounds<Pixels>) -> webview::Bounds {
     webview::Bounds {
         x: bounds.origin.x.into(),
         y: bounds.origin.y.into(),
         width: bounds.size.width.into(),
         height: bounds.size.height.into(),
-    }
-}
-
-pub(super) fn placement((page, seen): Place) -> Placement {
-    Placement {
-        page: within(page),
-        clip: within(seen),
-        opacity: OPAQUE,
     }
 }
 

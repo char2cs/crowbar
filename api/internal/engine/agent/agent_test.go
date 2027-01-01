@@ -123,6 +123,17 @@ type fakePlacement struct {
 	placed []placed
 	paths  map[string]string
 	owners map[string]string
+	broken error
+}
+
+func (p *fakePlacement) Standing(
+	context.Context,
+	thread.ID,
+) (
+	*folder.Placement,
+	error,
+) {
+	return nil, nil
 }
 
 func (p *fakePlacement) Place(
@@ -133,6 +144,9 @@ func (p *fakePlacement) Place(
 ) error {
 	p.mu.Lock()
 	defer p.mu.Unlock()
+	if p.broken != nil {
+		return p.broken
+	}
 	p.placed = append(p.placed, placed{thread: id, placement: placement})
 	return nil
 }
@@ -537,6 +551,7 @@ func newPorts(
 		LedgerFeed:          w.ledger,
 		ThreadFolders:       w.threadsAt,
 		OwnedFolders:        w.owned,
+		PlaceNames:          unnamed{},
 		ThreadOffset:        fakeOffset(offsetSeq),
 		Operations:          w.operations,
 		ParkedOperations:    w.parked,
@@ -2033,4 +2048,17 @@ func (w world) busy(
 	require.NoError(t, err)
 	_, _, err = w.ledger.Append(t.Context(), id, started)
 	require.NoError(t, err)
+}
+
+type unnamed struct{}
+
+func (unnamed) PlaceName(
+	context.Context,
+	thread.ID,
+	string,
+) (
+	string,
+	error,
+) {
+	return "", nil
 }

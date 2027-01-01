@@ -1,10 +1,9 @@
-use gpui::{AppContext as _, Context, Entity, WeakEntity, Window};
+use gpui::{App, AppContext as _, Context, Entity, WeakEntity, Window};
 use protocol::PaneId;
 use sheet::{Request, Shortcut};
 use terminalview::TerminalView;
 
 use crate::terminal_page::TerminalPage;
-use crate::terminal_page::key_row::letters_with_control;
 use crate::terminal_page::said::Said;
 use crate::workspace::Workspace;
 use crate::workspace::part::event::Event;
@@ -57,6 +56,14 @@ impl Workspace {
         self.claimed = shown;
     }
 
+    pub(crate) fn take_the_size_back(
+        &mut self,
+        cx: &Context<'_, Self>,
+    ) {
+        self.claimed = None;
+        self.claim_shown_terminal(cx);
+    }
+
     fn terminal_said(
         &mut self,
         page: &Entity<TerminalPage>,
@@ -70,11 +77,7 @@ impl Workspace {
                 cx.notify();
                 cx.emit(Event::Ask(Box::new(Request::Keys { items })));
             },
-            Said::Left if self.typing.as_ref() == Some(&page) => {
-                self.typing = None;
-                cx.notify();
-                cx.emit(Event::Ask(Box::new(Request::Keys { items: Vec::new() })));
-            },
+            Said::Left if self.typing.as_ref() == Some(&page) => self.stop_typing(cx),
             Said::Left => {},
             Said::LookUp(selected) => Self::look_up(&selected, cx),
             Said::Held { at, offered } => {
@@ -83,11 +86,38 @@ impl Workspace {
         }
     }
 
+    fn stop_typing(
+        &mut self,
+        cx: &mut Context<'_, Self>,
+    ) {
+        self.typing = None;
+        cx.notify();
+        cx.emit(Event::Ask(Box::new(Request::Keys { items: Vec::new() })));
+    }
+
+    pub(crate) fn drop_closed_terminals(
+        &mut self,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let layout = self.layout.layout();
+        self.terminal_pages
+            .retain(|pane, _| layout.pane(pane).is_some());
+        let Some(typing) = &self.typing else {
+            return;
+        };
+        let mut pages = self.terminal_pages.values();
+        if !pages.any(|page| page.downgrade() == *typing) {
+            self.stop_typing(cx);
+        }
+    }
+
     #[must_use]
-    pub fn shortcuts(&self) -> Vec<Shortcut> {
-        let typing = self.typing.as_ref();
-        let is_there = typing.is_some_and(|page| page.upgrade().is_some());
-        is_there.then(letters_with_control).unwrap_or_default()
+    pub fn shortcuts(
+        &self,
+        cx: &App,
+    ) -> Vec<Shortcut> {
+        let typing = self.typing.as_ref().and_then(WeakEntity::upgrade);
+        typing.map_or_default(|page| page.read(cx).chords(cx))
     }
 
     pub(crate) fn key_pressed(

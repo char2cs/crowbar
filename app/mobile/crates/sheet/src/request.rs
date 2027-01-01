@@ -1,7 +1,8 @@
 pub(crate) mod alert;
 pub(crate) mod field;
-pub(crate) mod held_row;
+pub(crate) mod glass;
 pub(crate) mod palette;
+pub(crate) mod row;
 pub(crate) mod scheme;
 pub(crate) mod tick;
 
@@ -14,8 +15,11 @@ use crate::part::entry::Entry;
 use crate::part::group::Group;
 use crate::part::keyboard::shortcut::Shortcut;
 use crate::request::alert::Alert;
-use crate::request::held_row::HeldRow;
+use crate::request::glass::capsule::Capsule;
+use crate::request::glass::note::Note;
 use crate::request::palette::Palette;
+use crate::request::row::drop_operation::DropOperation;
+use crate::request::row::held_row::HeldRow;
 use crate::request::scheme::Scheme;
 use crate::request::tick::Tick;
 use crate::shape::color::Color;
@@ -48,10 +52,15 @@ pub enum Request {
     Row {
         row: Option<HeldRow>,
     },
+    Drop {
+        operation: DropOperation,
+        frame: Option<Frame>,
+    },
     Elements {
         times_at_rest: u64,
         items: Vec<Element>,
     },
+    ScreenChanged,
     Swipe {
         begins: bool,
     },
@@ -66,11 +75,15 @@ pub enum Request {
         corner: f32,
         ink: Color,
     },
+    CloseSheets,
     CloseCamera,
     PickPicture {
         id: String,
         types: Vec<String>,
         max_bytes: u64,
+    },
+    DropFiles {
+        paths: Vec<String>,
     },
     NewThread {
         title: String,
@@ -79,6 +92,14 @@ pub enum Request {
     HideNewThread,
     HeaderButtons {
         buttons: Vec<GlassButton>,
+    },
+    Capsule(Capsule),
+    HideCapsule,
+    Notes {
+        notes: Vec<Note>,
+    },
+    Announce {
+        text: String,
     },
     Tick {
         tick: Tick,

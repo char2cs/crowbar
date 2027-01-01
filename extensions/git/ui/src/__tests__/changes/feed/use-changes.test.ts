@@ -37,6 +37,16 @@ describe('useChanges', () => {
     expect(requestMock).toHaveBeenCalledWith('git.status', { workspace: 'f1' })
   })
 
+  it('recovers from a first read that failed once the computer is back', async () => {
+    requestMock.mockRejectedValue(new Error('offline'))
+    const { result } = renderHook(() => useChanges('f1'))
+    await waitFor(() => expect(result.current.failed).toBe(true))
+    serve('feature')
+    announce('computer.back', {})
+    await waitFor(() => expect(result.current.status?.branch).toBe('feature'))
+    expect(result.current.failed).toBe(false)
+  })
+
   it('shows no stale folder after a switch', async () => {
     const { result, rerender } = await follow('first')
     serve('second')
@@ -48,6 +58,7 @@ describe('useChanges', () => {
   it.each([
     { name: 'its comments change', event: 'git.review-changed', payload: { workspace: 'o' } },
     { name: 'its files change', event: 'git.status-changed', payload: { folderId: 'f1' } },
+    { name: 'its computer is back', event: 'computer.back', payload: {} },
   ])('reads again when $name', async ({ event, payload }) => {
     const { result } = await follow('feature')
     serve('renamed')

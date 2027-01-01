@@ -11,6 +11,7 @@ final class Covers: NSObject {
   private var covers: [Int: Cover] = [:]
   private let moves: CoverMoves
   private weak var root: UIViewController?
+  private weak var leaving: UIViewController?
 
   init(
     over root: UIViewController,
@@ -36,6 +37,14 @@ final class Covers: NSObject {
     run()
   }
 
+  func clear() {
+    for cover in plan.wanted {
+      plan.remove(cover)
+      covers[cover]?.left()
+    }
+    run()
+  }
+
   func close(_ controller: UIViewController) {
     guard let cover = cover(of: controller) else { return }
     take(cover)
@@ -54,6 +63,7 @@ final class Covers: NSObject {
   private func lose(_ cover: Int) {
     guard plan.knows(cover) else { return }
     let wanted = plan.wants(cover)
+    leaving = covers[cover]?.controller
     plan.left(cover)
     if wanted { covers[cover]?.left() }
   }
@@ -73,6 +83,7 @@ final class Covers: NSObject {
   }
 
   private func settle(_ turn: Int) {
+    guard plan.isMoving(turn) else { return }
     plan.settle(turn)
     run()
   }
@@ -82,18 +93,28 @@ final class Covers: NSObject {
   }
 
   private func loseWhatIsGone() {
-    let chain = chain
-    for cover in plan.shown where !chain.contains(where: { $0 === covers[cover]?.controller }) {
-      lose(cover)
-    }
+    for cover in plan.shown where !isStanding(cover) { lose(cover) }
+  }
+
+  private func isStanding(_ cover: Int) -> Bool {
+    chain.contains { $0 === covers[cover]?.controller }
   }
 
   private func waits() -> Bool {
-    guard let last = chain.last else { return false }
+    [leaving, chain.last].compactMap { $0 }.contains { waits(for: $0) }
+  }
+
+  private func waits(for controller: UIViewController) -> Bool {
     let turn = plan.hold(nil)
-    if moves.wait(last, { [weak self] in self?.settle(turn) }) { return true }
+    let end = end(of: turn)
+    if moves.wait(controller, end.reach) { return true }
+    end.forget()
     plan.settle(turn)
     return false
+  }
+
+  private func end(of turn: Int) -> CoverEnd {
+    CoverEnd { [weak self] _ in self?.settle(turn) }
   }
 
   private func present(_ cover: Int) {
@@ -104,8 +125,17 @@ final class Covers: NSObject {
       controller.presentationController?.delegate = self
     }
     let turn = plan.turn
-    moves.present(controller, top) { [weak self] in self?.settle(turn) }
-    guard plan.isMoving(turn), top.presentedViewController !== controller else { return }
+    let end = CoverEnd { [weak self] in self?.end(cover, in: turn, $0) }
+    moves.present(controller, top, end.reach)
+  }
+
+  private func end(
+    _ cover: Int,
+    in turn: Int,
+    _ way: CoverEnd.Way
+  ) {
+    guard plan.isMoving(turn) else { return }
+    guard way == .dropped, !isStanding(cover) else { return settle(turn) }
     refuse(cover)
   }
 
@@ -114,12 +144,7 @@ final class Covers: NSObject {
     guard let controller = covers[cover]?.controller,
       let below = chain.first(where: { $0.presentedViewController === controller })
     else { return settle(turn) }
-    moves.dismiss(below) { [weak self] in self?.settle(turn) }
-    guard plan.isMoving(turn),
-      below.presentedViewController === controller,
-      !controller.isBeingDismissed
-    else { return }
-    settle(turn)
+    moves.dismiss(below, end(of: turn).reach)
   }
 
   private func refuse(_ cover: Int) {

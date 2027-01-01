@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { followComputer } from '@/frame/follow-computer'
 import { followThreads } from '@/frame/follow-review'
 import { listThreads } from '@/review/gitcall/review-api'
 import { deliverRead } from '@/review/read/deliver-read'
@@ -11,10 +12,12 @@ function followReviewThreads(wsId: string, show: (threads: ReviewThread[]) => vo
   const sink = { arrived: show, failed: () => undefined }
   const load = () => void deliverRead(listThreads(wsId), sink, watch)
   load()
-  const stop = followThreads(load)
+  const stopThreads = followThreads(load)
+  const stopComputer = followComputer(load)
   return () => {
     watch.cancelled = true
-    stop()
+    stopThreads()
+    stopComputer()
   }
 }
 

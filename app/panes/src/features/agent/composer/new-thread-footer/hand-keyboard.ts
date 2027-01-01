@@ -1,8 +1,8 @@
 import type { FieldValue } from '@/features/agent/composer/new-thread-footer/chip/field-value'
 import type { ChoiceEnd } from '@/features/agent/composer/new-thread-footer/choice-end'
 import {
+  heldFooterValues,
   resolvedValue,
-  useFooterValues,
 } from '@/features/agent/composer/new-thread-footer/feed/footer-values'
 import type { Placed } from '@/features/agent/composer/new-thread-footer/placed'
 
@@ -22,7 +22,7 @@ function openedBy({ footer, field }: Placed, value: FieldValue): Placed | undefi
 function emptyList(draftId: string, { footer, field }: Placed): boolean {
   const { kind } = field.kind
   if (kind !== 'select' && kind !== 'multiselect') return false
-  const held = useFooterValues.getState()[draftId]?.[footer.extensionId]?.[field.id]
+  const held = heldFooterValues(draftId)?.[footer.extensionId]?.[field.id]
   return nothingIn(resolvedValue(field, held))
 }
 

@@ -35,7 +35,9 @@ impl EditorPanes {
         &self,
         target: &EditorTarget,
     ) -> Option<DocumentKey> {
-        let file = target.file.as_ref()?;
+        let Some(file) = &target.file else {
+            return self.unnamed_key(target);
+        };
         if file.is_host() {
             return Some(host_key(file.as_str()));
         }

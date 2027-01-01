@@ -12,8 +12,8 @@ use crate::view::paint::lens::CONNECT;
 use crate::view::paint::lens::camera_marks::{camera_marks, ground};
 use crate::view::paint::look::Look;
 use crate::view::paint::page::welcome::letters::button_pose;
+use crate::view::paint::part::wide_button::{TEXT, worded};
 
-const LABEL: f32 = 17.0;
 const CAMERA_ICON: f32 = 21.0;
 const HOST_ICON: f32 = 28.0;
 const PLUS_ICON: f32 = 26.0;
@@ -110,15 +110,12 @@ fn connect_face(
 ) -> (f32, Div) {
     let share = easel.pose.share_of(&[Step::Welcome]);
     let pose = easel.entrance.map_or(LetterPose::REST, button_pose);
-    let label = div()
-        .whitespace_nowrap()
-        .opacity(faded(share, LAST_THIRD))
-        .child(CONNECT);
+    let label = worded(CONNECT, look).opacity(faded(share, LAST_THIRD));
     let face = div()
         .top(px(pose.offset_y))
         .bg(look.accent.opacity(pose.alpha))
         .text_color(gpui::white().opacity(pose.alpha))
-        .text_size(px(LABEL))
+        .text_size(px(TEXT * look.scale))
         .font_weight(FontWeight::SEMIBOLD)
         .child(label);
     (share, face)

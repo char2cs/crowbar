@@ -37,6 +37,10 @@ pub(crate) fn label(
         return column.child(input_view(input, (mono, palette)));
     }
     let title = title(row);
+    if let Some(waits) = row.waiting_move() {
+        let line = second_line(palette).truncate().child(waits);
+        return column.child(title).child(line);
+    }
     if !row.subtitle.is_empty() {
         return column
             .child(title)
@@ -91,10 +95,7 @@ fn subtitle(
     rotation: Option<Timing>,
     (mono, palette): (&'static str, &Palette),
 ) -> Div {
-    let line = div()
-        .text_size(text_size::of(SUBLABEL_SIZE))
-        .line_height(text_size::of(SUBLABEL_LINE))
-        .text_color(palette.muted_foreground());
+    let line = second_line(palette);
     let Some(timing) = rotation else {
         return line.truncate().child(static_line(row, mono, palette));
     };
@@ -103,6 +104,13 @@ fn subtitle(
         timing,
         (palette, mono, text_size::of(SUBLABEL_LINE)),
     ))
+}
+
+fn second_line(palette: &Palette) -> Div {
+    div()
+        .text_size(text_size::of(SUBLABEL_SIZE))
+        .line_height(text_size::of(SUBLABEL_LINE))
+        .text_color(palette.muted_foreground())
 }
 
 fn static_line(
@@ -152,7 +160,11 @@ mod tests {
         let plain = height(cx, chat("Refactor"));
         let mut described = chat("Refactor");
         described.subtitle = Subtitle::from_items(&[feature_line()]);
-        assert!(height(cx, described) > plain);
+        let two_lines = height(cx, described);
+        assert!(two_lines > plain);
+        let mut waits = chat("Refactor");
+        waits.pending_move = Some("feat".into());
+        assert_eq!(height(cx, waits), two_lines, "it says where it goes");
     }
 
     type Timed = fn(&App) -> Timing;

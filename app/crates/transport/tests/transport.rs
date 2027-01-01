@@ -18,7 +18,7 @@ use protocol::{ExtensionId, HostId, PaneOrigin};
 use tokio::sync::mpsc::UnboundedReceiver;
 use tokio_tungstenite::tungstenite::Message;
 use transport::{
-    EXTENSION_HEADER, Error, HostLink, HostRegistry, KEY_REFUSED, MemoryTokenStore, NO_HOST_NAMED,
+    EXTENSION_HEADER, Error, HostRegistry, KEY_REFUSED, MemoryTokenStore, NO_HOST_NAMED,
     PairRequest, PairingLink, Sighting, Transport, fingerprint_of, pair_remote_host,
     recognized_host,
 };
@@ -303,6 +303,7 @@ fn computer() -> Handler {
         let (status, body) = match (seen.method.as_str(), seen.target.as_str()) {
             ("GET", target) if target.starts_with("/v1/hello?") => (200, HELLO),
             ("POST", "/v1/pair") => redeemed(&seen.body),
+            ("DELETE", _) => (200, "{}"),
             _ if !paired => (401, "{}"),
             ("GET", STREAM) => (UPGRADES, ""),
             ("GET", "/v1/silent") => (NEVER_ANSWERS, ""),
@@ -391,12 +392,9 @@ async fn an_address_that_drops_callers_silently_is_unreachable_once_the_limit_ha
     let (silent, _waiting) = full_queue().await?;
     let silent = silent.local_addr()?.to_string();
     let file = hosts_file([silent.clone(), silent])?;
-    let host = HostId::new("host-1")?;
     let phone = Phone::knowing(HostRegistry::open(file.path())?, before.tokens)?;
     tokio::time::pause();
     assert_eq!(phone.ask("GET", "/v1/threads").await?.status(), 503);
-    let link = phone.transport.host_link(&host);
-    assert_eq!(link, Some(HostLink::Unreachable));
     Ok(())
 }
 
@@ -475,6 +473,71 @@ async fn the_key_it_holds_is_shown_only_to_the_computer_it_belongs_to() -> TestR
     Ok(())
 }
 
+const LEFT: std::time::Duration = std::time::Duration::from_secs(5);
+const OLD_KEY: &str = "tok-0";
+
+#[derive(Clone, Copy, Debug)]
+enum Leaving {
+    WhileItAsks,
+    BeforeItHears,
+}
+
+type Left = (Leaving, Option<&'static str>, &'static str);
+
+const LEFT_BEHIND: [Left; 3] = [
+    (Leaving::WhileItAsks, None, "Bearer tok-1"),
+    (Leaving::WhileItAsks, Some(OLD_KEY), "Bearer tok-0"),
+    (Leaving::BeforeItHears, None, "Bearer tok-1"),
+];
+
+async fn leave(
+    leaving: Leaving,
+    (phone, link): (&Phone, &PairingLink),
+    arrived: &mut UnboundedReceiver<String>,
+) -> Result<(), Error> {
+    match leaving {
+        Leaving::WhileItAsks => tokio::select! {
+            biased;
+            () = arrival(arrived, "/v1/pair") => Ok(()),
+            joined = phone.join(link) => joined.map(drop),
+        },
+        Leaving::BeforeItHears => phone.join(link).await.map(drop),
+    }
+}
+
+#[ignore = "real-infra: fake computers on loopback TLS sockets"]
+async fn left_behind((leaving, held, revoked_with): Left) -> TestResult {
+    let (tell, mut arrived) = tokio::sync::mpsc::unbounded_channel();
+    let street = Street::open(telling(tell, computer())).await?;
+    let phone = Phone::start()?;
+    let link = street.link(&[Address::Right], "482913")?;
+    let text = street.link_text(&[Address::Right], "482913");
+    let pin = text.split(['&', '=']).nth(5).ok_or("no key")?;
+    let entry = held.map(|key| serde_json::json!({ "token": key, "pin": pin }).to_string());
+    let mut entry = entry.iter();
+    entry.try_for_each(|entry| phone.tokens.set("host-1", entry))?;
+    leave(leaving, (&phone, &link), &mut arrived).await?;
+    let revoked = arrival(&mut arrived, "/v1/clients/c1");
+    tokio::time::timeout(LEFT, revoked).await?;
+    let sent = street.right.requests().pop().ok_or("nothing was asked")?;
+    let key = sent.header("authorization");
+    assert_eq!(key, Some(revoked_with), "{leaving:?}");
+    assert!(phone.registry.list().is_empty(), "{leaving:?} {held:?}");
+    let kept = phone.tokens.load_entry("host-1")?;
+    let kept = kept.is_some_and(|kept| kept.contains(OLD_KEY));
+    assert_eq!(kept, held.is_some(), "{leaving:?}: the key from before");
+    Ok(())
+}
+
+#[tokio::test]
+#[ignore = "real-infra: fake computers on loopback TLS sockets"]
+async fn a_pairing_that_is_left_after_the_code_was_sent_is_undone() -> TestResult {
+    for left in LEFT_BEHIND {
+        left_behind(left).await?;
+    }
+    Ok(())
+}
+
 type Typed = (&'static str, fn(&Result<String, Error>) -> bool);
 
 const TYPED: [Typed; 3] = [
@@ -498,7 +561,8 @@ async fn typed(code: &str) -> Result<(Result<String, Error>, Option<String>), Fa
         code,
         name: "test phone",
     };
-    let answer = pair_remote_host(&phone.registry, &phone.tokens, &request).await;
+    let joined = pair_remote_host(&phone.registry, &phone.tokens, &request).await;
+    let answer = joined.map(transport::Joined::accept);
     let known = phone.registry.known(&HostId::new("host-1")?);
     let name = known.as_ref().and_then(transport::KnownHost::name);
     Ok((answer, name.map(str::to_owned)))
@@ -570,11 +634,9 @@ async fn a_phone_pairs_lists_loses_the_connection_and_goes_on_after_it_comes_bac
     let phone = Phone::start()?;
     let link = street.link(&[Address::Nobody, Address::Right], "482913")?;
     phone.pair(&link).await?;
-    let mut events = phone.transport.host_events();
 
     let listed = phone.ask("GET", "/v1/threads").await?;
     assert_eq!(listed.body(), THREADS.as_bytes());
-    assert_eq!(events.recv().await?.link, HostLink::Connected);
     let unnamed = phone.ask_host("local", "GET", "/v1/threads").await?;
     assert_eq!(unnamed.proxy_marker(), Some(NO_HOST_NAMED));
 
@@ -582,12 +644,10 @@ async fn a_phone_pairs_lists_loses_the_connection_and_goes_on_after_it_comes_bac
     assert!(echoes(&mut page).await);
     street.right.close_connections();
     ends(&mut page).await;
-    assert_eq!(events.recv().await?.link, HostLink::Reconnecting);
 
     let port = phone.relay.addr().port();
     assert_eq!(phone.relay.reopen().await?.port(), port);
     phone.transport.resume().await;
-    assert_eq!(events.recv().await?.link, HostLink::Connected);
     let listed = phone.ask("GET", "/v1/threads").await?;
     assert_eq!(listed.body(), THREADS.as_bytes());
     assert!(echoes(&mut phone.open_page(STREAM).await?).await);
@@ -632,8 +692,22 @@ async fn a_computer_that_took_the_key_away_says_so_to_who_opens_a_stream() -> Te
     assert_eq!(hello.status(), 200, "the hello needs no key");
     let told = farewell(&mut phone.open_page(STREAM).await?).await;
     assert_eq!(told.as_deref(), Some(KEY_REFUSED));
-    let link = phone.transport.host_link(&HostId::new("host-1")?);
-    assert_eq!(link, Some(HostLink::KeyRefused));
+    Ok(())
+}
+
+#[tokio::test]
+#[ignore = "real-infra: fake computers on loopback TLS sockets"]
+async fn the_old_connections_end_before_the_computers_answer_the_call() -> TestResult {
+    let street = Street::open(computer()).await?;
+    let phone = Phone::start()?;
+    phone
+        .pair(&street.link(&[Address::Right], "482913")?)
+        .await?;
+    let mut page = phone.open_page(STREAM).await?;
+    assert!(echoes(&mut page).await, "the stream is open");
+    let called = phone.transport.resume();
+    ends(&mut page).await;
+    called.await;
     Ok(())
 }
 
@@ -666,8 +740,6 @@ async fn what_waits_on_an_old_connection_ends_when_the_phone_comes_back() -> Tes
         let sent = street.right.requests();
         let sent = sent.iter().filter(|seen| seen.target == "/v1/slow").count();
         assert_eq!(sent, times, "{method}");
-        let link = phone.transport.host_link(&HostId::new("host-1")?);
-        assert_eq!(link, Some(HostLink::Connected), "{method}");
     }
     Ok(())
 }
@@ -706,7 +778,6 @@ async fn a_removed_computer_stays_removed_when_an_answer_comes_after_all() -> Te
     phone
         .pair(&street.link(&[Address::Right], "482913")?)
         .await?;
-    let mut events = phone.transport.host_events();
     let host = HostId::new("host-1")?;
     let removal = async {
         arrival(&mut arrived, "/v1/threads").await;
@@ -717,8 +788,7 @@ async fn a_removed_computer_stays_removed_when_an_answer_comes_after_all() -> Te
     let (answer, removed) = tokio::join!(phone.ask("GET", "/v1/threads"), removal);
     removed?;
     assert_eq!(answer?.status(), 200);
-    assert_eq!(phone.transport.host_link(&host), None);
-    assert!(events.try_recv().is_err(), "nothing is told of it");
+    assert_eq!(phone.ask("GET", "/v1/threads").await?.status(), 502);
     Ok(())
 }
 
@@ -736,23 +806,15 @@ async fn a_computer_that_never_answers_is_unreachable_once_the_limit_has_passed(
     phone
         .pair(&street.link(&[Address::Right], "482913")?)
         .await?;
-    let host = HostId::new("host-1")?;
-    let link = || phone.transport.host_link(&host);
-
-    phone.ask("GET", "/v1/threads").await?;
-    assert_eq!(link(), Some(HostLink::Connected));
     let asked = phone.ask("GET", "/v1/silent");
     let (answer, ()) = tokio::join!(asked, pass_the_limit(&mut arrived));
     assert_eq!(answer?.status(), 504);
-    assert_eq!(link(), Some(HostLink::Unreachable));
-
     tokio::time::resume();
-    phone.ask("GET", "/v1/threads").await?;
-    assert_eq!(link(), Some(HostLink::Connected));
+    let listed = phone.ask("GET", "/v1/threads").await?;
+    assert_eq!(listed.status(), 200);
     let mut page = phone.open_page("/v1/silent").await?;
     pass_the_limit(&mut arrived).await;
     ends(&mut page).await;
-    assert_eq!(link(), Some(HostLink::Unreachable));
     Ok(())
 }
 

@@ -6,6 +6,7 @@ pub(crate) mod link;
 pub(crate) mod scope;
 
 use std::sync::Arc;
+use std::time::{Duration, Instant};
 
 use daemonapi::{Connection, Dial, Frame};
 use serde_json::json;
@@ -15,6 +16,7 @@ use crate::extensions::Announcement;
 use crate::footer::Footers;
 use crate::journal_sink::emit;
 use crate::model::live::OutcomeSink;
+use crate::model::live::Presence;
 use crate::model::live::fleet::host_stream::host_stream_event::HostStreamEvent;
 use crate::model::live::fleet::host_stream::link::backoff::Backoff;
 use crate::model::live::fleet::host_stream::link::ended::Ended;
@@ -38,6 +40,8 @@ pub(crate) struct HostStream {
     pub(crate) outcome: OutcomeSink,
     pub(crate) footers: Arc<Footers>,
     pub(crate) redial: Arc<Notify>,
+    pub(crate) presence: Presence,
+    pub(crate) longest_wait: Duration,
 }
 
 impl HostStream {
@@ -45,12 +49,16 @@ impl HostStream {
         self,
         mut controls: mpsc::UnboundedReceiver<StreamControl>,
     ) {
-        let mut backoff = Backoff::default();
+        let mut backoff = Backoff::up_to(self.longest_wait);
         self.set_link(LinkState::Connecting);
         while !matches!(
             self.cycle(&mut controls, &mut backoff).await,
             Ended::Stopped
         ) {}
+    }
+
+    fn now(&self) -> Instant {
+        self.hub.read(|state| state.clock.now())
     }
 
     fn set_link(
@@ -115,7 +123,7 @@ impl HostStream {
             return;
         };
         if matches!(frame, Frame::Ready { .. }) {
-            backoff.reset();
+            backoff.ready(self.now());
         }
         if let Some(change) = Announcement::change(text) {
             extension_reads::hear(&self.hub, (&self.host, change));
@@ -162,6 +170,7 @@ impl HostStream {
         frame: Frame,
         (outgoing, files): Wire<'_>,
     ) {
+        let is_back = self.was_known();
         self.set_link(LinkState::Live);
         self.apply(frame);
         self.subscribe(outgoing);
@@ -172,6 +181,9 @@ impl HostStream {
         ));
         held.sync(outgoing);
         self.learn_providers();
+        if is_back {
+            return extension_reads::read_again(&self.hub, &self.host, &self.outcome);
+        }
         extension_reads::read(&self.hub, &self.host);
     }
 
@@ -478,7 +490,7 @@ mod tests {
         links_at(&dial, 4).await;
         assert_eq!(
             pressed.elapsed(),
-            Duration::from_secs(1),
+            Duration::from_millis(250),
             "the backoff starts over"
         );
     }

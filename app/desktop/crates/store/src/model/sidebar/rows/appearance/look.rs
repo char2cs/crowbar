@@ -6,6 +6,7 @@ use crate::model::live::ThreadRecord;
 use crate::model::sidebar::rows::forest::Tree;
 
 pub const UNTITLED_CHAT: &str = "Untitled chat";
+const UNKNOWN_PLACE: &str = "another folder";
 
 pub(crate) fn nesting_of(children: &[Tree]) -> Nesting {
     nesting_for(children.len())
@@ -54,20 +55,37 @@ pub(crate) fn move_label(
     store: &Entities,
     thread: &ThreadRecord,
 ) -> Option<String> {
-    let key = Some(&thread.pending_move).filter(|key| !key.is_empty())?;
-    let target = store
-        .folders
-        .values()
-        .find(|folder| folder.space_id == thread.space_id && &folder.owner_key == key);
-    let label = target.map(label_of).filter(|label| !label.is_empty());
-    Some(label.unwrap_or_else(|| key.clone()))
+    if !thread.is_moving() {
+        return None;
+    }
+    let to = thread.moving_to.as_ref().map(|to| to.folder_id.as_str());
+    let label = match to {
+        Some("") => store
+            .spaces
+            .get(&thread.space_id)
+            .map(|space| space.name.clone()),
+        Some(folder) => store.folders.get(folder).map(label_of),
+        None => folder_of_key(store, thread).map(label_of),
+    };
+    let named = [label, Some(thread.pending_move.clone())].into_iter();
+    let known = named.flatten().find(|name| !name.is_empty());
+    Some(known.unwrap_or_else(|| UNKNOWN_PLACE.to_owned()))
+}
+
+fn folder_of_key<'a>(
+    store: &'a Entities,
+    thread: &ThreadRecord,
+) -> Option<&'a FolderRecord> {
+    store.folders.values().find(|folder| {
+        folder.space_id == thread.space_id && folder.owner_key == thread.pending_move
+    })
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    fn moving(key: &str) -> Option<String> {
+    fn moving((key, to): (&str, Option<&str>)) -> Option<String> {
         let mut store = Entities::default();
         let named = serde_json::json!({"id": "f", "spaceId": "s", "ownerKey": "wt-1",
             "style": {"label": "feat"}});
@@ -77,24 +95,30 @@ mod tests {
                 .folders
                 .put(id, 1, serde_json::from_value(row).unwrap());
         }
-        let thread = ThreadRecord {
-            space_id: "s".into(),
-            pending_move: key.into(),
-            ..ThreadRecord::default()
-        };
-        move_label(&store, &thread)
+        let space = serde_json::json!({"id": "s", "name": "Home"});
+        store
+            .spaces
+            .put("s", 1, serde_json::from_value(space).unwrap());
+        let to = to.map(|folder| serde_json::json!({"folderId": folder}));
+        let thread = serde_json::json!({"spaceId": "s", "pendingMove": key, "movingTo": to});
+        move_label(&store, &serde_json::from_value(thread).unwrap())
     }
 
     #[test]
-    fn a_pending_move_reads_the_label_of_the_folder_with_that_owner_key() {
+    fn a_pending_move_reads_the_name_of_the_place_it_goes_to() {
         let cases = [
-            ("wt-1", Some("feat")),
-            ("wt-2", Some("wt-2")),
-            ("wt-9", Some("wt-9")),
-            ("", None),
+            (("wt-1", None), Some("feat")),
+            (("wt-2", None), Some("wt-2")),
+            (("wt-9", None), Some("wt-9")),
+            (("", None), None),
+            (("wt-1", Some("f")), Some("feat")),
+            (("wt-2", Some("g")), Some("wt-2")),
+            (("", Some("f")), Some("feat")),
+            (("", Some("")), Some("Home")),
+            (("", Some("gone")), Some(UNKNOWN_PLACE)),
         ];
-        for (key, expected) in cases {
-            assert_eq!(moving(key).as_deref(), expected, "{key}");
+        for (place, expected) in cases {
+            assert_eq!(moving(place).as_deref(), expected, "{place:?}");
         }
     }
 

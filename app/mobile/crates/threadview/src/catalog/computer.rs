@@ -1,4 +1,4 @@
-use sidebar::{Host, HostTone, ScopeSync};
+use sidebar::{Host, HostState, HostTone, ScopeSync};
 
 use crate::catalog::source::Source;
 
@@ -28,6 +28,11 @@ impl Computer {
         self.tone() == Some(HostTone::Offline)
     }
 
+    pub(crate) fn is_given_up(&self) -> bool {
+        let is_called_again = |host: &Host| host.state == HostState::Down;
+        self.is_offline() && !self.host.as_ref().is_some_and(is_called_again)
+    }
+
     pub(crate) fn is_unpaired(&self) -> bool {
         self.tone() == Some(HostTone::NeedsAttention)
     }
@@ -48,8 +53,6 @@ impl Computer {
 
 #[cfg(test)]
 mod tests {
-    use sidebar::HostState;
-
     use super::*;
     use crate::test_support::shell::{Shell, project};
 

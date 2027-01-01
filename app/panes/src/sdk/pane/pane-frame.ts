@@ -12,6 +12,7 @@ export type PaneFrame =
   | { kind: 'pane.setState'; state: unknown }
   | { kind: 'pane.setDirty'; dirty: boolean }
   | { kind: 'pane.setHeight'; height: number }
+  | { kind: 'pane.setDock'; height: number }
   | { kind: 'pane.openRefused'; title?: string; message: string }
   | { kind: 'request'; id: number; method: string; params: unknown }
   | { kind: 'subscribe'; id: number; event: string }
@@ -30,6 +31,7 @@ export type PaneFrame =
   | { kind: 'modal.setTitle'; title: string }
   | { kind: 'modal.onDismissRequest' }
   | { kind: 'modal.dismissAnswer'; close: boolean }
+  | { kind: 'visible.height.follow' }
   | { kind: 'panel.context' }
   | {
       kind: 'slot.action'

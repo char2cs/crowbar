@@ -3,10 +3,13 @@ import UIKit
 @MainActor
 final class Interface {
   let camera: Camera
+  let rows: RowHold
   let sheets: Sheets
   let picks: Picks
   let menu: AnchorMenu
   let newThread: NewThreadButton
+  let capsule: CapsuleView
+  let notes: NotesView
   let header: HeaderView
   let driver: DriverView
   let keyboard: Keyboard
@@ -14,7 +17,11 @@ final class Interface {
   let alerts: Alerts
   let sharing: Sharing
   let ticks = Ticks()
+  let announcer = Announcer()
+  private let covers: Covers
   private let look = Look()
+  private let pictures = RowPictures()
+  private let symbols = SymbolShelf(.main)
   private let watchers: [AnyObject]
   private weak var window: UIWindow?
 
@@ -26,20 +33,19 @@ final class Interface {
   ) {
     let view: UIView = host.view
     let say = wire.say
-    let symbols = SymbolShelf(.main)
-    let covers = Covers(over: host)
     let answers = Answers(ask: wire.ask)
     self.window = window
+    covers = Covers(over: host)
     camera = Camera(in: view, source: source, say: say)
     picks = Picks(over: covers, say: say)
-    sheets = Sheets(
-      over: covers,
-      art: SheetArt(look: look, symbols: symbols),
-      picks: picks,
-      say: SheetTap.felt(ticks.play, then: say)
-    )
+    let art = SheetArt(look: look, symbols: symbols)
+    let felt = SheetTap.felt(ticks.play, then: say)
+    sheets = Sheets(over: covers, art: art, picks: picks, say: felt)
     menu = AnchorMenu(in: view, symbols: symbols, say: say)
     newThread = NewThreadButton(in: view, symbols: symbols, say: say)
+    let strip = DotStrip(in: .main)
+    capsule = CapsuleView(over: view, strip: strip)
+    notes = NotesView(over: view, strip: strip, say: say)
     header = HeaderView(over: view, symbols: symbols, say: say)
     driver = DriverView(over: view, answers: answers, header: header)
     view.keyboardLayoutGuide.usesBottomSafeArea = false
@@ -47,10 +53,11 @@ final class Interface {
     shortcuts = Shortcuts(on: host, say: say)
     alerts = Alerts(over: covers, say: say)
     sharing = Sharing(over: covers, in: view)
+    rows = RowHold(in: view, symbols: symbols, pictures: pictures, wire: wire)
+    let fingers = Fingers(on: host, answers: answers, tell: say)
     watchers = [
-      Fingers(on: view, answers: answers, tell: say),
-      RowHold(in: view, symbols: symbols, answers: answers, say: say),
-      RowCarry(in: view, answers: answers, say: say),
+      fingers,
+      RowCarry(in: view, pictures: pictures, fingers: fingers, wire: wire),
       SurroundingsView(in: view, say: say),
       Presence(say: say),
     ]
@@ -59,7 +66,21 @@ final class Interface {
   func follow(_ request: LookRequest) {
     guard let window else { return }
     look.follow(request, on: window)
-    header.tintColor = request.colors.text.ink
+    newThread.follow(request.colors.onAccent.ink)
+    keyboard.follow(request.colors.onAccent.ink)
+    for glass: UIView in [capsule, notes, header] { glass.tintColor = request.colors.text.ink }
+  }
+
+  func close(_ id: String) {
+    sheets.close(id)
+    alerts.close(id)
+    menu.close(id)
+  }
+
+  func clear() {
+    covers.clear()
+    menu.clear()
+    rows.clear()
   }
 
   func openIosSettings() {

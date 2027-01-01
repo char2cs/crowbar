@@ -37,6 +37,6 @@ describe('followStatus', () => {
   it('stops listening when told to', () => {
     followStatus('mine', vi.fn())()
 
-    expect(stop).toHaveBeenCalledTimes(1)
+    expect(stop).toHaveBeenCalledTimes(onMock.mock.calls.length)
   })
 })

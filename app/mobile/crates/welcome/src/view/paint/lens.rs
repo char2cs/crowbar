@@ -18,7 +18,7 @@ use crate::view::paint::easel::Easel;
 use crate::view::paint::look::Look;
 
 const IN_THE_STRIP: (f32, f32) = (26.0, 8.0);
-const CONNECT: &str = "Connect your computer";
+pub(in crate::view) const CONNECT: &str = "Connect your computer";
 
 fn landed(slot: Frame) -> LensPlace {
     let (side, corner) = IN_THE_STRIP;

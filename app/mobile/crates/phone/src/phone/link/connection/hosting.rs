@@ -57,10 +57,19 @@ impl Hosts for Connection {
         self.settings.deliver_pending();
     }
 
+    fn leave(&self) {
+        self.store.presence().leave();
+    }
+
     fn come_back(&self) {
         let (transport, relay) = (Arc::clone(&self.transport), Arc::clone(&self.relay));
-        self.runtime.spawn(reopen(relay));
-        self.runtime.spawn(async move { transport.resume().await });
+        let presence = self.store.presence().clone();
+        self.runtime.spawn(async move {
+            reopen(relay).await;
+            let called = transport.resume();
+            presence.come_back();
+            called.await;
+        });
     }
 }
 

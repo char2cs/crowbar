@@ -1,9 +1,11 @@
 use gpui::{Context, Pixels, Point, Window};
-use sheet::{Answer, HeldRow, Phase};
+use sheet::{Answer, DropOperation, HeldRow, Phase, Request};
 use stage::{Gesture, Layer, Page, Reach, Touch};
+use ui::Fingertip;
 
 use crate::phone::shown::phone_view::PhoneView;
 use crate::phone::shown::phone_view::threads::stroke::Stroke;
+use crate::phone::swift::heard::touches::point;
 
 impl PhoneView {
     pub fn takes(
@@ -16,7 +18,9 @@ impl PhoneView {
             self.chosen = None;
             return arrival.takes_slide(touch.movement, cx);
         }
-        if self.is_covered() {
+        let code = self.work.beside.code.read(cx);
+        let is_carrying = self.threads.read(cx).is_carrying() || code.is_carrying();
+        if self.is_covered() || is_carrying {
             self.chosen = None;
             return false;
         }
@@ -47,12 +51,34 @@ impl PhoneView {
         }
         let scene = self.stage.read(cx).scene(window, cx);
         let page = scene.page_at(at.x.into());
-        match page? {
+        let row = match page? {
             Page::Threads => self.threads.update(cx, |threads, _| threads.row_at(at)),
             Page::Code => self.work.beside.code.read(cx).row_at(at),
             Page::Files => self.work.beside.files.read(cx).row_at(at, cx),
             Page::Thread => None,
+        };
+        if row.is_some() {
+            Fingertip::lift(cx);
         }
+        row
+    }
+
+    pub(crate) fn carry(
+        &mut self,
+        row: &str,
+        (at, phase): (sheet::Point, Phase),
+        cx: &mut Context<'_, Self>,
+    ) -> Request {
+        let told = (point(at), phase);
+        let listed = self
+            .threads
+            .update(cx, |threads, cx| threads.carry(row, told, cx));
+        let code = self.work.beside.code.clone();
+        let tabbed = || code.update(cx, |code, cx| code.carry(row, told, cx));
+        listed.or_else(tabbed).unwrap_or(Request::Drop {
+            operation: DropOperation::Cancel,
+            frame: None,
+        })
     }
 
     pub(crate) fn slide(
@@ -134,7 +160,7 @@ mod tests {
 
     use super::*;
     use crate::phone::route::Route;
-    use crate::phone::shown::test_support::opened::open;
+    use crate::phone::shown::test_support::opened::{Opened, open};
 
     const PHONE: Pixels = px(402.0);
 
@@ -147,11 +173,73 @@ mod tests {
     }
 
     #[gpui::test]
+    fn a_finger_that_carries_a_row_slides_nothing(cx: &mut TestAppContext) {
+        let mut opened = open(cx, (Route::default(), PHONE));
+        let at = opened.part("row inv demo").center();
+        let began = format!(
+            r#"{{"kind":"carry","row":"row inv demo","at":{{"x":{},"y":{}}},"phase":"began"}}"#,
+            f32::from(at.x),
+            f32::from(at.y)
+        );
+        opened.tell(&began);
+        for way in [(-300.0, 0.0), (0.0, 300.0), (300.0, 0.0)] {
+            assert!(!opened.swipe(way), "{way:?}");
+        }
+    }
+
+    #[gpui::test]
+    fn a_tab_that_ios_takes_from_the_finger_is_not_pressed_any_more(cx: &mut TestAppContext) {
+        let mut route = Route::default();
+        route.enter_host("local");
+        route.open_thread(("inv", "chat"));
+        let mut opened = open(cx, (route, PHONE));
+        opened.at_the_desk(|desk, cx| {
+            desk.open_file("a.rs", cx);
+            desk.open_file("b.rs", cx);
+        });
+        opened.settle();
+        let at = opened.part("tab p2").center();
+        let resting = opened.layers_at(at);
+        opened.rest_a_finger(at);
+        assert!(opened.layers_at(at) > resting, "it is pressed");
+        let (x, y) = (f32::from(at.x), f32::from(at.y));
+        let asked = format!(r#"{{"kind":"findRow","at":{{"x":{x},"y":{y}}}}}"#);
+        assert!(matches!(
+            opened.ear.asked(&asked),
+            Some(Request::Row { row: Some(_) })
+        ));
+        opened.settle();
+        assert_eq!(opened.layers_at(at), resting);
+    }
+
+    #[gpui::test]
     fn down_opens_the_search_and_what_is_found_opens(cx: &mut TestAppContext) {
         let mut opened = open(cx, (Route::default(), PHONE));
         opened.search("spike");
         opened.open_the_found_thread();
         assert_eq!(opened.route().thread_id(), Some("child"));
+    }
+
+    #[gpui::test]
+    fn beside_the_open_hosts_a_pull_does_nothing_and_a_swipe_or_a_tap_shuts_them(
+        cx: &mut TestAppContext
+    ) {
+        let mut opened = open(cx, (Route::default(), PHONE));
+        let resting = opened.left_of("page-threads");
+        let ways: [fn(&mut Opened); 2] = [
+            |opened| assert!(opened.swipe((-300.0, 0.0))),
+            |opened| opened.press("shut-strip"),
+        ];
+        for shut in ways {
+            assert!(opened.swipe((300.0, 0.0)));
+            assert!(opened.left_of("page-threads") > resting);
+            assert!(!opened.swipe((0.0, 200.0)));
+            let focused = opened.window.update(|window, cx| window.focused(cx));
+            assert!(focused.is_none(), "no search waits for words");
+            shut(&mut opened);
+            opened.settle();
+            assert_eq!(opened.left_of("page-threads"), resting);
+        }
     }
 
     #[gpui::test]
@@ -168,7 +256,7 @@ mod tests {
             f32::from(tab.x),
             f32::from(tab.y)
         ));
-        let Some(sheet::Request::Row { row: Some(row) }) = found else {
+        let Some(Request::Row { row: Some(row) }) = found else {
             panic!("{found:?}");
         };
         assert_eq!((row.id.as_str(), row.movable), ("p2", true));

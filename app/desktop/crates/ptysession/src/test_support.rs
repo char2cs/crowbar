@@ -15,7 +15,9 @@ pub(crate) use fake_daemon::{
     CREATED, FAILED, FakeDaemon, KILL_REFUSED, LISTED, NONE_LISTED, daemon, daemon_answering,
     daemon_creating, daemon_refusing_kills,
 };
-pub(crate) use relay_server::{serve_held, serve_output, serve_then_drop};
+pub(crate) use relay_server::{
+    Served, greet, heard, serve_held, serve_output, serve_then_drop, standing, taken,
+};
 
 use crate::daemon::rest::{Binding, Rest, SessionPaths};
 use crate::daemon::stream::Ends;

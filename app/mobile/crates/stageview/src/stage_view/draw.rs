@@ -3,21 +3,17 @@ mod reading;
 pub(crate) mod seen;
 
 use gpui::{
-    AnyElement, App, Context, Div, InteractiveElement as _, IntoElement, ParentElement as _,
-    Pixels, Render, SharedString, StatefulInteractiveElement as _, Styled as _, Window, div, px,
+    AnyElement, App, Context, InteractiveElement as _, IntoElement, ParentElement as _, Pixels,
+    Render, StatefulInteractiveElement as _, Styled as _, Window, div, px,
 };
 use stage::{Page, Scene};
-use ui::{Fingertip, PartRole, ReadPart, Readable as _, Spinner, Surface, Theme};
+use ui::{Fingertip, ReadPart, Readable as _, Surface, Theme};
 
 use crate::stage_view::StageView;
 use crate::stage_view::draw::cover::Cover;
 use crate::stage_view::draw::seen::Seen;
 
 pub(crate) const SHUT_STRIP: &str = "shut-strip";
-const NOTICE: (f32, f32) = (13.0, 28.0);
-const NOTICE_ROOM: f32 = 32.0;
-const NOTICE_GAP: f32 = 7.0;
-const SPINNER: f32 = 15.0;
 
 impl StageView {
     #[must_use]
@@ -90,8 +86,7 @@ impl StageView {
         &self,
         window: &Window,
     ) -> Pixels {
-        let notice = self.notice.as_ref().map_or(0.0, |_| NOTICE_ROOM);
-        self.safe_area(window).top + px(notice)
+        self.safe_area(window).top
     }
 
     fn way_to_shut(
@@ -114,38 +109,6 @@ impl StageView {
                 .into_any_element()
         })
     }
-
-    fn notice(
-        &self,
-        text: SharedString,
-        window: &Window,
-        cx: &Context<'_, Self>,
-    ) -> Div {
-        let safe = self.safe_area(window);
-        let palette = Theme::of(window, cx).palette(Surface::Window);
-        let part = ReadPart::new("notice", text.clone(), PartRole::Text);
-        let line = div()
-            .debug_selector(|| "notice".into())
-            .relative()
-            .flex()
-            .items_center()
-            .gap(px(NOTICE_GAP))
-            .h(px(NOTICE.1))
-            .px(px(NOTICE.0))
-            .text_color(palette.muted_foreground())
-            .text_size(px(NOTICE.0 * Theme::of(window, cx).ui_scale()))
-            .child(Spinner::new("notice-spinner").size(px(SPINNER)))
-            .child(text)
-            .readable(part);
-        div()
-            .absolute()
-            .left(safe.left)
-            .right(safe.right)
-            .top(safe.top)
-            .flex()
-            .justify_center()
-            .child(line)
-    }
 }
 
 impl Render for StageView {
@@ -163,8 +126,6 @@ impl Render for StageView {
             Some(cover) => self.covered((&*cover, &scene), window, cx),
             None => self.pane(&scene, window, cx),
         };
-        let notice = self.notice.clone();
-        let notice = notice.map(|text| self.notice(text, window, cx));
         let theme = Theme::of(window, cx);
         div()
             .relative()
@@ -174,7 +135,6 @@ impl Render for StageView {
             .text_color(theme.palette(Surface::Window).foreground())
             .child(self.ground.clone())
             .children(shown)
-            .children(notice)
             .child(Fingertip::feel())
     }
 }

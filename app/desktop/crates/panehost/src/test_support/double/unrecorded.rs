@@ -21,3 +21,9 @@ impl UiDigests for Unrecorded {
 pub(crate) fn no_extension_bundles() -> ExtensionBundles {
     ExtensionBundles::new(Arc::new(Unrecorded { answer: None }))
 }
+
+pub(crate) fn recorded_extension_bundles() -> ExtensionBundles {
+    ExtensionBundles::new(Arc::new(Unrecorded {
+        answer: Some("d".to_owned()),
+    }))
+}

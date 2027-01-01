@@ -114,10 +114,9 @@ impl ShellView {
             disk @ (DataOutcome::FileChanged { .. } | DataOutcome::FilesSynced { .. }) => {
                 self.disk_changed(disk, cx);
             },
-            DataOutcome::RemovalRefused { row, reason } => {
-                self.removal_refused(&row, reason, (window, cx));
-            },
-            DataOutcome::AlsoRemoved { titles } => self.tell_also_removed(&titles, cx),
+            told @ (DataOutcome::RemovalRefused { .. }
+            | DataOutcome::AlsoRemoved { .. }
+            | DataOutcome::RowKept(_)) => self.rows_told(told, window, cx),
             followed @ (DataOutcome::OpenIdeTab { .. }
             | DataOutcome::ShowPanel(_)
             | DataOutcome::EnterFolder(_)
@@ -126,13 +125,14 @@ impl ShellView {
             heard @ (DataOutcome::Attach { .. }
             | DataOutcome::Footer { .. }
             | DataOutcome::ExtensionsChanged(_)
+            | DataOutcome::HostBack(_)
             | DataOutcome::NeedsApproval { .. }
             | DataOutcome::PageAnswered { .. }
             | DataOutcome::ExtensionEvent { .. }) => {
                 self.serve_extension_outcome(heard, window, cx);
             },
+            DataOutcome::Answered { then, .. } => self.on_data_outcome(*then, window, cx),
             DataOutcome::Added(folder) => self.folder_added(&folder, cx),
-            DataOutcome::RowKept(row) => self.row_kept(&row, cx),
         }
     }
 

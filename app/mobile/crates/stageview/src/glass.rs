@@ -1,11 +1,14 @@
+pub(crate) mod column;
 mod escape;
 pub(crate) mod header_place;
 mod merged;
+mod message_room;
 mod press;
 
 use gpui::{App, Window};
 use sheet::{ElementState, Face, GlassButton};
 use stage::{LevelPlace, Page, PagePlace, Scene};
+use ui::IconName;
 
 use crate::glass::header_place::HeaderPlace;
 use crate::glass::merged::merged;
@@ -16,7 +19,6 @@ use crate::page::part::part;
 use crate::stage_view::StageView;
 
 const BACK: (&str, &str) = ("back", "Back");
-const CARET: &str = "CaretLeft";
 
 impl StageView {
     #[must_use]
@@ -41,7 +43,7 @@ impl StageView {
         let (name, label) = BACK;
         let is_a_drawer = page == Page::Files && self.stage().shows_one_page();
         let shown = self.stage().shows_back(page) && !is_a_drawer;
-        shown.then(|| Face::new((&part(name, page), label), CARET))
+        shown.then(|| Face::new((&part(name, page), label), IconName::CaretLeft))
     }
 
     pub(crate) fn trailing(
@@ -101,7 +103,7 @@ impl StageView {
         window: &Window,
         cx: &App,
     ) -> HeaderPlace {
-        let middle = f32::from(self.top(window)) + middle_of_the_bar(page.page, window, cx);
+        let middle = f32::from(self.top(window)) + middle_of_the_bar(window, cx);
         let is_alone = self.stage().shows_one_page();
         let screen = scene.shift + f32::from(window.viewport_size().width);
         let is_the_code = page.page == Page::Code;
@@ -163,11 +165,12 @@ mod tests {
     use crate::page::header::title::Title;
     use crate::stage_view::draw::cover::Cover;
     use crate::test_support::list::List;
+    use crate::test_support::named::named;
     use crate::test_support::opened::{Opened, between, open, open_between};
     use crate::test_support::web::web;
     use crate::web::web_page::WebPage;
 
-    const FILES: &str = "SidebarToggleRight";
+    const FILES: IconName = IconName::SidebarToggleRight;
     const PHONE: f32 = 402.0;
     const PAD: f32 = 1210.0;
     const DEEPER: Gesture = Gesture::Deeper(Layer::Pages);
@@ -185,18 +188,18 @@ mod tests {
         let list = opened.window.update(|_, cx| List::new(cx));
         opened.change(|view, _, cx| {
             view.fill(Page::Threads, list.filling(), cx);
-            view.fill(Page::Thread, with_a_button("code", "Code"), cx);
+            view.fill(Page::Thread, with_a_button("code", IconName::Code), cx);
             view.fill(Page::Code, with_a_button("files", FILES), cx);
         });
     }
 
     fn with_a_button(
         id: &str,
-        symbol: &str,
+        icon: IconName,
     ) -> Filling {
         let header = Header {
             title: Title::Blank,
-            buttons: vec![Face::new((id, id), symbol)],
+            buttons: vec![Face::new((id, id), icon)],
         };
         Filling {
             header: Some(header),
@@ -300,11 +303,19 @@ mod tests {
 
     #[gpui::test]
     fn the_glass_stays_while_one_page_slides_over_another(cx: &mut TestAppContext) {
-        type Case<'a> = (f32, &'a str, &'a [(&'a str, f32)]);
+        type Case<'a> = (f32, &'a str, &'a [(IconName, f32)]);
         const CASES: [Case<'_>; 3] = [
-            (-0.25, "way-0", &[("Way", 0.75), ("CaretLeft", 0.25)]),
-            (-0.75, "back-thread", &[("Way", 0.25), ("CaretLeft", 0.75)]),
-            (0.0, "way-0", &[("Way", 1.0)]),
+            (
+                -0.25,
+                "way-0",
+                &[(IconName::SidebarToggle, 0.75), (IconName::CaretLeft, 0.25)],
+            ),
+            (
+                -0.75,
+                "back-thread",
+                &[(IconName::SidebarToggle, 0.25), (IconName::CaretLeft, 0.75)],
+            ),
+            (0.0, "way-0", &[(IconName::SidebarToggle, 1.0)]),
         ];
         let mut opened = furnished(cx, (Page::Threads, PHONE));
         opened.change(|view, window, cx| view.begin(DEEPER, window, cx));
@@ -318,9 +329,9 @@ mod tests {
             );
             let found = leading.face.marks.iter();
             let found: Vec<_> = found
-                .map(|mark| (mark.symbol.as_str(), (mark.share * 100.0).round() / 100.0))
+                .map(|mark| (mark.symbol.clone(), (mark.share * 100.0).round() / 100.0))
                 .collect();
-            assert_eq!(found, marks, "{share}");
+            assert_eq!(found, named(marks), "{share}");
             assert_eq!(
                 glass.len() > 1,
                 share < -0.5,
@@ -414,7 +425,7 @@ mod tests {
     fn with_two_buttons() -> Filling {
         let mut filling = with_a_button("files", FILES);
         let header = filling.header.as_mut().expect("a header");
-        let save = Face::new(("save", "Save"), "FloppyDisk");
+        let save = Face::new(("save", "Save"), IconName::FloppyDisk);
         header.buttons.insert(0, save);
         filling
     }
@@ -461,7 +472,7 @@ mod tests {
             vec![GlassButton {
                 spot: "over".to_owned(),
                 frame: Frame::square((8.0, 8.0), 44.0),
-                face: Face::new(("cancel", "Cancel"), "X"),
+                face: Face::new(("cancel", "Cancel"), IconName::X),
             }]
         }
 

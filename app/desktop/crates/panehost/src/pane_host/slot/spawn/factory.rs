@@ -75,6 +75,7 @@ impl Factory {
             parent,
             handle,
             owner,
+            follows_height: false,
         })
     }
 

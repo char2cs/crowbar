@@ -1,0 +1,91 @@
+:root[data-large-text]
+  .agent-chat
+  :is(
+    .underbar .chip,
+    .underbar .ctx-pill,
+    .thread-bar .chip,
+    .thread-files li,
+    .activity .hd,
+    .rq-hsum,
+    .rq-hsum-toggle,
+    .rq-seg-opt,
+    .rq-field-control input,
+    .rq-field-control [data-slot='input'],
+    .rq-acts > button,
+    .rq-answers > button,
+    .dock:has(.pill[data-touch]) .failure-notice-actions [data-slot='button'],
+    .marker-notice .notice-action,
+    .message-error-action,
+    .work-group-toggle
+  ) {
+  height: auto;
+  min-height: 44px;
+}
+:root[data-large-text] .agent-chat .underbar[data-touch] {
+  flex-wrap: wrap;
+}
+:root[data-large-text] .agent-chat .underbar[data-touch] > .left {
+  flex: 1 1 0;
+}
+:root[data-large-text] .agent-chat .underbar[data-touch]::after {
+  content: '';
+  order: 1;
+  flex: 0 0 100%;
+}
+:root[data-large-text] .agent-chat .underbar[data-touch] > .right {
+  display: contents;
+}
+:root[data-large-text] .agent-chat .underbar[data-touch] > .place {
+  flex: 1 1 50%;
+}
+:root[data-large-text] .agent-chat .underbar[data-touch] :is(.place, .ctx-pill) {
+  order: 2;
+}
+:root[data-large-text] .agent-chat .underbar[data-touch] .ctx-compacting {
+  order: 3;
+  flex: 0 0 100%;
+}
+:root[data-large-text] .agent-chat .underbar[data-touch] :is(.chip, .ctx-pill, .ctx-compacting) {
+  padding-inline: 0;
+}
+:root[data-large-text] .agent-chat .underbar[data-touch] .chip.model {
+  max-width: none;
+}
+:root[data-large-text]
+  .agent-chat
+  .underbar[data-touch]
+  .chip
+  :is([data-provider-icon], [data-provider-icon] svg) {
+  width: 1em;
+  height: 1em;
+}
+:root[data-large-text] .agent-chat :is(.rq-hsum, .rq-acts, .rq-answers) {
+  flex-wrap: wrap;
+}
+:root[data-large-text] .agent-chat .rq-hsum-text {
+  flex: 1 1 100%;
+}
+:root[data-large-text] .agent-chat .pill .field {
+  max-height: 40vh;
+}
+:root[data-large-text] .agent-chat .dock {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100% - var(--agent-header-clearance, 0px));
+}
+:root[data-large-text] .agent-chat .dock > * {
+  flex: none;
+  width: 100%;
+}
+:root[data-large-text] .agent-chat .dock > :is(.tray-top, .tray-bottom) {
+  width: auto;
+}
+:root[data-large-text] .agent-chat :is(.dock > .choice-carousel, .choice-carousel > .request) {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+:root[data-large-text] .agent-chat .rq-box {
+  max-height: none;
+}

@@ -19,8 +19,27 @@ final class InterfaceTests: XCTestCase {
     let interface = interface(on: stage, HandCamera(access: .denied), rust)
     XCTAssertEqual(rust.told, [.surroundings(Surroundings(around: stage.view))])
     interface.follow(look)
-    XCTAssertEqual(interface.header.tintColor, look.colors.text.ink)
+    for glass: UIView in [interface.capsule, interface.notes, interface.header] {
+      XCTAssertEqual(glass.tintColor, look.colors.text.ink)
+    }
     XCTAssertEqual(stage.window.overrideUserInterfaceStyle, .dark)
+  }
+
+  @MainActor
+  func testTheMainButtonsOverTheAppWearTheColorThatStandsOnTheAccent() throws {
+    let stage = Stage.lit()
+    let interface = interface(on: stage, HandCamera(access: .denied), Rust())
+    let look: LookRequest = try Contract.read("requests", "look")
+    let table = Table(interface)
+    try table.draw(Contract.example("requests", "keys"))()
+    let row = try XCTUnwrap(stage.view.subviews.lazy.compactMap { $0 as? KeyRow }.first)
+    interface.follow(look)
+    let before = words(in: row)
+    try table.draw(Contract.example("requests", "keys"))()
+    let ink = look.colors.onAccent.ink
+    XCTAssertEqual(before, [nil, ink])
+    XCTAssertEqual(words(in: row), [nil, ink])
+    XCTAssertEqual(interface.newThread.button.configuration?.baseForegroundColor, ink)
   }
 
   @MainActor
@@ -44,6 +63,22 @@ final class InterfaceTests: XCTestCase {
   }
 
   @MainActor
+  func testClosingWhatIsOpenClosesTheMenusToo() throws {
+    let stage = Stage.lit()
+    let interface = interface(on: stage, HandCamera(access: .denied), Rust())
+    let row = HandMenu(delegate: interface.rows)
+    stage.view.addInteraction(row)
+    let table = Table(interface)
+    try table.draw(Contract.example("requests", "menu"))()
+    let anchor = try XCTUnwrap(stage.view.subviews.lazy.compactMap { $0 as? MenuAnchor }.first)
+    XCTAssertTrue(anchor.isEnabled)
+    XCTAssertEqual(row.dismissals, 0)
+    try table.draw(Contract.example("requests", "closeSheets"))()
+    XCTAssertFalse(anchor.isEnabled)
+    XCTAssertEqual(row.dismissals, 1)
+  }
+
+  @MainActor
   func testOnlyADockedKeyboardMakesRoomAndWithoutOneThereIsNone() {
     let stage = Stage.lit()
     let interface = interface(on: stage, HandCamera(access: .denied), Rust())
@@ -56,9 +91,18 @@ final class InterfaceTests: XCTestCase {
   func testTheCameraStandsUnderTheHeaderAndOverTheNewThreadButton() throws {
     let stage = Stage.lit()
     let interface = interface(on: stage, HandCamera(access: .denied), Rust())
-    let layers: [UIView] = [interface.newThread.button, interface.camera.view, interface.header]
+    let layers: [UIView] = [
+      interface.newThread.button, interface.camera.view, interface.capsule, interface.notes,
+      interface.header,
+    ]
     let places = try layers.map { try XCTUnwrap(stage.view.subviews.firstIndex(of: $0)) }
     XCTAssertEqual(places, places.sorted())
+  }
+
+  @MainActor
+  private func words(in row: KeyRow) -> [UIColor?] {
+    let keys = row.subviews.compactMap { $0 as? UIStackView }.flatMap(\.arrangedSubviews)
+    return keys.map { ($0 as? UIButton)?.configuration?.baseForegroundColor }
   }
 
   @MainActor

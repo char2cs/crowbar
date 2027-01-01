@@ -1,5 +1,4 @@
 pub(crate) mod finder;
-pub(crate) mod ghost;
 pub(crate) mod header;
 pub(crate) mod levels;
 pub(crate) mod pages;
@@ -21,6 +20,13 @@ use crate::view::View;
 
 pub(crate) const HEADER: f32 = 56.0;
 
+pub(crate) fn grown(
+    least: f32,
+    look: &Look,
+) -> f32 {
+    least * look.scale.max(1.0)
+}
+
 impl Render for View {
     fn render(
         &mut self,
@@ -28,13 +34,13 @@ impl Render for View {
         cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
         self.aim(cx);
+        self.finish_return(cx);
         let is_pulled = self.scroll_the_edge();
         let turns = Turns::new(self.rotation, self.clock.now(), Motion::of(cx));
         let look = Look::of(window, cx, turns);
         let levels = self.levels(&look, cx);
         let header = self.header(&look, window, cx);
         let finder = self.finder(&look, cx);
-        let ghost = self.ghost(&look, cx);
         if is_pulled || self.is_moving(cx) {
             window.request_animation_frame();
         }
@@ -49,7 +55,6 @@ impl Render for View {
             .children(levels)
             .children(header)
             .children(finder)
-            .children(ghost)
             .child(Self::turning(look.turns.clone(), cx))
     }
 }
@@ -63,7 +68,10 @@ impl View {
         let (now, motion) = (self.clock.now(), Motion::of(cx));
         let slides = self.spaces.is_moving(now) || self.finder.slide.is_moving(now);
         let slips = self.rosters.values().any(|one| one.is_moving(now, motion));
-        slides || slips || self.landing.is_some() || self.is_draining()
+        let parts = self
+            .parting()
+            .is_some_and(|parting| parting.is_moving(now, motion));
+        slides || slips || parts || self.is_draining()
     }
 
     fn scroll_the_edge(&mut self) -> bool {

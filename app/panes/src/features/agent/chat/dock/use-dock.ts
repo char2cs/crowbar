@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { layoutHeight } from '@/lib/styling/layout-size'
+import { tellMessageBoxRoom } from '@/features/agent/chat/dock/message-box-room'
 import { playArrival } from '@/features/agent/chat/view/arrival-animation'
 import { watchScrollbarWidth } from '@/features/agent/chat/view/scrollbar-width'
 
@@ -36,6 +37,7 @@ export function useDock() {
   const observer = useRef<ResizeObserver | null>(null)
   const arrivalOrigin = useRef<DOMRect | null>(null)
   const measure = useRef<() => void>(noop)
+  const forgetRoom = useRef<(() => void) | undefined>(undefined)
   useRemeasureOnResize(measure)
   const release = useCallback(() => {
     measure.current = noop
@@ -47,10 +49,12 @@ export function useDock() {
     const dock = watchDock(node, setDockHeight)
     measure.current = dock.measure
     observer.current = dock.observer
+    forgetRoom.current = tellMessageBoxRoom(node)
   }, [])
   const dockRef = useCallback(
     (node: HTMLDivElement | null) => {
       observer.current?.disconnect()
+      forgetRoom.current?.()
       if (!node) return release()
       attach(node)
     },

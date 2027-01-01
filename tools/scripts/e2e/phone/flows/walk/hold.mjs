@@ -1,7 +1,8 @@
 import { FOLDERS, REPOSITORY, THREADS } from '../../computer/household.mjs'
 import { middleOf } from '../../driver/phone.mjs'
-import { KEYBOARD, button, row, says } from '../../driver/target.mjs'
+import { KEYBOARD, row, says } from '../../driver/target.mjs'
 import { assert, assertEqual } from '../../../lib/wait.mjs'
+import { answer } from '../../moves/alert.mjs'
 import { carry } from '../../moves/carry.mjs'
 import { start } from '../../moves/connect.mjs'
 import { LIST_BACK, bring, openFolder } from '../../moves/walk.mjs'
@@ -31,7 +32,7 @@ async function renameFromTheMenu({ phone, agent, household }) {
   await phone.tap('Rename')
   await phone.see(KEYBOARD)
   await phone.type(ADDED)
-  await phone.tap(button('Rename'))
+  await answer(phone, 'Rename', 'Rename')
   await phone.see(row(title))
   assertEqual((await agent.thread(household.threads.resting)).title, title, 'the new name')
   return title

@@ -10,7 +10,7 @@ use std::collections::BTreeMap;
 use std::rc::Rc;
 
 use backdrop::Backdrop;
-use gpui::{AppContext as _, Context, Edges, Entity, EventEmitter, Pixels, SharedString, Window};
+use gpui::{AppContext as _, Context, Edges, Entity, EventEmitter, Pixels, Window};
 use gradient::SpaceTheme;
 use stage::{Page, Stage};
 
@@ -32,7 +32,6 @@ pub struct StageView {
     hosts: RailHosts,
     buttons: Vec<RailButton>,
     cover: Option<Rc<dyn Cover>>,
-    notice: Option<SharedString>,
     theme: SpaceTheme,
     ground: Entity<Backdrop>,
     blend: Option<([SpaceTheme; 2], f32)>,
@@ -69,7 +68,6 @@ impl StageView {
             hosts: RailHosts::default(),
             buttons: Vec::new(),
             cover: None,
-            notice: None,
             theme: SpaceTheme::default(),
             ground: cx.new(|_| Backdrop::default()),
             blend: None,
@@ -117,7 +115,8 @@ impl StageView {
         self.cover.is_some()
     }
 
-    pub(crate) fn keyboard(&self) -> Pixels {
+    #[must_use]
+    pub fn keyboard(&self) -> Pixels {
         self.keyboard
     }
 }

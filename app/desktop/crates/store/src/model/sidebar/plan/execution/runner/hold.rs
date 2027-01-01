@@ -78,6 +78,7 @@ mod tests {
     };
 
     const FOLDER: &str = "/w/app";
+    const PLACEMENT: &str = "/v1/spaces/p/threads/t/placement";
 
     type Seen = Arc<Mutex<Vec<bool>>>;
 
@@ -118,6 +119,44 @@ mod tests {
         assert_eq!(state.intents.placings("local").len(), 2, "kept in order");
         answered(&mut state, ("local", first), &Err(PlanError::NoSpaceOpen));
         assert_eq!(state.intents.placings("local").len(), 0, "none sticks");
+    }
+
+    type Listed = (usize, Vec<(RowId, u8)>);
+
+    fn listed(state: &State) -> Listed {
+        let rows = tree(state, &ProjectId::from("p")).rows;
+        let order = rows.iter().map(|row| (row.id.clone(), row.depth)).collect();
+        (state.intents.placings("local").len(), order)
+    }
+
+    fn listed_by(reader: &Weak<Hub>) -> Option<Listed> {
+        reader.upgrade().map(|hub| hub.read(listed))
+    }
+
+    #[tokio::test]
+    async fn a_refused_move_is_taken_back_before_the_refusal_is_told() {
+        let (state, daemon) = state();
+        let refusal = r#"{"success":false,"error":"still working","code":"tree_subtree_working"}"#;
+        daemon.answer(("PATCH", PLACEMENT), 409, refusal);
+        let before = listed(&state);
+        let drop = Command::Drop {
+            row: RowId::from("t"),
+            target: RowId::from("f"),
+            mode: DropMode::Into,
+        };
+        let plan = plan((&state, &FakeFiles::default()), Follower::MAIN, &drop).unwrap();
+        let (hub, _) = watched_hub(state);
+        let reader = Arc::downgrade(&hub);
+        let told = Arc::new(Mutex::new(Vec::new()));
+        let keep = Arc::clone(&told);
+        let sink: OutcomeSink =
+            Arc::new(move |outcome| keep.lock().unwrap().push((outcome, listed_by(&reader))));
+        run(&hub, plan, &sink).await;
+        let refused = Outcome::Refused {
+            title: "Move".into(),
+            reason: "still working".into(),
+        };
+        assert_eq!(*told.lock().unwrap(), [(refused, Some(before))]);
     }
 
     #[tokio::test]
@@ -548,6 +587,64 @@ mod tests {
                 json!({"id": "later", "spaceId": "p", "style": {"label": "Later"}}),
             ),
         }
+    }
+
+    const TO_STUFF: [fn() -> Command; 2] = [
+        || drop_on("t", "f", DropMode::Into),
+        || Command::MoveTo {
+            row: RowId::from("t"),
+            target: RowId::from("f"),
+        },
+    ];
+
+    fn thread_told(
+        version: u64,
+        place: &Value,
+    ) -> Frame {
+        let mut data = json!({"thread": "t", "spaceId": "p", "title": "Thread"});
+        let fields = data.as_object_mut().unwrap();
+        fields.extend(place.as_object().unwrap().clone());
+        entity(("thread", "t"), version, data)
+    }
+
+    fn thread_line(state: &State) -> String {
+        let rows = seen(state);
+        let own = rows.lines().find(|line| line.starts_with("t "));
+        own.unwrap_or_default().to_owned()
+    }
+
+    async fn waits_where_it_was_put(command: fn() -> Command) {
+        let case = Shown {
+            command,
+            path: "/v1/spaces/p/threads/t/placement",
+            confirms: |_| thread_told(3, &json!({"folderId": "f"})),
+        };
+        let sent = send(&case, Order::AnswerFirst).await;
+        let hub = Arc::clone(&sent.rig.hub);
+        let shown = hub.read(thread_line);
+        sent.rig.daemon.release();
+        sent.run.await.unwrap();
+        let old = json!({"folderId": "b", "parentThreadId": "bo"});
+        let mut queued = old.clone();
+        queued["movingTo"] = json!({"folderId": "f", "order": 0});
+        hub.apply("local", thread_told(2, &queued));
+        let waiting = shown.replace("None []", r#"Some("Stuff") []"#);
+        assert_ne!(waiting, shown);
+        assert_eq!(hub.read(thread_line), waiting, "it waits");
+        let (mut restarted, _) = state();
+        let before = thread_line(&restarted);
+        restarted.apply("local", thread_told(2, &queued));
+        assert_eq!(thread_line(&restarted), waiting, "after a restart");
+        restarted.apply("local", thread_told(3, &old));
+        assert_eq!(thread_line(&restarted), before, "called off");
+        hub.apply("local", (case.confirms)(&sent.id));
+        assert_eq!(hub.read(thread_line), shown, "it has moved");
+    }
+
+    #[tokio::test]
+    async fn a_queued_move_waits_at_its_destination_until_it_is_done() {
+        waits_where_it_was_put(TO_STUFF[0]).await;
+        waits_where_it_was_put(TO_STUFF[1]).await;
     }
 
     async fn in_every_order(case: &Shown) {

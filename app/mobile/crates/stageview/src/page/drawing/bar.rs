@@ -39,7 +39,7 @@ impl StageView {
             column: None,
             left: seen.x,
             right: seen.x + seen.width,
-            middle: middle_of_the_bar(page, window, cx),
+            middle: middle_of_the_bar(window, cx),
             sides,
         };
         let aside = place.past_the_margin();
@@ -70,15 +70,10 @@ impl StageView {
 }
 
 pub(crate) fn middle_of_the_bar(
-    page: Page,
     window: &Window,
     cx: &App,
 ) -> f32 {
-    let height = match page {
-        Page::Threads => HEIGHT,
-        _ => height(window, cx).into(),
-    };
-    height / 2.0
+    f32::from(height(window, cx)) / 2.0
 }
 
 fn room(
@@ -121,6 +116,7 @@ fn title(
 mod tests {
     use gpui::{AppContext as _, IntoElement, Render, TestAppContext, px};
     use stage::{Gesture, Layer};
+    use ui::IconName;
 
     use super::*;
     use crate::page::body::Body;
@@ -139,8 +135,8 @@ mod tests {
         let header = Header {
             title,
             buttons: vec![
-                Face::new(("save", "Save"), "FloppyDisk"),
-                Face::new(("files", "Files"), "Folder"),
+                Face::new(("save", "Save"), IconName::FloppyDisk),
+                Face::new(("files", "Files"), IconName::Folder),
             ],
         };
         Filling {
@@ -317,5 +313,21 @@ mod tests {
         let title = opened.bounds("title-thread").left();
         let page = opened.bounds("page-thread").left();
         assert_eq!(title - page, px(EDGE_WITHOUT_BUTTON));
+    }
+
+    #[gpui::test]
+    fn the_button_of_the_threads_stands_amid_their_grown_header(cx: &mut TestAppContext) {
+        for (scale, middle) in [(1.0, 28.0), (3.0, 84.0)] {
+            let mut opened = open(cx, (Page::Threads, px(402.0)));
+            opened
+                .window
+                .update(|_, cx| Theme::app(cx).with_text_scale(scale).install(cx));
+            opened.draw();
+            let view = opened.view.clone();
+            let found = opened
+                .window
+                .update(|window, cx| view.update(cx, |_, cx| middle_of_the_bar(window, cx)));
+            assert!((found - middle).abs() < 0.01, "{scale}: {found}");
+        }
     }
 }

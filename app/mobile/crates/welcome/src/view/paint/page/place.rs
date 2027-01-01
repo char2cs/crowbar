@@ -2,7 +2,7 @@ use std::cmp::Ordering;
 
 use gpui::{
     Div, FontWeight, InteractiveElement as _, ParentElement as _, SharedString, Stateful,
-    Styled as _, div, px,
+    Styled as _, div, font, px,
 };
 use ui::TrackedText;
 use ui::{PartState, ReadPart};
@@ -28,17 +28,19 @@ pub(crate) fn place(
 ) -> Stateful<Div> {
     let look = drawing.look;
     let (width, letters) = room(drawing);
+    let letters = (&font(look.heading), letters);
+    let words = [space.name.as_str()];
+    let letters = drawing.easel.fitting.fitted(words, letters, width);
     let (size, line) = THREADS;
     let threads = div()
-        .text_size(px(size))
-        .line_height(px(line))
+        .text_size(px(size * look.scale))
+        .line_height(px(line * look.scale))
         .text_color(look.quiet)
         .child(space.threads.told());
     let id = format!("space {}", space.id);
     let place = div()
         .id(SharedString::from(id.clone()))
-        .absolute()
-        .top_0()
+        .relative()
         .w(px(width))
         .text_color(look.ink)
         .child(tile(&space.name, look))

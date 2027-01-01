@@ -37,6 +37,7 @@ type Set struct {
 	PlacementFolders    placement.Folders
 	ThreadFolders       placement.Threads
 	OwnedFolders        placement.Owned
+	PlaceNames          placement.Names
 	ThreadOffset        thread.Offset
 	FooterDeclarer      env.Footer
 	Ledger              ledger.Ledger

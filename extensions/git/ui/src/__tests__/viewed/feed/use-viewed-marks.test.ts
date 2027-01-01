@@ -16,7 +16,11 @@ function page(marks: Record<string, string>, next: string | null = null) {
 }
 
 function announce(payload: object) {
-  act(() => onMock.mock.calls.forEach(([, handler]) => handler(payload)))
+  act(() =>
+    onMock.mock.calls
+      .filter(([name]) => name === 'git.review-changed')
+      .forEach(([, handler]) => handler(payload)),
+  )
 }
 
 function follow() {
@@ -40,6 +44,18 @@ beforeEach(() => {
 })
 
 describe('useViewedMarks', () => {
+  it('reads the marks again when the computer is back', async () => {
+    requestMock.mockRejectedValueOnce(new Error('offline'))
+    const { result, shown } = follow()
+    await waitFor(() => expect(result.current.failed).toBe(true))
+
+    requestMock.mockResolvedValueOnce(page({ 'a.ts': 'a' }))
+    act(() => onMock.mock.calls.find(([name]) => name === 'computer.back')?.[1](null))
+
+    await waitFor(() => expect(shown()).toEqual({ 'a.ts': 'a' }))
+    expect(result.current.failed).toBe(false)
+  })
+
   it('reads all marks, page by page', async () => {
     requestMock.mockResolvedValueOnce(page({ 'a.ts': 'a' }, 'b.ts'))
     requestMock.mockResolvedValueOnce(page({ 'b.ts': 'b' }))

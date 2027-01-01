@@ -58,6 +58,13 @@ export class Film {
     const films = await Promise.all(bands.map((band) => bandOf(this.file, band)))
     return trailsIn(...films, { width: size.width, rows, scale })
   }
+
+  async picture(frame) {
+    const file = `${this.file}-${frame}.png`
+    const one = ['-vf', `select=eq(n\\,${frame})`, '-frames:v', '1', '-update', '1']
+    await tool('ffmpeg', ['-v', 'error', '-y', '-i', this.file, ...one, file])
+    return file
+  }
 }
 
 export async function sizeOf(file) {

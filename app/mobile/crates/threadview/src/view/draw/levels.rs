@@ -1,18 +1,23 @@
+use std::rc::Rc;
+
 use gpui::{
-    AnyElement, Context, InteractiveElement, IntoElement, ParentElement,
+    AnyElement, Context, Div, InteractiveElement, IntoElement, ParentElement, Stateful,
     StatefulInteractiveElement, Styled, div, px,
 };
 use sheet::Insets;
+use sidebar::DropMode;
 use stage::LevelPlace;
-use ui::VirtualRows;
+use ui::{Motion, VirtualRows};
 
 use crate::look::Look;
 use crate::look::along::along;
+use crate::page::Page;
 use crate::page::place::Place;
 use crate::view::View;
-use crate::view::draw::HEADER;
+use crate::view::carry::spread::Spread;
 use crate::view::draw::rowset::Rowset;
 use crate::view::draw::rowset::marks::Marks;
+use crate::view::draw::{HEADER, grown};
 use crate::view::spot::Spot;
 
 const FALL: f32 = 70.0;
@@ -62,7 +67,10 @@ impl View {
         let spot = self.spot(place.level).filter(|_| place.level > 0);
         let content = match spot {
             None => self.home(look, cx),
-            Some(spot) => self.leaf((&spot, at), look, cx),
+            Some(spot) => {
+                let list = self.leaf((&spot, at), look, cx);
+                list.child(self.tail(&spot)).into_any_element()
+            },
         };
         let Insets { left, right, .. } = self.stand.insets;
         let within = div()
@@ -95,7 +103,7 @@ impl View {
             let rows = Rowset::new((spot, page), look, &self.sights, cx.weak_entity());
             return div()
                 .size_full()
-                .pt(px(self.stand.insets.top + HEADER))
+                .pt(px(self.stand.insets.top + grown(HEADER, look)))
                 .child(rows.whole())
                 .into_any_element();
         }
@@ -107,8 +115,7 @@ impl View {
         });
         let near: Vec<(f32, Spot)> = beside.collect();
         let pages = near.into_iter().map(|(away, spot)| {
-            let list = self.leaf((&spot, 0), look, cx);
-            let working = self.working(&spot.space, look, cx);
+            let (list, working) = self.home_page(&spot, look, cx);
             div()
                 .absolute()
                 .top_0()
@@ -123,38 +130,73 @@ impl View {
         div().size_full().children(pages).into_any_element()
     }
 
-    fn leaf(
+    fn home_page(
         &mut self,
-        (spot, at): (&Spot, usize),
+        spot: &Spot,
         look: &Look,
         cx: &Context<'_, Self>,
-    ) -> AnyElement {
-        let page = self.page(spot, self.width(), look);
-        let extents = page.extents.clone();
-        let scroll = self.scrolls.entry(spot.clone()).or_default();
-        let scroll = scroll.clone();
-        let marks = self.marks(at);
-        let rows = Rowset::new((spot.clone(), page), look, &self.sights, cx.weak_entity());
-        let rows = rows.marked(marks);
+    ) -> (Stateful<Div>, Option<AnyElement>) {
+        let list = self.leaf((spot, 0), look, cx);
+        if self.ends_the_list(&spot.space, look) {
+            let section = self.working_at_the_end(&spot.space, look, cx);
+            return (list.children(section), None);
+        }
+        let list = list.child(self.tail(spot));
+        (list, self.working(&spot.space, look, cx))
+    }
+
+    fn tail(
+        &mut self,
+        spot: &Spot,
+    ) -> Div {
         let is_at_work = self.is_at_work(&spot.space);
         let tail = match (&spot.place, is_at_work) {
             (Place::Home, true) => OVER_WORKING,
             _ => TAIL + self.stand.insets.bottom,
         };
+        div().h(px(tail))
+    }
+
+    fn leaf(
+        &mut self,
+        (spot, at): (&Spot, usize),
+        look: &Look,
+        cx: &Context<'_, Self>,
+    ) -> Stateful<Div> {
+        let page = self.page(spot, self.width(), look);
+        let spread = self.spread_on((spot, &page), cx);
+        let extents = spread
+            .as_ref()
+            .map_or_else(|| page.extents.clone(), |spread| spread.extents());
+        let scroll = self.scrolls.entry(spot.clone()).or_default();
+        let scroll = scroll.clone();
+        let marks = self.marks(at);
+        let rows = Rowset::new((spot.clone(), page), look, &self.sights, cx.weak_entity());
+        let rows = rows.marked(marks).spread(spread);
         div()
             .id(("list", at))
             .absolute()
             .left_0()
             .right_0()
             .bottom_0()
-            .top(px(self.stand.insets.top + HEADER))
+            .top(px(self.stand.insets.top + grown(HEADER, look)))
             .overflow_y_scroll()
             .track_scroll(&scroll)
             .child(VirtualRows::new(extents, move |range, _, _| {
                 rows.built(range)
             }))
-            .child(div().h(px(tail)))
-            .into_any_element()
+    }
+
+    fn spread_on(
+        &self,
+        (spot, page): (&Spot, &Page),
+        cx: &Context<'_, Self>,
+    ) -> Option<Rc<Spread>> {
+        let parting = self
+            .parting()
+            .filter(|parting| parting.space == spot.space)?;
+        let openings = parting.shares(self.clock.now(), Motion::of(cx));
+        Some(Rc::new(Spread::of((page, &spot.place), parting, openings)))
     }
 
     pub(crate) fn foot(&self) -> f32 {
@@ -169,13 +211,17 @@ impl View {
         let tray = self.tree.removals().tray();
         let level = self.stand.levels.get(at).map_or(0, |place| place.level);
         let entered = self.path.get(usize::from(level)).cloned();
-        let carried = self.carried.as_ref();
+        let aim = self
+            .carried
+            .as_ref()
+            .and_then(|carried| carried.aim.as_ref());
+        let hint = aim.and_then(|aim| aim.hint.as_ref());
+        let into = hint.filter(|hint| hint.mode == DropMode::Into);
         Marks {
             level,
             read: self.shelf.current().cloned().zip(Some(self.stand.read)),
             entered: entered.zip(Some(self.stand.share_above(at))),
-            lifted: carried.map(|carried| carried.row.id.clone()),
-            hint: carried.and_then(|carried| carried.aim.as_ref()?.hint.clone()),
+            nest: into.map(|hint| hint.row.clone()),
             now,
             tray: tray.clone(),
         }

@@ -10,6 +10,7 @@ use sheet::{Alert, Answer, Frame, Insets, Phase, Request, Tick};
 use stage::{Gesture, LevelPlace};
 use ui::{ReadPart, Readout, Surface, Theme, ToastPlacement, ToastQueue};
 
+use crate::page::slip;
 use crate::test_support::disk::Disk;
 use crate::test_support::rows::home;
 use crate::test_support::shell::{Shell, project};
@@ -19,6 +20,7 @@ use crate::view::parts::Parts;
 use crate::view::stand::Stand;
 
 pub(crate) const WIDTH: f32 = 402.0;
+pub(crate) const SETTLE: Duration = slip::SPAN;
 const HEIGHT: f32 = 874.0;
 
 pub(crate) struct Screen<'a> {
@@ -259,14 +261,13 @@ impl<'a> Screen<'a> {
         row: &str,
         at: Point<Pixels>,
         phase: Phase,
-    ) {
-        let at = sheet::Point {
-            x: at.x.into(),
-            y: at.y.into(),
-        };
-        let row = row.to_owned();
-        self.answer(&Answer::Carry { row, at, phase });
+    ) -> Option<Request> {
+        let reply = self
+            .view
+            .update(self.cx, |view, cx| view.carry(row, (at, phase), cx));
+        self.cx.run_until_parked();
         self.follow_level();
+        reply
     }
 
     pub(crate) fn follow_level(&mut self) {

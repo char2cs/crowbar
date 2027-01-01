@@ -20,8 +20,9 @@ pub(super) fn plan(
         "requestId": daemonapi::Uuid::random().to_string(),
     });
     let thread = moved.chat()?;
+    let view = state.intents.view(held);
     let enters = slot.parent != slot.from;
-    if enters && lacks_checkout(&state.intents.view(held), &slot.parent) {
+    if enters && lacks_checkout(&view, &slot.parent) {
         return Err(PlanError::ForkNotCheckedOut);
     }
     let path = format!("{}/placement", Route::thread(&moved.project, thread));

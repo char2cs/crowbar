@@ -20,6 +20,7 @@ use ui::{ToastPlacement, ToastQueue};
 use crate::test_support::doubles::Doubles;
 use crate::test_support::folder::{TestFolder, some_files};
 use crate::test_support::stand::Stand;
+use crate::test_support::start::Start;
 use crate::test_support::work::TestWork;
 use crate::workspace::Workspace;
 use crate::workspace::part::choices::Choices;
@@ -29,6 +30,7 @@ use crate::workspace::part::thread::Thread;
 const WIDTH: f32 = 402.0;
 const HEIGHT: f32 = 874.0;
 const FRAMES: usize = 2;
+const REM: f32 = 16.0;
 
 pub(crate) struct Screen<'a> {
     pub(crate) documents: Rc<FakeDocuments>,
@@ -38,6 +40,7 @@ pub(crate) struct Screen<'a> {
     stand: Entity<Stand>,
     toasts: Entity<ToastQueue>,
     told: Rc<RefCell<Vec<Event>>>,
+    kept: Rc<RefCell<Layout>>,
     doubles: Doubles,
 }
 
@@ -76,6 +79,18 @@ impl<'a> Screen<'a> {
         Self::standing(cx, (folder, saved), Page::Code)
     }
 
+    pub(crate) fn started_again(
+        cx: &'a mut TestAppContext,
+        (documents, saved): (Rc<FakeDocuments>, Layout),
+    ) -> Self {
+        let start = Start {
+            folder: TestFolder::new(some_files(), Vec::new()),
+            saved,
+            page: Page::Code,
+        };
+        Self::over(cx, Doubles::over(documents), start)
+    }
+
     pub(crate) fn on_the_chat(cx: &'a mut TestAppContext) -> Self {
         let folder = TestFolder::new(some_files(), Vec::new());
         Self::standing(cx, (folder, Layout::default()), Page::Thread)
@@ -93,16 +108,34 @@ impl<'a> Screen<'a> {
         (folder, saved): (TestFolder, Layout),
         page: Page,
     ) -> Self {
+        let start = Start {
+            folder,
+            saved,
+            page,
+        };
+        Self::over(cx, Doubles::starting(), start)
+    }
+
+    fn over(
+        cx: &'a mut TestAppContext,
+        doubles: Doubles,
+        start: Start,
+    ) -> Self {
+        let Start {
+            folder,
+            saved,
+            page,
+        } = start;
         cx.update(|cx| ui::init(cx).expect("ui installs"));
         cx.update(editorview::init);
         let toasts = cx.new(|_| ToastQueue::new(ToastPlacement::default()));
-        let doubles = Doubles::starting();
         let work = Rc::new(TestWork::within(Rc::new(folder)));
         let parts = doubles.parts(Rc::clone(&work), saved, toasts.clone());
         let (stand, cx) =
             cx.add_window_view(move |window, cx| Stand::over((parts, page), window, cx));
         let workspace = stand.read_with(cx, |stand, _| stand.workspace.clone());
         let told = listening(&workspace, cx);
+        let kept = keeping(&workspace, cx);
         cx.update(|window, _| window.activate_window());
         cx.simulate_resize(size(px(WIDTH), px(HEIGHT)));
         let mut screen = Self {
@@ -113,6 +146,7 @@ impl<'a> Screen<'a> {
             stand,
             toasts,
             told,
+            kept,
             doubles,
         };
         screen
@@ -203,11 +237,17 @@ impl<'a> Screen<'a> {
         });
     }
 
-    pub(crate) fn saved(&mut self) -> Layout {
-        let bytes = self
-            .workspace
-            .read_with(self.cx, |workspace, _| workspace.save().unwrap());
-        layout::load(&bytes).unwrap().into_parts().0
+    pub(crate) fn saved(&self) -> Layout {
+        self.kept.borrow().clone()
+    }
+
+    pub(crate) fn scale_text(
+        &mut self,
+        scale: f32,
+    ) {
+        self.cx
+            .update(|window, _| window.set_rem_size(px(REM * scale)));
+        self.settle();
     }
 
     pub(crate) fn settle(&mut self) {
@@ -261,6 +301,13 @@ impl<'a> Screen<'a> {
         self.settle();
     }
 
+    pub(crate) fn read<Found>(
+        &self,
+        find: impl FnOnce(&Workspace) -> Found,
+    ) -> Found {
+        self.workspace.read_with(self.cx, |desk, _| find(desk))
+    }
+
     pub(crate) fn toasts(&mut self) -> Vec<String> {
         let shown = self.toasts.read_with(self.cx, |toasts, _| toasts.shown());
         shown.into_iter().map(|(_, text)| text).collect()
@@ -289,4 +336,33 @@ fn listening(
     };
     cx.update(|_, cx| cx.subscribe(workspace, hear).detach());
     told
+}
+
+fn keeping(
+    workspace: &Entity<Workspace>,
+    cx: &mut VisualTestContext,
+) -> Rc<RefCell<Layout>> {
+    let kept = Rc::new(RefCell::new(stored(
+        workspace.read_with(cx, |w, _| w.save()),
+    )));
+    let keeps = Rc::clone(&kept);
+    let keep = move |workspace: Entity<Workspace>, event: &Event, cx: &mut gpui::App| {
+        keep_a_change((workspace.read(cx), event), &keeps);
+    };
+    cx.update(|_, cx| cx.subscribe(workspace, keep).detach());
+    kept
+}
+
+fn keep_a_change(
+    (workspace, event): (&Workspace, &Event),
+    kept: &RefCell<Layout>,
+) {
+    if matches!(event, Event::Changed) {
+        kept.replace(stored(workspace.save()));
+    }
+}
+
+fn stored(saved: layout::Result<Vec<u8>>) -> Layout {
+    let read = layout::load(&saved.expect("the tabs are written"));
+    read.expect("the tabs are read").into_parts().0
 }

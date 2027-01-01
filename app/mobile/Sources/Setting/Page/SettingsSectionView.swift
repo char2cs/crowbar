@@ -18,7 +18,7 @@ struct SettingsSectionView: View {
 
   private var rows: some View {
     ForEach(section.rows) { row in
-      SettingsRowView(row: row, columns: section.columns.count, say: say)
+      SettingsRowView(row: row, columns: section.columns, say: say)
         .accessibilityActions { RowMoves(section: section, row: row, say: say) }
         .moveDisabled(!section.movable)
     }

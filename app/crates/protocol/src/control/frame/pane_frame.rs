@@ -57,6 +57,10 @@ pub enum PaneFrame {
     SetHeight {
         height: u32,
     },
+    #[serde(rename = "pane.setDock")]
+    SetDock {
+        height: u32,
+    },
     Request {
         id: RequestId,
         method: MethodName,
@@ -127,6 +131,8 @@ pub enum PaneFrame {
     ModalDismissAnswer {
         close: bool,
     },
+    #[serde(rename = "visible.height.follow")]
+    FollowVisibleHeight,
     #[serde(rename = "panel.context")]
     PanelContext,
     #[serde(rename = "slot.action")]
