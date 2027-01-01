@@ -117,16 +117,12 @@ mod tests {
         while view.reports.recv().await.unwrap() != Report::Reattaching {}
     }
 
-    const FOUR: [&str; 4] = [
-        r#"{"data":"l"}"#,
-        r#"{"cols":40,"rows":20,"type":"resize"}"#,
-        r#"{"data":"s"}"#,
-        r#"{"data":"\r"}"#,
-    ];
-
-    async fn four_heard(socket: &mut Served) -> Vec<String> {
+    async fn heard_of(
+        count: usize,
+        socket: &mut Served,
+    ) -> Vec<String> {
         let mut all = Vec::new();
-        while all.len() < FOUR.len() {
+        while all.len() < count {
             all.push(heard(socket).await);
         }
         all
@@ -141,7 +137,9 @@ mod tests {
         hear_it_reattach(&view).await;
         say(&view, [typed("s"), typed("\r")]);
         let mut back = standing(&mut accepted).await;
-        assert_eq!(four_heard(&mut back).await, FOUR);
+        let four = [typed("l"), SIZE, typed("s"), typed("\r")];
+        let four = four.map(|message| message.to_json());
+        assert_eq!(heard_of(four.len(), &mut back).await, four);
     }
 
     #[tokio::test(start_paused = true)]
