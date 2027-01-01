@@ -36,6 +36,13 @@ export function shiftOf(piece, steps) {
 
 export const isSeenAt = (piece, shift) => inkIn(seenPart(piece, shift)) >= piece.ink * LEAST_SEEN
 
+export function reachOf(pieces, way) {
+  let shift = 0
+  const isNextSeen = () => pieces.every((piece) => isSeenAt(piece, shift + way))
+  while (Math.abs(shift) < pieces[0].width && isNextSeen()) shift += way
+  return Math.abs(shift)
+}
+
 function seenPart(piece, shift) {
   const covered = shift < 0 ? Math.floor(-shift / DRIFT_UNDER_A_PAGE) : 0
   const end = piece.width - covered - shift

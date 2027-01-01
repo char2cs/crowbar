@@ -1,7 +1,9 @@
+import { availableParallelism, loadavg } from 'node:os'
 import { SPACES } from '../../computer/household.mjs'
 import { middleOf } from '../../driver/phone.mjs'
 import { found, id, row } from '../../driver/target.mjs'
 import { assert } from '../../../lib/wait.mjs'
+import { usualOf } from '../../film/opening.mjs'
 import { start } from '../../moves/connect.mjs'
 import { searchFor } from '../../moves/search.mjs'
 import { THREAD_BACK, inThread } from '../../moves/walk.mjs'
@@ -12,6 +14,7 @@ const [, GARDEN] = SPACES
 const MOST_MEGABYTES = 120
 const MOST_SECONDS = 1
 const MOST_PERCENT = 1
+const OPENINGS = 5
 const FLINGS = 6
 const WAY_BACK = 4 * FLINGS
 const SOUGHT = 'Seedling 777'
@@ -39,16 +42,24 @@ export default {
   },
 }
 
-async function openAgain({ phone, film }) {
-  phone.step('film how long the app takes to its first picture')
+async function openAgain(scene) {
+  scene.phone.step('film how long the app takes to its first picture')
+  const taken = []
+  for (let run = 1; run <= OPENINGS; run += 1) taken.push(await openingOf(scene, run))
+  const told = taken.map((seconds) => seconds.toFixed(2)).join(', ')
+  const usual = usualOf(taken)
+  const load = `the Mac’s load is ${loadavg()[0].toFixed(1)} on ${availableParallelism()} cores`
+  assert(usual <= MOST_SECONDS, `the first picture took ${usual.toFixed(2)} s (${told}); ${load}`)
+}
+
+async function openingOf({ phone, film }, run) {
   const { area } = await phone.list()
   const middle = middleOf(await phone.read({ idStart: 'space ', state: 'selected' })).y
   await phone.terminate()
-  const filmed = film('first-picture')
+  const filmed = film(`first-picture-${run}`)
   await filmed.start()
   await openToTheList(phone).finally(() => filmed.stop())
-  const seconds = await filmed.opening({ middle, points: area.width })
-  assert(seconds <= MOST_SECONDS, `the first picture took ${seconds.toFixed(2)} s`)
+  return filmed.opening({ middle, points: area.width })
 }
 
 async function openToTheList(phone) {

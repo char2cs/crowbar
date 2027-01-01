@@ -1,6 +1,7 @@
-import { isSeenAt, pieceOf, shiftOf, stepsIn } from './piece.mjs'
+import { isSeenAt, pieceOf, reachOf, shiftOf, stepsIn } from './piece.mjs'
 
 const FRAMES_TOLD = 12
+const PARTS = 3
 
 export function trailsIn(films, { width, rows, scale, spans }) {
   const size = { width, rows }
@@ -9,8 +10,9 @@ export function trailsIn(films, { width, rows, scale, spans }) {
     pieceOf(stepsIn(frameOf(film, 0, size), size), { width, ...spans[at] }),
   )
   const moved = films.map((film, at) => shiftsIn(film, pieces[at], { ...size, count }))
+  const reach = { away: reachOf(pieces, 1), under: reachOf(pieces, -1) }
   const trails = Array.from({ length: count }, (_, frame) =>
-    trailOf({ frame, shifts: moved.map((shifts) => shifts[frame]), pieces, scale }),
+    trailOf({ frame, shifts: moved.map((shifts) => shifts[frame]), pieces, scale, reach }),
   )
   return trails.filter(Boolean)
 }
@@ -28,35 +30,41 @@ function shiftsIn(film, piece, { count, ...size }) {
   return shifts
 }
 
-function trailOf({ frame, shifts, pieces, scale }) {
+function trailOf({ frame, shifts, pieces, scale, reach }) {
   const known = shifts.find((shift) => shift !== null)
   if (known === undefined || !pieces.every((piece) => isSeenAt(piece, known))) return null
   const [ours, web] = shifts.map((shift) => (shift === null ? null : shift / scale))
   const isMeasured = ours !== null && web !== null
-  return { frame, ours, web, apart: isMeasured ? Math.abs(ours - web) : null }
+  const share = Math.abs(known) / (known < 0 ? reach.under : reach.away)
+  return { frame, ours, web, share, apart: isMeasured ? Math.abs(ours - web) : null }
 }
 
 const isMeasured = (trail) => trail.apart !== null
 
-export const movingIn = (trails) => trails.filter((trail) => isMeasured(trail) && trail.ours !== 0)
-
-export function wrongIn(trails, most) {
-  return trails.filter((trail) => !isMeasured(trail) || trail.apart > most)
+export function measuredIn(trails) {
+  const moving = trails.filter((trail) => isMeasured(trail) && trail.share > 0)
+  const partOf = ({ share }) => Math.min(Math.floor(share * PARTS), PARTS - 1)
+  return Array.from({ length: PARTS }, (_, part) => {
+    return moving.filter((trail) => partOf(trail) === part).length
+  })
 }
 
-export function worstOf(trails) {
-  const measured = trails.filter(isMeasured)
-  const told = measured.length ? measured : trails
-  return told.reduce((worst, trail) => (trail.apart > worst.apart ? trail : worst))
-}
+export const lostIn = (trails) => trails.filter((trail) => !isMeasured(trail))
+
+export const wrongIn = (trails, most) => trails.filter((trail) => trail.apart > most)
+
+export const worstOf = (wrong) =>
+  wrong.reduce((worst, trail) => (trail.apart > worst.apart ? trail : worst))
 
 export function tellTrails(trails, most) {
-  const wrong = wrongIn(trails, most)
-  const lost = wrong.filter((trail) => !isMeasured(trail)).length
-  const lines = wrong.slice(0, FRAMES_TOLD).map(({ frame, ours, web }) => {
+  const [wrong, lost] = [wrongIn(trails, most), lostIn(trails)]
+  const lines = [...wrong, ...lost].slice(0, FRAMES_TOLD).map(({ frame, ours, web }) => {
     const [our, theirs] = [ours, web].map((moved) => moved?.toFixed(1) ?? 'not measured')
     return `  frame ${frame}: our title moved ${our}, the web page’s words ${theirs}`
   })
-  const count = `of ${trails.length} frames ${wrong.length - lost} are apart and ${lost} are not measured`
-  return [count, ...lines].join('\n')
+  const counts = [
+    `of ${trails.length} frames ${wrong.length} are apart and ${lost.length} are not measured`,
+    `measured at the beginning, in the middle and at the end: ${measuredIn(trails).join(', ')}`,
+  ]
+  return [...counts, ...lines].join('\n')
 }
