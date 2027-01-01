@@ -217,16 +217,14 @@ func (l *fakeLedger) Summaries(
 	ctx context.Context,
 	chatIDs []string,
 ) (
-	map[string]modelledger.Summary,
-	error,
+	found map[string]modelledger.Summary,
+	err error,
 ) {
-	found := map[string]modelledger.Summary{}
+	found = map[string]modelledger.Summary{}
 	for _, id := range chatIDs {
-		held, err := l.Summary(ctx, id)
-		if err != nil {
+		if found[id], err = l.Summary(ctx, id); err != nil {
 			return nil, err
 		}
-		found[id] = held
 	}
 	return found, nil
 }
