@@ -3,6 +3,7 @@ pub(crate) mod leaving;
 pub(crate) mod marks;
 pub(crate) mod plain;
 pub(crate) mod rows;
+pub(crate) mod tall;
 pub(crate) mod turning;
 
 use std::ops::Range;
@@ -131,8 +132,10 @@ impl Rowset {
             ) => self.press(id, (label, *icon), intent),
             (Line::Loading, _) => self.loading(at),
             (Line::Heading { .. }, Some(row)) => self.heading(row),
-            (Line::Folder { indent, tally, .. }, Some(row)) => self.folder(row, *indent, *tally),
-            (Line::Thread { indent, .. }, Some(row)) => self.thread(row, *indent),
+            (Line::Folder { indent, tally, .. }, Some(row)) => {
+                self.folder(row, (*indent, at), *tally)
+            },
+            (Line::Thread { indent, .. }, Some(row)) => self.thread(row, *indent, at),
             (Line::Gone { indent, .. }, Some(row)) => self.gone(row, *indent),
             _ => nothing(),
         }

@@ -13,6 +13,7 @@ use crate::page::outline::{NO_THREADS, Outline};
 use crate::page::place::Place;
 use crate::view::View;
 use crate::view::draw::rowset::plain::note_height;
+use crate::view::draw::rowset::tall;
 use crate::view::spot::Spot;
 
 const NEW_SPACE: (&str, IconName) = ("New space", IconName::Plus);
@@ -114,7 +115,10 @@ fn laid(
     look: &Look,
 ) -> Page {
     let measured = |text: &str| note_height(text, width, look);
-    let heights = lines.iter().map(|line| line.height(measured));
+    let heights = lines.iter().map(|line| {
+        let tall = tall::height(line, &tree, (width, look));
+        tall(line.height(measured))
+    });
     let heights = heights.map(|height| height * look.scale).collect();
     Page::new(tree, (lines, heights), (look.scale, width))
 }

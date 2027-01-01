@@ -1,25 +1,28 @@
+mod height;
+mod measure;
+mod words;
+
 use gpui::{
-    AnyElement, Div, FontWeight, IntoElement, ParentElement, Styled, div,
+    AnyElement, Div, FontWeight, InteractiveElement, IntoElement, ParentElement, Styled, div,
     prelude::FluentBuilder as _,
 };
-use sidebar::{Activity, Attention, Font, OperationPhase, Row, Titling};
+use sidebar::{Activity, Attention, Font, Row, Titling};
 use slotview::{Badges, Segment};
 use ui::{FlickerSpinner, Icon, IconName};
 
 use crate::look::Look;
 use crate::look::tile::tile;
+use crate::page::tally::Tally;
 
 pub(crate) const NAME: f32 = 17.0;
 pub(crate) const NAME_LINE: f32 = 22.0;
 pub(crate) const GLYPH: f32 = 24.0;
 const MONO_NAME: f32 = 15.5;
-const DETAIL: f32 = 13.5;
-const DETAIL_LINE: f32 = 18.0;
-const MONO_DETAIL: f32 = 12.0;
-const SPINNER: f32 = 17.0;
+pub(super) const DETAIL: f32 = 13.5;
+pub(super) const DETAIL_LINE: f32 = 18.0;
+pub(super) const MONO_DETAIL: f32 = 12.0;
+pub(super) const SPINNER: f32 = 17.0;
 const GAP: f32 = 5.0;
-const WAITS: &str = "Waiting for you";
-const WORKS: &str = "Working";
 
 pub(crate) struct Face<'a> {
     pub(crate) row: &'a Row,
@@ -62,44 +65,18 @@ impl<'a> Face<'a> {
             .collect()
     }
 
-    pub(crate) fn words(&self) -> Option<String> {
-        let state = match (self.attention, self.is_busy()) {
-            (Attention::Needed, _) => Some(WAITS.to_owned()),
-            (Attention::Unneeded, true) => Some(WORKS.to_owned()),
-            (Attention::Unneeded, false) => None,
-        };
-        let subtitle = &self.row.subtitle;
-        let lines = (0..subtitle.len()).filter_map(|at| subtitle.line(at));
-        let lines = lines.map(|line| {
-            let texts: Vec<&str> = line.iter().map(|part| part.text.as_str()).collect();
-            texts.join(" ")
-        });
-        let told: Vec<String> = [self.failure(), self.place.map(str::to_owned), state]
-            .into_iter()
-            .flatten()
-            .chain(self.row.waiting_move())
-            .chain(lines.filter(|line| !line.is_empty()))
-            .collect();
-        (!told.is_empty()).then(|| told.join(", "))
-    }
-
-    fn is_busy(&self) -> bool {
-        let runs = self
-            .row
-            .operation
-            .as_ref()
-            .is_some_and(|operation| operation.phase == OperationPhase::Running);
-        runs || self.activity == Activity::Working
-    }
-
-    fn failure(&self) -> Option<String> {
-        match &self.row.operation.as_ref()?.phase {
-            OperationPhase::Failed { reason } => Some(reason.clone()),
-            OperationPhase::Running => None,
+    pub(crate) fn tallied(
+        row: &'a Row,
+        tally: Tally,
+    ) -> Self {
+        Self {
+            activity: tally.activity,
+            attention: tally.attention,
+            ..Self::of(row)
         }
     }
 
-    fn glyph(
+    pub(super) fn glyph(
         &self,
         look: &Look,
     ) -> Option<AnyElement> {
@@ -120,17 +97,25 @@ impl<'a> Face<'a> {
         mark.or_else(|| Some(drawn(IconName::Folder, look.ink())))
     }
 
+    pub(super) fn family(
+        &self,
+        look: &Look,
+    ) -> (&'static str, f32) {
+        match self.row.font {
+            Font::Heading => (look.heading, NAME),
+            Font::Mono => (look.mono, MONO_NAME),
+            Font::Text => (look.text, NAME),
+        }
+    }
+
     fn name(
         &self,
         look: &Look,
     ) -> Div {
-        let (family, size) = match self.row.font {
-            Font::Heading => (look.heading, NAME),
-            Font::Mono => (look.mono, MONO_NAME),
-            Font::Text => (look.text, NAME),
-        };
-        div()
-            .truncate()
+        let (family, size) = self.family(look);
+        let id = self.row.id.as_str().to_owned();
+        clipped(div(), look)
+            .debug_selector(move || format!("name {id}"))
             .font_family(family)
             .font_weight(FontWeight::MEDIUM)
             .text_size(Look::size(size))
@@ -143,23 +128,20 @@ impl<'a> Face<'a> {
         &self,
         look: &Look,
     ) -> Option<Div> {
+        let id = self.row.id.as_str().to_owned();
         let line = div()
-            .flex()
-            .gap(look.points(GAP))
-            .overflow_hidden()
-            .whitespace_nowrap()
+            .debug_selector(move || format!("detail {id}"))
             .text_size(Look::size(DETAIL))
             .line_height(look.points(DETAIL_LINE))
             .text_color(look.quiet());
-        if let Some(reason) = self.failure() {
-            return Some(line.child(reason));
+        if let Some(sentence) = self.sentence() {
+            return Some(said(line, look).child(sentence));
         }
-        if self.attention == Attention::Needed {
-            return Some(line.child(WAITS));
-        }
-        if let Some(waits) = self.row.waiting_move() {
-            return Some(line.child(waits));
-        }
+        let line = line
+            .flex()
+            .gap(look.points(GAP))
+            .overflow_hidden()
+            .whitespace_nowrap();
         let subtitle = &self.row.subtitle;
         if self.place.is_none() && subtitle.is_empty() {
             return None;
@@ -197,6 +179,26 @@ impl<'a> Face<'a> {
     }
 }
 
+fn clipped(
+    name: Div,
+    look: &Look,
+) -> Div {
+    if !look.is_huge() {
+        return name.truncate();
+    }
+    name.overflow_hidden().text_ellipsis().line_clamp(2)
+}
+
+fn said(
+    line: Div,
+    look: &Look,
+) -> Div {
+    if !look.is_huge() {
+        return line.flex().overflow_hidden().whitespace_nowrap();
+    }
+    line.overflow_hidden().text_ellipsis().line_clamp(2)
+}
+
 fn parts(
     segments: &[Segment],
     look: &Look,
@@ -211,70 +213,30 @@ fn parts(
 
 #[cfg(test)]
 mod tests {
-    use sidebar::Operation;
+    use std::time::Instant;
+
+    use gpui::TestAppContext;
+    use ui::{Motion, Rotation};
 
     use super::*;
-    use crate::test_support::rows::thread;
+    use crate::look::turns::Turns;
+    use crate::test_support::rows::{folder, thread, working};
 
-    fn failed(reason: &str) -> Row {
-        let mut row = thread("a", 0, "Sync");
-        let reason = reason.to_owned();
-        row.operation = Some(Operation {
-            label: "Sync".to_owned(),
-            phase: OperationPhase::Failed { reason },
-            id: None,
-            detail: None,
-            dismissible: true,
-        });
-        row
-    }
-
-    fn moving(attention: Attention) -> Row {
-        let mut row = in_state(Activity::Working, attention);
-        row.pending_move = Some("feat".to_owned());
-        row
-    }
-
-    fn in_state(
-        activity: Activity,
-        attention: Attention,
-    ) -> Row {
-        let mut row = thread("a", 0, "Sync");
-        (row.activity, row.attention) = (activity, attention);
-        row
-    }
-
-    #[test]
-    fn a_row_says_in_words_what_its_marks_show() {
+    #[gpui::test]
+    fn a_row_has_its_words_its_picture_and_what_says_it_is_busy(cx: &mut TestAppContext) {
+        cx.update(|cx| ui::init(cx).expect("ui installs"));
+        let cx = cx.add_empty_window();
+        let now = Instant::now();
+        let turns = Turns::new(Rotation::new(now), now, Motion::default());
+        let look = cx.update(|window, cx| Look::of(window, cx, turns));
+        let busy = working(vec![thread("a", 0, "Sync")], &["a"]);
         let cases = [
-            (in_state(Activity::Idle, Attention::Unneeded), None),
-            (
-                in_state(Activity::Working, Attention::Unneeded),
-                Some(WORKS),
-            ),
-            (in_state(Activity::Working, Attention::Needed), Some(WAITS)),
-            (failed("No provider"), Some("No provider")),
-            (
-                moving(Attention::Unneeded),
-                Some("Working, Moving to feat after this turn"),
-            ),
-            (
-                moving(Attention::Needed),
-                Some("Waiting for you, Moving to feat after this turn"),
-            ),
+            (thread("a", 0, "Sync"), 1),
+            (folder("f", 0, "Notes"), 2),
+            (busy[0].clone(), 2),
         ];
-        for (row, wanted) in cases {
-            assert_eq!(Face::of(&row).words().as_deref(), wanted, "{row:?}");
+        for (row, parts) in cases {
+            assert_eq!(Face::of(&row).parts(&look).len(), parts, "{row:?}");
         }
-    }
-
-    #[test]
-    fn a_found_row_says_where_it_is() {
-        let row = in_state(Activity::Working, Attention::Unneeded);
-        let face = Face {
-            place: Some("home/crowbar"),
-            ..Face::of(&row)
-        };
-        assert_eq!(face.words().as_deref(), Some("home/crowbar, Working"));
     }
 }
