@@ -11,10 +11,10 @@ impl PaneHost {
         layout: &Layout,
     ) -> Result<()> {
         let held = held_chats(layout);
-        if self.held_chats == held {
+        if self.around.held_chats == held {
             return Ok(());
         }
-        self.held_chats = held;
+        self.around.held_chats = held;
         let mounted = self.panes.iter().filter(|(_, page)| page.is_mounted());
         mounted
             .filter_map(|(id, _)| Some((id, self.held_chats_context(id)?)))
@@ -27,7 +27,7 @@ impl PaneHost {
     ) -> Option<ShellFrame> {
         let page = self.panes.get(pane)?;
         page.type_id.is_chat().then(|| ShellFrame::ChatsHeld {
-            chats: self.held_chats.iter().cloned().collect(),
+            chats: self.around.held_chats.iter().cloned().collect(),
         })
     }
 }
@@ -53,7 +53,7 @@ mod tests {
         let chat = |id| instance(id, "core.chat");
         let draft = [chat("draft-a")];
         f.sync(&draft, &["draft-a"], Some("draft-a"));
-        assert!(told(&f).is_empty(), "not mounted yet");
+        assert_eq!(told(&f), Vec::<Vec<String>>::new(), "not mounted yet");
         register(&mut f, "draft-a", "core.chat");
         f.sync(&draft, &["draft-a"], Some("draft-a"));
         f.sync(
@@ -69,6 +69,6 @@ mod tests {
         let mut f = fixture();
         f.sync(&[instance("p1", "core.editor")], &["p1"], Some("p1"));
         register(&mut f, "p1", "core.editor");
-        assert!(told(&f).is_empty());
+        assert_eq!(told(&f), Vec::<Vec<String>>::new());
     }
 }
