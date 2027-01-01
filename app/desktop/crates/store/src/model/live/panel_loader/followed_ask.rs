@@ -309,7 +309,7 @@ mod tests {
     async fn a_look_that_finds_nobody_waiting_wakes_nobody() {
         let (state, _daemon) = state();
         let hub = Hub::new(state, Arc::new(|| panic!("nothing changed")));
-        let outcome: OutcomeSink = Arc::new(|_| {});
+        let outcome: OutcomeSink = Arc::new(drop);
         ask(&hub, (&Handle::current(), &outcome));
     }
 }

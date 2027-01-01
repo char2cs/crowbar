@@ -70,7 +70,10 @@ impl Hub {
         host: &str,
         frame: Frame,
     ) -> Vec<EntityError> {
-        let is_awaited = self.read(|state| state.is_row_of_an_awaited_tree(host, &frame));
+        let is_awaited = self.read(|state| {
+            let mut hosts = state.hosts.iter();
+            hosts.any(|slot| slot.spec.id == host && slot.store.awaits(&frame))
+        });
         if !is_awaited {
             return self.edit(|state| state.apply(host, frame));
         }
