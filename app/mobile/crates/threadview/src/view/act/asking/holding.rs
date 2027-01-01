@@ -8,6 +8,7 @@ use crate::look::thing::Thing;
 use crate::view::View;
 
 const THEME: &str = "Edit Theme…";
+const THEME_ICON: &str = "paint-brush";
 const ROW_CORNER: f32 = 15.0;
 const SPACE_CORNER: f32 = 14.0;
 
@@ -36,7 +37,8 @@ impl View {
         thing: &Thing,
     ) -> Option<Vec<MenuEntry>> {
         if let Thing::Space(space) | Thing::FoundSpace(space) = thing {
-            let theme = MenuEntry::action(THEME, Intent::Send(Command::EditTheme));
+            let theme =
+                MenuEntry::action(THEME, Intent::Send(Command::EditTheme)).with_icon(THEME_ICON);
             let more = space_menu(&**self.shelf.data(), space);
             let entries = [theme].into_iter().chain(more).collect();
             return Some(MenuEntry::destructive_last(entries));
@@ -76,8 +78,9 @@ mod tests {
     use gpui::TestAppContext;
 
     use gpui::{point, px};
-    use sheet::{Entry, Role};
+    use sheet::{Entry, Icon, Role};
     use slotview::Action;
+    use ui::IconName;
 
     use super::*;
     use crate::test_support::rows::{home, working};
@@ -192,6 +195,25 @@ mod tests {
         let space = told(&mut screen, "space home");
         let last = space.last().expect("a space can be deleted");
         assert_eq!(*last, [("Delete Space…".to_owned(), Role::Dangerous, true)]);
+    }
+
+    #[gpui::test]
+    fn every_entry_of_a_space_has_its_icon(cx: &mut TestAppContext) {
+        const ICONS: [(&str, IconName); 5] = [
+            (THEME, IconName::PaintBrush),
+            ("Rename", IconName::PencilSimple),
+            ("Change icon…", IconName::Image),
+            ("New Folder", IconName::FolderPlus),
+            ("Delete Space…", IconName::Trash),
+        ];
+        let mut screen = Screen::at_home(cx);
+        let at = screen.part_of("space home", 0.5);
+        let held = screen.view.update(screen.cx, |view, _| view.row_at(at));
+        let groups = held.expect("it can be held").groups;
+        let entries = groups.into_iter().flat_map(|group| group.entries);
+        let found: Vec<_> = entries.map(|entry| (entry.title, entry.icon)).collect();
+        let wanted = ICONS.map(|(title, icon)| (title.to_owned(), Some(Icon::of(icon))));
+        assert_eq!(found, wanted);
     }
 
     #[gpui::test]
