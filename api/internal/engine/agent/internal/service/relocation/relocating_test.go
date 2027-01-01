@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	ledgermove "github.com/char2cs/crowbar/api/internal/domain/ledger/move"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
 )
 
@@ -13,7 +14,9 @@ func TestRelocating_CancelApplyAndFailReachTheirOwners(t *testing.T) {
 	recorded := &moves{}
 	relocator := newRelocator(recorded)
 
-	require.NoError(t, relocator.CancelMove(t.Context(), "t1", "withdrawn"))
+	withdrawn, err := relocator.CancelMove(t.Context(), "t1", ledgermove.Withdrawal{Reason: "withdrawn"})
+	require.NoError(t, err)
+	assert.Equal(t, "req-1", withdrawn)
 	require.NoError(t, relocator.ApplyMove(t.Context(), "t1", "req-1", ""))
 	require.NoError(t, relocator.FailMove(t.Context(), "t1", "req-1", "boom"))
 

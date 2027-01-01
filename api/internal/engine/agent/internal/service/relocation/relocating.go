@@ -5,6 +5,7 @@ import (
 	"context"
 	"fmt"
 
+	ledgermove "github.com/char2cs/crowbar/api/internal/domain/ledger/move"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/move/command"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
@@ -15,7 +16,7 @@ type relocating struct {
 	names   placement.Names
 	request command.Request
 	cancel  interface {
-		Cancel(ctx context.Context, threadID, reason string) error
+		Cancel(ctx context.Context, threadID string, withdrawal ledgermove.Withdrawal) (string, error)
 	}
 	thread interface {
 		ApplyMove(ctx context.Context, id, requestID, note string) error
@@ -42,9 +43,12 @@ func (r relocating) Move(
 func (r relocating) CancelMove(
 	ctx context.Context,
 	id string,
-	reason string,
-) error {
-	return r.cancel.Cancel(ctx, id, reason)
+	withdrawal ledgermove.Withdrawal,
+) (
+	withdrawn string,
+	err error,
+) {
+	return r.cancel.Cancel(ctx, id, withdrawal)
 }
 
 func (r relocating) ApplyMove(

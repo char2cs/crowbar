@@ -3,6 +3,7 @@ package relocation
 import (
 	"context"
 	"fmt"
+	"slices"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure/internal/refusal"
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure/internal/request"
@@ -10,6 +11,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/row"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 
 	ledgermove "github.com/char2cs/crowbar/api/internal/domain/ledger/move"
@@ -94,7 +96,7 @@ func (m *treeMover) keep(
 	ctx context.Context,
 	stays thread.ID,
 ) error {
-	if err := m.threads.CancelMove(ctx, stays.String(), droppedBackReason); err != nil {
+	if _, err := m.threads.CancelMove(ctx, stays.String(), ledgermove.Withdrawal{Reason: droppedBackReason}); err != nil {
 		return fmt.Errorf("structure: keep thread %s: %w", stays, err)
 	}
 	return nil
@@ -108,7 +110,7 @@ func (m *treeMover) bring(
 	folderID string,
 ) error {
 	at, _ := layout.Placement(companion)
-	at.Folder = folderID
+	at.Folder, at.Order = folderID, positionOf(layout, companion, at.Parent())
 	record, err := m.records.Get(ctx, companion.String())
 	if err != nil {
 		return fmt.Errorf("structure: move thread %s: %w", companion, err)
@@ -118,8 +120,18 @@ func (m *treeMover) bring(
 		ID:        companion.String(),
 		Parent:    at.ParentThread.String(),
 		Index:     at.Order,
-		RequestID: req.RequestID + "-" + companion.String(),
+		RequestID: companionRequest(req.RequestID, companion),
 	}, at)
+}
+
+func positionOf(
+	layout tree.Tree,
+	stays thread.ID,
+	parent string,
+) int {
+	return slices.IndexFunc(layout.Drawn(parent), func(item row.Row) bool {
+		return item.ID == stays.String()
+	})
 }
 
 func destinationOf(
@@ -177,16 +189,51 @@ func (m *treeMover) placeInPlace(
 	at domainfolder.Placement,
 ) error {
 	moved := thread.ID(req.ID)
-	if _, err := layout.MoveThread(moved, at, at.Order, m.working); err != nil {
+	if _, err := layout.MoveThread(moved, at, at.Order, rule.Quiet(rule.Never)); err != nil {
 		return fmt.Errorf("structure: move thread %s: %w", req.ID, err)
 	}
 	if err := m.checkDestination(layout, moved, at); err != nil {
 		return fmt.Errorf("structure: move thread %s: %w", req.ID, err)
 	}
-	if err := m.folders.Put(ctx, req.Space, moved, at, m.working); err != nil {
+	withdrawn, err := m.threads.CancelMove(ctx, req.ID, ledgermove.Withdrawal{Reason: droppedBackReason})
+	if err != nil {
+		return fmt.Errorf("structure: keep thread %s: %w", req.ID, err)
+	}
+	landed, err := m.movedMeanwhile(ctx, layout, req, at)
+	if err != nil {
+		return err
+	}
+	if landed {
+		return m.requestMove(ctx, layout, req, at)
+	}
+	working := m.working
+	if withdrawn != "" {
+		working = rule.Quiet(rule.Never)
+	}
+	if err := m.folders.Put(ctx, req.Space, moved, at, working); err != nil {
 		return fmt.Errorf("structure: place thread %s: %w", req.ID, err)
 	}
-	return m.keep(ctx, moved)
+	return nil
+}
+
+func (m *treeMover) movedMeanwhile(
+	ctx context.Context,
+	layout tree.Tree,
+	req request.MoveThread,
+	at domainfolder.Placement,
+) (
+	moved bool,
+	err error,
+) {
+	record, err := m.records.Get(ctx, req.ID)
+	if err != nil {
+		return false, fmt.Errorf("structure: move thread %s: %w", req.ID, err)
+	}
+	keeps, err := m.keepsCwd(ctx, layout, record, at)
+	if err != nil {
+		return false, fmt.Errorf("structure: move thread %s: %w", req.ID, err)
+	}
+	return !keeps, nil
 }
 
 func (m *treeMover) requestMove(

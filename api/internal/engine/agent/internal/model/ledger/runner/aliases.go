@@ -13,6 +13,8 @@ const (
 
 type Move = move.Move
 
+type Withdrawal = move.Withdrawal
+
 const (
 	MoveApplying  = move.Applying
 	MoveCancelled = move.Cancelled

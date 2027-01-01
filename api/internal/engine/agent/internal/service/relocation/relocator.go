@@ -3,6 +3,7 @@ package relocation
 import (
 	"context"
 
+	ledgermove "github.com/char2cs/crowbar/api/internal/domain/ledger/move"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
 )
 
@@ -18,8 +19,11 @@ type Relocator interface {
 	CancelMove(
 		ctx context.Context,
 		id string,
-		reason string,
-	) error
+		withdrawal ledgermove.Withdrawal,
+	) (
+		withdrawn string,
+		err error,
+	)
 	ApplyMove(
 		ctx context.Context,
 		id string,

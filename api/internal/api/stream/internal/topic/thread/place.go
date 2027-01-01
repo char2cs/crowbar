@@ -20,7 +20,7 @@ func placeOf(
 		return nil
 	}
 	if to.Order != folder.NoPosition {
-		return &Place{Folder: to.Folder, ParentThread: to.ParentThread.String(), Order: to.Order}
+		return &Place{Folder: to.Folder, ParentThread: to.ParentThread.String(), Order: max(0, to.Order)}
 	}
 	kept := to.KeepingParent(folder.Placement{ParentThread: domainthread.ID(from.ParentThread)})
 	return &Place{Folder: kept.Folder, ParentThread: kept.ParentThread.String()}

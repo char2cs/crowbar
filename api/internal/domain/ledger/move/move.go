@@ -3,6 +3,7 @@ package move
 import (
 	"slices"
 
+	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 )
@@ -38,6 +39,10 @@ type Move struct {
 
 func (m Move) Open() bool {
 	return m.Phase == Requested || m.Phase == Applying
+}
+
+func (m Move) IsByUser() bool {
+	return m.By == event.OriginKindUser
 }
 
 func (m Move) Placement() (

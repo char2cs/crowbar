@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	ledgermove "github.com/char2cs/crowbar/api/internal/domain/ledger/move"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/relocation"
@@ -36,10 +37,13 @@ func (m *moves) Request(
 func (m *moves) Cancel(
 	_ context.Context,
 	threadID string,
-	_ string,
-) error {
+	_ ledgermove.Withdrawal,
+) (
+	string,
+	error,
+) {
 	m.asked = append(m.asked, "cancel "+threadID)
-	return nil
+	return "req-1", nil
 }
 
 func (m *moves) ApplyMove(

@@ -21,6 +21,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/owned"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/threadview"
+	ledgermove "github.com/char2cs/crowbar/api/internal/domain/ledger/move"
 	ledgerturn "github.com/char2cs/crowbar/api/internal/domain/ledger/turn"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/domain/setting"
@@ -1456,7 +1457,8 @@ func TestThreadsMove_RequestsAMoveThatCancelMoveWithdraws(t *testing.T) {
 	state, err := w.ledger.State(t.Context(), "t1")
 	require.NoError(t, err)
 	_, requested := state.PendingMove()
-	require.NoError(t, w.agent.ThreadRelocator.CancelMove(t.Context(), "t1", "withdrawn"))
+	withdrawn, err := w.agent.ThreadRelocator.CancelMove(t.Context(), "t1", ledgermove.Withdrawal{Reason: "withdrawn"})
+	require.NoError(t, err)
 	state, err = w.ledger.State(t.Context(), "t1")
 	require.NoError(t, err)
 	_, stillOpen := state.PendingMove()
@@ -1464,6 +1466,7 @@ func TestThreadsMove_RequestsAMoveThatCancelMoveWithdraws(t *testing.T) {
 	assert.True(t, quiet)
 	assert.True(t, requested)
 	assert.False(t, stillOpen)
+	assert.Equal(t, requestID, withdrawn)
 }
 
 func TestThreads_SatisfyTheConsumerSideInterfacesOfTheFlows(t *testing.T) {
