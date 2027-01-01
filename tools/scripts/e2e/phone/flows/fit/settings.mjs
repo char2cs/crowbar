@@ -7,6 +7,7 @@ import { openHosts } from '../../moves/walk.mjs'
 
 const LEVEL = id('row:defaultPermissionLevel/value')
 const AGENTS = id('root:providers')
+const BACK_OF_IOS = id('BackButton')
 const OF_THE_DESKTOP = id('root:general')
 const SECOND_COLOUR = id('dot-1')
 const PAGES = {
@@ -33,6 +34,7 @@ export default {
     await chooseTheMode(phone)
     await listsItsPages(phone)
     await shareTheLevel(scene)
+    await returnToTheRoot(phone)
     await phone.tap(id('close'))
     await phone.seeGone(id('close'))
     await changeTheTheme(phone)
@@ -76,6 +78,13 @@ async function shareTheLevel({ phone, computer }) {
   await phone.tap('Guarded')
   await phone.see({ ...LEVEL, value: 'Guarded' })
   assertEqual(await level(), 'guarded', 'the computer keeps the level that was chosen')
+}
+
+async function returnToTheRoot(phone) {
+  phone.step('back to the first page of the settings')
+  await phone.tap(BACK_OF_IOS)
+  await phone.seeGone(LEVEL)
+  await phone.see(AGENTS)
 }
 
 async function changeTheTheme(phone) {
