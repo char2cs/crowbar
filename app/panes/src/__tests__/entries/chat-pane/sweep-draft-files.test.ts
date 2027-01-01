@@ -9,21 +9,31 @@ import {
   markProjectsSynced,
   putEntities,
 } from '@/__tests__/__fixtures__/entities/sidebar-entities'
+import { fakeChannel } from '@/__tests__/__fixtures__/shell/fake-channel'
 import { setDevice } from '@/__tests__/__fixtures__/shell/set-device'
 import { sweepDraftFiles } from '@/entries/chat-pane/sweep-draft-files'
+import { PaneClient } from '@/sdk/pane/pane-client'
 import {
   changeDraftFiles,
   forgetDraftFilesUnless,
   storedDraftFiles,
 } from '@/features/agent/composer/draft/persist/draft-file'
 
-const THERE = ['draft-s1...new', 'draft-s1..c1.new', 'draft-own', 'c1']
-const GONE = ['draft-s9...new', 'draft-s1.f9..new', 'draft-s1..c9.new', 'c9']
+const MOVED_OUT = 'draft-s1.f8..new'
+const HELD = [MOVED_OUT, 'draft-open']
+const THERE = ['draft-s1...new', 'draft-s1..c1.new', ...HELD, 'c1']
+const GONE = ['draft-s9...new', 'draft-s1.f9..new', 'draft-s1..c9.new', 'draft-closed', 'c9']
 const EVERY = [...THERE, ...GONE]
 
 async function left(): Promise<string[]> {
   const held = await Promise.all(EVERY.map(storedDraftFiles))
   return EVERY.filter((_id, at) => held[at] !== undefined)
+}
+
+function shellHolding() {
+  const channel = fakeChannel()
+  sweepDraftFiles(new PaneClient(channel.channel, 'core.chat'))
+  return () => channel.deliver({ sdk: 1, kind: 'chats.held', chats: HELD })
 }
 
 afterEach(async () => {
@@ -43,10 +53,11 @@ describe('sweepDraftFiles', () => {
       for (const id of EVERY) await changeDraftFiles(id, () => [new File(['x'], 'a.txt')])
       pairRemoteHost('host-1')
       pairRemoteHost('host-2')
-      sweepDraftFiles()
+      const tellHeld = shellHolding()
       putEntities('space', [projectOn('s1', 'host-1')], 'host-1')
       putEntities('chat', [chatEntity({ id: 'c1' })], 'host-1')
       read.forEach((hostId) => markProjectsSynced(hostId))
+      tellHeld()
       expect(await left()).toEqual(EVERY)
 
       markProjectsSynced(last)
@@ -54,4 +65,17 @@ describe('sweepDraftFiles', () => {
       await vi.waitFor(async () => expect(await left()).toEqual(THERE))
     },
   )
+
+  it('waits to hear which drafts the app still holds', async () => {
+    setDevice('phone')
+    await changeDraftFiles('draft-closed', () => [new File(['x'], 'a.txt')])
+    pairRemoteHost('host-1')
+    const tellHeld = shellHolding()
+    markProjectsSynced('host-1')
+    expect(await left()).toEqual(['draft-closed'])
+
+    tellHeld()
+
+    await vi.waitFor(async () => expect(await left()).toEqual([]))
+  })
 })

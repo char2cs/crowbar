@@ -58,6 +58,7 @@ pub struct PaneHost {
     pub(crate) around: ShellAround,
     pub(crate) settings: Option<SettingValues>,
     pub(crate) paired_hosts: Option<Vec<protocol::PairedHost>>,
+    pub(crate) held_chats: BTreeSet<String>,
     pub(crate) agents_revision: u64,
     pub(crate) shown_clock: u64,
     pub(crate) kept_ready: Option<PaneTypeId>,
@@ -116,6 +117,7 @@ impl PaneHost {
             around: ShellAround::default(),
             settings: None,
             paired_hosts: None,
+            held_chats: BTreeSet::new(),
             agents_revision: 0,
             shown_clock: 0,
             kept_ready: None,
@@ -184,6 +186,7 @@ impl PaneHost {
     ) -> SyncReport {
         let mut events = Vec::new();
         let mut failures = Failures::default();
+        failures.note(self.tell_held_chats(snapshot.layout));
         failures.note(self.host_ide_tabs());
         failures.note(self.host_views());
         failures.note(self.host_panels(snapshot));
