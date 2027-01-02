@@ -1,5 +1,7 @@
 use serde::Deserialize;
 
+use crate::model::live::Entities;
+
 const IMAGE_PREFIX: &str = "image:";
 
 use crate::model::live::held::entities::records::folder::folder_state::FolderState;
@@ -27,6 +29,16 @@ pub(crate) struct FolderRecord {
 }
 
 impl FolderRecord {
+    pub(crate) fn row_parent(
+        &self,
+        store: &Entities,
+    ) -> &str {
+        if store.threads.get(&self.parent_thread_id).is_some() {
+            return &self.parent_thread_id;
+        }
+        &self.parent_id
+    }
+
     pub(crate) fn image_url(&self) -> Option<String> {
         let sha = self.style.icon.strip_prefix(IMAGE_PREFIX)?;
         Some(format!(

@@ -1,6 +1,6 @@
 use daemonapi::{Call, Route};
 use serde_json::{Map, Value, json};
-use sidebar::Row;
+use sidebar::{Row, RowKind};
 
 use crate::model::live::{Entities, Intent, Placing, PlanError, State};
 use crate::model::sidebar::plan::Plan;
@@ -19,7 +19,7 @@ pub(super) fn plan(
     let folder = folder_of(&store, dropped.row)?;
     let mut body = Map::new();
     body.insert("order".into(), json!(slot.index));
-    let mut parent = folder.parent_id.clone();
+    let mut parent = folder.row_parent(&store).to_owned();
     if slot.parent != slot.from {
         parent = parent_id(&store, dropped.rows, &slot.parent);
         body.insert("parentId".into(), Value::String(parent.clone()));
@@ -44,10 +44,11 @@ fn parent_id(
     rows: &[Row],
     container: &str,
 ) -> String {
-    if !rows.iter().any(|row| row.id.as_str() == container) {
+    let Some(holder) = rows.iter().find(|row| row.id.as_str() == container) else {
         return String::new();
-    }
-    folder_of(store, container).map_or_else(|| container.to_owned(), |folder| folder.id.clone())
+    };
+    let folder = folder_of(store, container).filter(|_| holder.kind == RowKind::Folder);
+    folder.map_or_else(|| container.to_owned(), |folder| folder.id.clone())
 }
 
 #[cfg(test)]
@@ -57,13 +58,15 @@ mod tests {
     use serde_json::json;
     use sidebar::DropMode;
 
-    use sidebar::{Command, RowId};
+    use sidebar::{Command, DropModes, RowId};
     use std::sync::{Arc, Mutex};
 
+    use crate::model::live::Intent;
     use crate::model::live::{Hub, Outcome, OutcomeSink, State};
     use crate::model::sidebar::plan::execution::planner::plan;
     use crate::model::sidebar::plan::execution::runner::run;
     use crate::model::sidebar::plan::mutation::relocate::drop_row;
+    use crate::model::sidebar::reads::{active_project, tree};
     use crate::test_support::{FakeDaemon, FakeFiles, local, quiet, slot_on};
 
     const WORKTREE: &str = "/v1/spaces/p/folders/wt";
@@ -98,6 +101,15 @@ mod tests {
             git("repo", json!({"forThread": "main"})),
             git("wt", json!({"parentId": "repo", "forThread": "owner"})),
             git("other", json!({"parentId": "repo", "order": 1})),
+            git(
+                "wt2",
+                json!({"parentId": "repo", "forThread": "peer", "order": 3}),
+            ),
+            git(
+                "dev",
+                json!({"parentId": "repo", "forThread": "lead", "order": 4,
+                    "style": {"titleFrom": "label", "label": "dev"}}),
+            ),
             folder(
                 "notes",
                 json!({"id": "notes", "spaceId": "p", "order": 5, "style": {"label": "Notes"}}),
@@ -113,7 +125,18 @@ mod tests {
                 json!({"thread": id, "spaceId": "p", "folderId": folder}),
             )
         };
-        vec![held("main", "repo"), held("owner", "wt")]
+        let plain = entity(
+            "space:p",
+            ("thread", "plain"),
+            json!({"thread": "plain", "spaceId": "p", "folderId": "repo", "order": 2}),
+        );
+        vec![
+            held("main", "repo"),
+            held("owner", "wt"),
+            held("peer", "wt2"),
+            held("lead", "dev"),
+            plain,
+        ]
     }
 
     fn space() -> (State, Arc<FakeDaemon>) {
@@ -155,7 +178,25 @@ mod tests {
                 ("notes", "owner"),
                 DropMode::Into,
                 NOTES,
-                json!({"order": 0, "parentId": "wt"}),
+                json!({"order": 0, "parentId": "owner"}),
+            ),
+            (
+                ("owner", "plain"),
+                DropMode::Into,
+                WORKTREE,
+                json!({"order": 0, "parentId": "plain"}),
+            ),
+            (
+                ("owner", "peer"),
+                DropMode::Into,
+                WORKTREE,
+                json!({"order": 0, "parentId": "peer"}),
+            ),
+            (
+                ("owner", "lead"),
+                DropMode::Into,
+                WORKTREE,
+                json!({"order": 0, "parentId": "dev"}),
             ),
             (
                 ("owner", "notes"),
@@ -186,7 +227,107 @@ mod tests {
         let (state, _) = space();
         let (path, body) = sent(&state, ("main", "owner"), DropMode::Into);
         assert_eq!(path, "/v1/spaces/p/folders/repo");
-        assert_eq!(body, json!({"order": 0, "parentId": "wt"}));
+        assert_eq!(body, json!({"order": 0, "parentId": "owner"}));
+    }
+
+    fn lines(state: &State) -> Vec<(String, u8)> {
+        let project = active_project(state).expect("a space");
+        let rows = tree(state, &project).rows;
+        rows.iter()
+            .map(|row| (row.id.as_str().to_owned(), row.depth))
+            .collect()
+    }
+
+    fn newer(
+        kind: &str,
+        id: &str,
+        data: serde_json::Value,
+    ) -> Frame {
+        Frame::Entity {
+            scope: "space:p".into(),
+            kind: kind.into(),
+            id: id.into(),
+            v: 2,
+            data: Some(data),
+            gone: false,
+        }
+    }
+
+    fn told(
+        (parent, parent_thread): (&str, &str),
+        row_order: i64,
+    ) -> [Frame; 2] {
+        let folder = json!({"id": "wt", "spaceId": "p", "owner": "git", "forThread": "owner",
+            "parentId": parent, "parentThreadId": parent_thread, "order": row_order});
+        let thread = json!({"thread": "owner", "spaceId": "p", "folderId": "wt",
+            "parentThreadId": parent_thread});
+        [
+            newer("folder", "wt", folder),
+            newer("thread", "owner", thread),
+        ]
+    }
+
+    fn shown_at_once((target, parent, parent_thread): (&str, &str, &str)) {
+        let (mut state, _) = space();
+        let plan = drop_row(&state, ("owner", target), DropMode::Into).unwrap();
+        let store = state.hosts[0].store.clone();
+        let intent = plan.intent.expect("a placed folder");
+        let ticket = state.intents.hold(("local", intent), &store);
+        let dropped = lines(&state);
+        let at = dropped.iter().position(|(id, _)| id == target).unwrap();
+        let below = ("owner".to_owned(), dropped[at].1 + 1);
+        assert_eq!(dropped.get(at + 1), Some(&below), "{target}");
+        state.intents.answer(ticket);
+        assert_eq!(lines(&state), dropped, "answered: {target}");
+        for frame in told((parent, parent_thread), 0) {
+            state.apply("local", frame);
+            assert_eq!(lines(&state), dropped, "told: {target}");
+        }
+        assert_eq!(state.intents.placings("local").len(), 0, "{target}");
+    }
+
+    #[test]
+    fn a_dropped_worktree_row_is_drawn_at_once_where_the_daemon_will_report_it() {
+        let cases = [
+            ("plain", "repo", "plain"),
+            ("peer", "wt2", "peer"),
+            ("lead", "dev", ""),
+        ];
+        for case in cases {
+            shown_at_once(case);
+        }
+    }
+
+    #[test]
+    fn a_parent_thread_is_not_offered_a_drop_into_its_git_thread() {
+        let (mut state, _) = space();
+        for frame in told(("repo", "plain"), 0) {
+            state.apply("local", frame);
+        }
+        let project = active_project(&state).expect("a space");
+        let rows = tree(&state, &project).rows;
+        let at = |id: &str| rows.iter().position(|row| row.id.as_str() == id).unwrap();
+        let modes = DropModes::allowed(&rows, at("plain"), at("owner"));
+        assert_eq!(modes, DropModes::NONE);
+    }
+
+    #[test]
+    fn a_reorder_below_a_thread_keeps_the_row_under_that_thread() {
+        let (mut state, _) = space();
+        let [folder, thread] = told(("repo", "plain"), 0);
+        let beside = newer(
+            "thread",
+            "later",
+            json!({"thread": "later", "spaceId": "p", "folderId": "repo",
+                "parentThreadId": "plain", "order": 1}),
+        );
+        for frame in [folder, thread, beside] {
+            state.apply("local", frame);
+        }
+        let plan = drop_row(&state, ("owner", "later"), DropMode::After).unwrap();
+        let placing = plan.intent.as_ref().and_then(Intent::placing).unwrap();
+        assert_eq!(placing.parent, "plain");
+        assert_eq!(plan.calls[0].body, Some(json!({"order": 1})));
     }
 
     fn refusal(
