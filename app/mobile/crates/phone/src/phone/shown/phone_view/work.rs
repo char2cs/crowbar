@@ -13,6 +13,7 @@ use codeview::{Parts, Workspace};
 use gpui::{App, AppContext as _, Entity, Window};
 use sidebar::RowId;
 use stage::Page;
+use stageview::StageView;
 use store::DraftThread;
 use threadview::Opened;
 
@@ -58,6 +59,14 @@ impl Work {
             let rows = desk.read(cx).rows().into_iter();
             rows.map(|(_, row)| RowId::from(row)).collect()
         })
+    }
+
+    pub(crate) fn keep_the_waiting_place(
+        &self,
+        stage: &Entity<StageView>,
+        cx: &mut App,
+    ) {
+        page::desk_frame::keep_the_waiting_place((stage, &self.desk), cx);
     }
 
     pub(crate) fn is_loading(

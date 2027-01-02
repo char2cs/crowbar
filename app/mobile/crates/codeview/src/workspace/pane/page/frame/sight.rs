@@ -1,12 +1,26 @@
+use gpui::{Bounds, Context, Pixels};
 use protocol::PaneId;
 use stageview::WebPlace;
 
 use crate::workspace::Workspace;
+use crate::workspace::pane::page::frame::placing::within;
 use crate::workspace::pane::page::pages::Pages;
 
 const PLACED_PAGES: usize = 4;
 
 impl Workspace {
+    pub fn wait_at(
+        &mut self,
+        room: Bounds<Pixels>,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let room = Some(within(room));
+        if self.pages.waiting != room {
+            self.pages.waiting = room;
+            self.sync(cx);
+        }
+    }
+
     #[must_use]
     pub fn is_in_sight(
         &self,

@@ -1,7 +1,6 @@
 pub(crate) mod cover;
 mod reading;
 pub(crate) mod seen;
-pub(crate) mod waiting;
 
 use gpui::{
     AnyElement, App, Bounds, Context, InteractiveElement as _, IntoElement, ParentElement as _,

@@ -1,8 +1,26 @@
 use codeview::Workspace;
-use gpui::{App, Corners, Entity, Pixels};
+use gpui::{App, Bounds, Corners, Entity, Pixels};
 use stage::Page;
-use stageview::{WebFrame, WebPlace};
+use stageview::{StageView, WebFrame, WebPlace};
 use webview::{CardSide, KeyboardMotion, Touches};
+
+pub(crate) fn keep_the_waiting_place(
+    (stage, desk): (&Entity<StageView>, &Entity<Workspace>),
+    cx: &mut App,
+) {
+    let desk = desk.clone();
+    stage.update(cx, |stage, _| {
+        stage.measure_the_waiting_page(move |room, cx| wait_at(&desk, room, cx));
+    });
+}
+
+fn wait_at(
+    desk: &Entity<Workspace>,
+    room: Bounds<Pixels>,
+    cx: &mut App,
+) {
+    desk.update(cx, |desk, cx| desk.wait_at(room, cx));
+}
 
 #[derive(Debug)]
 pub(super) struct DeskFrame(pub(super) Entity<Workspace>, pub(super) Page);

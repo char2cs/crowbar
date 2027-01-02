@@ -4,7 +4,7 @@ import { DockStack } from '@/features/agent/chat/dock/dock-stack'
 import { AgentComposer } from '@/features/agent/composer/agent-composer'
 import type { ChatMarkdownEditorHandle } from '@/features/agent/composer/plate/editor/chat-markdown-editor-handle'
 import { ViewSwitch } from '@/features/agent/controls/view-switch'
-import { columnClassName } from '@/features/agent/pane/state/column-class-name'
+import { ChatColumn } from '@/features/agent/chat/chat-column'
 import { CHAT_VIEW } from '@/features/agent/pane/state/pane-views'
 import { useZoomStore } from '@/features/window/stores/viewport/zoom-store'
 
@@ -60,7 +60,7 @@ export function WaitingChat() {
   const zoom = useZoomStore.use.zoom()
   return (
     <div inert className="chat-pane-host relative flex h-full min-h-0 w-full flex-col">
-      <div data-slot="chat-column" data-touch className={columnClassName(CHAT_ONLY)}>
+      <ChatColumn view={CHAT_ONLY}>
         <div className="relative min-h-0 flex-1">
           <div className="h-full" style={{ zoom }}>
             <DndScope>
@@ -75,7 +75,7 @@ export function WaitingChat() {
             </DndScope>
           </div>
         </div>
-      </div>
+      </ChatColumn>
     </div>
   )
 }

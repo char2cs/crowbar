@@ -1,7 +1,7 @@
+import { ChatColumn } from '@/features/agent/chat/chat-column'
 import type { AgentChatPaneBodyProps } from '@/features/agent/pane/agent-chat-pane-body-props'
 import { PaneSplitArea } from '@/features/agent/pane/frame/pane-split-area'
 import { PaneTerminalNotices } from '@/features/agent/terminal/pane-terminal-notices'
-import { columnClassName } from '@/features/agent/pane/state/column-class-name'
 import { usePaneActions } from '@/features/agent/pane/state/use-pane-actions'
 import { usePaneSignpost } from '@/features/agent/pane/frame/use-pane-signpost'
 import {
@@ -9,13 +9,11 @@ import {
   useThreadLifecycle,
 } from '@/features/agent/pane/frame/use-thread-lifecycle'
 import { usePaneState } from '@/features/agent/pane/state/use-pane-state'
-import { isPhone } from '@/lib/shell/platform'
 
 export function AgentChatPane(props: AgentChatPaneBodyProps) {
   const state = usePaneState(props)
   const actions = usePaneActions(props, state)
   const thread = useThreadLifecycle(props.hostId, state.shownChatId)
-  const touch = isPhone()
   const deleting = useThreadDeleting(state.shownChatId)
   const signpost = usePaneSignpost(props, state, actions, thread)
   const { view, refs } = state
@@ -27,12 +25,7 @@ export function AgentChatPane(props: AgentChatPaneBodyProps) {
       onMouseDown={actions.focusFromEmptySpace}
       className="flex h-full w-full flex-col"
     >
-      <div
-        ref={refs.column}
-        data-slot="chat-column"
-        data-touch={touch || undefined}
-        className={columnClassName(view)}
-      >
+      <ChatColumn ref={refs.column} view={view}>
         <PaneSplitArea
           props={props}
           state={state}
@@ -41,7 +34,7 @@ export function AgentChatPane(props: AgentChatPaneBodyProps) {
           threadBlocked={!!thread}
         />
         <PaneTerminalNotices wsId={props.wsId} state={state} actions={actions} />
-      </div>
+      </ChatColumn>
     </div>
   )
 }

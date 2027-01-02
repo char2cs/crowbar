@@ -74,12 +74,7 @@ impl PhoneView {
         };
         let stage = cx.new(|cx| StageView::new(stage, window, cx));
         stage.update(cx, |stage, cx| put_on(stage, &threads, cx));
-        let desk = work.desk.clone();
-        stage.update(cx, |stage, _| {
-            stage.measure_the_waiting_page(move |room, cx| {
-                desk.update(cx, |desk, cx| desk.wait_at(room, cx));
-            });
-        });
+        work.keep_the_waiting_place(&stage, cx);
         let mut heard = Self::ears((&stage, &threads), window, cx);
         heard.push(Self::listen_to(&work, window, cx));
         let mut view = Self {

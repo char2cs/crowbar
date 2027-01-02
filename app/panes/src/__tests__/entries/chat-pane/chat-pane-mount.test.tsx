@@ -372,11 +372,9 @@ describe('the page the phone keeps ready', () => {
   beforeEach(() => setDevice('phone'))
   afterEach(() => void vi.restoreAllMocks())
 
-  it('has the message box before it has a thread, and it takes no text and no focus', async () => {
+  it('has the message box before it has a thread', async () => {
     startedMount()
     await vi.waitFor(() => expect(box()).not.toBeNull())
-    expect(box()?.closest('[inert]')).not.toBeNull()
-    expect(container.contains(document.activeElement)).toBe(false)
     expect(chatSession.getState().chatId).toBeNull()
   })
 

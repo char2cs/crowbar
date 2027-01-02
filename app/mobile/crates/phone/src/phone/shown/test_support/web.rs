@@ -89,11 +89,10 @@ impl Web {
         self.place_of(view).is_some_and(on_screen)
     }
 
-    pub(crate) fn screen_of_width(
-        &self,
-        width: f32,
-    ) {
-        self.screen.set(width.into());
+    pub(crate) fn on_a_screen(width: f32) -> Rc<Self> {
+        let web = Self::default();
+        web.screen.set(width.into());
+        Rc::new(web)
     }
 
     pub(crate) fn waiting(&self) -> Option<webview::Bounds> {

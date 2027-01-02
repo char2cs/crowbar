@@ -10,7 +10,7 @@ use std::collections::BTreeMap;
 use std::rc::Rc;
 
 use backdrop::Backdrop;
-use gpui::{AppContext as _, Context, Edges, Entity, EventEmitter, Pixels, Window};
+use gpui::{App, AppContext as _, Bounds, Context, Edges, Entity, EventEmitter, Pixels, Window};
 use gradient::SpaceTheme;
 use stage::{Page, Stage};
 
@@ -19,12 +19,13 @@ use crate::rail::rail_button::RailButton;
 use crate::rail::rail_faces::RailFaces;
 use crate::rail::rail_hosts::RailHosts;
 use crate::stage_view::draw::cover::Cover;
-use crate::stage_view::draw::waiting::WaitingRoom;
 use crate::stage_view::filled::Filled;
 use crate::stage_view::moves::room::room;
 use crate::stage_view::moves::safe_area::SafeArea;
 use crate::stage_view::stage_event::StageEvent;
 use crate::stage_view::stage_parts::StageParts;
+
+type WaitingRoom = Rc<dyn Fn(Bounds<Pixels>, &mut App)>;
 
 pub struct StageView {
     stage: Stage,
@@ -39,7 +40,7 @@ pub struct StageView {
     ground: Entity<Backdrop>,
     blend: Option<([SpaceTheme; 2], f32)>,
     keyboard: Pixels,
-    waiting: Option<WaitingRoom>,
+    pub(crate) waiting: Option<WaitingRoom>,
 }
 
 impl EventEmitter<StageEvent> for StageView {}

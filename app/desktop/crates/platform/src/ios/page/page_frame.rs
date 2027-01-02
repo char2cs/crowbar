@@ -191,16 +191,26 @@ mod tests {
         ));
         let frame = PageFrame::within(&parent, main_thread);
         for (x, unread) in CASES {
-            frame.place(PagePlace {
-                seen: [x, 100.0, 300.0, 600.0],
-                page: [0.0, 0.0, 300.0, 600.0],
-            });
-            assert_eq!(
-                frame.seen.accessibilityElementsHidden(main_thread),
-                unread,
-                "{x}"
-            );
+            stand_at(&frame, x);
+            assert_eq!(is_unread(&frame, main_thread), unread, "{x}");
         }
+    }
+
+    fn stand_at(
+        frame: &PageFrame,
+        x: f64,
+    ) {
+        frame.place(PagePlace {
+            seen: [x, 100.0, 300.0, 600.0],
+            page: [0.0, 0.0, 300.0, 600.0],
+        });
+    }
+
+    fn is_unread(
+        frame: &PageFrame,
+        main_thread: MainThreadMarker,
+    ) -> bool {
+        frame.seen.accessibilityElementsHidden(main_thread)
     }
 
     #[test]

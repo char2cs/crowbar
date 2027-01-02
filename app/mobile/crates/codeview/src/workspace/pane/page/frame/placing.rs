@@ -30,18 +30,6 @@ impl Workspace {
         }
     }
 
-    pub fn wait_at(
-        &mut self,
-        room: Bounds<Pixels>,
-        cx: &mut Context<'_, Self>,
-    ) {
-        let room = Some(within(room));
-        if self.pages.waiting != room {
-            self.pages.waiting = room;
-            self.sync(cx);
-        }
-    }
-
     pub fn round_the_chat(
         &mut self,
         corners: gpui::Corners<Pixels>,
@@ -170,7 +158,7 @@ pub(super) fn placed(
     }
 }
 
-fn within(bounds: Bounds<Pixels>) -> webview::Bounds {
+pub(super) fn within(bounds: Bounds<Pixels>) -> webview::Bounds {
     webview::Bounds {
         x: bounds.origin.x.into(),
         y: bounds.origin.y.into(),

@@ -211,16 +211,11 @@ impl<'a> Screen<'a> {
         self.settle();
     }
 
-    pub(crate) fn show_thread_said(
+    pub(crate) fn show_this(
         &mut self,
-        id: &str,
-        empty: Option<bool>,
+        thread: Thread,
     ) {
-        self.documents.loading(id);
-        let thread = Thread {
-            empty,
-            ..thread(id)
-        };
+        self.documents.loading(&thread.id);
         self.workspace
             .update(self.cx, |workspace, cx| workspace.show_thread(thread, cx));
         self.settle();
@@ -389,7 +384,7 @@ impl Drop for Screen<'_> {
     }
 }
 
-fn thread(id: &str) -> Thread {
+pub(crate) fn thread(id: &str) -> Thread {
     Thread {
         id: id.to_owned(),
         title: "A thread".to_owned(),
