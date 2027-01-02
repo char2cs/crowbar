@@ -37,42 +37,53 @@ const (
 
 var errCallDied = errors.New("the call died")
 
-type leavingContext struct {
-	context.Context
-	left  *atomic.Int64
-	leave context.CancelFunc
+type leavingRequest struct {
+	left *atomic.Int64
+	gone chan struct{}
 }
 
 func leavingAfter(
-	t *testing.T,
 	looks int64,
-) leavingContext {
-	t.Helper()
-	ctx, leave := context.WithCancel(t.Context())
-	t.Cleanup(leave)
+) leavingRequest {
 	left := &atomic.Int64{}
 	left.Store(looks)
-	return leavingContext{Context: ctx, left: left, leave: leave}
+	return leavingRequest{left: left, gone: make(chan struct{})}
 }
 
-func (c leavingContext) look() {
-	if c.left.Add(-1) < 0 {
-		c.leave()
+func (r leavingRequest) look() {
+	if r.left.Add(-1) == -1 {
+		close(r.gone)
 	}
 }
 
-func (c leavingContext) Err() error {
-	c.look()
-	return c.Context.Err()
+func (r leavingRequest) Deadline() (
+	deadline time.Time,
+	ok bool,
+) {
+	return deadline, false
 }
 
-func (c leavingContext) Done() <-chan struct{} {
-	c.look()
-	return c.Context.Done()
+func (r leavingRequest) Value(any) any {
+	return nil
 }
 
-func (c leavingContext) stayed() bool {
-	return c.left.Load() >= 0
+func (r leavingRequest) Done() <-chan struct{} {
+	r.look()
+	return r.gone
+}
+
+func (r leavingRequest) Err() error {
+	r.look()
+	select {
+	case <-r.gone:
+		return context.Canceled
+	default:
+		return nil
+	}
+}
+
+func (r leavingRequest) stayed() bool {
+	return r.left.Load() >= 0
 }
 
 type removingHost struct {
@@ -86,11 +97,11 @@ func (h *removingHost) CallIn(
 	_ context.Context,
 	space string,
 ) (
-	call shape.CallContext,
+	built shape.CallContext,
 	err error,
 ) {
-	call.SpaceID = space
-	return call, nil
+	built.SpaceID = space
+	return built, nil
 }
 
 func (h *removingHost) SpaceOpened(string) {}
@@ -121,7 +132,7 @@ func (h *removingHost) Action(
 	_ domainextension.ID,
 	_ string,
 	_ event.Origin,
-	call shape.CallContext,
+	built shape.CallContext,
 	_ string,
 ) (
 	result wittypes.ActionResult,
@@ -133,7 +144,7 @@ func (h *removingHost) Action(
 	}
 	if h.dies {
 		lapsed := problem.Problem{Code: problem.Timeout, Message: "timed out"}
-		return result, errors.Join(errCallDied, h.repos.Operation.Extension.Lapse(ctx, call.Operation, lapsed))
+		return result, errors.Join(errCallDied, h.repos.Operation.Extension.Lapse(ctx, built.Operation, lapsed))
 	}
 	if h.refuse != nil {
 		return result, h.refuse
@@ -142,7 +153,7 @@ func (h *removingHost) Action(
 		return result, err
 	}
 	folders := h.repos.Folder.Extension.Folders
-	return result, folders.Remove(ctx, "git", call.SpaceID, call.FolderKey)
+	return result, folders.Remove(ctx, "git", built.SpaceID, built.FolderKey)
 }
 
 func (h *removingHost) Prepare(
@@ -265,7 +276,7 @@ func TestRegression_ARemovalIsFinishedWhereverItsRequestEnds(t *testing.T) {
 	w := newRemovalWorld(t, nil)
 	for looks := int64(1); ; looks++ {
 		held := w.worktree("tree-" + strconv.FormatInt(looks, 10))
-		ctx := leavingAfter(t, looks)
+		ctx := leavingAfter(looks)
 
 		id, _ := w.hold(ctx, held)
 
@@ -281,7 +292,7 @@ func TestRegression_ARefusedRemovalShowsAgainWhereverItsRequestEnds(t *testing.T
 	w := newRemovalWorld(t, problem.New(problem.Conflict, "work at risk"))
 	held := w.worktree("tree")
 	for looks := int64(1); ; looks++ {
-		ctx := leavingAfter(t, looks)
+		ctx := leavingAfter(looks)
 
 		id, _ := w.hold(ctx, held)
 
@@ -309,7 +320,7 @@ func TestARemovalWhoseRequestHasAlreadyEndedIsNotBegun(t *testing.T) {
 	w := newRemovalWorld(t, nil)
 	held := w.worktree("tree")
 
-	id, err := w.hold(leavingAfter(t, 0), held)
+	id, err := w.hold(leavingAfter(0), held)
 
 	require.ErrorIs(t, err, context.Canceled)
 	assert.Nil(t, w.operation(id))

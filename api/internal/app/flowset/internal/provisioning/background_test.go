@@ -64,26 +64,26 @@ func TestBackground_FinishDoesNotBeginWorkNobodyCanWaitFor(t *testing.T) {
 	stopped.Cancel()
 	gone, leave := context.WithCancel(t.Context())
 	leave()
-	tests := map[string]struct {
-		background *provisioning.Background
-		request    context.Context
-	}{
-		"its request has ended":  {background: provisioning.NewBackground(untracked), request: gone},
-		"the daemon has stopped": {background: stopped, request: t.Context()},
-	}
-	for name, tt := range tests {
-		t.Run(name, func(t *testing.T) {
-			begun := false
 
-			err := tt.background.Finish(tt.request, func(context.Context) error {
-				begun = true
-				return nil
-			})
+	requireNotBegun(t, provisioning.NewBackground(untracked), gone)
+	requireNotBegun(t, stopped, t.Context())
+}
 
-			require.ErrorIs(t, err, context.Canceled)
-			assert.False(t, begun)
-		})
-	}
+func requireNotBegun(
+	t *testing.T,
+	background *provisioning.Background,
+	request context.Context,
+) {
+	t.Helper()
+	begun := false
+
+	err := background.Finish(request, func(context.Context) error {
+		begun = true
+		return nil
+	})
+
+	require.ErrorIs(t, err, context.Canceled)
+	assert.False(t, begun)
 }
 
 func untracked() (

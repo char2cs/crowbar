@@ -1,4 +1,4 @@
-package silent
+package internal
 
 import (
 	"errors"
@@ -8,43 +8,43 @@ import (
 	"sync"
 )
 
-type Conns struct {
+type silentConns struct {
 	mu      sync.Mutex
 	waiting map[net.Conn]struct{}
 	closed  bool
 }
 
-func Watch(
+func watchSilent(
 	server *http.Server,
 ) (
-	conns *Conns,
+	conns *silentConns,
 ) {
-	conns = &Conns{waiting: map[net.Conn]struct{}{}}
+	conns = &silentConns{waiting: map[net.Conn]struct{}{}}
 	server.ConnState = conns.observe
 	return conns
 }
 
-func (c *Conns) Close() {
+func (c *silentConns) Close() {
 	c.mu.Lock()
 	waiting := c.waiting
 	c.waiting, c.closed = nil, true
 	c.mu.Unlock()
 	for conn := range waiting {
-		end(conn)
+		endSilent(conn)
 	}
 }
 
-func (c *Conns) observe(
+func (c *silentConns) observe(
 	conn net.Conn,
 	state http.ConnState,
 ) {
 	if c.keeps(conn, state) {
 		return
 	}
-	end(conn)
+	endSilent(conn)
 }
 
-func (c *Conns) keeps(
+func (c *silentConns) keeps(
 	conn net.Conn,
 	state http.ConnState,
 ) bool {
@@ -61,10 +61,10 @@ func (c *Conns) keeps(
 	return true
 }
 
-func end(
+func endSilent(
 	conn net.Conn,
 ) {
 	if err := conn.Close(); err != nil && !errors.Is(err, net.ErrClosed) {
-		slog.Warn("silent: close connection", "err", err)
+		slog.Warn("internal: close a silent connection", "err", err)
 	}
 }

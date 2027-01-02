@@ -6,19 +6,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/operation/call"
 )
 
-type Removals interface {
-	Run(
-		ctx context.Context,
-	) error
-	Resume(
-		ctx context.Context,
-	) error
-	Hold(
-		ctx context.Context,
-		req call.HoldRequest,
-	) error
-}
-
 type holds struct {
 	Removals
 	finisher Finisher
