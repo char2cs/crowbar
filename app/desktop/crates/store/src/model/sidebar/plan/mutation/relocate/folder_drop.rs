@@ -170,55 +170,65 @@ mod tests {
         (call.path.clone(), call.body.clone().unwrap_or_default())
     }
 
+    type Dropping = (
+        (&'static str, &'static str),
+        DropMode,
+        &'static str,
+        (u8, Option<&'static str>),
+    );
+
+    const DROPS: [Dropping; 7] = [
+        (
+            ("notes", "owner"),
+            DropMode::Into,
+            NOTES,
+            (0, Some("owner")),
+        ),
+        (
+            ("owner", "plain"),
+            DropMode::Into,
+            WORKTREE,
+            (0, Some("plain")),
+        ),
+        (
+            ("owner", "peer"),
+            DropMode::Into,
+            WORKTREE,
+            (0, Some("peer")),
+        ),
+        (
+            ("owner", "lead"),
+            DropMode::Into,
+            WORKTREE,
+            (0, Some("dev")),
+        ),
+        (
+            ("owner", "notes"),
+            DropMode::Into,
+            WORKTREE,
+            (0, Some("notes")),
+        ),
+        (("owner", "other"), DropMode::After, WORKTREE, (1, None)),
+        (("other", "owner"), DropMode::Before, SIBLING, (0, None)),
+    ];
+
+    fn patch(
+        order: u8,
+        parent: Option<&str>,
+    ) -> serde_json::Value {
+        let mut body = json!({"order": order});
+        if let Some(parent) = parent {
+            body["parentId"] = json!(parent);
+        }
+        body
+    }
+
     #[test]
     fn a_drop_onto_another_folder_posts_the_folder_move_with_the_drop_index() {
         let (state, _) = space();
-        let cases = [
-            (
-                ("notes", "owner"),
-                DropMode::Into,
-                NOTES,
-                json!({"order": 0, "parentId": "owner"}),
-            ),
-            (
-                ("owner", "plain"),
-                DropMode::Into,
-                WORKTREE,
-                json!({"order": 0, "parentId": "plain"}),
-            ),
-            (
-                ("owner", "peer"),
-                DropMode::Into,
-                WORKTREE,
-                json!({"order": 0, "parentId": "peer"}),
-            ),
-            (
-                ("owner", "lead"),
-                DropMode::Into,
-                WORKTREE,
-                json!({"order": 0, "parentId": "dev"}),
-            ),
-            (
-                ("owner", "notes"),
-                DropMode::Into,
-                WORKTREE,
-                json!({"order": 0, "parentId": "notes"}),
-            ),
-            (
-                ("owner", "other"),
-                DropMode::After,
-                WORKTREE,
-                json!({"order": 1}),
-            ),
-            (
-                ("other", "owner"),
-                DropMode::Before,
-                SIBLING,
-                json!({"order": 0}),
-            ),
-        ];
-        for (pair, mode, path, body) in cases {
-            assert_eq!(sent(&state, pair, mode), (path.to_owned(), body));
+        for (pair, mode, path, (order, parent)) in DROPS {
+            let wanted = (path.to_owned(), patch(order, parent));
+            assert_eq!(sent(&state, pair, mode), wanted, "{pair:?}");
         }
     }
 

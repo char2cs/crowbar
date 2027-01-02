@@ -12,6 +12,7 @@ import type { HostedSpace } from '@/core/entities/hosted-space'
 import { report } from '@/lib/errors/report'
 
 const FOLDER = 'folder'
+const THREAD = 'thread'
 
 type Slot = NonNullable<ReturnType<typeof dropSlot>>
 type Facts = SpaceRows['facts']
@@ -71,9 +72,9 @@ function patchRow(
 
 function holderOf(hostId: string, id: string, held: RowFacts | undefined): string {
   const s = entityStore.getState()
-  const thread = entityOf(s, 'thread', hostId, id)
+  const thread = entityOf(s, THREAD, hostId, id)
   const above = held?.folder ? held.folder.parentThreadId : thread?.parentThreadId
-  const underThread = above && entityOf(s, 'thread', hostId, above)
+  const underThread = above && entityOf(s, THREAD, hostId, above)
   const filedIn = held?.folder ? held.folder.parentId : thread?.folderId
   let parent = underThread ? undefined : filedIn
   let holder = id
@@ -92,7 +93,7 @@ function shownAtOnce({ hostId }: SpaceRef, moved: Moved): () => void {
     id === moved.movedId ? id : holderOf(hostId, id, moved.facts.get(id)),
   )
   ;[...new Set(held)].forEach((id, order) => patchRow(patches, hostId, moved, [id, order]))
-  const undo = [patchEntities(FOLDER, patches.folders), patchEntities('thread', patches.threads)]
+  const undo = [patchEntities(FOLDER, patches.folders), patchEntities(THREAD, patches.threads)]
   return () => undo.forEach((restore) => restore())
 }
 
