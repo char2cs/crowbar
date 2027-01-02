@@ -47,8 +47,7 @@ impl StageView {
             )
             .child(self.contents((seen, scene), window, cx))
             .when(seen.line > 0.0, |page| {
-                let line = over().top(corners.top_left).bottom(corners.bottom_left);
-                page.child(line.right_auto().w(px(seen.line)).bg(palette.border()))
+                page.child(over().right_auto().w(px(seen.line)).bg(palette.border()))
             })
             .when(seen.shade > 0.0, |page| {
                 page.child(round(over(), corners).bg(gpui::black().opacity(seen.shade)))
@@ -464,31 +463,78 @@ mod tests {
         assert_eq!(opened.bounds("page-threads").size.width, px(PHONE));
     }
 
-    fn grounds_at(
+    fn quads_at(
         (x, y): (f32, f32),
         opened: &mut Opened,
-    ) -> Vec<gpui::Hsla> {
+    ) -> Vec<gpui::Quad> {
         opened.window.update(|window, _| {
             let scale = window.scale_factor();
             let at = gpui::point(px(x), px(y)).scale(scale);
             let quads = window.rendered_scene().quads.iter();
-            let flat = quads.filter(|quad| quad.corner_radii.top_right.0 <= 0.0);
             let seen = |quad: &&gpui::Quad| quad.bounds.intersect(&quad.content_mask.bounds);
-            flat.filter(|quad| seen(quad).contains(&at))
-                .filter_map(|quad| quad.background.as_solid())
+            quads
+                .filter(|quad| seen(quad).contains(&at))
+                .copied()
                 .collect()
         })
     }
 
+    fn grounds_at(
+        at: (f32, f32),
+        opened: &mut Opened,
+    ) -> Vec<gpui::Hsla> {
+        let quads = quads_at(at, opened).into_iter();
+        quads
+            .filter(|quad| quad.corner_radii.top_right.0 <= 0.0)
+            .filter_map(|quad| quad.background.as_solid())
+            .collect()
+    }
+
+    fn topmost_at(
+        x: f32,
+        opened: &mut Opened,
+    ) -> Option<gpui::Hsla> {
+        let quads = quads_at((x, 400.0), opened);
+        quads.last().and_then(|quad| quad.background.as_solid())
+    }
+
+    #[gpui::test]
+    fn a_round_page_has_nothing_on_its_edge_but_its_ground(cx: &mut TestAppContext) {
+        use Page::{Code, Thread, Threads};
+        const PAGES: Gesture = Gesture::Deeper(Layer::Pages);
+        type Case = (Page, Gesture, &'static str, [f32; 2]);
+        const CASES: [Case; 4] = [
+            (Threads, Gesture::Strip, "page-threads", [20.0, 88.0]),
+            (Threads, PAGES, "page-thread", [-60.0, -300.0]),
+            (Thread, PAGES, "page-code", [-60.0, -300.0]),
+            (Code, PAGES, "page-files", [-60.0, -300.0]),
+        ];
+        let modes = [ui::ThemeMode::Light, ui::ThemeMode::Dark];
+        for (mode, (from, slide, moved, pulls)) in modes
+            .into_iter()
+            .flat_map(|mode| CASES.map(|case| (mode, case)))
+        {
+            let mut opened = opening((from, slide), mode, cx);
+            let edges = pulls.map(|by| {
+                opened.change(|view, window, cx| view.follow(by, window, cx));
+                let left = f32::from(opened.bounds(moved).left());
+                [0.5, 40.0].map(|inside| topmost_at(left + inside, &mut opened))
+            });
+            let same = edges.map(|[edge, inside]| edge.is_some() && edge == inside);
+            assert_eq!(same, [true; 2], "{moved} {mode:?}: {edges:?}");
+        }
+    }
+
     fn opening(
+        (page, slide): (Page, Gesture),
         mode: ui::ThemeMode,
         cx: &mut TestAppContext,
     ) -> Opened {
-        let mut opened = open(cx, (Page::Code, px(PHONE)));
+        let mut opened = open(cx, (page, px(PHONE)));
         opened.change(|view, window, cx| {
             Theme::app(cx).with_mode(mode).install(cx);
             view.follow_look(window, cx);
-            view.begin(Gesture::Deeper(Layer::Pages), window, cx);
+            view.begin(slide, window, cx);
         });
         opened
     }
@@ -501,7 +547,8 @@ mod tests {
             .into_iter()
             .flat_map(|mode| pulls.map(|by| (mode, by)))
         {
-            let mut opened = opening(mode, cx);
+            let code = (Page::Code, Gesture::Deeper(Layer::Pages));
+            let mut opened = opening(code, mode, cx);
             opened.change(|view, window, cx| view.follow(-pulled, window, cx));
             let code = f32::from(opened.bounds("page-code").right());
             let drawer = grounds_at((PHONE - 2.0, 400.0), &mut opened);
