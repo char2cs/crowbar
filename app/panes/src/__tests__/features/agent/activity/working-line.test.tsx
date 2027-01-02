@@ -2,6 +2,8 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { WorkingLine } from '@/features/agent/activity/working-line'
+import '@/features/agent/styles/activity-working.css'
+import '@/features/agent/styles/chat-fingers.css'
 import type { ToolCallBody } from '@/features/agent/api/row/tool-call-body'
 import type { ToolItem } from '@/features/agent/stores/item/work/tool-item'
 import { toolFamily } from '@/features/agent/transcript/lib/tool-family'
@@ -188,5 +190,25 @@ describe('WorkingLine', () => {
     expect(screen.getByTestId('agent-working-heading')).toHaveTextContent(
       'Connecting to Provider B…',
     )
+  })
+})
+
+describe('the rule under the live line', () => {
+  const PHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)'
+  const DESKTOP = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)'
+
+  it.each([
+    ['a phone', 'none', PHONE],
+    ['the desktop', 'solid', DESKTOP],
+  ])('on %s is drawn as %s', (_name, style, agent) => {
+    const spy = vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(agent)
+    render(
+      <div className="agent-chat">
+        <WorkingLine working activeTool={running({ kind: 'read' })} />
+      </div>,
+    )
+    const strip = screen.getByTestId('agent-activity-strip')
+    expect(getComputedStyle(strip).borderBottomStyle || 'none').toBe(style)
+    spy.mockRestore()
   })
 })
