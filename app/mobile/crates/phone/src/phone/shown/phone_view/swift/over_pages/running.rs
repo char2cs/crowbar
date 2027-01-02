@@ -123,6 +123,25 @@ mod tests {
     }
 
     #[gpui::test]
+    fn the_card_is_placed_again_where_it_stood_after_every_way_back(cx: &mut TestAppContext) {
+        let mut opened = open(cx, (Route::default(), PHONE));
+        let rests = opened.card().expect("a card");
+        for round in ["opened", "opened again"] {
+            opened.hear_outcome("chat");
+            opened.settle();
+            assert_eq!(opened.card(), None, "{round}");
+            opened.press("back-thread");
+            opened.settle();
+            assert_eq!(opened.card(), Some(rests), "{round}");
+        }
+        assert_eq!(
+            opened.times_running_was_said(),
+            1,
+            "only the place is said again"
+        );
+    }
+
+    #[gpui::test]
     fn what_runs_is_said_once_and_again_when_it_changed(cx: &mut TestAppContext) {
         let mut opened = open(cx, (Route::default(), PHONE));
         let said = opened.times_running_was_said();

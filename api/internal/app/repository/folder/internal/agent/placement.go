@@ -62,9 +62,9 @@ func (p *Placement) Put(
 	ctx context.Context,
 	space string,
 	thread domainthread.ID,
-	placement domainfolder.Placement,
+	drop domainfolder.Drop,
 ) error {
-	return p.writer.Put(ctx, space, thread, placement)
+	return p.writer.Put(ctx, space, thread, drop)
 }
 
 func (p *Placement) Path(

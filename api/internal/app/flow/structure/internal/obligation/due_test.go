@@ -185,6 +185,20 @@ func (s dueSpaces) Get(
 	return space.Space{ID: id, Root: dueRoot}, s.err
 }
 
+type dueFamily struct {
+	err    error
+	called []string
+}
+
+func (f *dueFamily) CallBack(
+	_ context.Context,
+	id string,
+	failed ledgermove.Move,
+) error {
+	f.called = append(f.called, id+"@"+failed.RequestID+">"+failed.To)
+	return f.err
+}
+
 type dueRig struct {
 	bus        *dueBus
 	moves      *dueMoves
@@ -192,6 +206,7 @@ type dueRig struct {
 	extensions *dueExtensions
 	folders    fakeFolders
 	spaces     dueSpaces
+	family     *dueFamily
 }
 
 func newDueRig(
@@ -209,6 +224,7 @@ func newDueRig(
 		threads:    &dueThreads{},
 		extensions: &dueExtensions{result: wittypes.ActionResult{Value: `{"note":"` + dueNote + `"}`}},
 		folders:    dueFolders(state),
+		family:     &dueFamily{},
 	}
 }
 
@@ -235,7 +251,7 @@ func (r *dueRig) start(
 	t *testing.T,
 ) func(ctx context.Context, fact event.Fact) error {
 	t.Helper()
-	due := obligation.New(r.bus, r.moves, r.threads, r.extensions, r.folders, r.spaces)
+	due := obligation.New(r.bus, r.moves, r.threads, r.extensions, r.folders, r.spaces, r.family)
 	require.NoError(t, due.Start(context.Background()))
 	return r.bus.handler
 }
@@ -255,7 +271,7 @@ func targetChanged(
 func TestDueStart(t *testing.T) {
 	rig := newDueRig(domainfolder.Ready())
 	rig.bus.err = errBoom
-	err := obligation.New(rig.bus, rig.moves, rig.threads, rig.extensions, rig.folders, rig.spaces).Start(context.Background())
+	err := obligation.New(rig.bus, rig.moves, rig.threads, rig.extensions, rig.folders, rig.spaces, rig.family).Start(context.Background())
 	require.ErrorIs(t, err, errBoom)
 }
 
@@ -480,7 +496,8 @@ func TestDueMoveDueErrors(t *testing.T) {
 func TestDueFolderChanged(t *testing.T) {
 	waiting := []extension.DueMove{
 		{Thread: "t1", RequestID: "m1", Target: dueTarget, Note: dueNote, Parked: true},
-		{Thread: "t2", RequestID: "m2", Target: dueTarget},
+		{Thread: "t2", RequestID: "m2", Target: dueTarget, Parked: true},
+		{Thread: "t3", RequestID: "m3", Target: dueTarget},
 	}
 	tests := []struct {
 		name        string
@@ -537,12 +554,12 @@ func TestDueFolderChangedErrors(t *testing.T) {
 		arrange func(r *dueRig)
 	}{
 		{name: "tree read", arrange: func(r *dueRig) {
-			r.moves.waiting = []extension.DueMove{{Thread: "t1", RequestID: "m1"}}
+			r.moves.waiting = []extension.DueMove{{Thread: "t1", RequestID: "m1", Parked: true}}
 			r.folders.err = errBoom
 		}},
 		{name: "waiting lookup", arrange: func(r *dueRig) { r.moves.waitErr = errBoom }},
 		{name: "apply", arrange: func(r *dueRig) {
-			r.moves.waiting = []extension.DueMove{{Thread: "t1", RequestID: "m1"}}
+			r.moves.waiting = []extension.DueMove{{Thread: "t1", RequestID: "m1", Parked: true}}
 			r.threads.applyErr = errBoom
 		}},
 	}
@@ -551,6 +568,40 @@ func TestDueFolderChangedErrors(t *testing.T) {
 			rig := newDueRig(domainfolder.Ready())
 			rig.arrange(tc.arrange)
 			assert.Error(t, rig.start(t)(context.Background(), targetChanged(dueTarget)))
+		})
+	}
+}
+
+func TestRegression_AMoveFailsAtOnceWhenItsFolderIsDeleted(t *testing.T) {
+	rig := newDueRig(domainfolder.Ready())
+	rig.moves.waiting = []extension.DueMove{
+		{Thread: "t1", RequestID: "m1", Target: dueTarget},
+		{Thread: "t2", RequestID: "m2", Target: dueTarget, Parked: true},
+	}
+	gone := event.Fact{Name: event.FolderDeleted, Target: dueTarget, Space: spaceID}
+
+	require.NoError(t, rig.start(t)(t.Context(), gone))
+
+	said := ":The folder this chat was moving to is gone"
+	assert.Equal(t, []string{"t1@m1" + said, "t2@m2" + said}, rig.threads.failed)
+	assert.Equal(t, []string{"t1@m1>" + dueTarget, "t2@m2>" + dueTarget}, rig.family.called)
+	assert.Empty(t, rig.threads.applied)
+}
+
+func TestDueFolderDeletedErrors(t *testing.T) {
+	tests := map[string]func(r *dueRig){
+		"waiting lookup":  func(r *dueRig) { r.moves.waitErr = errBoom },
+		"fail":            func(r *dueRig) { r.threads.failErr = errBoom },
+		"what went along": func(r *dueRig) { r.family.err = errBoom },
+	}
+	for name, arrange := range tests {
+		t.Run(name, func(t *testing.T) {
+			rig := newDueRig(domainfolder.Ready())
+			rig.moves.waiting = []extension.DueMove{{Thread: "t1", RequestID: "m1"}}
+			arrange(rig)
+			gone := event.Fact{Name: event.FolderDeleted, Target: dueTarget, Space: spaceID}
+
+			assert.ErrorIs(t, rig.start(t)(t.Context(), gone), errBoom)
 		})
 	}
 }

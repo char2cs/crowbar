@@ -303,11 +303,11 @@ func (e threading) pendingKey(
 
 func movingTo(
 	move *runner.Move,
-) *folder.Placement {
+) *folder.Drop {
 	if move == nil {
 		return nil
 	}
-	return new(move.Placement())
+	return new(move.Drop())
 }
 
 func toKey(

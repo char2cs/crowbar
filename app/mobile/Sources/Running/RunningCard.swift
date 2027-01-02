@@ -14,13 +14,14 @@ final class RunningCard: GlassLayer {
   let search: CardSearch
   let dim = UIControl()
   let floor = UIView()
+  var order = CardOrder(header: nil)
   private(set) var progress: CGFloat = 0
   private(set) var rest = CardPull.Rest.closed
   private let say: Message.Say
   private var spot: RunningPlace?
   private var computer: String?
   private var told: Message?
-  private var motion: UIViewPropertyAnimator?
+  private(set) var motion: UIViewPropertyAnimator?
   private var drag: CardDrag?
 
   private var page: CGRect {
@@ -93,12 +94,18 @@ final class RunningCard: GlassLayer {
     list.show(content)
     isHidden = false
     setNeedsLayout()
-    guard isStanding else { return layoutIfNeeded() }
+    guard isStanding || isElsewhere else { return layoutIfNeeded() }
     settle(to: isElsewhere ? .closed : rest)
+  }
+
+  func withdraw() {
+    endEditing(true)
+    isHidden = true
   }
 
   func move(_ next: RunningPlace) {
     spot = next
+    isHidden = false
     alpha = next.opacity
     let cut = CALayer()
     cut.backgroundColor = UIColor.black.cgColor
@@ -142,10 +149,12 @@ final class RunningCard: GlassLayer {
       next == .raised ? "Show less" : "Show every working thread"
     if next == .closed { search.rest() }
     tell()
+    if next == .raised { order.raise(self) }
     motion = CardSpring.run(on: self, push: push) { [weak self] in
       self?.place(next.rawValue)
       self?.controls.fade(from: from, to: next.rawValue)
     }
+    if next == .closed { order.lower(self, after: motion) }
   }
 
   override func accessibilityPerformEscape() -> Bool {
@@ -166,6 +175,7 @@ final class RunningCard: GlassLayer {
 
   private func place(_ value: CGFloat) {
     progress = value
+    if value > 0 { order.raise(self) }
     let shape = shape
     surface.frame = shape.frame(at: value).offsetBy(dx: page.minX, dy: page.minY)
     surface.layoutIfNeeded()

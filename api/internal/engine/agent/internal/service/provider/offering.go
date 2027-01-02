@@ -95,3 +95,14 @@ func (o offering) SlashCatalog(
 ) {
 	return o.slash.Of(ctx, threadID)
 }
+
+func (o offering) PlaceSlashCatalog(
+	ctx context.Context,
+	providerID string,
+	root string,
+) (
+	slash.Catalog,
+	error,
+) {
+	return o.slash.In(ctx, providerID, root)
+}

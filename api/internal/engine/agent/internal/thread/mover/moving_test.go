@@ -161,6 +161,7 @@ type placed struct {
 	Space     string
 	Thread    domainthread.ID
 	Placement folder.Placement
+	Following []string
 }
 
 type placement struct {
@@ -200,13 +201,13 @@ func (p *placement) Put(
 	_ context.Context,
 	space string,
 	id domainthread.ID,
-	at folder.Placement,
+	drop folder.Drop,
 ) error {
 	if err := p.faults.at("place"); err != nil {
 		return err
 	}
-	p.put = append(p.put, placed{Space: space, Thread: id, Placement: at})
-	p.at = &at
+	p.put = append(p.put, placed{Space: space, Thread: id, Placement: drop.At, Following: drop.Following})
+	p.at = &drop.At
 	return nil
 }
 

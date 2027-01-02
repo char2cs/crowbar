@@ -3,6 +3,7 @@ package tree
 import (
 	"slices"
 
+	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/row"
 )
 
@@ -57,4 +58,25 @@ func (t Tree) storedIndex(
 		before += len(slices.DeleteFunc(t.drawnAs(item), isMoving))
 	}
 	return len(level)
+}
+
+func (t Tree) DropIndex(
+	moving string,
+	drop folder.Drop,
+) int {
+	level := slices.DeleteFunc(t.Drawn(drop.At.Parent()), func(item row.Row) bool {
+		return item.ID == moving
+	})
+	for _, next := range drop.Following {
+		index := slices.IndexFunc(level, func(item row.Row) bool {
+			return item.ID == next
+		})
+		if index >= 0 {
+			return index
+		}
+	}
+	if len(drop.Following) > 0 {
+		return len(level)
+	}
+	return drop.At.Order
 }

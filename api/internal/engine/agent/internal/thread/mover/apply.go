@@ -13,6 +13,7 @@ import (
 	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
 
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
 func (o *moving) ApplyMove(
@@ -61,11 +62,7 @@ func (o *moving) place(
 	record modelrecord.Record,
 	applying runner.Move,
 ) error {
-	write := o.placement.Place
-	if applying.IsByUser() {
-		write = o.placement.Put
-	}
-	if err := write(ctx, record.SpaceID, domainthread.ID(record.ID), applying.Placement()); err != nil {
+	if err := o.stand(ctx, record, applying); err != nil {
 		return fmt.Errorf("thread: apply move %s: place: %w", record.ID, err)
 	}
 	if record.Cwd == applying.ToDir {
@@ -75,6 +72,18 @@ func (o *moving) place(
 		return fmt.Errorf("thread: apply move %s: cwd: %w", record.ID, err)
 	}
 	return nil
+}
+
+func (o *moving) stand(
+	ctx context.Context,
+	record modelrecord.Record,
+	applying runner.Move,
+) error {
+	id := domainthread.ID(record.ID)
+	if applying.IsByUser() {
+		return o.placement.Put(ctx, record.SpaceID, id, applying.Drop())
+	}
+	return o.placement.Place(ctx, record.SpaceID, id, applying.Placement())
 }
 
 func (o *moving) begin(
@@ -132,6 +141,9 @@ func (o *moving) targetDir(
 		return o.rootDir(ctx, record)
 	}
 	target, err := o.placement.State(ctx, move.To)
+	if problem.CodeOf(err) == problem.NotFound {
+		return "", fmt.Errorf("thread: apply move %s: %w", record.ID, modelrecord.ErrMoveTargetGone)
+	}
 	if err != nil {
 		return "", fmt.Errorf("thread: apply move %s: target state: %w", record.ID, err)
 	}

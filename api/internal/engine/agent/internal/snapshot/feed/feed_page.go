@@ -130,5 +130,9 @@ func capsOf(
 	if windowBytes <= 0 {
 		return ledger.PreviewCaps{}
 	}
-	return ledger.PreviewCaps{Detail: detailBytes, Message: messageBytes}
+	return previewCaps()
+}
+
+func previewCaps() ledger.PreviewCaps {
+	return ledger.PreviewCaps{Detail: ledger.DetailPreview, Message: ledger.MessagePreview}
 }

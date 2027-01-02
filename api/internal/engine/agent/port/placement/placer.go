@@ -25,7 +25,7 @@ type Placer interface {
 		ctx context.Context,
 		space string,
 		thread thread.ID,
-		placement folder.Placement,
+		drop folder.Drop,
 	) error
 	Path(
 		ctx context.Context,

@@ -134,6 +134,13 @@ func (s State) FailedMove() (
 	return s.moves.Failed()
 }
 
+func (s State) LatestMove() (
+	move.Move,
+	bool,
+) {
+	return s.moves.Latest()
+}
+
 func (s State) MoveReady() (
 	move.Move,
 	bool,

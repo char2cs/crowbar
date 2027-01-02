@@ -51,7 +51,7 @@ func (m *treeMover) runThen(
 	req request.MoveFolder,
 ) error {
 	owner := rule.OwnerOf(stored)
-	values, err := json.Marshal(moveThenValues{
+	values, err := json.Marshal(request.MoveThenValues{
 		ToFolderID: req.Parent,
 		ToOwnedKey: ownedKeyAt(layout, req.Parent),
 		Index:      req.Index,

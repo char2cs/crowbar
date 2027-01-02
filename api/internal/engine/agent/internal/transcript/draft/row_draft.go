@@ -7,6 +7,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"github.com/char2cs/crowbar/api/internal/domain/ledger/row"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ingest/delta"
 )
 
@@ -49,14 +50,46 @@ func (d *rowDraft) trim() {
 
 func (d *rowDraft) text(
 	kind string,
+	window int,
 ) string {
 	whole := d.join(kind)
-	untouched := len(whole) <= delta.ToolOutputWindow && d.dropped == 0
+	untouched := len(whole) <= window && d.dropped == 0
 	if kind != delta.KindToolOutput || untouched {
 		return whole
 	}
-	cut := runeStartAfter(whole, max(len(whole)-delta.ToolOutputWindow, 0))
+	cut := runeStartAfter(whole, max(len(whole)-window, 0))
 	return fmt.Sprintf("[… %d earlier bytes not shown]\n", d.dropped+cut) + whole[cut:]
+}
+
+func (d *rowDraft) latest(
+	kind string,
+) string {
+	if kind == delta.KindToolOutput {
+		return d.text(kind, int(row.DetailPreview))
+	}
+	return d.shown(kind)
+}
+
+func (d *rowDraft) shown(
+	kind string,
+) string {
+	whole := d.join(kind)
+	limit := int(row.DetailPreview)
+	isDetail := kind == delta.KindToolOutput || kind == delta.KindDiff
+	if !isDetail || len(whole) <= limit {
+		return whole
+	}
+	return whole[:runeStartBefore(whole, limit)]
+}
+
+func runeStartBefore(
+	s string,
+	cut int,
+) int {
+	for cut > 0 && !utf8.RuneStart(s[cut]) {
+		cut--
+	}
+	return cut
 }
 
 func (d *rowDraft) join(
