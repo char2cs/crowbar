@@ -7,7 +7,7 @@ mod test_support;
 
 pub use ide_menu_action::{IDE_MENU, IdeMenuAction};
 pub use ideshell::{NEW_CHAT, chat_of, file_chat_of, file_path, is_file, tab_look};
-pub use page::page_theme::{color_scheme, page_color, surface_color, tokens_of};
+pub use page::page_theme::{color_scheme, ground_tokens_of, page_color, surface_color, tokens_of};
 pub use page::page_toast::page_toast;
 pub use page::tone_color::tone_color;
 pub use tabbar::action::path_action::PathAction;

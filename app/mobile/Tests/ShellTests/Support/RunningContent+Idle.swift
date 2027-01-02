@@ -15,18 +15,21 @@ extension RunningContent {
 }
 
 extension RunningText {
+  private static let times: Double = 3
+  private static let spins: Double = 1.5
+
   static let huge = RunningText(
-    scale: 3,
+    scale: times,
     huge: true,
-    name: 51,
-    monoName: 46.5,
-    nameLine: 66,
-    detail: 40.5,
-    monoDetail: 36,
-    detailLine: 54,
-    spinner: 25.5,
-    gap: 12,
-    partsGap: 15
+    name: usual.name * times,
+    monoName: usual.monoName * times,
+    nameLine: usual.nameLine * times,
+    detail: usual.detail * times,
+    monoDetail: usual.monoDetail * times,
+    detailLine: usual.detailLine * times,
+    spinner: usual.spinner * spins,
+    gap: usual.gap,
+    partsGap: usual.partsGap * times
   )
 }
 

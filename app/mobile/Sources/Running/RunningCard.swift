@@ -14,13 +14,14 @@ final class RunningCard: GlassLayer {
   let search: CardSearch
   let dim = UIControl()
   let floor = UIView()
+  var order = CardOrder(header: nil)
   private(set) var progress: CGFloat = 0
   private(set) var rest = CardPull.Rest.closed
   private let say: Message.Say
   private var spot: RunningPlace?
   private var computer: String?
   private var told: Message?
-  private var motion: UIViewPropertyAnimator?
+  private(set) var motion: UIViewPropertyAnimator?
   private var drag: CardDrag?
 
   private var page: CGRect {
@@ -65,13 +66,7 @@ final class RunningCard: GlassLayer {
     )
     controls.chevron.accessibilityLabel = "Show every working thread"
     list.pull = { [weak self] in self?.settle(to: .raised) }
-    floor.isHidden = true
-    floor.translatesAutoresizingMaskIntoConstraints = false
-    addSubview(floor)
-    NSLayoutConstraint.activate([
-      floor.topAnchor.constraint(equalTo: topAnchor),
-      floor.bottomAnchor.constraint(equalTo: host.keyboardLayoutGuide.topAnchor),
-    ])
+    layFloor(above: host.keyboardLayoutGuide)
     addSubview(dim)
     addSubview(surface)
     for part in [list, search] { surface.glass.contentView.addSubview(part) }
@@ -148,10 +143,12 @@ final class RunningCard: GlassLayer {
       next == .raised ? "Show less" : "Show every working thread"
     if next == .closed { search.rest() }
     tell()
+    if next == .raised { order.raise(self) }
     motion = CardSpring.run(on: self, push: push) { [weak self] in
       self?.place(next.rawValue)
       self?.controls.fade(from: from, to: next.rawValue)
     }
+    if next == .closed { order.lower(self, after: motion) }
   }
 
   override func accessibilityPerformEscape() -> Bool {
@@ -160,8 +157,19 @@ final class RunningCard: GlassLayer {
     return true
   }
 
+  private func layFloor(above keyboard: UILayoutGuide) {
+    floor.isHidden = true
+    floor.translatesAutoresizingMaskIntoConstraints = false
+    addSubview(floor)
+    NSLayoutConstraint.activate([
+      floor.topAnchor.constraint(equalTo: topAnchor),
+      floor.bottomAnchor.constraint(equalTo: keyboard.topAnchor),
+    ])
+  }
+
   private func place(_ value: CGFloat) {
     progress = value
+    if value > 0 { order.raise(self) }
     let shape = shape
     surface.frame = shape.frame(at: value).offsetBy(dx: page.minX, dy: page.minY)
     surface.layoutIfNeeded()
@@ -169,12 +177,24 @@ final class RunningCard: GlassLayer {
     surface.ground.frame = full.offsetBy(dx: -surface.frame.minX, dy: -surface.frame.minY)
     surface.ground.layoutIfNeeded()
     let raised = min(max(value, 0), 1)
+    controls.isHidden = isTyping
+    layTheList(at: value, raised: raised)
+    layTheControls(tall: shape.control)
+    controls.turn(value)
+    surface.fill(value)
+    dim.alpha = raised * Self.dimmed
+    tell()
+  }
+
+  private func layTheList(
+    at value: CGFloat,
+    raised: CGFloat
+  ) {
     let (width, height) = (surface.bounds.width, surface.bounds.height)
     let tall = Self.searched * CGFloat(list.text.scale)
     let under = Self.searchTop + tall + Self.underSearch
     let top = CardShape.above + (under - CardShape.above) * raised
     let bottom = height - (isTyping ? CardShape.edge : shape.control + CardShape.below)
-    controls.isHidden = isTyping
     list.frame = CGRect(x: 0, y: top, width: width, height: max(0, bottom - top))
     list.lay(at: value)
     search.frame = CGRect(
@@ -184,17 +204,16 @@ final class RunningCard: GlassLayer {
       height: tall
     )
     search.alpha = raised
+  }
+
+  private func layTheControls(tall control: CGFloat) {
     controls.frame = CGRect(
       x: CardShape.inset,
-      y: height - CardShape.inset - shape.control,
-      width: width - CardShape.inset - CardShape.inset,
-      height: shape.control
+      y: surface.bounds.height - CardShape.inset - control,
+      width: surface.bounds.width - CardShape.inset - CardShape.inset,
+      height: control
     )
     controls.layoutIfNeeded()
-    controls.turn(value)
-    surface.fill(value)
-    dim.alpha = raised * Self.dimmed
-    tell()
   }
 
   private func tell() {

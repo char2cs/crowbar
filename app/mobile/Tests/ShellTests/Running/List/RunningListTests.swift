@@ -33,6 +33,7 @@ final class RunningListTests: XCTestCase {
     let row = try XCTUnwrap(list.rows[.row("row home tide")] as? RunningRowView)
     XCTAssertEqual(row.frame, CGRect(x: 0, y: 52, width: 380, height: 52))
     XCTAssertFalse(list.isScrollEnabled)
+    XCTAssertFalse(list.scrollsToTop, "the tap on the status bar is for the page in front")
     row.sendActions(for: .touchUpInside)
     XCTAssertEqual(rust.told, [.openRunning(row: "row home tide")])
     let more = try XCTUnwrap(list.rows[.more] as? RunningRowView)

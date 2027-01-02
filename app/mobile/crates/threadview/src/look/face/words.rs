@@ -4,7 +4,7 @@ mod told;
 use sidebar::{Activity, Attention, OperationPhase};
 
 use slotview::{Badges, Tone};
-use ui::IconName;
+use ui::{FlickerSpinner, IconName};
 
 use crate::look::face::Face;
 
@@ -31,6 +31,10 @@ impl Face<'_> {
             .chain(lines.filter(|line| !line.is_empty()))
             .collect();
         (!told.is_empty()).then(|| told.join(", "))
+    }
+
+    pub(super) fn dots(&self) -> &'static str {
+        FlickerSpinner::pattern_for(self.row.id.as_str())
     }
 
     pub(super) fn is_busy(&self) -> bool {

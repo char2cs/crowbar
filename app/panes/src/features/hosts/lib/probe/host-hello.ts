@@ -27,9 +27,9 @@ function greetingOf(body: HelloBody): Greeting {
   return typeof minimum === 'number' && minimum <= SPOKEN_REVISION ? 'up' : OUTDATED
 }
 
-export async function sayHello(hostId: string, signal: AbortSignal): Promise<Greeting> {
+export async function sayHello(hostId: string): Promise<Greeting> {
   try {
-    const res = await apiFetchRaw(HELLO, { signal }, ONCE, hostId)
+    const res = await apiFetchRaw(HELLO, undefined, ONCE, hostId)
     return greetingOf((await res.json()) as HelloBody)
   } catch (err) {
     if (err instanceof SyntaxError || isNotAHello(err)) return OUTDATED

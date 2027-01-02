@@ -25,7 +25,7 @@ interface ChangedTreeProps {
 }
 
 function openInReview(path: string): void {
-  open('review', revealParams(path))
+  open('review', revealParams(path, Date.now()))
 }
 
 function marksOf(row: ChangeRow) {

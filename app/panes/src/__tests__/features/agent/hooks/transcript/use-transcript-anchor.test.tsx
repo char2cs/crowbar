@@ -3,6 +3,7 @@ import { act, fireEvent, render } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useTranscriptAnchor } from '@/features/agent/hooks/transcript/use-transcript-anchor'
 import { setDevice } from '@/__tests__/__fixtures__/shell/set-device'
+import { nestedBox } from '@/__tests__/__fixtures__/transcript/nested-box'
 import { tapTheStatusBar } from '@/__tests__/__fixtures__/shell/tap-the-status-bar'
 import type { TranscriptAnchor } from '@/features/agent/hooks/transcript/transcript-anchor'
 import type { TranscriptScrollPosition } from '@/features/agent/hooks/transcript/transcript-scroll-position'
@@ -81,14 +82,6 @@ function mount(props: HostProps = {}) {
 function readerScrollsTo(scroller: HTMLElement, top: number) {
   scroller.scrollTop = top
   fireEvent.scroll(scroller)
-}
-
-function nestedBox(el: HTMLElement, top: number, overflowY = 'auto') {
-  el.style.overflowY = overflowY
-  Object.defineProperty(el, 'scrollHeight', { configurable: true, get: () => 500 })
-  Object.defineProperty(el, 'clientHeight', { configurable: true, get: () => 100 })
-  Object.defineProperty(el, 'scrollTop', { configurable: true, get: () => top })
-  return el
 }
 
 const frames = (ms: number) => act(() => vi.advanceTimersByTime(ms))
@@ -201,12 +194,18 @@ describe('useTranscriptAnchor', () => {
     expect(dragged.scroller.scrollTop).toBe(600)
   })
 
-  it('is not pulled back on its way to the top after a tap on the status bar', () => {
+  it.each([
+    ['reaches its top though rows are measured', 'touchEnd', 0],
+    ['stays where a finger holds it', 'touchStart', 332],
+  ] as const)('%s on the way up after a tap on the status bar', (_, touch, top) => {
     const { scroller, grow } = mount()
-    act(() => tapTheStatusBar(scroller, ({ top = 9 }) => readerScrollsTo(scroller, top + 570)))
+    tapTheStatusBar(scroller)
+    frames(100)
     grow(1400)
+    scroller.scrollTop += 40
+    fireEvent[touch](scroller)
     frames(1500)
-    expect(scroller.scrollTop).toBe(570)
+    expect(Math.round(scroller.scrollTop)).toBe(top)
   })
 
   it('keeps following when a wheel up scrolls a nested box that can still scroll up', () => {

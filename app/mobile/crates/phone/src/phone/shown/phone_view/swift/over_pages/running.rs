@@ -73,7 +73,7 @@ impl PhoneView {
             come: stage.come(),
             veil: color(
                 Theme::of(window, cx)
-                    .palette(Surface::Window)
+                    .palette(Surface::Ground)
                     .pane_chrome_bg(),
             ),
         })
@@ -85,12 +85,24 @@ mod tests {
     use gpui::{TestAppContext, px};
     use sheet::HeldRow;
     use sidebar::DemoShell;
+    use ui::Vibrancy;
 
     use super::*;
     use crate::phone::route::Route;
     use crate::phone::shown::test_support::opened::{Opened, open, open_with};
 
     const PHONE: gpui::Pixels = px(402.0);
+
+    #[gpui::test]
+    fn the_card_has_the_veil_of_the_page_it_lies_on(cx: &mut TestAppContext) {
+        let mut opened = open(cx, (Route::default(), PHONE));
+        let veiled = |cx: &mut App| Theme::app(cx).with_vibrancy(Vibrancy::Veiled).install(cx);
+        opened.window.update(|_, cx| veiled(cx));
+        opened.paint("inv");
+        opened.settle();
+        let place = opened.card().expect("a card");
+        assert!(place.veil.alpha < 1.0, "{place:?}");
+    }
 
     #[gpui::test]
     fn the_card_moves_with_the_list_and_is_cut_where_a_thread_lies(cx: &mut TestAppContext) {

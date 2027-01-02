@@ -82,6 +82,7 @@ impl<'a> Face<'a> {
     ) -> Option<AnyElement> {
         self.is_busy().then(|| {
             FlickerSpinner::new(format!("spin-{}", self.row.id.as_str()))
+                .pattern(self.dots())
                 .size(look.picture(SPINNER))
                 .into_any_element()
         })

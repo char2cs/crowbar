@@ -11,8 +11,8 @@ pub use page::picture::{FrozenPage, PageNotice, Ticket};
 pub use panel::modal_page::ModalPage;
 pub use panel::sidebar_panel::SidebarPanel;
 pub use reconcile::{
-    Covered, Keyboard, LayoutSnapshot, Overlays, PaneDisplay, PaneKinds, PaneWindow, SyncReport,
-    VisiblePane, WindowLook,
+    Covered, Ground, Keyboard, LayoutSnapshot, Overlays, PaneDisplay, PaneKinds, PaneWindow,
+    SyncReport, VisiblePane, WindowLook,
 };
 
 use std::collections::{BTreeMap, BTreeSet};

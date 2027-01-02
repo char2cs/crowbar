@@ -14,6 +14,7 @@ import settings from './fit/settings.mjs'
 import wear from './fit/wear.mjs'
 import folders from './walk/folders.mjs'
 import hold from './walk/hold.mjs'
+import running from './walk/running.mjs'
 import search from './walk/search.mjs'
 import slidesOnWeb from './walk/slides-on-web.mjs'
 import statusBar from './walk/status-bar.mjs'
@@ -33,6 +34,7 @@ export const FLOWS = [
   statusBar,
   hold,
   twoFingers,
+  running,
   search,
   newThread,
   unsentThread,

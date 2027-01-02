@@ -10,6 +10,7 @@ pub struct RunningRow {
     pub name: RunningPart,
     pub detail: Vec<RunningPart>,
     pub badges: Vec<RunningPart>,
-    pub spins: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dots: Option<String>,
     pub words: Option<String>,
 }

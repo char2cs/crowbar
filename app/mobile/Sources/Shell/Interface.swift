@@ -33,7 +33,6 @@ final class Interface {
   ) {
     let view: UIView = host.view
     let say = wire.say
-    let answers = Answers(ask: wire.ask)
     self.window = window
     covers = Self.covers(over: host, say: say)
     camera = Camera(in: view, source: source, say: say)
@@ -43,10 +42,11 @@ final class Interface {
     sheets = Sheets(over: covers, art: art, picks: picks, say: felt)
     menu = AnchorMenu(in: view, symbols: symbols, say: say)
     running = RunningCard(over: view, symbols: symbols, say: say)
+    header = HeaderView(over: view, symbols: symbols, say: say)
+    running.order = CardOrder(header: header)
     let strip = DotStrip(in: .main)
     capsule = CapsuleView(over: view, strip: strip)
     notes = NotesView(over: view, strip: strip, say: say)
-    header = HeaderView(over: view, symbols: symbols, say: say)
     driver = DriverView(over: view, wire: wire, header: header)
     view.keyboardLayoutGuide.usesBottomSafeArea = false
     keyboard = Keyboard(under: view, from: view.keyboardLayoutGuide, say: say)
@@ -55,7 +55,7 @@ final class Interface {
     sharing = Sharing(over: covers, in: view)
     rows = RowHold(in: view, symbols: symbols, pictures: pictures, wire: wire)
     rows.watch(running.list)
-    let fingers = Fingers(on: host, answers: answers, tell: say)
+    let fingers = Fingers(on: host, answers: Answers(ask: wire.ask), tell: say)
     watchers = [
       fingers,
       RowCarry(in: view, pictures: pictures, fingers: fingers, wire: wire),

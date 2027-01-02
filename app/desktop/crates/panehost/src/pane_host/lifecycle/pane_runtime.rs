@@ -13,7 +13,7 @@ use crate::pane_host::lifecycle::phase::pane_phase::PanePhase;
 use crate::pane_host::lifecycle::phase::stage::Stage;
 use crate::pane_host::page::ipc::extension_event::ExtensionEvent;
 use crate::pane_host::page::picture::freeze::Freeze;
-use crate::pane_host::reconcile::VisiblePane;
+use crate::pane_host::reconcile::{Ground, VisiblePane};
 use crate::pane_host::slot::Id;
 
 #[derive(Debug)]
@@ -113,6 +113,11 @@ impl PaneRuntime {
     pub(crate) fn header(&self) -> WindowHeader {
         let shown = self.shown_at.as_ref();
         shown.map_or_else(WindowHeader::default, |at| at.header)
+    }
+
+    pub(crate) fn ground(&self) -> Ground {
+        let shown = self.shown_at.as_ref();
+        shown.map_or_default(|at| at.ground)
     }
 
     pub(crate) fn is_mounted(&self) -> bool {

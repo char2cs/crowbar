@@ -1,16 +1,29 @@
 use http::{Request, Response, StatusCode, header};
-use protocol::HostId;
+use protocol::{HostId, is_hello};
 
 use crate::error::Error;
 use crate::proxy::journal_sink::emit;
 use crate::proxy::response::{Forwarded, error_response, marked_response, proxy_answer};
 use crate::transport::channel::http_conn::{exchange, is_idempotent_read};
-use crate::transport::remote::link::until_one_era;
+use crate::transport::remote::link::{SILENCE_LIMIT, until_one_era};
 use crate::transport::remote::remote_event::RemoteEvent;
 use crate::transport::remote::remote_hosts::{REMOTE_BODY_LIMIT, RemoteHosts};
 
 impl RemoteHosts {
     pub(crate) async fn forward(
+        &self,
+        host: &HostId,
+        request: Request<Vec<u8>>,
+    ) -> Forwarded {
+        if !is_hello(request.uri().path()) {
+            return self.forward_to_the_end(host, request).await;
+        }
+        let asked = self.forward_to_the_end(host, request);
+        let answered = self.heard(host).unless_silent(asked).await;
+        answered.unwrap_or_else(|| proxy_answer(refusal(&fell_silent(host))))
+    }
+
+    async fn forward_to_the_end(
         &self,
         host: &HostId,
         request: Request<Vec<u8>>,
@@ -41,6 +54,10 @@ impl RemoteHosts {
         }
         Some(answer.or_else(|error| proxy_answer(exchange_failure(&error))))
     }
+}
+
+fn fell_silent(host: &HostId) -> Error {
+    Error::HostUnreachable(format!("{host} was silent for {SILENCE_LIMIT:?}"))
 }
 
 fn cut_off(host: &HostId) -> Error {
