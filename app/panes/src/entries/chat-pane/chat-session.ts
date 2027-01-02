@@ -7,6 +7,7 @@ export interface ChatSession {
   active: boolean
   surface: ComposerSurface
   awaiting: boolean
+  empty?: boolean
 }
 
 export const chatSession = createStore<ChatSession>()(() => ({

@@ -1,5 +1,7 @@
+import { createElement, type ReactNode } from 'react'
 import { act, renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it } from 'vitest'
+import { ToldEmpty } from '@/features/agent/chat/told-empty'
 import { useBlankPlace } from '@/features/agent/chat/use-blank-place'
 import type { Thread } from '@/core/entities/wire/thread'
 import { threadRecord } from '@/__tests__/__fixtures__/entities/space-entities'
@@ -41,5 +43,15 @@ describe('useBlankPlace', () => {
     const hook = renderHook(() => useBlankPlace('c1', UNREAD))
     act(() => listed())
     expect(hook.result.current).toBe(false)
+  })
+  it.each([
+    ['empty, and the list is not in yet', true, undefined, true],
+    ['not empty, whatever the list says', false, {}, false],
+    ['nothing, so the list decides', undefined, {}, true],
+  ])('when the app says the thread is %s', (_name, told, thread, blank) => {
+    if (thread) listed(thread)
+    const wrapper = ({ children }: { children: ReactNode }) =>
+      createElement(ToldEmpty.Provider, { value: told }, children)
+    expect(renderHook(() => useBlankPlace('c1', UNREAD), { wrapper }).result.current).toBe(blank)
   })
 })

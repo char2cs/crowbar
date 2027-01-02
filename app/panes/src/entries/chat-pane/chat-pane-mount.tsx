@@ -23,6 +23,9 @@ import { followSlotFeed } from '@/features/agent/composer/slot/slot-feed'
 import { forgetFooterValues } from '@/features/agent/composer/new-thread-footer/feed/footer-values'
 import { followFooterFeed } from '@/features/agent/composer/new-thread-footer/feed/footer-feed'
 import { FontStyleInjector } from '@/features/settings/components/font-style-injector'
+import { ToldEmpty } from '@/features/agent/chat/told-empty'
+import { WaitingChat } from '@/features/agent/chat/view/waiting-chat'
+import { isPhone } from '@/lib/shell/platform'
 
 export class ChatPaneMount {
   private root: Root | null = null
@@ -38,6 +41,7 @@ export class ChatPaneMount {
   start(): void {
     this.client.onLifecycle((message) => this.handle(message))
     windowPaneStore.subscribe((state) => this.follow(state.panes[ROOT_PANE_ID]?.chatId ?? null))
+    if (isPhone()) this.render()
   }
 
   private follow(chatId: string | null): void {
@@ -52,7 +56,8 @@ export class ChatPaneMount {
     if (event === 'activate' || event === 'deactivate') this.takeNext(params)
     if (event === 'activate') chatSession.setState({ active: true, ...composerOf(params) })
     if (event === 'deactivate') chatSession.setState({ active: false, ...composerOf(params) })
-    if (event === 'park' || event === 'destroy') this.unmount()
+    if (event === 'park') this.park()
+    if (event === 'destroy') this.unmount()
   }
 
   private mount(params: PaneParams): void {
@@ -101,14 +106,25 @@ export class ChatPaneMount {
     )
   }
 
+  private park(): void {
+    if (!isPhone()) return this.unmount()
+    const seat = chatSession.getState().seat + 1
+    this.letGo(seat)
+    windowPaneStore.setState(initialViewState())
+  }
+
   private unmount(): void {
     this.root?.unmount()
     this.root = null
+    this.letGo(0)
+  }
+
+  private letGo(seat: number): void {
     this.stopFooter?.()
     this.stopFooter = null
     this.stopSlots?.()
     this.stopSlots = null
-    chatSession.setState(chatSession.getInitialState())
+    chatSession.setState({ ...chatSession.getInitialState(), seat })
   }
 }
 
@@ -118,17 +134,30 @@ function ChatSeat({ client }: { client: PaneClient }) {
     <PrimitiveDialogProvider key={seat}>
       <AnnounceChat client={client} />
       <ErrorBoundary>
-        <ThreadNoticesProvider client={client}>
-          <ChatPaneHost client={client} />
-        </ThreadNoticesProvider>
+        <SeatedChat client={client} />
       </ErrorBoundary>
     </PrimitiveDialogProvider>
   )
 }
 
-function composerOf({ surface, awaiting }: PaneParams): Pick<ChatSession, 'surface' | 'awaiting'> {
+function SeatedChat({ client }: { client: PaneClient }) {
+  const waits = useStore(chatSession, (state) => isPhone() && !state.chatId)
+  const empty = useStore(chatSession, (state) => state.empty)
+  if (waits) return <WaitingChat />
+  return (
+    <ToldEmpty.Provider value={empty}>
+      <ThreadNoticesProvider client={client}>
+        <ChatPaneHost client={client} />
+      </ThreadNoticesProvider>
+    </ToldEmpty.Provider>
+  )
+}
+
+type Composer = Pick<ChatSession, 'surface' | 'awaiting' | 'empty'>
+
+function composerOf({ surface, awaiting, empty }: PaneParams): Composer {
   const shown = surface === 'modal' || surface === 'welcome' ? surface : 'pane'
-  return { surface: shown, awaiting: !!awaiting }
+  return { surface: shown, awaiting: !!awaiting, empty: empty ? empty === 'true' : undefined }
 }
 
 function seedPane(chatId: string, spaceId?: string): void {

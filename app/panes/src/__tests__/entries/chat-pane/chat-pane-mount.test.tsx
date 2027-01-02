@@ -1,5 +1,5 @@
 import { renderHook } from '@testing-library/react'
-import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import type { LifecycleMessage } from '@/sdk/pane/lifecycle-message'
 import type { PaneClient } from '@/sdk/pane/pane-client'
 import { chatSession } from '@/entries/chat-pane/chat-session'
@@ -17,16 +17,25 @@ import {
   setFooterValue,
 } from '@/features/agent/composer/new-thread-footer/feed/footer-values'
 import { useFooterFeed } from '@/features/agent/composer/new-thread-footer/feed/footer-feed'
+import { setDevice } from '@/__tests__/__fixtures__/shell/set-device'
 
 const broken = vi.hoisted(() => ({ chatId: '' }))
 
 vi.mock('@/entries/chat-pane/chat-pane-host', async () => {
+  const { useContext, useState } = await import('react')
   const { useStore } = await import('zustand')
+  const { ToldEmpty } = await import('@/features/agent/chat/told-empty')
   const { chatSession: session } = await import('@/entries/chat-pane/chat-session')
   function ChatPaneHost() {
     const chatId = useStore(session, (s) => s.chatId)
+    const [born] = useState(() => chatId)
+    const empty = useContext(ToldEmpty)
     if (chatId === broken.chatId) throw new Error('chat view failed')
-    return <>{chatId}</>
+    return (
+      <span data-born={born} data-empty={String(empty)}>
+        {chatId}
+      </span>
+    )
   }
   return { ChatPaneHost }
 })
@@ -90,6 +99,7 @@ describe('ChatPaneMount', () => {
       active: false,
       surface: 'pane',
       awaiting: false,
+      empty: undefined,
     })
     send('activate')
     expect(chatSession.getState().active).toBe(true)
@@ -352,5 +362,71 @@ describe('a page that takes another thread', () => {
     send('activate', { threadId: 'c9' })
 
     expect(chatSession.getState()).toMatchObject({ chatId: 'c9', seat })
+  })
+})
+
+const box = () => container.querySelector('[role="textbox"]')
+const view = () => container.querySelector('[data-born]')
+
+describe('the page the phone keeps ready', () => {
+  beforeEach(() => setDevice('phone'))
+  afterEach(() => void vi.restoreAllMocks())
+
+  it('has the message box before it has a thread, and it takes no text and no focus', async () => {
+    startedMount()
+    await vi.waitFor(() => expect(box()).not.toBeNull())
+    expect(box()?.closest('[inert]')).not.toBeNull()
+    expect(container.contains(document.activeElement)).toBe(false)
+    expect(chatSession.getState().chatId).toBeNull()
+  })
+
+  it('waits with an empty box again once it let its thread go', async () => {
+    const send = startedMount()
+    send('mount', { threadId: 't1' })
+    await vi.waitFor(() => expect(view()?.textContent).toBe('t1'))
+    expect(box()).toBeNull()
+
+    send('park')
+
+    await vi.waitFor(() => expect(box()).not.toBeNull())
+    expect(view()).toBeNull()
+    expect(windowPaneStore.getState().panes[ROOT_PANE_ID]?.chatId ?? null).toBeNull()
+  })
+
+  it.each(['park', 'activate'] as const)(
+    'builds the view afresh for the thread after the first, by way of %s',
+    async (way) => {
+      const send = startedMount()
+      send('mount', { threadId: 't1' })
+      await vi.waitFor(() => expect(view()?.getAttribute('data-born')).toBe('t1'))
+
+      if (way === 'park') send('park')
+      send(way === 'park' ? 'mount' : 'activate', { threadId: 't2' })
+
+      await vi.waitFor(() => expect(view()?.textContent).toBe('t2'))
+      expect(view()?.getAttribute('data-born')).toBe('t2')
+    },
+  )
+
+  it.each([
+    ['true', 'true'],
+    ['false', 'false'],
+    [undefined, 'undefined'],
+  ])('tells the view what the app said of the thread: %s', async (empty, told) => {
+    const send = startedMount()
+    send('mount', { threadId: 't1', ...(empty && { empty }) })
+    await vi.waitFor(() => expect(view()?.getAttribute('data-empty')).toBe(told))
+  })
+})
+
+describe('the page on a computer', () => {
+  it('shows nothing before it has a thread', async () => {
+    setDevice('computer')
+    onTestFinished(() => void vi.restoreAllMocks())
+    const send = startedMount()
+    send('mount', { threadId: 't1' })
+    await vi.waitFor(() => expect(view()).not.toBeNull())
+    send('park')
+    expect(container.childElementCount).toBe(0)
   })
 })
