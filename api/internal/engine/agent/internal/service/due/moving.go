@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
@@ -73,32 +74,113 @@ func (m moving) Park(
 	return nil
 }
 
+func (m moving) Latest(
+	ctx context.Context,
+	threadID string,
+) (
+	move runner.Move,
+	found bool,
+	err error,
+) {
+	state, err := m.ledger.State(ctx, threadID)
+	if err != nil {
+		return runner.Move{}, false, fmt.Errorf("agent: due moves: latest of %s: %w", threadID, err)
+	}
+	move, found = state.LatestMove()
+	return move, found, nil
+}
+
+func (m moving) LetIn(
+	ctx context.Context,
+	space string,
+	parent string,
+	row string,
+	following []string,
+) error {
+	beside := func(
+		threadID string,
+		move runner.Move,
+	) bool {
+		return threadID != row && move.Placement().Parent() == parent
+	}
+	waiting, err := m.waiting(ctx, space, beside)
+	if err != nil {
+		return err
+	}
+	for _, threadID := range waiting {
+		_, _, err := m.ledger.Do(ctx, threadID, func(
+			state modelledger.State,
+		) (
+			[]modelledger.Row,
+			error,
+		) {
+			return letInRows(state, row, following)
+		})
+		if err != nil {
+			return fmt.Errorf("agent: due moves: let %s in beside %s: %w", row, threadID, err)
+		}
+	}
+	return nil
+}
+
 func (m moving) Waiting(
 	ctx context.Context,
 	space string,
 	folder string,
 ) (
-	waiting []extension.DueMove,
+	due []extension.DueMove,
+	err error,
+) {
+	waiting, err := m.waiting(ctx, space, func(
+		_ string,
+		move runner.Move,
+	) bool {
+		return move.To == folder
+	})
+	if err != nil {
+		return nil, err
+	}
+	for _, threadID := range waiting {
+		move, _, err := m.Latest(ctx, threadID)
+		if err != nil {
+			return nil, err
+		}
+		found, err := dueMoveOf(threadID, move)
+		if err != nil {
+			return nil, fmt.Errorf("agent: due moves: move of %s: %w", threadID, err)
+		}
+		due = append(due, found)
+	}
+	return due, nil
+}
+
+func (m moving) waiting(
+	ctx context.Context,
+	space string,
+	concerns func(threadID string, move runner.Move) bool,
+) (
+	waiting []string,
 	err error,
 ) {
 	open, err := m.sweep.OpenChats(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("agent: due moves: waiting in %s: %w", space, err)
 	}
-	for _, chatID := range open {
-		move, parked, err := m.parkedFor(ctx, chatID, folder)
+	for _, threadID := range open {
+		move, _, err := m.Latest(ctx, threadID)
 		if err != nil {
 			return nil, err
 		}
-		if !parked {
+		waits := move.Phase == runner.MoveRequested && concerns(threadID, move)
+		if !waits {
 			continue
 		}
-		held, err := m.heldBy(ctx, space, chatID)
+		held, err := m.heldBy(ctx, space, threadID)
 		if err != nil {
 			return nil, err
 		}
 		if held {
-			waiting = append(waiting, move)
+			waiting = append(waiting, threadID)
 		}
 	}
 	return waiting, nil
@@ -122,28 +204,28 @@ func (m moving) heldBy(
 	return found.SpaceID == space, nil
 }
 
-func (m moving) parkedFor(
-	ctx context.Context,
-	threadID string,
-	folder string,
+func letInRows(
+	state modelledger.State,
+	row string,
+	following []string,
 ) (
-	move extension.DueMove,
-	found bool,
-	err error,
+	[]modelledger.Row,
+	error,
 ) {
-	state, err := m.ledger.State(ctx, threadID)
-	if err != nil {
-		return extension.DueMove{}, false, fmt.Errorf("agent: due moves: state of %s: %w", threadID, err)
-	}
 	pending, ok := state.PendingMove()
-	if !ok || !parkedAt(pending, folder) {
-		return extension.DueMove{}, false, nil
+	waits := ok && pending.Phase == runner.MoveRequested
+	if !waits {
+		return nil, nil
 	}
-	move, err = dueMoveOf(threadID, pending)
+	moved := pending.LettingIn(row, following)
+	if slices.Equal(moved.Following, pending.Following) {
+		return nil, nil
+	}
+	asked, err := modelledger.NewRow(modelledger.KindMove, "", "", moved)
 	if err != nil {
-		return extension.DueMove{}, false, fmt.Errorf("agent: due moves: parked move of %s: %w", threadID, err)
+		return nil, err
 	}
-	return move, true, nil
+	return []modelledger.Row{asked}, nil
 }
 
 func parkRows(
@@ -164,13 +246,6 @@ func parkRows(
 		return nil, err
 	}
 	return []modelledger.Row{row}, nil
-}
-
-func parkedAt(
-	move runner.Move,
-	folder string,
-) bool {
-	return move.Parked && move.To == folder
 }
 
 func parkable(

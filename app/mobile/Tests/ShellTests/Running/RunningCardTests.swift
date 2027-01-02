@@ -38,6 +38,7 @@ final class RunningCardTests: XCTestCase {
     card.show(.idle)
     XCTAssertEqual(card.rest, .raised)
     card.show(try Contract.read("requests", "running"))
+    card.withdraw()
     card.show(
       RunningContent(
         computer: "laptop",
@@ -132,6 +133,37 @@ final class RunningCardTests: XCTestCase {
     card.motion?.finishAnimation(at: .end)
     XCTAssertEqual(stage.view.subviews.first, card)
     XCTAssertEqual(card.layer.zPosition, 0)
+  }
+
+  @MainActor
+  func testPlacedAgainItStandsAsItWasHoweverItCameBack() throws {
+    let place: RunningPlace = try Contract.read("requests", "placeRunning")
+    for rest in [CardPull.Rest.closed, .raised] {
+      let stage = Stage.lit()
+      stage.window.isHidden = false
+      let card = RunningCard(over: stage.view, symbols: SymbolShelf(.main), say: { _ in })
+      card.show(.idle)
+      card.move(place)
+      card.settle(to: rest)
+      card.withdraw()
+      XCTAssertTrue(card.isHidden)
+      card.move(place)
+      XCTAssertFalse(card.isHidden, "\(rest)")
+      XCTAssertEqual(card.rest, rest)
+    }
+  }
+
+  @MainActor
+  func testWithdrawnItGivesUpTheKeyboard() throws {
+    let stage = Stage.lit()
+    stage.window.makeKeyAndVisible()
+    let card = RunningCard(over: stage.view, symbols: SymbolShelf(.main), say: { _ in })
+    card.show(.idle)
+    card.move(try Contract.read("requests", "placeRunning"))
+    card.settle(to: .raised)
+    XCTAssertTrue(card.search.field.becomeFirstResponder())
+    card.withdraw()
+    XCTAssertFalse(card.search.field.isFirstResponder)
   }
 
   @MainActor

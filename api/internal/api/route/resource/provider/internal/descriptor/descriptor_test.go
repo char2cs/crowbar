@@ -129,6 +129,17 @@ func (f *fakeEngine) RemoveDescriptor(
 	return f.err
 }
 
+func (f *fakeEngine) PlaceSlashCatalog(
+	_ context.Context,
+	_ string,
+	_ string,
+) (
+	catalog agent.SlashCatalog,
+	err error,
+) {
+	return agent.SlashCatalog{}, f.err
+}
+
 func (f *fakeEngine) SlashCatalog(
 	_ context.Context,
 	_ string,
@@ -146,7 +157,7 @@ func newEngine(
 	t.Helper()
 	gin.SetMode(gin.TestMode)
 	engine := gin.New()
-	cases := usecase.New(fake, fake, fake, fake, fake, fake)
+	cases := usecase.New(fake, fake, fake, fake, fake, fake, nil)
 	descriptorroute.Register(engine.Group("/v1"), cases.Descriptors)
 	return engine
 }

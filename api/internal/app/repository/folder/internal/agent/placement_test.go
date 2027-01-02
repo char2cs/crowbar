@@ -52,9 +52,9 @@ func TestAgentPlacement_Standing(t *testing.T) {
 	placer := Seeded(t, Roots{}).Agent.Placement
 	for _, order := range []int{0, 1} {
 		at := domainfolder.Placement{Folder: Loose, Order: order}
-		require.NoError(t, placer.Put(ctx, Space, "t1", domainfolder.Placement{}))
-		require.NoError(t, placer.Put(ctx, Space, "other", domainfolder.Placement{Folder: Loose}))
-		require.NoError(t, placer.Put(ctx, Space, "t1", at))
+		require.NoError(t, placer.Put(ctx, Space, "t1", domainfolder.Drop{}))
+		require.NoError(t, placer.Put(ctx, Space, "other", domainfolder.Drop{At: domainfolder.Placement{Folder: Loose}}))
+		require.NoError(t, placer.Put(ctx, Space, "t1", domainfolder.Drop{At: at}))
 
 		got, err := placer.Standing(ctx, "t1")
 

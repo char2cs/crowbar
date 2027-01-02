@@ -14,4 +14,12 @@ type Source interface {
 		catalog agent.SlashCatalog,
 		err error,
 	)
+	PlaceSlashCatalog(
+		ctx context.Context,
+		providerID string,
+		root string,
+	) (
+		catalog agent.SlashCatalog,
+		err error,
+	)
 }

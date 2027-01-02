@@ -198,6 +198,28 @@ func (f *fakeSlash) SlashCatalog(
 	return f.catalog, f.err
 }
 
+func (f *fakeSlash) SpaceCatalog(
+	_ context.Context,
+	_ string,
+	_ string,
+) (
+	catalog providerview.SlashCatalogView,
+	err error,
+) {
+	return f.catalog, f.err
+}
+
+func (f *fakeSlash) CheckoutCatalog(
+	_ context.Context,
+	_ string,
+	_ string,
+) (
+	catalog providerview.SlashCatalogView,
+	err error,
+) {
+	return f.catalog, f.err
+}
+
 func feedEngine(
 	t *testing.T,
 	feeds *fakeFeeds,

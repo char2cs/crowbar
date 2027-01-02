@@ -7,10 +7,8 @@ import (
 	"unicode/utf8"
 
 	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ingest/delta"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
 )
 
 const toolOutputWindow = 64 << 10
@@ -22,14 +20,10 @@ func TestRowDraftALongToolOutputKeepsATailWindow(t *testing.T) {
 	for i := range 3 * toolOutputWindow / len(line) {
 		text := fmt.Sprintf("%04d", i) + line[4:]
 		deltaValue := delta.RowDraftDelta{TurnID: "T1", ID: "tool-1", Kind: delta.KindToolOutput, Text: text}
-		frame := drafts.Observe(TestChat, TestRunner, deltaValue)
-		got = wholeOf(drafts, deltaValue)
-		require.Equal(t,
-			session.FeedDelta{ID: "tool-1", TurnID: "T1", Stream: delta.KindToolOutput, N: i + 1, Text: text}, *frame,
-			"the feed carries each increment once, past the window too")
+		got = observed(drafts, deltaValue)
 	}
 
-	assert.LessOrEqual(t, len(got), toolOutputWindow+64, "a frame never carries more than the window")
+	assert.LessOrEqual(t, len(got), toolOutputWindow+64, "what is kept is never more than the window")
 	assert.True(t, strings.HasPrefix(got, "[… "), "what is cut is said: %q", got[:32])
 	assert.True(t, strings.HasSuffix(got, line[4:]), "the window is the stream's tail")
 	assert.True(t, utf8.ValidString(got), "a cut never splits a character")

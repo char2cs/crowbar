@@ -74,7 +74,7 @@ events:
       scope_id: agent_id
   permission:
     ask: permission
-    timeout_seconds: 120
+    timeout_seconds: 86340
     map:
       session_id: session_id
       prompt_id: prompt_id
