@@ -88,7 +88,7 @@ pub enum Request {
     DropFiles {
         paths: Vec<String>,
     },
-    Running(Running),
+    Running(Box<Running>),
     PlaceRunning(RunningPlace),
     RunningGround(Ground),
     HideRunning,

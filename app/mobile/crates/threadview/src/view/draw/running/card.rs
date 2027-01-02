@@ -5,7 +5,7 @@ use sheet::Running;
 type Key = (Option<usize>, f32);
 type Drawn = (Key, Rc<Running>);
 
-const LEAST: f32 = 84.0;
+const LEAST: f32 = 90.0;
 const BELOW: f32 = 10.0;
 
 pub(crate) struct Card {
@@ -85,6 +85,7 @@ mod tests {
             empty: None,
             search: String::new(),
             new_thread: String::new(),
+            heading: None,
             text: RunningText::default(),
         }
     }

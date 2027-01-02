@@ -263,6 +263,7 @@
     {"kind": "dropFiles", "paths": ["/tmp/picked/1/photo.jpg"]},
     {
       "kind": "running",
+      "heading": "Working",
       "computer": "studio",
       "space": "home",
       "rows": [
