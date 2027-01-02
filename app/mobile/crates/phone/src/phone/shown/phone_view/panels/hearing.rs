@@ -172,4 +172,43 @@ mod tests {
         assert_ne!(opened.accent(), plain);
         assert_eq!(opened.looks(), said + 1);
     }
+    #[gpui::test]
+    fn a_theme_chosen_here_reaches_the_computer_and_the_desktop_s_answer_comes_back(
+        cx: &mut TestAppContext
+    ) {
+        let mut opened = at_home(cx);
+        let plain = opened.accent();
+        opened.open_the_hosts();
+        opened.press_part("rail-theme");
+        opened.tell(ANOTHER_THEME);
+        let chosen = opened.accent();
+        assert!(opened.desk.themes.borrow().contains_key("inv"), "sent");
+        opened.paint("inv");
+        let from_the_desktop = opened.accent();
+        assert!(
+            ![plain, chosen].contains(&from_the_desktop),
+            "the open sheet follows"
+        );
+        opened.tell(CLOSED);
+        assert_eq!(opened.accent(), from_the_desktop, "and keeps it");
+    }
+
+    #[gpui::test]
+    fn a_theme_the_computer_refuses_goes_back_with_a_message(cx: &mut TestAppContext) {
+        let mut opened = at_home(cx);
+        let plain = opened.accent();
+        opened.open_the_hosts();
+        opened.press_part("rail-theme");
+        opened.tell(ANOTHER_THEME);
+        assert_ne!(opened.accent(), plain, "shown at once");
+        opened.desk.themes.borrow_mut().remove("inv");
+        opened.send(store::Outcome::Refused {
+            title: "Failed to change theme".into(),
+            reason: "the computer cannot be reached".into(),
+        });
+        opened.change();
+        assert_eq!(opened.accent(), plain);
+        let title = opened.problem().map(|(title, _)| title);
+        assert_eq!(title.as_deref(), Some("Failed to change theme"));
+    }
 }

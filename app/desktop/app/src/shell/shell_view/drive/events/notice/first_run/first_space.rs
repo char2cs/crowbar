@@ -39,7 +39,9 @@ impl ShellView {
         let Some(folder) = shown.and_then(|oobe| oobe.read(cx).folder().cloned()) else {
             return;
         };
-        let sent = self.create_local_space(folder);
+        let theme = self.first_run.picked_theme(cx).unwrap_or_default();
+        let sent =
+            store::theme_text(&theme).and_then(|theme| self.create_local_space(folder, theme));
         if let Err(error) = &sent {
             self.tell_first_run(&error.to_string(), cx);
         }
@@ -49,14 +51,16 @@ impl ShellView {
     fn create_local_space(
         &self,
         folder: oobe::ChosenFolder,
+        theme: String,
     ) -> Result<(), sidebar::Error> {
         let Some(host) = self.local_host_id() else {
             return Ok(());
         };
-        let command = Command::CreateSpace {
+        let command = Command::CreateThemedSpace {
             name: folder.name,
             folder: folder.path,
             host,
+            theme,
         };
         self.data.commands(store::Follower::MAIN).dispatch(command)
     }

@@ -134,7 +134,7 @@ func TestNewHub_SpacesFollowSpaceAndExtensionFacts(t *testing.T) {
 		{
 			name: "a changed space",
 			fact: event.Fact{Name: event.SpaceChanged, Target: "s1", Space: "s1", Source: "space", Seq: 100},
-			want: wire.Frame{T: wire.FrameEntity, Scope: "spaces", Kind: "space", ID: "s1", Data: json.RawMessage(`{"id":"s1","name":"Alpha","root":"/h/alpha","order":1,"avatarEmoji":"A"}`)},
+			want: wire.Frame{T: wire.FrameEntity, Scope: "spaces", Kind: "space", ID: "s1", Data: json.RawMessage(`{"id":"s1","name":"Alpha","root":"/h/alpha","order":1,"avatarEmoji":"A","theme":"{\"opacity\":0.5}"}`)},
 		},
 		{
 			name: "a deleted space",

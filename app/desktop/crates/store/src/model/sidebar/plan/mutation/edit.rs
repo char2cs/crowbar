@@ -1,6 +1,6 @@
 use daemonapi::Call;
 use serde_json::{Value, json};
-use sidebar::{ProjectId, RowId};
+use sidebar::RowId;
 
 use crate::model::live::HostSlot;
 use crate::model::live::Intent;
@@ -89,29 +89,6 @@ fn chat_delete(
 
 fn named(name: &str) -> Value {
     json!({"name": name})
-}
-
-pub(crate) fn rename_project(
-    state: &State,
-    (project, name): (&ProjectId, &str),
-) -> Result<Plan, PlanError> {
-    let slot = host_of(state, project.as_str()).ok_or(PlanError::SpaceNotLoaded)?;
-    let call = Call::patch(daemonapi::Route::space(project.as_str())).json(named(name));
-    let intent = Intent::SpaceNamed {
-        space: project.as_str().to_owned(),
-        name: name.to_owned(),
-    };
-    Ok(Plan::of(&slot.spec.id, vec![call]).intending(intent))
-}
-
-pub(crate) fn remove_project(
-    state: &State,
-    project: &ProjectId,
-) -> Result<Plan, PlanError> {
-    let slot = host_of(state, project.as_str()).ok_or(PlanError::SpaceNotLoaded)?;
-    let call = Call::delete(daemonapi::Route::space(project.as_str()))
-        .idempotent(&daemonapi::Uuid::random().to_string());
-    Ok(Plan::of(&slot.spec.id, vec![call]))
 }
 
 pub(crate) fn cancel_move(
@@ -223,19 +200,6 @@ mod tests {
         }
         let folder = remove(&state, &RowId::from("f")).unwrap();
         assert_eq!(folder.calls[0].headers.len(), 0);
-    }
-
-    #[test]
-    fn a_space_is_renamed_and_deleted_under_its_own_route() {
-        let (state, _) = state();
-        let project = ProjectId::from("p");
-        let renamed = rename_project(&state, (&project, "Web")).unwrap();
-        assert_eq!(sent(&renamed), ("PATCH", "/v1/spaces/p"));
-        let removed = remove_project(&state, &project).unwrap();
-        assert_eq!(sent(&removed), ("DELETE", "/v1/spaces/p"));
-        assert_eq!(removed.calls[0].headers[0].0, "idempotency-key");
-        let gone = ProjectId::from("gone");
-        assert!(remove_project(&state, &gone).is_err());
     }
 
     #[test]

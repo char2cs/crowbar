@@ -116,7 +116,7 @@ func TestCreate(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			exec, _ := newExecutor(tt.existing...)
 
-			got, err := exec.Create(context.Background(), "s1", "Work", "/work")
+			got, err := exec.Create(context.Background(), "s1", "Work", "/work", "")
 
 			require.NoError(t, err)
 			assert.Equal(t, tt.want, got)
@@ -127,7 +127,7 @@ func TestCreate(t *testing.T) {
 func TestCreate_EmptyIDIsRefused(t *testing.T) {
 	exec, _ := newExecutor()
 
-	_, err := exec.Create(context.Background(), "", "Work", "/work")
+	_, err := exec.Create(context.Background(), "", "Work", "/work", "")
 
 	assert.Equal(t, problem.InvalidArgument, problem.CodeOf(err))
 }

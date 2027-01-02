@@ -11,14 +11,34 @@ use crate::model::live::fleet::catalog as providers;
 use crate::model::live::{Outcome, OutcomeSink};
 use crate::model::sidebar::plan::Plan;
 use crate::model::sidebar::plan::execution::outcome::after::After;
+use crate::model::sidebar::plan::execution::runner::begun::Begun;
 
 mod approval;
+mod begun;
 mod hold;
 mod host_unanswered;
+
+pub(crate) fn begin(
+    hub: &Hub,
+    plan: Plan,
+) -> Begun {
+    let ticket = hold::holds(&plan)
+        .then(|| hub.edit(|state| hold::hold(state, &plan)))
+        .flatten();
+    Begun { plan, ticket }
+}
 
 pub(crate) async fn run(
     hub: &Hub,
     plan: Plan,
+    outcome: &OutcomeSink,
+) {
+    end(hub, begin(hub, plan), outcome).await;
+}
+
+pub(crate) async fn end(
+    hub: &Hub,
+    Begun { plan, ticket }: Begun,
     outcome: &OutcomeSink,
 ) {
     if let Some(id) = plan.dropping.as_deref() {
@@ -30,10 +50,6 @@ pub(crate) async fn run(
     if let Some(row) = plan.pending.clone() {
         hub.edit(|state| state.add_local(row));
     }
-    let holding = hold::holds(&plan);
-    let ticket = holding
-        .then(|| hub.edit(|state| hold::hold(state, &plan)))
-        .flatten();
     let answer = carry_out(hub, &plan).await;
     let shown_in_place = ticket.is_some_and(|ticket| {
         hub.edit(|state| hold::answered(state, (&plan.host, ticket), &answer))
@@ -52,7 +68,7 @@ pub(crate) async fn run(
             .for_each(|asked| outcome(asked)),
         (Err(error), None) => fail(hub, &plan, outcome, &error),
     }
-    if holding {
+    if hold::holds(&plan) {
         hub.edit(|state| hold::release(state, &plan));
     }
 }

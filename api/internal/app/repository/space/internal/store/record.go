@@ -12,6 +12,7 @@ type Record struct {
 	HasImage     bool
 	ImageVersion int64
 	Position     int
+	Theme        string
 }
 
 func (Record) TableName() string {
@@ -29,6 +30,7 @@ func recordOf(
 		HasImage:     s.Icon.HasImage,
 		ImageVersion: s.Icon.ImageVersion,
 		Position:     s.Order,
+		Theme:        s.Theme,
 	}
 }
 
@@ -45,6 +47,7 @@ func spaceOf(
 			ImageVersion: r.ImageVersion,
 		},
 		Order: r.Position,
+		Theme: r.Theme,
 	}
 }
 

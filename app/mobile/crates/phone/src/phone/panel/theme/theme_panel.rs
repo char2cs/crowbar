@@ -1,8 +1,11 @@
 use std::rc::Rc;
 
 use gradient::{Backing, SpaceTheme};
-use settings::{Backend, Error, Key, LookChoice};
+use settings::{Backend, Key, LookChoice};
 use sheet::{Answer, Request, Scheme, Sheet, Theme};
+use sidebar::{Command, ProjectId, Sink};
+use store::StoredTheme;
+use threadview::Source;
 use ui::ThemeMode;
 
 use crate::phone::panel::mode::{mode_of, scheme_of};
@@ -19,6 +22,8 @@ const NOT_SAVED: &str = "The theme was not saved";
 pub struct ThemePanel {
     settings: Rc<dyn Backend>,
     voice: Rc<dyn Voice>,
+    places: Rc<dyn Source>,
+    sink: Rc<dyn Sink>,
     opened: Option<(ThemeOpening, Picker)>,
     shown: Option<Theme>,
 }
@@ -28,10 +33,14 @@ impl ThemePanel {
     pub fn new(
         settings: Rc<dyn Backend>,
         voice: Rc<dyn Voice>,
+        places: Rc<dyn Source>,
+        sink: Rc<dyn Sink>,
     ) -> Self {
         Self {
             settings,
             voice,
+            places,
+            sink,
             opened: None,
             shown: None,
         }
@@ -75,7 +84,7 @@ impl ThemePanel {
         let is_worn = picker.edit.theme() != &before;
         let space = opening.space.clone();
         if let Some(theme) = unsaved {
-            self.tell(store::save_space_theme(&*self.settings, &space, &theme));
+            self.tell(self.send(&space, &theme));
         }
         if matches!(answer, Answer::Closed { .. }) {
             self.opened = None;
@@ -106,7 +115,20 @@ impl ThemePanel {
         &self,
         space: &str,
     ) -> SpaceTheme {
-        store::space_theme(&*self.settings, space)
+        let space = ProjectId::from(space);
+        let text = self.places.space_theme(&space);
+        StoredTheme::new(space, text).read()
+    }
+
+    fn send(
+        &self,
+        space: &str,
+        theme: &SpaceTheme,
+    ) -> Result<(), sidebar::Error> {
+        let theme = store::theme_text(theme)?;
+        let project = ProjectId::from(space);
+        self.sink
+            .dispatch(Command::SetSpaceTheme { project, theme })
     }
 
     fn scheme(&self) -> Scheme {
@@ -124,7 +146,7 @@ impl ThemePanel {
 
     fn tell(
         &self,
-        done: Result<(), Error>,
+        done: Result<(), impl std::fmt::Display>,
     ) {
         if let Err(error) = done {
             self.voice.say(&problem((NOT_SAVED, &error.to_string())));
@@ -161,16 +183,19 @@ impl std::fmt::Debug for ThemePanel {
 
 #[cfg(test)]
 mod tests {
-    use settings::{FakeBackend, Follow as _, Read as _, Snapshot, Values};
+    use settings::{FakeBackend, Read as _, Snapshot, Values};
     use sheet::{Phase, Point, ThemeStep};
+    use sidebar::DemoShell;
 
     use super::*;
+    use crate::phone::shown::test_support::desk::Desk;
     use crate::phone::shown::test_support::spoken::Spoken;
 
     const SPACE: &str = "inv";
 
     struct Studio {
         backend: FakeBackend,
+        desk: Rc<Desk>,
         spoken: Rc<Spoken>,
         panel: ThemePanel,
     }
@@ -178,7 +203,13 @@ mod tests {
     fn studio() -> Studio {
         let backend = FakeBackend::new(Snapshot::new(Values::default()));
         let spoken = Rc::new(Spoken::default());
-        let mut panel = ThemePanel::new(Rc::new(backend.clone()), Rc::clone(&spoken) as _);
+        let desk = Rc::new(Desk::of(DemoShell::rich()));
+        let mut panel = ThemePanel::new(
+            Rc::new(backend.clone()),
+            Rc::clone(&spoken) as _,
+            Rc::clone(&desk) as _,
+            Rc::clone(&desk) as _,
+        );
         panel.open(ThemeOpening {
             space: SPACE.into(),
             title: "Inventory".into(),
@@ -186,6 +217,7 @@ mod tests {
         });
         Studio {
             backend,
+            desk,
             spoken,
             panel,
         }
@@ -221,48 +253,49 @@ mod tests {
         Answer::SetDepth { depth: 3.0, phase }
     }
 
-    fn saves(studio: &Studio) -> (Rc<std::cell::Cell<usize>>, settings::Subscription) {
-        let saved = Rc::<std::cell::Cell<usize>>::default();
-        let count = Rc::clone(&saved);
-        let listener = Rc::new(move |_: &settings::Change| count.update(|count| count + 1));
-        (saved, studio.backend.subscribe(listener))
+    fn saves(studio: &Studio) -> usize {
+        let asked = studio.desk.asked.borrow();
+        let is_theme = |command: &&Command| matches!(command, Command::SetSpaceTheme { .. });
+        asked.iter().filter(is_theme).count()
+    }
+
+    fn kept(studio: &Studio) -> SpaceTheme {
+        studio.panel.stored(SPACE)
     }
 
     #[test]
     fn what_a_finger_drags_is_worn_at_once_and_saved_once() {
         for drag in [dot, strength, depth] {
             let mut studio = studio();
-            let (saved, _counted) = saves(&studio);
             studio.panel.hear(&drag(Phase::Began));
             studio.panel.hear(&drag(Phase::Moved));
             let worn = studio.panel.worn(SPACE).cloned();
-            assert_ne!(worn, Some(store::space_theme(&studio.backend, SPACE)));
-            assert_eq!(saved.get(), 0);
+            assert_ne!(worn, Some(kept(&studio)));
+            assert_eq!(saves(&studio), 0);
             studio.panel.follow(Backing::Opaque);
             studio.panel.hear(&drag(Phase::Ended));
-            assert_eq!(saved.get(), 1);
+            assert_eq!(saves(&studio), 1);
             let worn = studio.panel.worn(SPACE).cloned();
-            assert_eq!(worn, Some(store::space_theme(&studio.backend, SPACE)));
+            assert_eq!(worn, Some(kept(&studio)));
             let id = SHEET.to_owned();
             assert_eq!(
                 studio.panel.hear(&Answer::Closed { id }),
                 Some(ThemeEvent::Closed)
             );
-            assert_eq!(saved.get(), 1);
+            assert_eq!(saves(&studio), 1);
         }
     }
 
     #[test]
     fn a_sheet_closed_under_the_finger_saves_what_was_worn() {
         let mut studio = studio();
-        let (saved, _counted) = saves(&studio);
         studio.panel.hear(&dot(Phase::Began));
         let worn = studio.panel.worn(SPACE).cloned();
         let id = "settings".to_owned();
         assert_eq!(studio.panel.hear(&Answer::Closed { id }), None);
         studio.panel.hear(&Answer::Closed { id: SHEET.into() });
-        assert_eq!(saved.get(), 1);
-        assert_eq!(worn, Some(store::space_theme(&studio.backend, SPACE)));
+        assert_eq!(saves(&studio), 1);
+        assert_eq!(worn, Some(kept(&studio)));
         assert_eq!(studio.panel.worn(SPACE), None);
         for late in [
             dot(Phase::Ended),
@@ -271,7 +304,7 @@ mod tests {
         ] {
             assert_eq!(studio.panel.hear(&late), None);
         }
-        assert_eq!(saved.get(), 1);
+        assert_eq!(saves(&studio), 1);
     }
 
     #[test]
@@ -291,10 +324,10 @@ mod tests {
         ];
         let mut studio = studio();
         for (answer, times) in cases {
-            let (saved, _counted) = saves(&studio);
+            let saved = saves(&studio);
             let before = studio.shown();
             studio.panel.hear(&answer);
-            assert_eq!(saved.get(), times, "{answer:?}");
+            assert_eq!(saves(&studio) - saved, times, "{answer:?}");
             let is_same = studio.shown() == before;
             assert_eq!(
                 is_same,
@@ -314,12 +347,11 @@ mod tests {
         }
         let stored = studio.backend.get(&Key::new(LookChoice::MODE));
         assert_eq!(stored, Some("system".into()));
-        studio.backend.refuse_writes();
+        studio.desk.refuses.set(true);
         studio.panel.hear(&strength(Phase::Ended));
         let title = studio.spoken.problem().map(|(title, _)| title);
         assert_eq!(title.as_deref(), Some(NOT_SAVED));
         studio.panel.follow(Backing::Opaque);
-        let kept = store::space_theme(&studio.backend, SPACE);
-        assert_eq!(studio.panel.worn(SPACE), Some(&kept));
+        assert_eq!(studio.panel.worn(SPACE), Some(&kept(&studio)));
     }
 }

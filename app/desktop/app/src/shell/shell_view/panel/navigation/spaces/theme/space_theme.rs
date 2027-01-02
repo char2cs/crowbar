@@ -1,7 +1,8 @@
 use backdrop::solved;
 use gpui::{App, Context, Entity};
 use gradient::SpaceTheme;
-use store::{SettingsAdapter, StoredTheme};
+use sidebar::{ActiveSpace as _, ProjectId};
+use store::StoredTheme;
 use themepicker::ThemePicker;
 use ui::{SpaceLook, Theme};
 
@@ -11,18 +12,16 @@ use crate::shell::shell_view::panel::navigation::spaces::theme::space_theme::tin
 };
 use crate::shell::shell_view::panel::navigation::spaces::theme::theme_source::ThemeSource;
 
-fn theme_of(
-    settings: &SettingsAdapter,
-    active: Option<&str>,
-) -> Option<StoredTheme> {
-    let remembered = active.map(|space| store::remember_space(settings, space));
-    if let Some(Err(error)) = remembered {
-        tracing::warn!(%error, "the shown space was not remembered");
-    }
-    store::stored_theme(settings, active)
-}
-
 impl ShellView {
+    pub(crate) fn stored_theme(
+        &self,
+        space: &str,
+    ) -> StoredTheme {
+        let space = ProjectId::from(space);
+        let text = self.data.view(store::Follower::MAIN).space_theme(&space);
+        StoredTheme::new(space, text)
+    }
+
     pub(crate) fn apply_space_theme(
         &mut self,
         cx: &mut Context<'_, Self>,
@@ -89,15 +88,11 @@ impl ShellView {
         if let Some(picker) = first_run {
             return ThemeSource::Picked(picker.read(cx).theme().clone());
         }
-        let Some(settings) = self.settings_backend() else {
-            return ThemeSource::Stored(None);
-        };
-        let stored = theme_of(&settings, active);
+        let stored = active.map(|space| self.stored_theme(space));
         let Some(blend) = self.sidebar.read(cx).space_blend(cx) else {
             return ThemeSource::Stored(stored);
         };
-        let ends =
-            [&blend.from, &blend.to].map(|end| store::stored_theme(&settings, Some(end.as_str())));
+        let ends = [&blend.from, &blend.to].map(|end| self.stored_theme(end.as_str()));
         ThemeSource::Sliding(blend, ends)
     }
 }
@@ -123,7 +118,7 @@ mod tests {
 
     use super::*;
     use crate::shell::shell_view::test_support::{
-        Opened, SPACE, open_shell, open_started_shell, register_chat, view_of, with_changes_panel,
+        Opened, SPACE, open_started_shell, register_chat, view_of, with_changes_panel,
     };
 
     fn preset_theme(index: usize) -> SpaceTheme {
@@ -168,8 +163,8 @@ mod tests {
         theme: &SpaceTheme,
     ) {
         opened.shell.update(&mut opened.window, |shell, _| {
-            let settings = shell.settings_backend().expect("settings");
-            store::save_space_theme(&settings, space, theme).expect("saved");
+            let theme = store::theme_text(theme).expect("a text");
+            shell.data.paint_project(space, &theme);
         });
         opened.window.run_until_parked();
     }
@@ -223,12 +218,12 @@ mod tests {
     ) {
         let (mut opened, pane) = with_changes_panel(cx);
         let view = view_of(&mut opened, &pane);
-        save(&mut opened, SPACE, &preset_theme(0));
-        save(&mut opened, "b", &preset_theme(3));
         opened.shell.update(&mut opened.window, |shell, _| {
             shell.data.list_projects(&[SPACE, "b"]);
         });
         opened.window.run_until_parked();
+        save(&mut opened, SPACE, &preset_theme(0));
+        save(&mut opened, "b", &preset_theme(3));
         pass(&mut opened, SLIDE);
         let from = ground_shown(&opened, view);
         opened.shell.update(&mut opened.window, |shell, _| {
@@ -257,12 +252,12 @@ mod tests {
         register_chat(&mut opened);
         let (first, second) = (preset_theme(0), preset_theme(3));
         assert_ne!(accent_of(&first), accent_of(&second), "two accents");
-        save(&mut opened, "a", &first);
-        save(&mut opened, "b", &second);
         opened.shell.update(&mut opened.window, |shell, _| {
             shell.data.list_projects(&["a", "b"]);
         });
         opened.window.run_until_parked();
+        save(&mut opened, "a", &first);
+        save(&mut opened, "b", &second);
         assert_eq!(primary(&mut opened), hsla_of(accent_of(&first)), "a");
         let sent = tokens_sent(&opened, accent_of(&second));
         opened.shell.update(&mut opened.window, |shell, _| {
@@ -286,12 +281,12 @@ mod tests {
         let mut opened = open_started_shell(cx);
         register_chat(&mut opened);
         let (first, second) = (preset_theme(0), preset_theme(3));
-        save(&mut opened, "a", &first);
-        save(&mut opened, "b", &second);
         opened.shell.update(&mut opened.window, |shell, _| {
             shell.data.list_projects(&["a", "b"]);
         });
         opened.window.run_until_parked();
+        save(&mut opened, "a", &first);
+        save(&mut opened, "b", &second);
         let ends = [&first, &second].map(|theme| hsla_of(accent_of(theme)));
         let sent = tokens_sent(&opened, accent_of(&second));
         opened.shell.update(&mut opened.window, |shell, _| {
@@ -318,18 +313,5 @@ mod tests {
         opened.shell.read_with(&opened.window, |shell, _| {
             assert!(!shell.theme_memory.is_sliding());
         });
-    }
-
-    #[gpui::test]
-    fn the_last_space_s_theme_shows_before_any_space_is_listed(cx: &mut TestAppContext) {
-        let mut opened = open_shell(cx);
-        let theme = preset_theme(1);
-        save(&mut opened, "gone", &theme);
-        opened.shell.update(&mut opened.window, |shell, _| {
-            let settings = shell.settings_backend().expect("settings");
-            store::remember_space(&settings, "gone").expect("remembered");
-        });
-        opened.window.run_until_parked();
-        assert_eq!(primary(&mut opened), hsla_of(accent_of(&theme)));
     }
 }

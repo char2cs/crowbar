@@ -65,14 +65,14 @@ mod tests {
     use daemonapi::{Call, Frame};
     use protocol::DaemonTransport;
     use serde_json::json;
-    use sidebar::{Command, DropMode, OperationId, ProjectId, Row, RowId};
+    use sidebar::{Command, DropMode, OperationId, Project, ProjectId, Row, RowId};
     use tokio::task::JoinHandle;
 
     use super::*;
     use crate::model::live::{ChangeSignal, HostSpec, Hub};
     use crate::model::sidebar::plan::execution::planner::plan;
     use crate::model::sidebar::plan::execution::runner::run;
-    use crate::model::sidebar::reads::{projects, tree};
+    use crate::model::sidebar::reads::{projects, space_theme, tree};
     use crate::test_support::{
         FakeDaemon, FakeFiles, SlowDaemon, frames, local, quiet, slot_on, state,
     };
@@ -284,7 +284,11 @@ mod tests {
     }
 
     fn seen(state: &State) -> String {
-        let names = projects(state).into_iter().map(|space| space.name);
+        let named = |space: Project| {
+            let theme = space_theme(state, &space.id).unwrap_or_default();
+            format!("{} {theme}", space.name)
+        };
+        let names = projects(state).into_iter().map(named);
         let line = |row: Row| {
             let actions: Vec<_> = row
                 .actions
@@ -334,7 +338,7 @@ mod tests {
         }
     }
 
-    const CASES: [Shown; 10] = [
+    const CASES: [Shown; 11] = [
         Shown {
             command: || rename("f"),
             path: "/v1/spaces/p/folders/f",
@@ -371,6 +375,20 @@ mod tests {
                     ("space", "p"),
                     2,
                     json!({"id": "p", "name": "Renamed", "root": "/home/demo"}),
+                )
+            },
+        },
+        Shown {
+            command: || Command::SetSpaceTheme {
+                project: ProjectId::from("p"),
+                theme: "{}".into(),
+            },
+            path: "/v1/spaces/p",
+            confirms: |_| {
+                entity(
+                    ("space", "p"),
+                    2,
+                    json!({"id": "p", "name": "Demo", "root": "/home/demo", "theme": "{}"}),
                 )
             },
         },
@@ -578,7 +596,7 @@ mod tests {
 
     fn later(case: &Shown) -> Frame {
         match (case.command)() {
-            Command::RenameProject { .. } => {
+            Command::RenameProject { .. } | Command::SetSpaceTheme { .. } => {
                 entity(("space", "p"), 3, json!({"id": "p", "name": "Later"}))
             },
             _ => row_of(

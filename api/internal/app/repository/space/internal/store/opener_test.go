@@ -46,7 +46,7 @@ func openerWith(
 	require.NoError(t, err)
 	creator, found := roles.Creator, roles.Opener
 	for _, id := range ids {
-		_, err := creator.Create(ctx, id, id, "/"+id)
+		_, err := creator.Create(ctx, id, id, "/"+id, "")
 		require.NoError(t, err)
 	}
 	return found

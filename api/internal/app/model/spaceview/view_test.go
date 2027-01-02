@@ -26,6 +26,11 @@ func TestSpaceViewOf(t *testing.T) {
 			spaceview.View{ID: "s1", AvatarEmoji: "x"},
 		},
 		{
+			"a theme, as it was given",
+			space.Space{ID: "s1", Theme: `{"opacity":1}`},
+			spaceview.View{ID: "s1", Theme: `{"opacity":1}`},
+		},
+		{
 			"image icon is versioned",
 			space.Space{ID: "s1", Icon: space.Icon{HasImage: true, ImageVersion: 7}},
 			spaceview.View{ID: "s1", AvatarURL: "/v1/spaces/s1/icon?v=7"},

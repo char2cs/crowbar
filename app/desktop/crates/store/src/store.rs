@@ -21,9 +21,7 @@ pub use spaces::folder_browse::{
 };
 pub use spaces::projects::landing::Landing;
 pub use spaces::projects::projects_load::ProjectsLoad;
-pub use spaces::space_themes::{
-    StoredTheme, remember_space, save_space_theme, space_theme, stored_theme,
-};
+pub use spaces::stored_theme::{StoredTheme, theme_text};
 
 use std::sync::Arc;
 
