@@ -22,4 +22,12 @@ mod tests {
             assert!(known.contains(name), "{name}");
         }
     }
+
+    #[test]
+    fn the_patterns_swift_brings_are_those_a_row_can_have() {
+        let mut known: Vec<_> = ui::FlickerSpinner::patterns().map(Value::from).collect();
+        known.sort_by_key(ToString::to_string);
+        let contract: Value = serde_json::from_str(CONTRACT).unwrap();
+        assert_eq!(contract["dotPatterns"].as_array().unwrap(), &known);
+    }
 }
