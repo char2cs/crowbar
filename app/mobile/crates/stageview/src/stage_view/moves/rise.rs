@@ -54,3 +54,48 @@ impl Rise {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use std::time::Duration;
+
+    use gpui::{Empty, TestAppContext, VisualTestContext};
+
+    use super::*;
+
+    const LOW: f32 = -500.0;
+    const A_WHILE: Duration = Duration::from_millis(60);
+    const LONG: Duration = Duration::from_secs(2);
+
+    fn frame_after(
+        cx: &mut VisualTestContext,
+        time: Duration,
+    ) {
+        cx.executor().advance_clock(time);
+        cx.update(Window::simulate_next_frame);
+    }
+
+    fn end_of(
+        cx: &mut TestAppContext,
+        elsewhere: Option<f32>,
+    ) -> f32 {
+        let list = ScrollHandle::new();
+        list.set_offset(point(px(0.0), px(LOW)));
+        let (view, cx) = cx.add_window_view(|_, _| Empty);
+        let rising = list.clone();
+        view.update_in(cx, |_, window, cx| Rise::begin(rising, window, cx));
+        frame_after(cx, A_WHILE);
+        let between = f32::from(list.offset().y);
+        assert!(LOW < between && between < 0.0, "{between}");
+        list.set_offset(point(px(0.0), px(elsewhere.unwrap_or(between))));
+        frame_after(cx, LONG);
+        list.offset().y.into()
+    }
+
+    #[gpui::test]
+    fn a_list_rises_to_its_top_unless_something_else_moves_it(cx: &mut TestAppContext) {
+        for (elsewhere, end) in [(None, 0.0), (Some(-450.0), -450.0)] {
+            assert_eq!(end_of(cx, elsewhere).to_bits(), f32::to_bits(end));
+        }
+    }
+}

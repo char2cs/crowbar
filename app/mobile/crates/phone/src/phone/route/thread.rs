@@ -36,3 +36,24 @@ impl Thread {
         self.space == space && self.id == id && self.kind == kind
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_thread_is_where_its_space_its_id_and_its_kind_say_whatever_its_name() {
+        let named = Thread {
+            name: Some("Name the boats".to_owned()),
+            ..Thread::at(("inv", "chat"), RowKind::Thread)
+        };
+        for (place, is_there) in [
+            (("inv", "chat"), true),
+            (("inv", "other"), false),
+            (("garden", "chat"), false),
+        ] {
+            assert_eq!(named.is_at(place, RowKind::Thread), is_there, "{place:?}");
+        }
+        assert!(!named.is_at(("inv", "chat"), RowKind::Folder));
+    }
+}
