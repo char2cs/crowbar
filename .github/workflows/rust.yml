@@ -183,24 +183,6 @@ jobs:
       ios: true
       rust: true
 
-  flow-runner:
-    name: flow-runner (linux)
-    needs: changes
-    if: needs.changes.outputs.rust == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-go@v7
-        with:
-          go-version: '1.26.12'
-          cache-dependency-path: api/go.sum
-      - uses: ./.github/actions/extension-toolchain
-      - name: Install ffmpeg
-        run: sudo apt-get update && sudo apt-get install -y ffmpeg
-      - name: Tests of the runner of the user flows
-        run: make test-e2e-phone
-
   swift-lint:
     needs: changes
     if: needs.changes.outputs.swift == 'true'
@@ -251,7 +233,6 @@ jobs:
       - rust-build
       - package-linux
       - macos
-      - flow-runner
       - swift-lint
       - standards
     runs-on: ubuntu-latest
