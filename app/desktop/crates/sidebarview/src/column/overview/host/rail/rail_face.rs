@@ -22,11 +22,27 @@ const GLYPH: (f32, f32) = (23.0, 7.0);
 #[derive(Debug, Clone, Copy)]
 pub struct RailFace<'a> {
     palette: &'a Palette,
+    dress: fn(Div) -> Div,
 }
 
 impl<'a> RailFace<'a> {
     pub fn new(palette: &'a Palette) -> Self {
-        Self { palette }
+        let dress = Div::truncate;
+        Self { palette, dress }
+    }
+
+    #[must_use]
+    pub fn with_whole_names(self) -> Self {
+        let dress = Div::text_center;
+        Self { dress, ..self }
+    }
+
+    fn name(
+        self,
+        name: impl Into<SharedString>,
+    ) -> Div {
+        let shell = div().max_w_full().px(px(NAME_PADDING));
+        (self.dress)(shell).child(name.into())
     }
 
     pub fn host(
@@ -40,7 +56,7 @@ impl<'a> RailFace<'a> {
         tab_shell(id.into(), chosen, self.palette)
             .when(away, |tab| tab.opacity(OFFLINE))
             .child(host_icon(host, glyph, self.palette))
-            .child(tab_name(host.name.clone().into()))
+            .child(self.name(host.name.clone()))
     }
 
     pub fn button(
@@ -50,7 +66,7 @@ impl<'a> RailFace<'a> {
     ) -> Stateful<Div> {
         tab_shell(id.into(), Pose::Off, self.palette)
             .child(Icon::new(icon).size(px(GLYPH.0)))
-            .child(tab_name(name.into()))
+            .child(self.name(name))
     }
 }
 
@@ -83,22 +99,33 @@ fn tab_shell(
     }
 }
 
-fn tab_name(name: SharedString) -> Div {
-    div()
-        .max_w_full()
-        .px(px(NAME_PADDING))
-        .truncate()
-        .child(name)
-}
-
 #[cfg(test)]
 mod tests {
-    use gpui::TestAppContext;
+    use gpui::{App, Pixels, TestAppContext, Window};
     use sidebar::{HostId, HostKind, HostState};
     use ui::{Surface, Theme};
 
     use super::*;
     use crate::test_support::measure;
+
+    type Face = for<'a> fn(RailFace<'a>) -> RailFace<'a>;
+
+    const STRIP: f32 = 88.0;
+    const CUT: Face = |face| face;
+    const WHOLE: Face = |face| face.with_whole_names();
+
+    fn high(
+        cx: &mut TestAppContext,
+        name: &'static str,
+        face: Face,
+    ) -> Pixels {
+        let drawn = move |window: &mut Window, cx: &mut App| {
+            let palette = &Theme::of(window, cx).palette(Surface::Chrome);
+            let tab = face(RailFace::new(palette)).host(&host(name), Pose::Off);
+            div().w(px(STRIP)).flex().flex_col().child(tab)
+        };
+        measure(cx, drawn).size.height
+    }
 
     fn host(name: &str) -> Host {
         Host {
@@ -122,5 +149,14 @@ mod tests {
         });
         assert_eq!(host.size.height, button.size.height);
         assert!(host.size.height >= px(44.0), "a finger's room");
+    }
+
+    #[gpui::test]
+    fn a_whole_name_goes_on_below_itself_also_in_the_middle_of_a_word(cx: &mut TestAppContext) {
+        let one = high(cx, "Studio", CUT);
+        for name in ["Mateo’s own studio", "Buildcomputerinthecloud"] {
+            assert_eq!(high(cx, name, CUT), one, "{name}");
+            assert!(high(cx, name, WHOLE) > one, "{name}");
+        }
     }
 }

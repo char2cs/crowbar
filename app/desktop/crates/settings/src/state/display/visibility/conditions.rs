@@ -177,15 +177,14 @@ mod tests {
             "All extensions",
         ];
         let phone = [
-            "Agents",
-            "Extensions",
             "Terminal",
             "Fonts & display",
             "Editor",
             "Files",
-            "Hosts",
+            "Agents",
             "Devices",
             "Active sessions",
+            "All extensions",
         ];
         assert_eq!(labels(&catalog(Client::Desktop)), desktop);
         let mut state = catalog(client(&[]));
@@ -205,13 +204,12 @@ mod tests {
     fn a_client_is_not_offered_what_only_a_desktop_can_do() {
         let cases = [
             (Client::Desktop, [true, true], true),
-            (client(&[]), [false, false], false),
+            (client(&["tabs.new"]), [false, false], false),
         ];
-        for (client, [heading, add], side) in cases {
+        for (client, [hosts, add], side) in cases {
             let state = catalog(client.clone());
-            let hosts = PageId::from("hosts");
-            assert_eq!(state.block_visible_on(&hosts, 0), heading, "{client:?}");
-            assert!(state.block_visible_on(&hosts, 1), "{client:?}: the list");
+            let page = state.visible_page(&PageId::from("hosts"));
+            assert_eq!(page.is_some(), hosts, "{client:?}");
             let agents = state.visible_page(&PageId::from("providers"));
             let button = agents.and_then(|page| match page.title_control() {
                 Some(TitleControl::Button(spec)) => Some(state.button_visible(spec)),

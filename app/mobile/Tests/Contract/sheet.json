@@ -61,39 +61,41 @@
       "sheet": {
         "kind": "theme",
         "title": "Work",
-        "dots": [
-          {
-            "at": {"x": 0.25, "y": 0.5},
-            "color": {"red": 0.25, "green": 0.5, "blue": 0.75, "alpha": 1.0}
-          },
-          {
-            "at": {"x": 0.75, "y": 0.5},
-            "color": {"red": 0.75, "green": 0.5, "blue": 0.25, "alpha": 1.0}
-          }
-        ],
-        "strength": {"value": 0.5, "least": 0.25, "most": 0.75, "step": 0.125},
-        "textures": [
-          {
-            "id": "grain",
-            "title": "Grain",
-            "detail": "Fine",
-            "icon": {"kind": "symbol", "name": "Circle"}
-          },
-          {
-            "id": "sand",
-            "title": "Sand",
-            "detail": "Coarse",
-            "icon": {"kind": "symbol", "name": "Circle"}
-          }
-        ],
-        "texture": "grain",
-        "depth": {"value": 4.0, "least": 0.0, "most": 15.0, "step": 1.0},
         "scheme": "auto",
-        "swatches": [
-          {"red": 0.25, "green": 0.5, "blue": 0.75, "alpha": 1.0},
-          {"red": 1.0, "green": 0.0, "blue": 0.5, "alpha": 1.0}
-        ],
-        "steps": ["addDot", "removeDot", "nextHarmony", "nextSwatches", "previousSwatches"]
+        "colors": {
+          "dots": [
+            {
+              "at": {"x": 0.25, "y": 0.5},
+              "color": {"red": 0.25, "green": 0.5, "blue": 0.75, "alpha": 1.0}
+            },
+            {
+              "at": {"x": 0.75, "y": 0.5},
+              "color": {"red": 0.75, "green": 0.5, "blue": 0.25, "alpha": 1.0}
+            }
+          ],
+          "strength": {"value": 0.5, "least": 0.25, "most": 0.75, "step": 0.125},
+          "textures": [
+            {
+              "id": "grain",
+              "title": "Grain",
+              "detail": "Fine",
+              "icon": {"kind": "symbol", "name": "Circle"}
+            },
+            {
+              "id": "sand",
+              "title": "Sand",
+              "detail": "Coarse",
+              "icon": {"kind": "symbol", "name": "Circle"}
+            }
+          ],
+          "texture": "grain",
+          "depth": {"value": 4.0, "least": 0.0, "most": 15.0, "step": 1.0},
+          "swatches": [
+            {"red": 0.25, "green": 0.5, "blue": 0.75, "alpha": 1.0},
+            {"red": 1.0, "green": 0.0, "blue": 0.5, "alpha": 1.0}
+          ],
+          "steps": ["addDot", "removeDot", "nextHarmony", "nextSwatches", "previousSwatches"]
+        }
       }
     },
     {"kind": "close", "id": "sheet-2"},
@@ -516,6 +518,26 @@
               "id": "app",
               "title": "App",
               "detail": "How it looks",
+              "chooser": {
+                "kind": "select",
+                "id": "computer",
+                "label": "Computer",
+                "choices": [
+                  {
+                    "id": "studio",
+                    "title": "Studio",
+                    "detail": "In the office",
+                    "icon": {"kind": "symbol", "name": "Gear"}
+                  },
+                  {
+                    "id": "box",
+                    "title": "Build box",
+                    "detail": "In the cloud",
+                    "icon": {"kind": "symbol", "name": "Gear"}
+                  }
+                ],
+                "chosen": "studio"
+              },
               "columns": ["Value"],
               "rows": [
                 {
@@ -756,29 +778,6 @@
                   "controls": [{"kind": "readout", "text": "1.0.0"}]
                 },
                 {
-                  "id": "row-mark",
-                  "title": "Installed",
-                  "detail": "What it does",
-                  "icon": {"kind": "symbol", "name": "Gear"},
-                  "tone": "neutral",
-                  "menu": [
-                    {
-                      "title": "Row",
-                      "entries": [
-                        {
-                          "id": "remove",
-                          "title": "Remove",
-                          "detail": "For good",
-                          "icon": {"kind": "symbol", "name": "Trash"},
-                          "role": "dangerous",
-                          "enabled": true
-                        }
-                      ]
-                    }
-                  ],
-                  "controls": [{"kind": "mark", "label": "Installed", "on": true}]
-                },
-                {
                   "id": "row-button",
                   "title": "A row",
                   "detail": "What it does",
@@ -827,7 +826,7 @@
                       ]
                     }
                   ],
-                  "controls": [{"kind": "open", "id": "terminal", "text": "14 points"}]
+                  "controls": [{"kind": "open", "id": "terminal"}]
                 }
               ],
               "movable": false,
@@ -848,6 +847,26 @@
               "id": "agents",
               "title": "Agents",
               "detail": "Hold a row to move it",
+              "chooser": {
+                "kind": "select",
+                "id": "computer",
+                "label": "Computer",
+                "choices": [
+                  {
+                    "id": "studio",
+                    "title": "Studio",
+                    "detail": "In the office",
+                    "icon": {"kind": "symbol", "name": "Gear"}
+                  },
+                  {
+                    "id": "box",
+                    "title": "Build box",
+                    "detail": "In the cloud",
+                    "icon": {"kind": "symbol", "name": "Gear"}
+                  }
+                ],
+                "chosen": "studio"
+              },
               "columns": ["Installed", "Enabled"],
               "rows": [
                 {
@@ -872,7 +891,7 @@
                     }
                   ],
                   "controls": [
-                    {"kind": "mark", "label": "Installed", "on": true},
+                    {"kind": "readout", "text": "1.0.0"},
                     {
                       "kind": "switch",
                       "id": "tools",
@@ -894,39 +913,41 @@
     {
       "kind": "theme",
       "title": "Work",
-      "dots": [
-        {
-          "at": {"x": 0.25, "y": 0.5},
-          "color": {"red": 0.25, "green": 0.5, "blue": 0.75, "alpha": 1.0}
-        },
-        {
-          "at": {"x": 0.75, "y": 0.5},
-          "color": {"red": 0.75, "green": 0.5, "blue": 0.25, "alpha": 1.0}
-        }
-      ],
-      "strength": {"value": 0.5, "least": 0.25, "most": 0.75, "step": 0.125},
-      "textures": [
-        {
-          "id": "grain",
-          "title": "Grain",
-          "detail": "Fine",
-          "icon": {"kind": "symbol", "name": "Circle"}
-        },
-        {
-          "id": "sand",
-          "title": "Sand",
-          "detail": "Coarse",
-          "icon": {"kind": "symbol", "name": "Circle"}
-        }
-      ],
-      "texture": "grain",
-      "depth": {"value": 4.0, "least": 0.0, "most": 15.0, "step": 1.0},
       "scheme": "auto",
-      "swatches": [
-        {"red": 0.25, "green": 0.5, "blue": 0.75, "alpha": 1.0},
-        {"red": 1.0, "green": 0.0, "blue": 0.5, "alpha": 1.0}
-      ],
-      "steps": ["addDot", "removeDot", "nextHarmony", "nextSwatches", "previousSwatches"]
+      "colors": {
+        "dots": [
+          {
+            "at": {"x": 0.25, "y": 0.5},
+            "color": {"red": 0.25, "green": 0.5, "blue": 0.75, "alpha": 1.0}
+          },
+          {
+            "at": {"x": 0.75, "y": 0.5},
+            "color": {"red": 0.75, "green": 0.5, "blue": 0.25, "alpha": 1.0}
+          }
+        ],
+        "strength": {"value": 0.5, "least": 0.25, "most": 0.75, "step": 0.125},
+        "textures": [
+          {
+            "id": "grain",
+            "title": "Grain",
+            "detail": "Fine",
+            "icon": {"kind": "symbol", "name": "Circle"}
+          },
+          {
+            "id": "sand",
+            "title": "Sand",
+            "detail": "Coarse",
+            "icon": {"kind": "symbol", "name": "Circle"}
+          }
+        ],
+        "texture": "grain",
+        "depth": {"value": 4.0, "least": 0.0, "most": 15.0, "step": 1.0},
+        "swatches": [
+          {"red": 0.25, "green": 0.5, "blue": 0.75, "alpha": 1.0},
+          {"red": 1.0, "green": 0.0, "blue": 0.5, "alpha": 1.0}
+        ],
+        "steps": ["addDot", "removeDot", "nextHarmony", "nextSwatches", "previousSwatches"]
+      }
     },
     {
       "kind": "places",
@@ -1009,12 +1030,11 @@
       "placeholder": "A folder"
     },
     {"kind": "readout", "text": "1.0.0"},
-    {"kind": "mark", "label": "Installed", "on": true},
     {
       "kind": "button",
       "button": {"id": "remove", "title": "Remove", "role": "dangerous", "enabled": true}
     },
-    {"kind": "open", "id": "terminal", "text": "14 points"}
+    {"kind": "open", "id": "terminal"}
   ],
   "values": [
     {"kind": "switch", "on": true},

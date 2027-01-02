@@ -62,5 +62,6 @@ pub use sheet::settings::section::Section;
 pub use sheet::settings::tone::Tone;
 pub use sheet::theme::Theme;
 pub use sheet::theme::amount::Amount;
+pub use sheet::theme::colors::Colors as ThemeColors;
 pub use sheet::theme::dot::Dot;
 pub use sheet::theme::theme_step::ThemeStep;

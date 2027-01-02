@@ -16,7 +16,6 @@ use crate::phone::panel::settings::draw;
 use crate::phone::panel::settings::draw::drawing::Drawing;
 use crate::phone::panel::settings::opened::deed::Deed;
 use crate::phone::panel::settings::opened::place::Place;
-use crate::phone::panel::settings::opened::record_name::RecordName;
 use crate::phone::panel::settings::opened::trouble::Trouble;
 use crate::phone::panel::settings::opening::Opening;
 use crate::phone::panel::settings::settings_event::SettingsEvent;
@@ -24,11 +23,9 @@ use crate::phone::panel::settings::settings_source::SettingsSource;
 
 pub(super) struct Opened {
     state: State,
-    opening: Opening,
     path: Vec<Place>,
     touched: Option<String>,
     trouble: Option<Trouble>,
-    renamed: Option<(RecordName, String)>,
     offers: BTreeMap<String, (String, Deed)>,
     shown: Settings,
     asked: Option<Alert>,
@@ -40,21 +37,19 @@ impl Opened {
         opening: Opening,
         source: &SettingsSource,
     ) -> Self {
-        let snapshot = source.settings.snapshot().on(opening.client.clone());
+        let snapshot = source.settings.snapshot().on(opening.client);
         let state = State::new(schema, snapshot, None, Primary::Platform);
-        let path = opening.page.clone().map(Place::Page);
+        let path = opening.page.map(Place::Page);
         let mut opened = Self {
             state,
-            opening,
             path: path.into_iter().collect(),
             touched: None,
             trouble: None,
-            renamed: None,
             offers: BTreeMap::new(),
             shown: Settings { pages: Vec::new() },
             asked: None,
         };
-        opened.go_to_the_host(source);
+        opened.go_to_the_host(opening.host.as_deref(), source);
         opened
             .state
             .follow_agents(&source.records.records(AGENT_RECORDS));
@@ -65,9 +60,9 @@ impl Opened {
 
     fn go_to_the_host(
         &mut self,
+        host: Option<&str>,
         source: &SettingsSource,
     ) {
-        let host = self.opening.host.as_deref();
         let chosen = host.and_then(|host| self.state.choose_engine_host(host));
         if let Some(chosen) = chosen {
             self.perform(chosen, source);
@@ -85,20 +80,19 @@ impl Opened {
         source: &SettingsSource,
     ) -> Option<SettingsEvent> {
         match answer {
-            Answer::Press { id } | Answer::PickEntry { entry: id, .. } => self.press(id, source),
+            Answer::Press { id } | Answer::PickEntry { entry: id, .. } => {
+                return self.press(id, source);
+            },
             Answer::Set { id, value } => self.set(id, value, source),
             Answer::MoveRow { row, to, .. } => self.carry(row, *to, source),
             Answer::LeavePage { page } => self.leave(page),
-            Answer::PressButton {
-                alert,
-                button,
-                text,
-            } if alert == question::ID => {
-                let effect = self.decide(button, text.as_deref());
-                self.run(effect, source)
+            Answer::PressButton { alert, button, .. } if alert == question::ID => {
+                let effect = self.decide(button);
+                self.run(effect, source);
             },
-            _ => None,
+            _ => {},
         }
+        None
     }
 
     fn carry(
@@ -106,21 +100,19 @@ impl Opened {
         row: &str,
         to: u32,
         source: &SettingsSource,
-    ) -> Option<SettingsEvent> {
-        let Deed::Carry(name) = self.touch(row)? else {
-            return None;
+    ) {
+        let (Some(Deed::Carry(name)), Ok(to)) = (self.touch(row), usize::try_from(to)) else {
+            return;
         };
-        let to = usize::try_from(to).ok()?;
-        self.run(Some(name.told(RecordCommand::Move { to })), source)
+        self.run(Some(name.told(RecordCommand::Move { to })), source);
     }
 
     fn leave(
         &mut self,
         page: &str,
-    ) -> Option<SettingsEvent> {
-        let left = self.path.iter().position(|place| place.id() == page)?;
-        self.path.truncate(left);
-        None
+    ) {
+        let left = self.path.iter().position(|place| place.id() == page);
+        self.path.truncate(left.unwrap_or(self.path.len()));
     }
 
     pub(super) fn follow(
@@ -161,7 +153,6 @@ impl Opened {
         let mut drawing = Drawing {
             state: &self.state,
             source,
-            opening: &self.opening,
             trouble: self.trouble.as_ref(),
             offers: BTreeMap::new(),
         };
@@ -186,9 +177,9 @@ mod tests {
     #[test]
     fn a_page_that_is_left_takes_those_behind_it() {
         let mut room = Room::open(backend());
-        room.press("root:host/open");
+        room.press("root:devices/open");
         assert_eq!(room.sheet().pages.len(), 2);
-        for (page, left) in [("nobody", 2), ("hosts", 1), ("hosts", 1)] {
+        for (page, left) in [("nobody", 2), ("devices", 1), ("devices", 1)] {
             let page = page.to_owned();
             room.panel.hear(&sheet::Answer::LeavePage { page });
             assert_eq!(room.sheet().pages.len(), left);

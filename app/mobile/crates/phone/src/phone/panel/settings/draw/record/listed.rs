@@ -1,17 +1,15 @@
-use settings::{Column, HOST_RECORDS, Record, RecordFlag};
+use settings::{Column, Record, RecordFlag};
 use sheet::{Control, Row};
 
+use crate::phone::panel::piece;
 use crate::phone::panel::settings::draw::drawing::Drawing;
-use crate::phone::panel::settings::draw::piece;
 use crate::phone::panel::settings::draw::record::actions;
 use crate::phone::panel::settings::draw::record::words::{icon, words};
 use crate::phone::panel::settings::opened::deed::Deed;
 use crate::phone::panel::settings::opened::place::Place;
 use crate::phone::panel::settings::opened::record_name::RecordName;
-use crate::phone::panel::settings::settings_event::SettingsEvent;
 
 const OPEN: &str = "open";
-const CURRENT: &str = "Current";
 
 fn name_of(
     source: &str,
@@ -58,13 +56,13 @@ pub(in crate::phone::panel::settings::draw) fn listed(
     if record.is_movable() {
         drawing.offer_to_carry(&row.id, Deed::Carry(name.clone()));
     }
-    let opens = opens(drawing, (source, &row.id), record);
+    let opens = opens(drawing, &row.id, record);
     let place = (&name, row.id.as_str());
     let actions = record.offered_actions();
-    let has_room = opens.is_empty() && columns.is_empty();
+    let has_room = opens.is_none() && columns.is_empty();
     let shown = actions.iter().filter(|_| has_room).count();
     let (shown, held) = actions.split_at(shown);
-    let menu = actions::menu(drawing, place, (record, held));
+    let menu = actions::menu(drawing, place, held).into_iter().collect();
     let buttons = actions::buttons(drawing, place, shown);
     let controls = flags(drawing, (&name, columns), record).into_iter();
     drawing.told(Row {
@@ -76,24 +74,12 @@ pub(in crate::phone::panel::settings::draw) fn listed(
 
 fn opens(
     drawing: &mut Drawing<'_>,
-    (source, row): (&str, &str),
+    row: &str,
     record: &Record,
-) -> Vec<Control> {
-    let page = record.opens().cloned();
-    let page = page.map(|page| Deed::Go(Place::Page(page)));
-    let host =
-        (source == HOST_RECORDS).then(|| Deed::Leave(SettingsEvent::Host(record.id().to_owned())));
-    let Some(deed) = page.or_else(|| host.clone()) else {
-        return Vec::new();
-    };
-    let is_current = drawing.opening.host.as_deref() == Some(record.id());
-    let mark = (host.is_some() && is_current).then(|| Control::Mark {
-        label: CURRENT.to_owned(),
-        on: true,
-    });
-    let id = drawing.offer((row, OPEN), deed);
-    let open = Control::Open { id, text: None };
-    mark.into_iter().chain([open]).collect()
+) -> Option<Control> {
+    let page = record.opens()?.clone();
+    let id = drawing.offer((row, OPEN), Deed::Go(Place::Page(page)));
+    Some(Control::Open { id })
 }
 
 fn flags(
@@ -229,19 +215,6 @@ mod tests {
             let icon = room.row("agents:first").icon.unwrap();
             let is_drawn = matches!(&icon, Icon::Picture { data } if data.starts_with(PNG));
             assert_eq!(is_drawn, is_picture, "{icon:?}");
-        }
-    }
-
-    #[test]
-    fn a_host_is_marked_and_leads_to_itself() {
-        for (id, kinds) in [("studio", vec!["mark", "open"]), ("box", vec!["open"])] {
-            let mut room = Room::open(backend());
-            room.press("root:host/open");
-            let row = room.row(&format!("hosts:{id}"));
-            assert_eq!(row.controls.iter().map(kind_of).collect::<Vec<_>>(), kinds);
-            let event = room.press(&format!("hosts:{id}/open"));
-            assert_eq!(event, Some(SettingsEvent::Host(id.into())));
-            assert!(room.is_closed());
         }
     }
 }
