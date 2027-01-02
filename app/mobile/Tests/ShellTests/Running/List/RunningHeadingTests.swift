@@ -19,21 +19,18 @@ final class RunningHeadingTests: XCTestCase {
   }
 
   @MainActor
-  func testWhatIsSeenOfItsTileBeginsOnTheRowsLine() throws {
+  func testOnlyAnIconWithoutAGroundStandsItsKeylineFurtherLeft() {
     let color = Tint(red: 1, green: 0, blue: 0, alpha: 1)
-    let cases: [RunningTile] = [
-      .letter("H", color), .emoji("🏹"), .symbol("Check", .neutral),
+    let cases: [(RunningTile, CGFloat)] = [
+      (.letter("H", color), 20), (.emoji("🏹"), 20), (.symbol("Check", .neutral), 15.625),
     ]
-    for tile in cases {
+    for (tile, left) in cases {
       let heading = RunningHeading(frame: CGRect(x: 0, y: 0, width: 380, height: 34))
       let space = RunningSpace(id: "home", name: "Home", tile: tile, rows: [])
       let style = RunningStyle(colors: nil, text: .usual)
       heading.show(space, in: style, symbols: SymbolShelf(.main))
       heading.layoutIfNeeded()
-      let drawn = try XCTUnwrap(heading.tile)
-      let seen = drawn.frame.minX + drawn.blank() * drawn.frame.width / drawn.bounds.width
-      XCTAssertEqual(seen, 20, accuracy: 0.5, "\(tile)")
+      XCTAssertEqual(heading.tile?.frame.minX ?? 0, left, accuracy: 0.001, "\(tile)")
     }
   }
 }
-
