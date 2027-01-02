@@ -1,11 +1,12 @@
 import UIKit
 
 enum SheetStyle {
-  case half, fitting, full, clear
+  case half, fitting, full, low
 
   private static let own = UISheetPresentationController.Detent.Identifier("own")
-  private static let low = UISheetPresentationController.Detent.Identifier("low")
+  private static let least = UISheetPresentationController.Detent.Identifier("least")
   private static let lowHeight: CGFloat = 560
+  private static let lastLine: CGFloat = 16
 
   @MainActor
   func dress(
@@ -17,9 +18,8 @@ enum SheetStyle {
     sheet.prefersGrabberVisible = true
     sheet.prefersScrollingExpandsWhenScrolledToEdge = false
     sheet.detents = detents(of: SheetFit(view: view), in: sheet)
-    guard self == .clear else { return }
-    sheet.largestUndimmedDetentIdentifier = Self.low
-    controller.view.backgroundColor = .clear
+    guard self == .low else { return }
+    sheet.largestUndimmedDetentIdentifier = Self.least
   }
 
   @MainActor
@@ -31,9 +31,18 @@ enum SheetStyle {
     case .half: [.medium(), .large()]
     case .fitting: [own(fit, in: sheet), .large()]
     case .full: [.large()]
-    case .clear:
-      [.custom(identifier: Self.low) { min($0.maximumDetentValue, Self.lowHeight) }, .large()]
+    case .low: [.custom(identifier: Self.least, resolver: { lowest($0) }), .large()]
     }
+  }
+
+  @MainActor
+  private func lowest(
+    _ context: any UISheetPresentationControllerDetentResolutionContext
+  ) -> CGFloat? {
+    let line = UIFontMetrics(forTextStyle: .caption1)
+      .scaledValue(for: Self.lastLine, compatibleWith: context.containerTraitCollection)
+    let grown = max(0, line - Self.lastLine).rounded(.up)
+    return min(context.maximumDetentValue, Self.lowHeight + grown)
   }
 
   @MainActor
