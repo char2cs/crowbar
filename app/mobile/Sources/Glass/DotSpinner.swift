@@ -4,6 +4,10 @@ final class DotSpinner: UIView {
   private static let motion = "dots"
   private static let half: CGFloat = 0.5
 
+  var ink = UIColor.label {
+    didSet { color() }
+  }
+
   private let strip: DotStrip?
   private let dots: [CALayer]
 
@@ -28,11 +32,6 @@ final class DotSpinner: UIView {
       layer.frame = dot.frame.applying(CGAffineTransform(scaleX: scale, y: scale))
       layer.cornerRadius = layer.bounds.width * Self.half
     }
-  }
-
-  override func tintColorDidChange() {
-    super.tintColorDidChange()
-    color()
   }
 
   func turn() {
@@ -63,6 +62,6 @@ final class DotSpinner: UIView {
   }
 
   private func color() {
-    for layer in dots { layer.backgroundColor = tintColor.cgColor }
+    for layer in dots { layer.backgroundColor = ink.cgColor }
   }
 }
