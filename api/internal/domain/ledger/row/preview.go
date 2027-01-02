@@ -8,23 +8,25 @@ import (
 
 func previewedFields() map[Kind][]string {
 	return map[Kind][]string{
-		KindToolCall:  {"diff", "output"},
-		KindTurnEnded: {"diff"},
-		KindReasoning: {"text"},
-		KindSubagent:  {"result"},
+		KindToolCall:      {"diff", "output"},
+		KindTurnEnded:     {"diff"},
+		KindReasoning:     {"text"},
+		KindSubagent:      {"result"},
+		KindAssistantText: {"text"},
+		KindUserMessage:   {"text", "dispatch"},
 	}
 }
 
 func PreviewKinds() []Kind {
-	return []Kind{KindReasoning, KindSubagent, KindToolCall, KindTurnEnded}
+	return []Kind{KindReasoning, KindSubagent, KindToolCall, KindTurnEnded, KindAssistantText, KindUserMessage}
 }
 
 func Preview(
 	r Row,
-	limit int,
+	caps PreviewCaps,
 ) Row {
-	fields := previewedFields()[r.Kind]
-	if len(fields) == 0 || len(r.Body) <= limit {
+	fields, limit := previewedFields()[r.Kind], int(caps.Of(r.Kind))
+	if limit <= 0 || len(r.Body) <= limit {
 		return r
 	}
 	var body map[string]json.RawMessage

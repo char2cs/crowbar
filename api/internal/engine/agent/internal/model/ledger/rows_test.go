@@ -38,5 +38,6 @@ func TestPreview_TrimsARowTheWayTheDomainDoes(t *testing.T) {
 	row, err := modelledger.NewRow(ledgerrow.KindMarker, "", "", body{Text: "hello"})
 	require.NoError(t, err)
 
-	assert.Equal(t, ledgerrow.Preview(row, 4), modelledger.Preview(row, 4))
+	caps := modelledger.PreviewCaps{Detail: 4}
+	assert.Equal(t, ledgerrow.Preview(row, caps), modelledger.Preview(row, caps))
 }

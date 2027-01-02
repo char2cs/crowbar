@@ -2,6 +2,7 @@ package subscription_test
 
 import (
 	"context"
+	"slices"
 	"sync"
 	"testing"
 
@@ -162,7 +163,6 @@ type FakeLedger struct {
 	Rows          []ledger.Row
 	StubbedWindow int64
 	Specs         []frame.WindowSpec
-	Keeps         [][]string
 	StateEr       error
 	ReadEr        error
 }
@@ -208,14 +208,31 @@ func (f *FakeLedger) Window(
 	_ context.Context,
 	_ string,
 	spec frame.WindowSpec,
-	keep []string,
 ) (
 	int64,
 	error,
 ) {
 	f.Specs = append(f.Specs, spec)
-	f.Keeps = append(f.Keeps, keep)
 	return f.StubbedWindow, nil
+}
+
+func (f *FakeLedger) Earlier(
+	_ context.Context,
+	_ string,
+	turnIDs []string,
+	upto int64,
+	limit int,
+) (
+	out []ledger.Row,
+	err error,
+) {
+	for _, row := range slices.Backward(f.Rows) {
+		told := row.Seq <= upto && slices.Contains(turnIDs, row.TurnID)
+		if told {
+			out = append(out, row)
+		}
+	}
+	return out[:min(limit, len(out))], nil
 }
 
 type FakeDrafts struct {

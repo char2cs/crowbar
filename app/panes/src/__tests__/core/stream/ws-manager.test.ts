@@ -12,6 +12,8 @@ describe('wsManager', () => {
       mayDial,
       hasLocalDaemon: () => true,
       onHostReady: () => () => undefined,
+      isHostLost: () => false,
+      onHostLost: () => () => undefined,
       onHostOutdated: () => () => undefined,
     })
     const { qualify } = await import('@/lib/host/host-path')

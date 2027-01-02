@@ -6,5 +6,7 @@ export const wsManager = createWSManager({
   mayDial: (hostId) => hostPorts().mayDial(hostId),
   hasLocalDaemon: () => hostPorts().hasLocalDaemon(),
   onHostReady: (hostId, listener) => hostPorts().onHostReady(hostId, listener),
+  isHostLost: (hostId) => hostPorts().isHostLost(hostId),
+  onHostLost: (hostId, listener) => hostPorts().onHostLost(hostId, listener),
   onHostOutdated: (hostId, listener) => hostPorts().onHostOutdated(hostId, listener),
 })

@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger/message"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger/prompt"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger/row"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger/tool"
 )
@@ -20,7 +21,7 @@ func TestPreview_CutsABulkyBodyFieldAtALineAndNamesIt(t *testing.T) {
 	require.NoError(t, err)
 	entry.Seq = 7
 
-	got := row.Preview(entry, 1024)
+	got := row.Preview(entry, previewCaps(1024))
 
 	assert.Equal(t, []string{"diff"}, got.Trimmed)
 	body, err := row.DecodeBody[tool.Call](got)
@@ -37,12 +38,12 @@ func TestPreview_CutsABulkyBodyFieldAtALineAndNamesIt(t *testing.T) {
 func TestPreview_LeavesASmallRowAndTheLedgerRowAlone(t *testing.T) {
 	entry, err := row.NewRow(row.KindReasoning, "T1", "", message.Reasoning{Text: "short"})
 	require.NoError(t, err)
-	assert.Equal(t, entry, row.Preview(entry, 1024))
+	assert.Equal(t, entry, row.Preview(entry, previewCaps(1024)))
 
 	bulky, err := row.NewRow(row.KindReasoning, "T1", "", message.Reasoning{Text: strings.Repeat("é", 2000)})
 	require.NoError(t, err)
 	before := string(bulky.Body)
-	got := row.Preview(bulky, 1001)
+	got := row.Preview(bulky, previewCaps(1001))
 	assert.Equal(t, before, string(bulky.Body), "a preview is a copy")
 	body, err := row.DecodeBody[message.Reasoning](got)
 	require.NoError(t, err)
@@ -50,12 +51,35 @@ func TestPreview_LeavesASmallRowAndTheLedgerRowAlone(t *testing.T) {
 	assert.Equal(t, []string{"text"}, got.Trimmed)
 }
 
-func TestPreview_NeverCutsWhatPaintsARow(t *testing.T) {
+func TestPreview_KeepsAMessageWholeUpToItsOwnCap(t *testing.T) {
 	entry, err := row.NewRow(row.KindAssistantText, "T1", "", message.AssistantText{
 		MessageID: "m", Index: message.IndexComplete, Text: strings.Repeat("word ", 5000),
 	})
 	require.NoError(t, err)
-	assert.Equal(t, entry, row.Preview(entry, 1024))
+	assert.Equal(t, entry, row.Preview(entry, row.PreviewCaps{Detail: 1024, Message: 1 << 16}))
+}
+
+func TestRegression_PreviewCutsAHugeMessage(t *testing.T) {
+	cases := []struct {
+		name string
+		kind row.Kind
+		body any
+		cut  []string
+	}{
+		{"an answer", row.KindAssistantText, message.AssistantText{MessageID: "m", Text: strings.Repeat("line\n", 5000)}, []string{"text"}},
+		{"a prompt", row.KindUserMessage, prompt.UserMessage{RequestID: "r", Text: strings.Repeat("line\n", 5000), Dispatch: strings.Repeat("line\n", 5000)}, []string{"text", "dispatch"}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			entry, err := row.NewRow(tc.kind, "T1", "", tc.body)
+			require.NoError(t, err)
+
+			got := row.Preview(entry, row.PreviewCaps{Detail: 10, Message: 1024})
+
+			assert.Equal(t, tc.cut, got.Trimmed)
+			assert.Less(t, len(got.Body), 4096)
+		})
+	}
 }
 
 func TestRegression_PreviewCutsABulkyToolOutput(t *testing.T) {
@@ -64,10 +88,12 @@ func TestRegression_PreviewCutsABulkyToolOutput(t *testing.T) {
 	})
 	require.NoError(t, err)
 
-	got := row.Preview(entry, 1024)
+	got := row.Preview(entry, previewCaps(1024))
 
 	assert.Equal(t, []string{"output"}, got.Trimmed)
 	body, err := row.DecodeBody[tool.Call](got)
 	require.NoError(t, err)
 	assert.LessOrEqual(t, len(body.Output), 1024)
 }
+
+func previewCaps(detail int64) row.PreviewCaps { return row.PreviewCaps{Detail: detail} }

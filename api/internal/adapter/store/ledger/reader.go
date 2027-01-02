@@ -16,6 +16,8 @@ import (
 )
 
 const (
+	bulkyCallBytes = 64 << 10
+
 	busyAmong = `SELECT c.value FROM json_each(?) AS c
 		LEFT JOIN chat_ledger_heads AS h ON h.chat_id = c.value
 		WHERE h.open = 1 OR (h.chat_id IS NULL AND EXISTS (SELECT 1 FROM chat_ledger WHERE chat_id = c.value))`
@@ -46,6 +48,24 @@ func (s *reader) Read(
 	return s.rows(ctx, chatID,
 		`SELECT chat_id, seq, kind, turn_id, scope, at, body FROM chat_ledger
 		 WHERE chat_id = ? AND seq > ? ORDER BY seq LIMIT ?`, chatID, afterSeq, limit,
+	)
+}
+
+func (s *reader) Earlier(
+	ctx context.Context,
+	chatID string,
+	turnIDs []string,
+	upto int64,
+	limit int,
+) (
+	rows []ledgerrow.Row,
+	err error,
+) {
+	return s.rows(ctx, chatID,
+		`SELECT chat_id, seq, kind, turn_id, scope, at, body FROM chat_ledger INDEXED BY chat_ledger_by_turn
+		 WHERE chat_id = ? AND turn_id IN ? AND seq <= ?
+		 AND NOT (kind = ? AND length(body) > ?) ORDER BY seq DESC LIMIT ?`,
+		chatID, turnIDs, upto, string(ledgerrow.KindToolCall), bulkyCallBytes, limit,
 	)
 }
 

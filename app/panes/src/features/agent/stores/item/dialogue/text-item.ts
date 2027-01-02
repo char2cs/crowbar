@@ -10,4 +10,5 @@ export interface TextItem extends ItemBase {
   settled: boolean
   phase: '' | 'commentary'
   reply?: string
+  fullSeq?: number
 }

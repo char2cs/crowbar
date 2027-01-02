@@ -35,6 +35,14 @@ export function watchScope(hostId: string, scope: string, watch: ScopeWatch): ()
   return streamOf(hostId).watch(scope, watch)
 }
 
+export function isHostListStalled(hostId: string): boolean {
+  return heldStream(hostId)?.isListStalled() ?? false
+}
+
+export function onHostStreamFailure(hostId: string, listener: () => void): () => void {
+  return streamOf(hostId).onFailure(listener)
+}
+
 export function onSignal<T>(
   hostId: string,
   scope: string,

@@ -29,6 +29,18 @@ describe('hostPorts', () => {
     destroyHostRuntime('box')
   })
 
+  it('tells a watcher when a host is lost, and not while it is only being looked for', () => {
+    const lost = vi.fn()
+    const stop = hostPorts.onHostLost('box', lost)
+    for (const status of ['probing', 'up', 'down'] as const) {
+      getOrCreateHostRuntime('box').getState().setStatus(status)
+      expect(hostPorts.isHostLost('box')).toBe(status === 'down')
+    }
+    expect(lost).toHaveBeenCalledOnce()
+    stop()
+    destroyHostRuntime('box')
+  })
+
   it('does not dial a remote host nobody paired', () => {
     expect(hostPorts.mayDial('box')).toBe(false)
   })
