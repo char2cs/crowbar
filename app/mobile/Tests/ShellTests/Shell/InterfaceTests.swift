@@ -92,11 +92,24 @@ final class InterfaceTests: XCTestCase {
     let stage = Stage.lit()
     let interface = interface(on: stage, HandCamera(access: .denied), Rust())
     let layers: [UIView] = [
-      interface.running, interface.camera.view, interface.capsule, interface.notes,
-      interface.header,
+      interface.running, interface.camera.view, interface.header, interface.capsule,
+      interface.notes,
     ]
     let places = try layers.map { try XCTUnwrap(stage.view.subviews.firstIndex(of: $0)) }
     XCTAssertEqual(places, places.sorted())
+  }
+
+  @MainActor
+  func testTheRaisedCardLiesOverTheHeaderAndUnderWhatSpeaksToThePerson() throws {
+    let stage = Stage.lit()
+    let interface = interface(on: stage, HandCamera(access: .denied), Rust())
+    interface.running.settle(to: .raised)
+    let layers: [UIView] = [
+      interface.header, interface.running, interface.capsule, interface.notes,
+    ]
+    let places = try layers.map { try XCTUnwrap(stage.view.subviews.firstIndex(of: $0)) }
+    XCTAssertEqual(places, places.sorted())
+    XCTAssertEqual(interface.running.layer.zPosition, interface.header.layer.zPosition)
   }
 
   @MainActor

@@ -92,6 +92,49 @@ final class RunningCardTests: XCTestCase {
   }
 
   @MainActor
+  func testNoLayerOfItEverStandsNowhereEvenBeforeItHasRoom() {
+    let room = CGRect(x: 0, y: 0, width: 400, height: 800)
+    let cases: [(CGRect, CardPull.Rest)] = [
+      (.zero, .raised), (.zero, .closed), (room, .raised), (room, .closed),
+    ]
+    for (frame, rest) in cases {
+      let host = UIView(frame: frame)
+      let card = RunningCard(over: host, symbols: SymbolShelf(.main), say: { _ in })
+      card.settle(to: rest)
+      requireFinite(card.layer, "\(frame) \(rest)")
+    }
+  }
+
+  @MainActor
+  private func requireFinite(
+    _ layer: CALayer,
+    _ when: String
+  ) {
+    let place = [layer.position.x, layer.position.y, layer.bounds.width, layer.bounds.height]
+    XCTAssertTrue(place.allSatisfy(\.isFinite), "\(when) \(place)")
+    for sublayer in layer.sublayers ?? [] { requireFinite(sublayer, when) }
+  }
+
+  @MainActor
+  func testPulledUpItStandsOverTheHeaderUntilItHasClosedAgain() {
+    let stage = Stage.lit()
+    stage.window.isHidden = false
+    let header = GlassLayer(over: stage.view)
+    let card = RunningCard(over: stage.view, symbols: SymbolShelf(.main), say: { _ in })
+    card.order = CardOrder(header: header)
+    card.show(.idle)
+    XCTAssertEqual(stage.view.subviews.first, card)
+    card.settle(to: .raised)
+    XCTAssertEqual(stage.view.subviews.last, card)
+    XCTAssertEqual(card.layer.zPosition, header.layer.zPosition)
+    card.settle(to: .closed)
+    card.motion?.stopAnimation(false)
+    card.motion?.finishAnimation(at: .end)
+    XCTAssertEqual(stage.view.subviews.first, card)
+    XCTAssertEqual(card.layer.zPosition, 0)
+  }
+
+  @MainActor
   func testPulledUpItCoversThePageAndEscapeOrATapBesideItCloseIt() throws {
     let stage = Stage.lit()
     stage.window.isHidden = false
