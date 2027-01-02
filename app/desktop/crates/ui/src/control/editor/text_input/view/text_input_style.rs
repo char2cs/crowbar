@@ -114,6 +114,10 @@ impl TextInputStyle {
         }
     }
 
+    pub(crate) fn shrinks_hint(self) -> bool {
+        self == Self::Touch
+    }
+
     pub(crate) fn centered(self) -> bool {
         self == Self::Stepper
     }
