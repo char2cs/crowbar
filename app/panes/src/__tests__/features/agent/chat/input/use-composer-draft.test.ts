@@ -1,26 +1,13 @@
 import { act, renderHook } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { promptStashRegistry } from '@/features/agent/stores/prompt/prompt-stash-registry'
 import { useComposerDraft } from '@/features/agent/chat/input/use-composer-draft'
 import {
   loadPromptStashes,
+  savePromptStashes,
   stashPrompt,
 } from '@/features/agent/composer/draft/stash/prompt-stash-persistence'
 import type { ChatMarkdownEditorHandle } from '@/features/agent/composer/plate/editor/chat-markdown-editor-handle'
-
-import * as commands from '@/features/agent/api/chat/agent-chat-commands'
-import * as feeds from '@/features/agent/stores/feed/chat-feed'
-import * as hosts from '@/lib/host/host-resolve'
-import {
-  discardPrompt,
-  discardUnsent,
-  holdForTerminal,
-  sendPrompt,
-} from '@/features/agent/stores/outbox/chat-outbox'
-import { chatStore } from '@/features/agent/stores/chat-store'
-import { ApiError } from '@/lib/errors/problem/api-error'
-import { ledger, seedFeed } from '@/__tests__/__fixtures__/transcript/ledger-rows'
-import { resetChatStore } from '@/__tests__/__fixtures__/chat/agent-chat'
 
 const stored = () => loadPromptStashes('w1', 'c1').map((stash) => stash.markdown)
 
@@ -112,99 +99,17 @@ describe('useComposerDraft — taking a prompt in to edit', () => {
   })
 })
 
-describe('useComposerDraft — restoring the stash of an unsent message', () => {
-  const outbox = () => chatStore.getState().outbox.c1 ?? []
-  const send = (text: string) => sendPrompt('w1', 'c1', { text })
-
-  beforeEach(() => {
-    resetChatStore()
-    vi.spyOn(hosts, 'chatHostOf').mockReturnValue('local')
-    vi.spyOn(feeds, 'attachFeed').mockReturnValue(() => {})
-  })
-  afterEach(() => {
-    discardUnsent('c1')
-    vi.restoreAllMocks()
-  })
-
-  function queued(text: string) {
-    const l = ledger('c1')
-    seedFeed('c1', [l.prompt('r0', 'earlier'), l.start('turn-0', 'r0')])
-    send(text)
-    return () => seedFeed('c1', [l.end('turn-0')])
-  }
-
-  async function failed(text: string) {
-    seedFeed('c1', [])
-    vi.spyOn(commands, 'submitAgentPrompt').mockRejectedValue(new ApiError('no such model', 400))
-    await act(async () => void send(text))
-  }
-
-  it.each([
-    ['queued', queued],
-    ['failed', failed],
-  ])('takes a %s message out of the outbox and keeps what was typed', async (_, leave) => {
-    await leave('the unsent one')
-    const { result, shown } = composing('half typed')
+describe('useComposerDraft — a message an older build left in the stash', () => {
+  it('is listed and restored like any other, once', () => {
+    const left = { id: 'unsent:r1', markdown: 'never sent', createdAt: '2026-01-02T03:04:05Z' }
+    savePromptStashes(promptStashRegistry, 'w1', 'c1', [left])
+    const { result, shown } = composing('')
+    expect(result.current.stashes.map((stash) => stash.markdown)).toEqual(['never sent'])
 
     act(() => result.current.openStashes())
 
-    expect(outbox()).toEqual([])
-    expect(shown()).toBe('the unsent one')
-    expect(stored()).toEqual(['half typed'])
-  })
-
-  it('offers no second copy of a message that has started sending', () => {
-    const endTurn = queued('on its way')
-    vi.spyOn(commands, 'submitAgentPrompt').mockReturnValue(new Promise(() => {}))
-    const { result, shown } = composing('')
-    const listed = result.current.stashes[0]
-    act(() => void endTurn())
-
-    act(() => result.current.restoreStash(listed))
-
-    expect(outbox()).toMatchObject([{ state: 'sending' }])
-    expect(shown()).toBe('')
-  })
-
-  async function blocked() {
-    seedFeed('c1', [])
-    const submit = vi
-      .spyOn(commands, 'submitAgentPrompt')
-      .mockRejectedValueOnce(new ApiError('bad gateway', 502))
-      .mockResolvedValue({ runnerId: 'r1', terminalSessionId: 'pty1' })
-    await act(async () => void send('first'))
-    await act(async () => void send('second'))
-    const sent = () => submit.mock.calls.map(([options]) => options.text)
-    return { sent, requestId: outbox()[0].requestId }
-  }
-
-  const restoreFirst = (_: string, { result }: ReturnType<typeof composing>) => {
-    const first = result.current.stashes.find((stash) => stash.markdown === 'first')!
-    act(() => result.current.restoreStash(first))
-  }
-  const discardFirst = (requestId: string) => act(() => discardPrompt('c1', requestId))
-
-  it.each([
-    ['restored', restoreFirst],
-    ['discarded', discardFirst],
-  ])('sends the one waiting behind a failed message once it is %s', async (_, leave) => {
-    const { sent, requestId } = await blocked()
-    const composer = composing('')
-    expect(sent()).toEqual(['first'])
-
-    await act(async () => void leave(requestId, composer))
-
-    expect(sent()).toEqual(['first', 'second'])
-  })
-
-  it('sends nothing while the chat is held for its terminal', async () => {
-    const { sent, requestId } = await blocked()
-    const release = holdForTerminal('c1')
-
-    await act(async () => void discardFirst(requestId))
-
-    expect(sent()).toEqual(['first'])
-    act(() => release())
+    expect(shown()).toBe('never sent')
+    expect(stored()).toEqual([])
   })
 })
 

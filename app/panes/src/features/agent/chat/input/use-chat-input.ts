@@ -18,7 +18,7 @@ import type { ChatDraft } from '@/features/agent/chat/input/chat-draft'
 import { answerChoice } from '@/features/agent/api/chat/agent-chat-commands'
 import { refusalsOf, takesWordsInstead } from '@/features/agent/composer/choice/ask/refusal'
 import type { AskItem } from '@/features/agent/stores/item/work/ask-item'
-import { refusal } from '@/features/agent/stores/outbox/outbox'
+import { refusal } from '@/features/agent/stores/sending/sending'
 import { UNREACHED } from '@/lib/errors/report'
 import { actionErrorMessage } from '@/features/hosts/lib/host-failure-notice'
 import type { ChatState } from '@/features/agent/chat/chat-state'
@@ -141,7 +141,7 @@ export function useChatInput(props: AgentChatViewProps, state: ChatState) {
     memo,
     unsentFiles,
   })
-  const { stop, retract } = usePromptTakeBack({
+  const { stop, retract, editQueued } = usePromptTakeBack({
     wsId,
     chatId,
     working,
@@ -158,6 +158,7 @@ export function useChatInput(props: AgentChatViewProps, state: ChatState) {
   const parts = { picker, stop, retract, selectSlashItem, send }
   return {
     ...parts,
+    editQueued,
     scope,
     pickerOpen: mention.open || slash.open,
     canStop: working ? live : prompts.sending,

@@ -44,7 +44,7 @@ function identityProps({ props, state, actions, threadBlocked }: PaneSplitAreaPr
     providerId: fields.activeProviderId,
     providers: state.providers,
     switchDisabled: actions.switchBlocked,
-    live: attach.attachment.state === ATTACHED || state.outbox.deliveryPending,
+    live: attach.attachment.state === ATTACHED || state.prompts.deliveryPending,
     canSend: attach.canSend && !threadBlocked,
     threadBlocked,
     offline: attach.offline,

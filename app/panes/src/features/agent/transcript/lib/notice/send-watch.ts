@@ -1,16 +1,16 @@
-interface OutboxChange {
+interface SendChange {
   newest: string | null
   sending: boolean
   working: boolean
   landed: (id: string) => boolean
 }
 
-export class OutboxWatch {
+export class SendWatch {
   private seen = false
   private reported: string | null = null
   private waiting: string | null = null
 
-  pinFor(change: OutboxChange): string | null {
+  pinFor(change: SendChange): string | null {
     const inherited = !this.seen
     this.seen = true
     if (change.newest === this.reported) return this.sent(change)
@@ -21,12 +21,12 @@ export class OutboxWatch {
     return this.sent(change)
   }
 
-  private sent(change: OutboxChange): string | null {
+  private sent(change: SendChange): string | null {
     const ready = change.sending && !change.working && this.waiting === `p:${change.newest}`
     return ready ? this.waiting : null
   }
 
-  private arrived(change: OutboxChange): string | null {
+  private arrived(change: SendChange): string | null {
     const waiting = this.waiting
     this.waiting = null
     return waiting && change.landed(waiting) ? waiting : null

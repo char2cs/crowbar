@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { mintRequestId } from '@/features/agent/stores/outbox/mint-request-id'
+import { mintRequestId } from '@/features/agent/stores/sending/mint-request-id'
 
 const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
 

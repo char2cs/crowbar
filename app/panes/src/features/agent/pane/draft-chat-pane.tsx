@@ -48,7 +48,7 @@ import { usePaneProviders } from '@/features/agent/hooks/pane/use-pane-providers
 import { useDraftFit } from '@/features/agent/hooks/prompt-assist/use-draft-fit'
 import type { ComposerSurface } from '@/features/agent/lib/selection/composer-surface'
 import type { ChatPlacement } from '@/features/panes/types/chat-placement'
-import { refusal } from '@/features/agent/stores/outbox/outbox'
+import { refusal } from '@/features/agent/stores/sending/sending'
 import { CHROME_ROW_HEIGHT_PX } from '@/lib/shell/chrome-metrics'
 import { useFileDrop } from '@/features/file-system/file-drop'
 import { fileNameOf } from '@/lib/shell/desktop-file-upload'

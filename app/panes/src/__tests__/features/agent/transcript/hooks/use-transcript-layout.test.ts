@@ -5,7 +5,7 @@ import { chatStore } from '@/features/agent/stores/chat-store'
 import { useTranscriptFeed } from '@/features/agent/transcript/hooks/use-transcript-feed'
 import { useTranscriptLayout } from '@/features/agent/transcript/hooks/use-transcript-layout'
 
-beforeEach(() => chatStore.setState({ feeds: {}, outbox: {}, expanded: {} }))
+beforeEach(() => chatStore.setState({ feeds: {}, sending: {}, refused: {}, expanded: {} }))
 
 describe('useTranscriptLayout', () => {
   it.each([

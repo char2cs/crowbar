@@ -236,11 +236,10 @@ func moveRow(
 
 func compaction(
 	t *testing.T,
-	kind,
 	providerTurnID string,
 ) ledgerrow.Row {
 	t.Helper()
-	return row(t, ledgerrow.KindMarker, "", marker.Marker{Kind: kind, ProviderTurnID: providerTurnID})
+	return row(t, ledgerrow.KindMarker, "", marker.Marker{Kind: marker.CompactionStarted, ProviderTurnID: providerTurnID})
 }
 
 func TestFold_PromptLifecycle(t *testing.T) {

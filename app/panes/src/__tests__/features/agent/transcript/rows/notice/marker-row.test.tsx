@@ -25,7 +25,7 @@ function draw(id: string, actions = noRowActions) {
 const markerOf = (feed: ReturnType<typeof seed>) =>
   feed.order.find((id) => feed.items.get(id)?.kind === 'marker')
 
-beforeEach(() => chatStore.setState({ feeds: {}, outbox: {} }))
+beforeEach(() => chatStore.setState({ feeds: {}, sending: {}, refused: {} }))
 afterEach(() => vi.restoreAllMocks())
 
 describe('MarkerRow', () => {
@@ -119,11 +119,11 @@ describe('MarkerRow', () => {
   it('draws no exit sentence for a CLI that exited; only one that never started', () => {
     const l = ledger()
     for (const reason of ['exited', 'connection_lost', 'transport_overflow', 'retracted']) {
-      chatStore.setState({ feeds: {}, outbox: {} })
+      chatStore.setState({ feeds: {}, sending: {}, refused: {} })
       const feed = seed([l.row('runner_exited', { runnerId: 'r1', reason, exitCode: 1 })])
       expect(markerOf(feed), reason).toBeUndefined()
     }
-    chatStore.setState({ feeds: {}, outbox: {} })
+    chatStore.setState({ feeds: {}, sending: {}, refused: {} })
     const feed = seed([
       ledger().row('runner_exited', { runnerId: 'r2', reason: 'spawn_failed', exitCode: 1 }),
     ])
@@ -366,7 +366,7 @@ describe('MarkerRow', () => {
     const { markerKinds } = ledgerKinds
     expect(Object.keys(drawn).sort()).toEqual(markerKinds)
     for (const kind of markerKinds) {
-      chatStore.setState({ feeds: {}, outbox: {} })
+      chatStore.setState({ feeds: {}, sending: {}, refused: {} })
       const feed = seed([ledger().row('marker', { kind: kind as MarkerKind, detail: 'd' })])
       expect(markerOf(feed) !== undefined, kind).toBe(drawn[kind as MarkerKind] === true)
     }

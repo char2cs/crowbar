@@ -29,6 +29,11 @@ export function ledger(chatId = 'chat-1', from = 1) {
     },
     prompt: (requestId: string, text: string, retryOf?: string) =>
       row('user_message', { requestId, text, origin: 'crowbar', ...(retryOf && { retryOf }) }),
+    queue: (requestId: string, text: string, extra: { first?: boolean; retryOf?: string } = {}) =>
+      row('prompt_queued', { requestId, text, ...extra }),
+    hold: (reason: string, requestId?: string, detail?: string) =>
+      row('queue', { phase: 'held', reason, requestId, detail }),
+    release: () => row('queue', { phase: 'released' }),
     start: (turnId: string, requestId?: string) =>
       row('turn_started', { requestId, provider: 'fake' }, { turnId }),
     text: (turnId: string, messageId: string, index: number, text: string, final = false) =>

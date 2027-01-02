@@ -13,7 +13,7 @@ import { seedChatPaneRecord } from '@/__tests__/__fixtures__/panes/view-state'
 import { observeResizes, rect } from '@/__tests__/__fixtures__/transcript/transcript-layout'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
 import { readDraft } from '@/features/agent/composer/draft/persist/draft-persistence'
-import * as outbox from '@/features/agent/stores/outbox/chat-outbox'
+import * as sender from '@/features/agent/stores/sending/prompt-sender'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { provider } from '@/__tests__/__fixtures__/chat/agent-chat'
 import { forgetDraftFiles } from '@/features/agent/composer/draft/persist/draft-file'
@@ -392,7 +392,7 @@ describe('DraftChatPane', () => {
     const upload = vi
       .spyOn(uploads, 'uploadChatAttachment')
       .mockResolvedValue({ ref, filename: 'image.png', size: 1, contentType: 'image/png' })
-    const sent = vi.spyOn(outbox, 'sendPrompt').mockReturnValue({ ok: true })
+    const sent = vi.spyOn(sender, 'sendPrompt').mockReturnValue({ ok: true })
     const create = holdCreate()
     render(pane())
     const images = [png(), png()]
@@ -526,7 +526,7 @@ describe('DraftChatPane', () => {
 
   it('carries the words typed after a remount to the new chat', async () => {
     seedChatPaneRecord(windowPaneStore, 'p1', 'draft-1', null)
-    vi.spyOn(outbox, 'sendPrompt').mockReturnValue({ ok: true })
+    vi.spyOn(sender, 'sendPrompt').mockReturnValue({ ok: true })
     const create = await sendThenPark()
     render(pane())
     await type('and add a test')

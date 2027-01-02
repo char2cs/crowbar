@@ -4,19 +4,23 @@ import { AgentReturnToChatNotice } from '@/features/agent/terminal/agent-return-
 import type { PaneActions } from '@/features/agent/pane/state/pane-actions'
 import type { PaneState } from '@/features/agent/pane/state/pane-state'
 import { CHAT_VIEW, TERMINAL_VIEW } from '@/features/agent/pane/state/pane-views'
-import { discardUnsent } from '@/features/agent/stores/outbox/chat-outbox'
+import { takeOut } from '@/features/agent/stores/sending/take-back/take-back'
 
 interface PaneTerminalNoticesProps {
+  wsId: string
   state: PaneState
   actions: PaneActions
 }
 
-function QueuedPrompts({ state, actions }: PaneTerminalNoticesProps) {
-  const { queuedPromptCount, cancelablePromptCount } = state.outbox
+function QueuedPrompts({ wsId, state, actions }: PaneTerminalNoticesProps) {
+  const { queue, waitingCount } = state.prompts
+  const cancel = () => {
+    for (const message of queue) void takeOut(wsId, state.shownChatId, message)
+  }
   return (
     <div className="flex items-center justify-between gap-3 border-t py-2 text-muted-foreground text-xs">
       <span>
-        {queuedPromptCount} {queuedPromptCount === 1 ? 'prompt' : 'prompts'} pending in Chat
+        {waitingCount} {waitingCount === 1 ? 'prompt' : 'prompts'} pending in Chat
       </span>
       <div className="flex items-center gap-1">
         <Button
@@ -27,13 +31,13 @@ function QueuedPrompts({ state, actions }: PaneTerminalNoticesProps) {
         >
           Return to Chat
         </Button>
-        {cancelablePromptCount > 0 && (
+        {queue.length > 0 && (
           <Button
             size="icon-xs"
             variant="ghost"
             aria-label="Cancel unsent prompts"
             tooltip="Cancel unsent prompts"
-            onClick={() => discardUnsent(state.shownChatId)}
+            onClick={cancel}
           >
             <TrashIcon />
           </Button>
@@ -43,8 +47,8 @@ function QueuedPrompts({ state, actions }: PaneTerminalNoticesProps) {
   )
 }
 
-export function PaneTerminalNotices({ state, actions }: PaneTerminalNoticesProps) {
-  const { view, outbox } = state
+export function PaneTerminalNotices({ wsId, state, actions }: PaneTerminalNoticesProps) {
+  const { view, prompts } = state
   if (view.presentation !== TERMINAL_VIEW) return null
   return (
     <>
@@ -54,7 +58,7 @@ export function PaneTerminalNotices({ state, actions }: PaneTerminalNoticesProps
           onDismiss={() => view.setReturnOffered(false)}
         />
       )}
-      {outbox.queuedPromptCount > 0 && <QueuedPrompts state={state} actions={actions} />}
+      {prompts.waitingCount > 0 && <QueuedPrompts wsId={wsId} state={state} actions={actions} />}
     </>
   )
 }

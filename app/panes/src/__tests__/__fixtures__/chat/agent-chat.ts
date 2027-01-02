@@ -4,9 +4,7 @@ import type { SlashCatalogItem } from '@/features/agent/api/slash-catalog-item'
 import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
 import { chatStore } from '@/features/agent/stores/chat-store'
 import { entityStore } from '@/core/entities/entity/entity-store'
-import { followChatLifecycle } from '@/features/agent/stores/chat-lifecycle'
 import {
-  forgetEntities,
   markProjectsSynced,
   putEntities,
   type ChatEntity,
@@ -43,19 +41,16 @@ export function chatSnapshot(chat: Partial<ChatEntity> & { id: string }): ChatEn
   }
 }
 
-export function releaseOutboxHolds(): void {
-  const chatIds = Object.keys(chatStore.getState().outbox)
-  const stop = followChatLifecycle()
-  for (const id of chatIds) writeChat({ id })
-  forgetEntities('chat', chatIds)
-  stop()
+export function forgetSending(): void {
+  chatStore.setState({ sending: {}, refused: {} })
 }
 
 export function resetChatStore(): void {
-  releaseOutboxHolds()
+  forgetSending()
   chatStore.setState({
     feeds: {},
-    outbox: {},
+    sending: {},
+    refused: {},
     presentations: {},
     expanded: {},
     scrollPositions: {},

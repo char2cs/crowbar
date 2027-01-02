@@ -2,10 +2,7 @@ import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { drawChatView, focusBox } from '@/__tests__/__fixtures__/chat/agent-chat-view'
 import { ledger, seedFeed } from '@/__tests__/__fixtures__/transcript/ledger-rows'
-import {
-  createPromptStash,
-  savePromptStashes,
-} from '@/features/agent/composer/draft/stash/prompt-stash-persistence'
+import { savePromptStashes } from '@/features/agent/composer/draft/stash/prompt-stash-persistence'
 import { promptStashRegistry } from '@/features/agent/stores/prompt/prompt-stash-registry'
 
 export const holdStashes = (...words: string[]) =>
@@ -13,7 +10,7 @@ export const holdStashes = (...words: string[]) =>
     promptStashRegistry,
     'w1',
     'c1',
-    words.map((word) => createPromptStash(word, { id: word })!),
+    words.map((word) => ({ id: word, markdown: word, createdAt: '2026-01-02T03:04:05.000Z' })),
   )
 
 export async function drawRunningWithStashes(...words: string[]) {
