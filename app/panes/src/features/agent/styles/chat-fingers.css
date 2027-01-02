@@ -76,6 +76,10 @@
   }
 }
 
+.agent-chat .activity[data-touch] {
+  border-bottom: none;
+}
+
 .agent-chat .activity .phone-line {
   display: flex;
   align-items: center;
