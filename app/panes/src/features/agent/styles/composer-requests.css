@@ -753,11 +753,8 @@
   }
 }
 .agent-chat .dock:has(.pill[data-touch]) .rq-box {
-  padding: calc(var(--touch-text-edge) - 1px) var(--touch-inset) var(--touch-inset);
-  border-radius: calc(var(--touch-edge) + 22px);
-}
-.agent-chat .dock:has(.pill[data-touch]) .rq-box > :not(.rq-acts, .rq-answers) {
-  padding-inline: calc(var(--touch-text-edge) - var(--touch-edge));
+  padding: max(4px, calc(var(--touch-pad-x) - 7px * var(--app-ui-scale, 1))) var(--touch-pad-x)
+    var(--touch-pad-x);
 }
 .agent-chat .dock:has(.pill[data-touch]) :is(.rq-readonly, .rq-note) {
   font-size: calc(13px * var(--app-ui-scale));

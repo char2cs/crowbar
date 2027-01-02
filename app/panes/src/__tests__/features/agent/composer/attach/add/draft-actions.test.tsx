@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { deferred } from '@/__tests__/__fixtures__/deferred'
 import { setDevice } from '@/__tests__/__fixtures__/shell/set-device'
@@ -13,7 +14,8 @@ function draw() {
   const attached = deferred<void>()
   const onAttach = vi.fn(() => attached.promise)
   const onSend = vi.fn()
-  const actions = { onAttach, onSend }
+  const mentions = { onMentionFile: vi.fn(), onMentionThread: vi.fn() }
+  const actions = { onAttach, onSend, ...mentions }
   render(<DraftActions hostId={LOCAL_HOST.id} sending={false} hasContent {...actions} />)
   return { ...actions, attached }
 }
@@ -29,8 +31,14 @@ describe('DraftActions', () => {
   it('asks the shell what to add, and holds the sheet until its files are taken', async () => {
     const shell = enterSheetShell('add')
     const { onAttach, attached } = draw()
-    fireEvent.click(screen.getByRole('button', { name: 'Attach' }))
-    expect(shell.wishOf('add').sources.map(({ id }) => id)).toEqual(['photos', 'camera', 'files'])
+    fireEvent.click(screen.getByRole('button', { name: 'Add to this message' }))
+    expect(shell.wishOf('add').sources.map(({ id }) => id)).toEqual([
+      'photos',
+      'camera',
+      'files',
+      'mention',
+      'thread',
+    ])
 
     const picked = { name: 'shot.png', path: '/tmp/shot.png', mime: 'image/png', bytes: 10 }
     await shell.answer({ kind: 'addFiles', files: [picked] })
@@ -42,10 +50,25 @@ describe('DraftActions', () => {
     expect(shell.last.isOpen).toBe(false)
   })
 
-  it('opens the files of the browser when no shell draws the sheet', () => {
+  it.each([
+    ['mention', 'onMentionFile'],
+    ['thread', 'onMentionThread'],
+  ] as const)('goes and does what %s says', async (source, action) => {
+    const shell = enterSheetShell('add')
+    const actions = draw()
+    fireEvent.click(screen.getByRole('button', { name: 'Add to this message' }))
+
+    await shell.answer({ kind: 'addFrom', source })
+
+    expect(actions[action]).toHaveBeenCalledOnce()
+    expect(shell.last.isOpen).toBe(false)
+  })
+
+  it('opens the files of the browser from its menu when no shell draws the sheet', async () => {
     const open = vi.spyOn(HTMLInputElement.prototype, 'click').mockReturnValue()
     draw()
-    fireEvent.click(screen.getByRole('button', { name: 'Attach' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Add to this message' }))
+    await userEvent.click(await screen.findByRole('menuitem', { name: /attach files/i }))
     expect(open).toHaveBeenCalledOnce()
   })
 

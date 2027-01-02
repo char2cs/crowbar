@@ -35,6 +35,10 @@ interface KeyContext {
   shape: ComposerShape
 }
 
+type PickerKeys = Pick<KeyContext, 'event'> & {
+  targets: Pick<ComposerKeyTargets, 'slash' | 'selectSlashItem'>
+}
+
 const ESCAPE = 'Escape'
 const ARROW_DOWN = 'ArrowDown'
 const ARROW_UP = 'ArrowUp'
@@ -59,7 +63,7 @@ function escapeKey({ targets, event, shape }: KeyContext): boolean {
   return true
 }
 
-function slashArrowKey({ targets, event }: KeyContext): boolean {
+function slashArrowKey({ targets, event }: PickerKeys): boolean {
   const { slash } = targets
   const arrow = event.key === ARROW_DOWN || event.key === ARROW_UP
   const navigating = slash.open && slash.items.length > 0 && arrow
@@ -69,7 +73,7 @@ function slashArrowKey({ targets, event }: KeyContext): boolean {
   return true
 }
 
-function slashTabKey({ targets, event }: KeyContext): boolean {
+function slashTabKey({ targets, event }: PickerKeys): boolean {
   const { highlighted } = targets.slash
   const tabbing = event.key === 'Tab' && !event.shiftKey
   if (!tabbing || !highlighted) return false
@@ -119,6 +123,30 @@ function recallKey(ctx: KeyContext): boolean {
   event.preventDefault()
   targets.recall(recalled)
   return true
+}
+
+function pickerEscapeKey({ targets, event }: PickerKeys): boolean {
+  const closing = targets.slash.open && event.key === ESCAPE
+  if (!closing) return false
+  event.preventDefault()
+  targets.slash.close()
+  return true
+}
+
+function pickerEnterKey({ targets, event }: PickerKeys): boolean {
+  const { highlighted } = targets.slash
+  const entering = event.key === 'Enter' && !event.shiftKey
+  if (!entering || !highlighted) return false
+  event.preventDefault()
+  targets.selectSlashItem(highlighted)
+  return true
+}
+
+const PICKER_HANDLERS = [pickerEscapeKey, slashArrowKey, slashTabKey, pickerEnterKey]
+
+export function handlePickerKey(keys: PickerKeys): boolean {
+  if (isImeKey(keys.event.nativeEvent)) return false
+  return PICKER_HANDLERS.some((handle) => handle(keys))
 }
 
 const KEY_HANDLERS = [escapeKey, slashArrowKey, slashTabKey, sendKey, searchHistoryKey, recallKey]
