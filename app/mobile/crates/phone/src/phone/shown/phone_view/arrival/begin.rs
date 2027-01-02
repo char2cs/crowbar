@@ -1,8 +1,9 @@
 use std::rc::Rc;
 
-use gpui::{AppContext as _, Context, Window};
+use gpui::{App, AppContext as _, Context, Window};
 use protocol::HostId;
 use sheet::Request;
+use stageview::Cover;
 use transport::PairingLink;
 use welcome::{Parts, Start};
 
@@ -15,6 +16,14 @@ const ADD_HOST: &str = "rail-add-host";
 const PAIR_AGAIN: &str = "press pair-again";
 
 impl PhoneView {
+    pub(crate) fn shown_arrival(
+        &self,
+        cx: &App,
+    ) -> Option<&Arrival> {
+        let is_covered = self.stage.read(cx).is_covered();
+        self.arrival.as_ref().filter(|_| is_covered)
+    }
+
     pub(crate) fn welcome_the_first_host(
         &mut self,
         window: &Window,
@@ -55,12 +64,16 @@ impl PhoneView {
         window: &Window,
         cx: &mut Context<'_, Self>,
     ) {
+        let link = match PairingLink::parse(link) {
+            Ok(link) => link,
+            Err(error) => {
+                return tracing::info!(%error, "a link that opened the app pairs nothing");
+            },
+        };
+        self.welcome_the_first_host(window, cx);
+        self.begin(Start::Link, window, cx);
         if let Some(arrival) = &self.arrival {
-            return arrival.open_link(link, cx);
-        }
-        match PairingLink::parse(link) {
-            Ok(link) => self.begin(Start::Link { link }, window, cx),
-            Err(error) => tracing::info!(%error, "a link that opened the app pairs nothing"),
+            arrival.ask_about(link, cx);
         }
     }
 
@@ -80,6 +93,7 @@ impl PhoneView {
             places: Rc::clone(&self.ports.places),
             hosts: Rc::clone(&self.ports.hosts),
         };
+        let only_asks = matches!(start, Start::Link);
         let parts = Parts {
             transport,
             runtime,
@@ -92,14 +106,25 @@ impl PhoneView {
         let heard = cx.subscribe_in(&view, window, |view, _, event, window, cx| {
             view.hear_arrival(event, window, cx);
         });
-        let cover = Rc::new(ArrivalCover(view.clone()));
         self.arrival = Some(Arrival {
             view,
             lands_in: None,
             _heard: heard,
         });
-        self.stage
-            .update(cx, |stage, cx| stage.cover(Some(cover), cx));
+        if !only_asks {
+            self.lay_the_arrival(window, cx);
+        }
+    }
+
+    pub(super) fn lay_the_arrival(
+        &mut self,
+        window: &Window,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let arrival = self.arrival.as_ref();
+        let view = arrival.map(|arrival| arrival.view.clone());
+        let cover = view.map(|view| Rc::new(ArrivalCover(view)) as Rc<dyn Cover>);
+        self.stage.update(cx, |stage, cx| stage.cover(cover, cx));
         cx.defer_in(window, |view, window, cx| {
             view.give_the_keyboard_to_the_shown_page(window, cx);
         });
@@ -159,7 +184,7 @@ mod tests {
             opened.open_link(link);
             let title = opened.alert().map(|alert| alert.title);
             assert_eq!(title.as_deref(), asked);
-            assert_eq!(is_welcomed(&mut opened), asked.is_some());
+            assert!(!is_welcomed(&mut opened), "nothing lies over the list");
         }
     }
 
@@ -177,8 +202,11 @@ mod tests {
     #[gpui::test]
     fn a_link_that_is_turned_down_leaves_nothing_open(cx: &mut TestAppContext) {
         let mut opened = open(cx, (Route::default(), px(402.0)));
+        let (button, glass) = (opened.button_at(), opened.glass());
+        assert!(button.is_some() && !glass.is_empty());
         opened.open_link(LINK);
-        assert_eq!(opened.button_at(), None);
+        opened.settle();
+        assert_eq!((opened.button_at(), opened.glass()), (button, glass));
         opened.press_alert("Cancel", None);
         opened.settle();
         assert!(!is_welcomed(&mut opened));

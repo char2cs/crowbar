@@ -8,6 +8,8 @@ const ANOTHER: &str = "Then this address leads to another computer. Check it.";
 const ANSWERED: &str = "Another computer answered in its place. Check that both are on the same network, or get a new code.";
 const NEW_CODE: &str = "It may be mistyped or too old. Get a new one on the computer.";
 const CODE_FAILED: &str = "That code didn\u{2019}t work";
+const LINK_SPENT: &str = "That code can\u{2019}t be used any more";
+const NEXT_CODE: &str = "It was used already, or its time ran out. For a new one, open Settings on the computer, then Devices, and press Add a device. No screen there? Run crowbar pair.";
 const OUTDATED: &str = "Crowbar on the computer is too old. Update it there, then try again.";
 const TURNED_AWAY: &str = "The computer turned this device away. Wait a moment, then try again.";
 const NOT_KEPT: &str = "This device couldn\u{2019}t keep the computer\u{2019}s key. Try again.";
@@ -20,6 +22,7 @@ pub(crate) enum Trouble {
     Silent,
     AnotherComputer,
     CodeRefused,
+    LinkSpent,
     Outdated,
     TurnedAway,
     NotKept,
@@ -45,6 +48,7 @@ impl Trouble {
             Self::Silent => SILENT,
             Self::AnotherComputer => ANSWERED,
             Self::CodeRefused => NEW_CODE,
+            Self::LinkSpent => NEXT_CODE,
             Self::Outdated => OUTDATED,
             Self::TurnedAway => TURNED_AWAY,
             Self::NotKept => NOT_KEPT,
@@ -59,6 +63,7 @@ impl Trouble {
     ) -> String {
         match self {
             Self::CodeRefused => CODE_FAILED.to_owned(),
+            Self::LinkSpent => LINK_SPENT.to_owned(),
             _ => format!("Can\u{2019}t reach {name}"),
         }
     }
@@ -75,7 +80,10 @@ impl Trouble {
     }
 
     pub(crate) fn is_worth_another_try(self) -> bool {
-        !matches!(self, Self::CodeRefused | Self::Mistyped(_))
+        !matches!(
+            self,
+            Self::CodeRefused | Self::LinkSpent | Self::Mistyped(_)
+        )
     }
 }
 
@@ -118,10 +126,11 @@ mod tests {
 
     #[test]
     fn only_what_may_go_better_is_tried_again() {
-        const CASES: [(Trouble, bool); 4] = [
+        const CASES: [(Trouble, bool); 5] = [
             (Trouble::NoLocalNetwork, true),
             (Trouble::Silent, true),
             (Trouble::CodeRefused, false),
+            (Trouble::LinkSpent, false),
             (Trouble::Mistyped(EndpointError::NotAPort), false),
         ];
         for (trouble, wanted) in CASES {

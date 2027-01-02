@@ -1,20 +1,19 @@
 use protocol::HostId;
 use sheet::Frame;
-use transport::PairingLink;
 
 #[derive(Debug, Clone)]
 pub enum Start {
     First,
     Add { from: Frame },
     Again { host: HostId, from: Frame },
-    Link { link: PairingLink },
+    Link,
 }
 
 impl Start {
     pub(crate) fn origin(&self) -> Option<Frame> {
         match self {
             Self::Add { from } | Self::Again { from, .. } => Some(*from),
-            Self::First | Self::Link { .. } => None,
+            Self::First | Self::Link => None,
         }
     }
 

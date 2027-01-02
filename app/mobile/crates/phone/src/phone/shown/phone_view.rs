@@ -163,7 +163,7 @@ impl PhoneView {
     ) {
         let are_threads_moving = self.dialog.is_none() && self.threads.read(cx).is_moving(cx);
         let is_moving = self.stage.read(cx).is_moving(window, cx) || are_threads_moving;
-        let arrival = self.arrival.as_ref();
+        let arrival = self.shown_arrival(cx);
         let is_waiting = match arrival {
             Some(arrival) => arrival.is_busy(cx),
             None if self.dialog.is_some() => self.is_dialog_busy(cx),

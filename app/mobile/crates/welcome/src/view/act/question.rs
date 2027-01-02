@@ -2,6 +2,7 @@ use gpui::Context;
 use sheet::{Alert, Button, Request, Role};
 use transport::PairingLink;
 
+use crate::event::Event;
 use crate::journey::step::Step;
 use crate::meeting::computer::name_in;
 use crate::meeting::introduction::Introduction;
@@ -14,20 +15,7 @@ const CANCEL: &str = "cancel";
 const OPEN: f32 = 1.0;
 
 impl View {
-    pub fn open_link(
-        &mut self,
-        text: &str,
-        cx: &mut Context<'_, Self>,
-    ) {
-        match PairingLink::parse(text) {
-            Ok(link) => self.ask_about(link, cx),
-            Err(error) => {
-                tracing::info!(%error, "a link that opened the app is not a pairing link");
-            },
-        }
-    }
-
-    pub(in crate::view) fn ask_about(
+    pub fn ask_about(
         &mut self,
         link: PairingLink,
         cx: &mut Context<'_, Self>,
@@ -62,12 +50,24 @@ impl View {
         let Some(link) = self.questions.remove(question) else {
             return;
         };
-        let is_unopened = self.journey.open.target() < OPEN && self.questions.is_empty();
+        let is_dropped = !self.is_entered() && self.questions.is_empty();
         match decision {
             Decision::Connect if self.ending == Ending::Open => self.follow_link(link, cx),
-            Decision::Cancel if is_unopened => self.cancel(cx),
+            Decision::Cancel if is_dropped => self.drop_out(cx),
             Decision::Connect | Decision::Cancel => {},
         }
+    }
+
+    fn is_entered(&self) -> bool {
+        self.journey.open.target() >= OPEN
+    }
+
+    fn drop_out(
+        &mut self,
+        cx: &mut Context<'_, Self>,
+    ) {
+        self.ending = Ending::Over;
+        cx.emit(Event::Closed);
     }
 
     fn follow_link(
@@ -75,8 +75,11 @@ impl View {
         link: PairingLink,
         cx: &mut Context<'_, Self>,
     ) {
-        let (now, motion) = Self::clock(cx);
-        self.journey.open.go(OPEN, now, motion);
+        if !self.is_entered() {
+            let (now, motion) = Self::clock(cx);
+            self.journey.open.go(OPEN, now, motion);
+            cx.emit(Event::Entered);
+        }
         if self.journey.step() != Step::Scan {
             self.scan(cx);
         }
@@ -90,6 +93,7 @@ mod tests {
     use sheet::Answer;
 
     use super::*;
+    use crate::parts::start::Start;
     use crate::view::test_support::opened::{LINK, Opened};
 
     fn questions(opened: &Opened<'_>) -> Vec<String> {
@@ -124,11 +128,7 @@ mod tests {
         opened: &mut Opened<'_>,
         question: &str,
     ) {
-        opened.answer(&Answer::PressButton {
-            alert: question.to_owned(),
-            button: CONNECT.to_owned(),
-            text: None,
-        });
+        press(opened, (question.to_owned(), CONNECT));
         opened.settle();
     }
 
@@ -150,6 +150,29 @@ mod tests {
         assert!(opened.is_connecting());
     }
 
+    fn press(
+        opened: &mut Opened<'_>,
+        (alert, button): (String, &str),
+    ) {
+        opened.answer(&Answer::PressButton {
+            alert,
+            button: button.to_owned(),
+            text: None,
+        });
+    }
+
+    #[gpui::test]
+    fn what_a_link_opens_comes_in_once_someone_agrees_and_not_before(cx: &mut TestAppContext) {
+        for (button, told) in [(CONNECT, Event::Entered), (CANCEL, Event::Closed)] {
+            let mut opened = Opened::with(Start::Link, cx);
+            let question = open_link(&mut opened, LINK);
+            opened.settle();
+            assert_eq!(opened.events().len(), 1, "it only asks");
+            press(&mut opened, (question, button));
+            assert_eq!(opened.events().get(1), Some(&told), "{button}");
+        }
+    }
+
     #[gpui::test]
     fn each_of_two_questions_over_each_other_is_about_its_own_link(cx: &mut TestAppContext) {
         let mut opened = Opened::first(cx);
@@ -165,16 +188,10 @@ mod tests {
     fn a_link_that_is_refused_leaves_the_page_as_it_was(cx: &mut TestAppContext) {
         let mut opened = Opened::first(cx);
         opened.stand_at(Step::Address);
-        opened.open_link("crowbar://elsewhere");
-        assert!(questions(&opened).is_empty(), "it is no pairing link");
         let alert = open_link(&mut opened, LINK);
         assert_eq!(questions(&opened), ["Connect to Studio Mac?"]);
         assert!(!opened.is_connecting(), "nobody has said yes");
-        opened.answer(&Answer::PressButton {
-            alert,
-            button: CANCEL.to_owned(),
-            text: None,
-        });
+        press(&mut opened, (alert, CANCEL));
         opened.settle();
         assert!(opened.shows("address"));
     }
