@@ -24,7 +24,7 @@ describe('QueuedRow', () => {
     {
       name: 'asks the daemon to take it out only while it is queued',
       button: 'Remove queued message',
-      retracts: [['ws', 'chat-1', 'r2', 'queued']],
+      retracts: [['ws', 'chat-1', expect.objectContaining({ requestId: 'r2', reach: 'queued' })]],
       edits: [],
     },
     {

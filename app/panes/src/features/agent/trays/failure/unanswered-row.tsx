@@ -20,7 +20,7 @@ export function UnansweredRow({ wsId, chatId, send, onEdit, offline }: Unanswere
   return (
     <li>
       <span className="tray-text">{send.text}</span>
-      {!send.takingBack && (
+      {!send.takeBack && (
         <TrayIconButton
           tip="Send again"
           label="Send message again"
@@ -42,7 +42,7 @@ export function UnansweredRow({ wsId, chatId, send, onEdit, offline }: Unanswere
         tip="Remove"
         label="Remove unanswered message"
         disabled={offline}
-        onClick={() => void removeQueued(wsId, chatId, send.requestId)}
+        onClick={() => void removeQueued(wsId, chatId, send)}
       >
         <XIcon size={ICON_PX} />
       </TrayIconButton>

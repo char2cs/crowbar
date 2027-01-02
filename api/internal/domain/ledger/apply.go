@@ -80,15 +80,28 @@ func (s *State) forget(turnID string) {
 }
 
 func (s *State) endTurn(r ledgerrow.Row) {
+	running, _ := s.turns.Running()
 	if !s.turns.End(r) {
 		return
 	}
+	s.interruptPrompt(running, r)
 	outlives := s.agents.Running()
 	s.asks.Abandon(func(a ledgerask.Pending) bool {
 		return a.TurnID == r.TurnID && (!outlives || !a.Answerable)
 	})
 	if provider, sessionID, closes := s.turns.Session(); closes {
 		s.conversations.MarkTurned(provider, sessionID)
+	}
+}
+
+func (s *State) interruptPrompt(
+	running turn.Turn,
+	r ledgerrow.Row,
+) {
+	body, err := ledgerrow.DecodeBody[turn.Ended](r)
+	takenBack := err == nil && body.Reason == prompt.ReasonRetracted
+	if takenBack && running.ID == r.TurnID {
+		s.prompts.Interrupt(running.RequestID, body.TakeBack)
 	}
 }
 
@@ -134,7 +147,7 @@ func (s *State) settlePrompt(r ledgerrow.Row) {
 	if err != nil {
 		return
 	}
-	s.queue.Withdraw(body.RequestID)
+	s.queue.Withdraw(body.RequestID, body.TakeBack)
 	if receipt, sent := s.Receipt(body.RequestID); sent && receipt.Failed() {
 		s.queue.Fail(body.RequestID, receipt.Reason)
 	}

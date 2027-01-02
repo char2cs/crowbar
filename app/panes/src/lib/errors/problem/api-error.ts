@@ -24,6 +24,7 @@ function categoryFor(status: number): ProblemCode {
 export class ApiError extends Error {
   readonly status: number
   readonly problem: Problem
+  readonly isCoded: boolean
   readonly data?: unknown
   readonly hostId?: string
   constructor(
@@ -36,9 +37,14 @@ export class ApiError extends Error {
     this.name = 'ApiError'
     this.status = status
     this.problem = { code: (code as ProblemCode | undefined) ?? categoryFor(status), message }
+    this.isCoded = code !== undefined
     this.data = context?.data
     this.hostId = context?.hostId
   }
+}
+
+export function isMissingRouteError(err: unknown): boolean {
+  return err instanceof ApiError && err.status === HTTP_NOT_FOUND && !err.isCoded
 }
 
 export function isNotFoundError(err: unknown): boolean {

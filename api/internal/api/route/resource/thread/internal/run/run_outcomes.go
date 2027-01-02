@@ -1,4 +1,4 @@
-package prompt
+package run
 
 import (
 	"github.com/gin-gonic/gin"
@@ -9,12 +9,9 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/read"
 )
 
-const (
-	onlyParam  = "only"
-	onlyQueued = "queued"
-)
+const requestIDQuery = "requestId"
 
-func retract(
+func outcomes(
 	reads read.Read,
 	prompts threadprompt.Prompts,
 ) (
@@ -24,15 +21,11 @@ func retract(
 		if !scope.InSpace(c, reads) {
 			return
 		}
-		takeBack := prompts.Retract
-		if c.Query(onlyParam) == onlyQueued {
-			takeBack = prompts.Unqueue
-		}
-		result, err := takeBack(c.Request.Context(), c.Param(scope.ThreadParam), c.Param(requestParam))
+		found, err := prompts.Outcomes(c.Request.Context(), c.Param(scope.ThreadParam), c.QueryArray(requestIDQuery))
 		if err != nil {
 			response.Fail(c, err)
 			return
 		}
-		response.WriteQueryOK(c, result)
+		response.WriteQueryOK(c, found)
 	}
 }

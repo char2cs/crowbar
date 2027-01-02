@@ -5,7 +5,7 @@ import { dropFeed } from '@/features/agent/stores/feed/feed-folds'
 import { noRowActions } from '@/__tests__/__fixtures__/transcript/row-actions'
 import { ledger, seedFeed } from '@/__tests__/__fixtures__/transcript/ledger-rows'
 import { resetChatStore, writeChat } from '@/__tests__/__fixtures__/chat/agent-chat'
-import { holdUnanswered } from '@/features/agent/stores/sending/unanswered/unanswered'
+import { showUnanswered } from '@/features/agent/stores/sending/unanswered/unanswered'
 import { TopTray } from '@/features/agent/trays/top-tray'
 
 const rest = { wsId: 'ws', chatId: 'chat-1', providers: [], actions: noRowActions, onEdit() {} }
@@ -74,8 +74,13 @@ describe('TopTray', () => {
   })
 
   it('offers what nobody answered for, but not while the queue shows it', () => {
-    const send = { requestId: 'r1', wsId: 'ws', text: 'lost on the way', takingBack: true as const }
-    act(() => holdUnanswered('chat-1', send))
+    const send = {
+      requestId: 'r1',
+      wsId: 'ws',
+      text: 'lost on the way',
+      takeBack: { id: 't1', isKept: true },
+    }
+    act(() => showUnanswered('chat-1', send))
     render(<TopTray plan={undefined} {...rest} />)
     expect(screen.getByTestId('agent-unanswered-tray')).toHaveTextContent('lost on the way')
 

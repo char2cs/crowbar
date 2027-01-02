@@ -69,3 +69,26 @@ func SettleOrphaned(
 ) {
 	return ledger.SettleOrphaned(st, live)
 }
+
+func TakeBack(
+	st ledger.State,
+	requestID string,
+	takeBack string,
+) (
+	[]ledgerrow.Row,
+	error,
+) {
+	return ledger.TakeBack(st, requestID, takeBack)
+}
+
+func TakeBackTurn(
+	running ledgerturn.Turn,
+	takeBack string,
+) (
+	ledgerrow.Row,
+	error,
+) {
+	return ledgerrow.NewRow(ledgerrow.KindTurnEnded, running.ID, "", ledgerturn.Ended{
+		Status: string(ledgerturn.StatusInterrupted), Reason: ReasonRetracted, RunnerID: running.RunnerID, TakeBack: takeBack,
+	})
+}

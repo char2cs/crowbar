@@ -12,6 +12,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/model/promptview"
 	"github.com/char2cs/crowbar/api/internal/app/model/threadargument"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/message"
+	ledgerprompt "github.com/char2cs/crowbar/api/internal/domain/ledger/prompt"
 	"github.com/char2cs/crowbar/api/internal/domain/prompt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
@@ -27,25 +28,33 @@ func TestPrompts(t *testing.T) {
 	}
 	retract := func(id string) func(message.Prompts) error {
 		return func(usecase message.Prompts) error {
-			_, err := usecase.Retract(t.Context(), id, "r1")
+			_, err := usecase.Retract(t.Context(), id, "r1", "tb")
 			return err
 		}
 	}
 	unqueue := func(id string) func(message.Prompts) error {
 		return func(usecase message.Prompts) error {
-			_, err := usecase.Unqueue(t.Context(), id, "r1")
+			_, err := usecase.Unqueue(t.Context(), id, "r1", "tb")
+			return err
+		}
+	}
+	outcomes := func(id string) func(message.Prompts) error {
+		return func(usecase message.Prompts) error {
+			_, err := usecase.Outcomes(t.Context(), id, []string{"r1", "r2"})
 			return err
 		}
 	}
 	runErrCases(t, []errCase{
+		{Name: "outcomes", Run: outcomes("t1"), Calls: []string{"outcomes t1 [r1 r2]"}},
+		{Name: "outcomes without thread", Run: outcomes(""), Fail: threadargument.ErrThreadRequired},
 		{
 			Name:  "send",
 			Run:   send(message.SendRequest{Thread: "t1", Text: "hi", RequestID: "r1", Provider: "claude"}),
 			Calls: []string{"send t1 hi r1 claude"},
 		},
 		{Name: "send without thread", Run: send(message.SendRequest{Text: "hi"}), Fail: threadargument.ErrThreadRequired},
-		{Name: "retract", Run: retract("t1"), Calls: []string{"retract t1 r1"}},
-		{Name: "unqueue", Run: unqueue("t1"), Calls: []string{"unqueue t1 r1"}},
+		{Name: "retract", Run: retract("t1"), Calls: []string{"retract t1 r1 tb"}},
+		{Name: "unqueue", Run: unqueue("t1"), Calls: []string{"unqueue t1 r1 tb"}},
 		{Name: "send queued", Run: sendQueued("t1"), Calls: []string{"release t1"}},
 		{Name: "send queued without thread", Run: sendQueued(""), Fail: threadargument.ErrThreadRequired},
 		{Name: "retract without thread", Run: retract(""), Fail: threadargument.ErrThreadRequired},
@@ -101,7 +110,7 @@ func TestRetractReturnsTheView(t *testing.T) {
 	fake := &fakeEngine{Retracted: agent.RetractResult{State: "retracted", Text: "hi"}}
 	usecase := newService(fake)
 
-	result, err := usecase.Retract(t.Context(), "t1", "r1")
+	result, err := usecase.Retract(t.Context(), "t1", "r1", "")
 
 	require.NoError(t, err)
 	assert.Equal(t, promptview.RetractView{State: "retracted", Text: "hi"}, result)
@@ -155,22 +164,35 @@ func (f *fakeEngine) Retract(
 	_ context.Context,
 	threadID string,
 	requestID string,
+	takeBack string,
 ) (
 	agent.RetractResult,
 	error,
 ) {
-	return f.Retracted, f.record("retract %s %s", threadID, requestID)
+	return f.Retracted, f.record("retract %s %s %s", threadID, requestID, takeBack)
 }
 
 func (f *fakeEngine) Unqueue(
 	_ context.Context,
 	threadID string,
 	requestID string,
+	takeBack string,
 ) (
 	agent.RetractResult,
 	error,
 ) {
-	return f.Retracted, f.record("unqueue %s %s", threadID, requestID)
+	return f.Retracted, f.record("unqueue %s %s %s", threadID, requestID, takeBack)
+}
+
+func (f *fakeEngine) Outcomes(
+	_ context.Context,
+	threadID string,
+	requestIDs []string,
+) (
+	map[string]ledgerprompt.Outcome,
+	error,
+) {
+	return nil, f.record("outcomes %s %v", threadID, requestIDs)
 }
 
 func newService(

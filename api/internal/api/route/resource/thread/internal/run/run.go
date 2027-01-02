@@ -11,9 +11,10 @@ import (
 )
 
 const (
-	pathSwitch  = scope.Thread + "/switch"
-	pathResume  = scope.Thread + "/resume"
-	pathCompact = scope.Thread + "/compact"
+	pathSwitch   = scope.Thread + "/switch"
+	pathResume   = scope.Thread + "/resume"
+	pathCompact  = scope.Thread + "/compact"
+	pathOutcomes = scope.Thread + "/prompt-outcomes"
 )
 
 func Register(
@@ -23,6 +24,7 @@ func Register(
 	guarded.POST(pathSwitch, switchProvider(threads.Reads, threads.Sessions))
 	guarded.POST(pathResume, resume(threads.Reads, threads.Sessions))
 	guarded.POST(pathCompact, compact(threads.Reads, threads.Sessions))
+	guarded.GET(pathOutcomes, outcomes(threads.Reads, threads.Prompts))
 	prompt.Register(guarded, threads)
 	halt.Register(guarded, threads)
 }

@@ -724,3 +724,15 @@ func interruptedSpawns(
 	}
 	return got
 }
+
+func TestTakeBack_SettlesOnlyTheRequestItNames(t *testing.T) {
+	st := ledger.Fold("c1", sequenced(t, crowbarPrompt(t, "r1", "a", "T1"), crowbarPrompt(t, "r2", "b", "T2")))
+
+	rows, err := ledger.TakeBack(st, "r1", "tb")
+
+	require.NoError(t, err)
+	require.Len(t, rows, 1)
+	st.Apply(withSeq(rows[0], st.Head()+1))
+	assert.Equal(t, prompt.Outcome{State: prompt.FateRetracted, TakeBack: "tb"}, st.Outcome("r1"))
+	assert.Equal(t, prompt.Outcome{State: prompt.FatePending}, st.Outcome("r2"))
+}

@@ -18,6 +18,7 @@ func (p *Prompt) SendOrQueue(
 	submission.Submission,
 	error,
 ) {
+	defer p.flights.Enter(threadID, clientRequestID)()
 	return p.queue.Send(ctx, threadID, text, clientRequestID, provider, chosen)
 }
 

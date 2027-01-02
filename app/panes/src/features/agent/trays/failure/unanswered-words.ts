@@ -15,7 +15,15 @@ const NOT_SURE_OF_SEVERAL = {
   hint: `${NO_ANSWER} Those that did arrive are not repeated when you send them again.`,
 }
 
-export function unansweredWords(sends: UnansweredSend[]): typeof NOT_SURE {
-  if (sends.every((send) => send.takingBack)) return TAKEN_BACK
+const NOT_SAVED = 'This device could not save it, so the text is lost if this page closes.'
+
+function wordsOf(sends: UnansweredSend[]): typeof NOT_SURE {
+  if (sends.every((send) => send.takeBack)) return TAKEN_BACK
   return sends.length === 1 ? NOT_SURE : NOT_SURE_OF_SEVERAL
+}
+
+export function unansweredWords(sends: UnansweredSend[]): typeof NOT_SURE {
+  const words = wordsOf(sends)
+  if (!sends.some((send) => send.isUnsaved)) return words
+  return { ...words, hint: `${words.hint} ${NOT_SAVED}` }
 }

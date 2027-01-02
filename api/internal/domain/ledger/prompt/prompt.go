@@ -42,6 +42,8 @@ type Prompt struct {
 	Reason                                                string
 	At                                                    time.Time
 	Person                                                bool
+	Interrupted                                           bool
+	TakeBack                                              string
 }
 
 func (p Prompt) Mentions(threadID string) bool {

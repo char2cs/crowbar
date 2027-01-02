@@ -7,10 +7,11 @@ import { chatBaseOn } from '@/lib/workspace/capability-url'
 import type { AgentPromptResult } from '@/features/agent/api/prompt/agent-prompt-result'
 import type { SubmitAgentPromptOptions } from '@/features/agent/api/prompt/submit-agent-prompt-options'
 import type { RetractReach } from '@/features/agent/api/chat/retract-reach'
+import type { TakeBackRequest } from '@/features/agent/api/prompt/take-back-request'
 import type { RetractAnswer } from '@/features/agent/api/choice/retract-answer'
 
 const POST = 'POST'
-const QUEUED: RetractReach = 'queued'
+const TAKEN_BY: Record<RetractReach, string> = { queued: 'unqueue', anywhere: 'retract' }
 
 export async function answerChoice(
   wsId: string,
@@ -40,14 +41,11 @@ export async function submitAgentPrompt(
 export async function retractPrompt(
   wsId: string,
   chatId: string,
-  requestId: string,
-  reach: RetractReach,
+  { requestId, takeBack, reach }: TakeBackRequest,
 ): Promise<RetractAnswer> {
-  const only = reach === QUEUED ? `?only=${QUEUED}` : ''
-  return apiFetch<RetractAnswer>(
-    `${chatBase(wsId)}/${encodeURIComponent(chatId)}/prompts/${encodeURIComponent(requestId)}/retract${only}`,
-    { method: POST },
-  )
+  const prompt = `${chatBase(wsId)}/${encodeURIComponent(chatId)}/prompts/${encodeURIComponent(requestId)}`
+  const query = new URLSearchParams({ takeBack })
+  return apiFetch<RetractAnswer>(`${prompt}/${TAKEN_BY[reach]}?${query}`, { method: POST })
 }
 
 export async function sendQueued(wsId: string, chatId: string): Promise<void> {

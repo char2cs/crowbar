@@ -5,6 +5,7 @@ import (
 	"sync"
 	"testing"
 
+	ledgerprompt "github.com/char2cs/crowbar/api/internal/domain/ledger/prompt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/exclusion"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
@@ -185,7 +186,7 @@ func (w *world) took(
 func TestRetractorRetract_OfAnUnknownPromptIsNotFound(t *testing.T) {
 	w := newWorld()
 
-	_, err := w.retractor.Retract(t.Context(), threadID, requestID)
+	_, err := w.retractor.Retract(t.Context(), threadID, requestID, "tb1")
 
 	require.ErrorIs(t, err, problem.ErrNotFound)
 }
@@ -207,7 +208,7 @@ func TestRetractorRetract_InterruptsTheTurnOfADeliveredPrompt(t *testing.T) {
 			w.queued(t, prompt.DeliveryType)
 			w.took(t)
 
-			got, err := w.retractor.Retract(t.Context(), threadID, requestID)
+			got, err := w.retractor.Retract(t.Context(), threadID, requestID, "tb1")
 
 			require.NoError(t, err)
 			assert.Equal(t, retractor.Result{State: retractor.OutcomeInterrupted, Text: "rename it"}, got)
@@ -228,20 +229,91 @@ func TestRetractorRetract_OfASettledPromptWhoseTurnClosedConflicts(t *testing.T)
 	_, _, err = w.ledger.Append(t.Context(), threadID, ended...)
 	require.NoError(t, err)
 
-	_, err = w.retractor.Retract(t.Context(), threadID, requestID)
+	_, err = w.retractor.Retract(t.Context(), threadID, requestID, "tb1")
 
 	require.ErrorIs(t, err, problem.ErrConflict)
 }
 
-func TestRetractorRetract_OfAnAlreadyRetractedPromptConflicts(t *testing.T) {
+type repeatedCase struct {
+	name   string
+	before func(w *world, t *testing.T)
+	take   func(w *world, t *testing.T, takeBack string) (retractor.Result, error)
+}
+
+func (tc repeatedCase) run(t *testing.T) {
 	w := newWorld()
-	w.queued(t, prompt.DeliveryRestart)
-	_, err := w.retractor.Retract(t.Context(), threadID, requestID)
+	w.interrupted = true
+	tc.before(w, t)
+	taken, err := tc.take(w, t, "tb1")
 	require.NoError(t, err)
 
-	_, err = w.retractor.Retract(t.Context(), threadID, requestID)
+	again, err := tc.take(w, t, "tb1")
+	_, other := tc.take(w, t, "tb2")
 
-	require.ErrorIs(t, err, problem.ErrConflict)
+	require.NoError(t, err)
+	assert.Equal(t, taken, again)
+	assert.Equal(t, "rename it", again.Text)
+	require.ErrorIs(t, other, problem.ErrConflict)
+	assert.Equal(t, ledgerprompt.Outcome{State: ledgerprompt.FateRetracted, TakeBack: "tb1"}, w.state(t).Outcome(requestID))
+}
+
+func (w *world) retract(
+	t *testing.T,
+	takeBack string,
+) (
+	retractor.Result,
+	error,
+) {
+	t.Helper()
+	return w.retractor.Retract(t.Context(), threadID, requestID, takeBack)
+}
+
+func (w *world) unqueue(
+	t *testing.T,
+	takeBack string,
+) (
+	retractor.Result,
+	error,
+) {
+	t.Helper()
+	return w.retractor.Unqueue(t.Context(), threadID, requestID, takeBack)
+}
+
+func (w *world) waits(
+	t *testing.T,
+) {
+	t.Helper()
+	rows, err := queue.Add(queue.Message{RequestID: requestID, Text: "rename it"})
+	require.NoError(t, err)
+	_, _, err = w.ledger.Append(t.Context(), threadID, rows...)
+	require.NoError(t, err)
+}
+
+func TestRetractor_TheSameTakeBackIsAnsweredTheSameAndAnotherConflicts(t *testing.T) {
+	tests := []repeatedCase{
+		{name: "waiting, taken out of the queue", before: (*world).waits, take: (*world).unqueue},
+		{name: "waiting, taken back", before: (*world).waits, take: (*world).retract},
+		{name: "sent, not taken yet", before: (*world).sent, take: (*world).retract},
+		{name: "running", before: (*world).runs, take: (*world).retract},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, tc.run)
+	}
+}
+
+func (w *world) sent(
+	t *testing.T,
+) {
+	t.Helper()
+	w.queued(t, prompt.DeliveryRestart)
+}
+
+func (w *world) runs(
+	t *testing.T,
+) {
+	t.Helper()
+	w.queued(t, prompt.DeliveryType)
+	w.took(t)
 }
 
 func TestRegression_UnqueueNeverInterruptsAMessageThatLeftTheQueue(t *testing.T) {
@@ -249,24 +321,15 @@ func TestRegression_UnqueueNeverInterruptsAMessageThatLeftTheQueue(t *testing.T)
 	w.queued(t, prompt.DeliveryType)
 	w.took(t)
 
-	_, err := w.retractor.Unqueue(t.Context(), threadID, requestID)
+	_, err := w.retractor.Unqueue(t.Context(), threadID, requestID, "tb1")
 
 	require.ErrorIs(t, err, submission.ErrWithProvider)
 	_, running := w.state(t).RunningTurn()
 	assert.True(t, running)
 }
 
-func TestRetractorUnqueue_TakesOutWhatWaits(t *testing.T) {
-	w := newWorld()
-	rows, err := queue.Add(queue.Message{RequestID: requestID, Text: "rename it"})
-	require.NoError(t, err)
-	_, _, err = w.ledger.Append(t.Context(), threadID, rows...)
-	require.NoError(t, err)
+func TestRetractorUnqueue_OfAnUnknownMessageIsNotFound(t *testing.T) {
+	_, err := newWorld().unqueue(t, "tb1")
 
-	taken, err := w.retractor.Unqueue(t.Context(), threadID, requestID)
-	require.NoError(t, err)
-	_, again := w.retractor.Unqueue(t.Context(), threadID, requestID)
-
-	assert.Equal(t, retractor.Result{State: retractor.OutcomeRetracted, Text: "rename it"}, taken)
-	require.ErrorIs(t, again, problem.ErrNotFound)
+	require.ErrorIs(t, err, problem.ErrNotFound)
 }

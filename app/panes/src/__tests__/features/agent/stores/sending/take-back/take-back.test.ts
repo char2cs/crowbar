@@ -2,6 +2,7 @@ import { act } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
 import { delta, ledger, seedFeed } from '@/__tests__/__fixtures__/transcript/ledger-rows'
 import * as commands from '@/features/agent/api/chat/agent-chat-commands'
+import * as reads from '@/features/agent/api/chat/agent-chat-reads'
 import { readDraft } from '@/features/agent/composer/draft/persist/draft-persistence'
 import { sendPrompt } from '@/features/agent/stores/sending/prompt-sender'
 import {
@@ -32,6 +33,7 @@ beforeEach(() => {
   localStorage.clear()
   submit = vi.spyOn(commands, 'submitAgentPrompt').mockResolvedValue(accepted)
   retract = vi.spyOn(commands, 'retractPrompt')
+  vi.spyOn(reads, 'readPromptOutcomes').mockResolvedValue(null)
   stop = vi.spyOn(commands, 'stopChat').mockResolvedValue()
   reported = vi.spyOn(errors, 'report').mockImplementation(() => {})
   toasts = vi.spyOn(toastManager, 'add').mockReturnValue('')
@@ -77,7 +79,11 @@ describe('taking a prompt back', () => {
     expect(sending()).toEqual([])
     retract.mockResolvedValue({ state: 'retracted', text: 'take this back' })
     await expect(retractNewest('w1', 'c1')).resolves.toBe('take this back')
-    expect(retract).toHaveBeenCalledWith('w1', 'c1', sentId(), 'anywhere')
+    expect(retract).toHaveBeenCalledWith(
+      'w1',
+      'c1',
+      expect.objectContaining({ requestId: sentId(), reach: 'anywhere' }),
+    )
     seedFeed('c1', [l.settle(sentId(), false, 'retracted')])
     expect(chatStore.getState().feeds.c1?.order).toEqual([])
   })
@@ -98,7 +104,11 @@ describe('taking a prompt back', () => {
     ])
     retract.mockResolvedValue({ state: 'retracted', text: 'first words' })
     await expect(retractNewest('w1', 'c1')).resolves.toBe('first words')
-    expect(retract).toHaveBeenCalledWith('w1', 'c1', sentId(), 'anywhere')
+    expect(retract).toHaveBeenCalledWith(
+      'w1',
+      'c1',
+      expect.objectContaining({ requestId: sentId(), reach: 'anywhere' }),
+    )
   })
 
   it('symptom 5: Esc after delivery with no output interrupts and restores', async () => {
@@ -106,7 +116,11 @@ describe('taking a prompt back', () => {
     seedFeed('c1', [l.prompt('r1', 'stop that'), l.start('turn-1', 'r1')])
     retract.mockResolvedValue({ state: 'interrupted', text: 'stop that' })
     await expect(retractNewest('w1', 'c1')).resolves.toBe('stop that')
-    expect(retract).toHaveBeenCalledWith('w1', 'c1', 'r1', 'anywhere')
+    expect(retract).toHaveBeenCalledWith(
+      'w1',
+      'c1',
+      expect.objectContaining({ requestId: 'r1', reach: 'anywhere' }),
+    )
     expect(stop).not.toHaveBeenCalled()
   })
 
@@ -217,7 +231,11 @@ describe('taking a prompt back', () => {
     retract.mockResolvedValue({ state: 'retracted', text: 'did it go' })
 
     await expect(retractNewest('w1', 'c1')).resolves.toBe('did it go')
-    expect(retract).toHaveBeenCalledWith('w1', 'c1', sentId(), 'anywhere')
+    expect(retract).toHaveBeenCalledWith(
+      'w1',
+      'c1',
+      expect.objectContaining({ requestId: sentId(), reach: 'anywhere' }),
+    )
   })
 
   it.each<[string, string, (l: ReturnType<typeof ledger>) => unknown, (id: string) => string[]]>([
@@ -277,7 +295,11 @@ describe('taking a prompt back', () => {
     sent.resolve(accepted)
 
     await expect(restored).resolves.toBe('too fast')
-    expect(retract).toHaveBeenCalledWith('w1', 'c1', sentId(), 'anywhere')
+    expect(retract).toHaveBeenCalledWith(
+      'w1',
+      'c1',
+      expect.objectContaining({ requestId: sentId(), reach: 'anywhere' }),
+    )
     expect(sending()).toEqual([])
   })
 
@@ -299,7 +321,7 @@ describe('taking a prompt back', () => {
 describe('the queue the daemon holds', () => {
   const text = 'wait your turn'
   const queued = { requestId: 'q1', text }
-  const gone = new ApiError('unknown prompt: not found', 404)
+  const gone = new ApiError('unknown prompt: not found', 404, 'not_found')
   const offline = new TypeError('Failed to fetch')
 
   it.each([
@@ -324,7 +346,11 @@ describe('the queue the daemon holds', () => {
 
     await expect(takeOut('w1', 'c1', queued)).resolves.toBe(back)
 
-    expect(retract).toHaveBeenCalledWith('w1', 'c1', 'q1', 'queued')
+    expect(retract).toHaveBeenCalledWith(
+      'w1',
+      'c1',
+      expect.objectContaining({ requestId: 'q1', reach: 'queued' }),
+    )
     expect(stop).not.toHaveBeenCalled()
     expect(reported).toHaveBeenCalledTimes(said)
   })
@@ -368,6 +394,7 @@ describe('the queue the daemon holds', () => {
       expect(readDraft('c1')).toBe('')
 
       seedFeed('c1', [l.settle('q1', false, 'retracted')])
+      await flush()
 
       expect(readDraft('c1')).toBe(text)
       expect(open()).toEqual([])
@@ -382,6 +409,7 @@ describe('the queue the daemon holds', () => {
       })
 
       await takeOut('w1', 'c1', queued)
+      await flush()
 
       expect(readDraft('c1')).toBe(text)
       expect(open()).toEqual([])
@@ -391,6 +419,10 @@ describe('the queue the daemon holds', () => {
       const l = await loseTakeBack()
 
       seedFeed('c1', [l.prompt('q1', text)])
+      await flush()
+      expect(open()).toHaveLength(1)
+      seedFeed('c1', [l.settle('q1')])
+      await flush()
 
       expect(readDraft('c1')).toBe('')
       expect(open()).toEqual([])
@@ -410,9 +442,13 @@ describe('the queue the daemon holds', () => {
     seedFeed('c1', [busy().queue('q1', text)])
     retract.mockRejectedValueOnce(new ApiError('it runs', 409, 'prompt_with_provider'))
 
-    await removeQueued('w1', 'c1', 'q1')
+    await removeQueued('w1', 'c1', queued)
 
-    expect(retract).toHaveBeenCalledWith('w1', 'c1', 'q1', 'queued')
+    expect(retract).toHaveBeenCalledWith(
+      'w1',
+      'c1',
+      expect.objectContaining({ requestId: 'q1', reach: 'queued' }),
+    )
     expect(toasts.mock.lastCall?.[0].title).toBe('Its provider already has this prompt')
   })
 })

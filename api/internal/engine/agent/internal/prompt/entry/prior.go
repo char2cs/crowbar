@@ -16,7 +16,7 @@ func Prior(
 	err error,
 ) {
 	prior, ok := st.Receipt(requestID)
-	if !ok && st.Queue().Withdrawn(requestID) {
+	if !ok && st.Queue().IsWithdrawn(requestID) {
 		return prior, false, submission.ErrRequestIDConflict
 	}
 	if !ok {

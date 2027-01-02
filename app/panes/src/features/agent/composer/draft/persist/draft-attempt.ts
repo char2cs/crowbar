@@ -2,21 +2,21 @@ import { readLocal, removeLocal, writeLocal } from '@/lib/persistence/local-stor
 
 interface DraftAttempt {
   threadId: string
-  content: string
+  place: string
 }
 
-const attemptKey = (draftId: string) => `crowbar:draft-attempt:v1:${encodeURIComponent(draftId)}`
+const attemptKey = (draftId: string) => `crowbar:draft-attempt:v2:${encodeURIComponent(draftId)}`
 
 function attemptOf(draftId: string): DraftAttempt | null {
   const stored = readLocal(attemptKey(draftId))
   return stored ? (JSON.parse(stored) as DraftAttempt) : null
 }
 
-export function attemptDraft(draftId: string, content: string): string {
+export function attemptDraft(draftId: string, place: string): string {
   const before = attemptOf(draftId)
-  if (before?.content === content) return before.threadId
+  if (before?.place === place) return before.threadId
   const threadId = crypto.randomUUID()
-  writeLocal(attemptKey(draftId), JSON.stringify({ threadId, content }))
+  writeLocal(attemptKey(draftId), JSON.stringify({ threadId, place }))
   return threadId
 }
 

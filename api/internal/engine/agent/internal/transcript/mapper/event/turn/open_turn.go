@@ -111,7 +111,7 @@ func openCrowbarPrompts(
 	if err != nil {
 		return nil, err
 	}
-	left, err := withdrawCopy(st, src)
+	left, err := withdrawCopies(st, taken)
 	return slices.Concat([]modelledger.Row{row}, joined, ran, left), err
 }
 

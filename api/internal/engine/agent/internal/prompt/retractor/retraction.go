@@ -23,25 +23,23 @@ type retraction struct {
 
 func planRetraction(
 	st ledger.State,
-	requestID string,
+	asked request,
 	held func(modelprompt.Prompt) bool,
 ) (
 	plan retraction,
 	err error,
 ) {
-	prompt, ok := st.Receipt(requestID)
+	prompt, ok := st.Receipt(asked.requestID)
 	if !ok {
-		return retraction{}, fmt.Errorf("prompt %s: %w", requestID, problem.ErrNotFound)
+		return retraction{}, fmt.Errorf("prompt %s: %w", asked.requestID, problem.ErrNotFound)
 	}
 	if prompt.Status != modelprompt.StatusPending {
-		return planInterruption(st, prompt)
+		return planInterruption(st, prompt, asked.id)
 	}
 	if held(prompt) {
 		return retraction{}, submission.ErrWithProvider
 	}
-	rows, err := modelprompt.Settle(st, func(pending modelprompt.Prompt) bool {
-		return pending.RequestID == requestID
-	}, modelprompt.ReasonRetracted)
+	rows, err := modelprompt.TakeBack(st, asked.requestID, asked.id)
 	plan = retraction{result: Result{State: OutcomeRetracted, Text: prompt.Text}, rows: rows}
 	if prompt.Delivery == modelprompt.DeliveryRestart {
 		plan.carrier, plan.cause = prompt.RunnerID, model.AgentExitRetracted
@@ -52,6 +50,7 @@ func planRetraction(
 func planInterruption(
 	st ledger.State,
 	prompt modelprompt.Prompt,
+	takeBack string,
 ) (
 	retraction,
 	error,
@@ -66,10 +65,10 @@ func planInterruption(
 		return retraction{}, err
 	}
 	rows = slices.DeleteFunc(rows, func(row ledger.Row) bool { return row.TurnID != turn.ID })
-	ended, err := modelprompt.EndTurn(st, modelprompt.TurnStatusInterrupted, modelprompt.ReasonRetracted)
+	ended, err := modelprompt.TakeBackTurn(turn, takeBack)
 	return retraction{
 		result:  Result{State: OutcomeInterrupted, Text: prompt.Text},
-		rows:    append(rows, ended...),
+		rows:    append(rows, ended),
 		carrier: turn.RunnerID,
 		cause:   model.AgentExitStopped,
 	}, err

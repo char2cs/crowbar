@@ -14,4 +14,5 @@ type Ended struct {
 	Effort         string `json:"effort,omitempty"`
 	Diff           string `json:"diff,omitempty"`
 	ProviderTurnID string `json:"providerTurnId,omitempty"`
+	TakeBack       string `json:"takeBack,omitempty"`
 }

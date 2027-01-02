@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/char2cs/crowbar/api/internal/app/model/promptview"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger/prompt"
 )
 
 type Prompts interface {
@@ -22,6 +23,7 @@ type Prompts interface {
 		ctx context.Context,
 		id string,
 		requestID string,
+		takeBack string,
 	) (
 		result promptview.RetractView,
 		err error,
@@ -30,8 +32,17 @@ type Prompts interface {
 		ctx context.Context,
 		id string,
 		requestID string,
+		takeBack string,
 	) (
 		result promptview.RetractView,
+		err error,
+	)
+	Outcomes(
+		ctx context.Context,
+		id string,
+		requestIDs []string,
+	) (
+		outcomes map[string]prompt.Outcome,
 		err error,
 	)
 }

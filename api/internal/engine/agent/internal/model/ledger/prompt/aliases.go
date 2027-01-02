@@ -11,11 +11,13 @@ const (
 	DeliveryRestart = ledgerprompt.DeliveryRestart
 	DeliveryType    = ledgerprompt.DeliveryType
 	OriginCrowbar   = ledgerprompt.OriginCrowbar
+	FateRetracted   = ledgerprompt.FateRetracted
 )
 
 type (
-	Prompt = ledgerprompt.Prompt
-	Status = ledgerprompt.Status
+	Outcome = ledgerprompt.Outcome
+	Prompt  = ledgerprompt.Prompt
+	Status  = ledgerprompt.Status
 )
 
 const (
