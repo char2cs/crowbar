@@ -31,3 +31,13 @@ func TestRetract(t *testing.T) {
 		})
 	}
 }
+
+func TestRetract_OnlyWhatIsQueuedWhenAskedSo(t *testing.T) {
+	runs := &fakeRuns{}
+
+	rec := serve(t, newRunsEngine(t, newFake(), runs), "/"+threadID+"/prompts/r-1/retract?only=queued", "")
+
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	require.Equal(t, [2]string{threadID, "r-1"}, runs.unqueued)
+	require.Empty(t, runs.retracted)
+}

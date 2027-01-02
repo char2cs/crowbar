@@ -5,6 +5,7 @@ import * as commands from '@/features/agent/api/chat/agent-chat-commands'
 import { readDraft } from '@/features/agent/composer/draft/persist/draft-persistence'
 import { sendPrompt } from '@/features/agent/stores/sending/prompt-sender'
 import {
+  removeQueued,
   retractNewest,
   sendHeldQueue,
   stopTurn,
@@ -15,7 +16,7 @@ import { applyFeedFrame } from '@/features/agent/stores/feed/feed-folds'
 import { ApiError } from '@/lib/errors/problem/api-error'
 import * as errors from '@/lib/errors/report'
 import { toastManager } from '@/lib/interaction/toast-manager'
-import { resetChatStore } from '@/__tests__/__fixtures__/chat/agent-chat'
+import { resetChatStore, writeChat } from '@/__tests__/__fixtures__/chat/agent-chat'
 import { deferred } from '@/__tests__/__fixtures__/deferred'
 
 let submit: MockInstance<typeof commands.submitAgentPrompt>
@@ -76,7 +77,7 @@ describe('taking a prompt back', () => {
     expect(sending()).toEqual([])
     retract.mockResolvedValue({ state: 'retracted', text: 'take this back' })
     await expect(retractNewest('w1', 'c1')).resolves.toBe('take this back')
-    expect(retract).toHaveBeenCalledWith('w1', 'c1', sentId())
+    expect(retract).toHaveBeenCalledWith('w1', 'c1', sentId(), 'anywhere')
     seedFeed('c1', [l.settle(sentId(), false, 'retracted')])
     expect(chatStore.getState().feeds.c1?.order).toEqual([])
   })
@@ -97,7 +98,7 @@ describe('taking a prompt back', () => {
     ])
     retract.mockResolvedValue({ state: 'retracted', text: 'first words' })
     await expect(retractNewest('w1', 'c1')).resolves.toBe('first words')
-    expect(retract).toHaveBeenCalledWith('w1', 'c1', sentId())
+    expect(retract).toHaveBeenCalledWith('w1', 'c1', sentId(), 'anywhere')
   })
 
   it('symptom 5: Esc after delivery with no output interrupts and restores', async () => {
@@ -105,7 +106,7 @@ describe('taking a prompt back', () => {
     seedFeed('c1', [l.prompt('r1', 'stop that'), l.start('turn-1', 'r1')])
     retract.mockResolvedValue({ state: 'interrupted', text: 'stop that' })
     await expect(retractNewest('w1', 'c1')).resolves.toBe('stop that')
-    expect(retract).toHaveBeenCalledWith('w1', 'c1', 'r1')
+    expect(retract).toHaveBeenCalledWith('w1', 'c1', 'r1', 'anywhere')
     expect(stop).not.toHaveBeenCalled()
   })
 
@@ -216,7 +217,7 @@ describe('taking a prompt back', () => {
     retract.mockResolvedValue({ state: 'retracted', text: 'did it go' })
 
     await expect(retractNewest('w1', 'c1')).resolves.toBe('did it go')
-    expect(retract).toHaveBeenCalledWith('w1', 'c1', sentId())
+    expect(retract).toHaveBeenCalledWith('w1', 'c1', sentId(), 'anywhere')
   })
 
   it.each<[string, string, (l: ReturnType<typeof ledger>) => unknown, (id: string) => string[]]>([
@@ -276,7 +277,7 @@ describe('taking a prompt back', () => {
     sent.resolve(accepted)
 
     await expect(restored).resolves.toBe('too fast')
-    expect(retract).toHaveBeenCalledWith('w1', 'c1', sentId())
+    expect(retract).toHaveBeenCalledWith('w1', 'c1', sentId(), 'anywhere')
     expect(sending()).toEqual([])
   })
 
@@ -296,23 +297,34 @@ describe('taking a prompt back', () => {
 })
 
 describe('the queue the daemon holds', () => {
-  const queued = { requestId: 'q1', text: 'wait your turn' }
+  const text = 'wait your turn'
+  const queued = { requestId: 'q1', text }
   const gone = new ApiError('unknown prompt: not found', 404)
   const offline = new TypeError('Failed to fetch')
 
   it.each([
-    { name: 'gives its text back', answer: () => Promise.resolve('wait your turn'), errors: 0 },
-    { name: 'gives its text back when it is gone', answer: () => Promise.reject(gone), errors: 0 },
-    { name: 'says it failed offline', answer: () => Promise.reject(offline), errors: 1 },
-  ])('$name when a message is taken out', async ({ answer, errors: said }) => {
+    { name: 'gives its text back', answer: () => Promise.resolve(text), back: text, said: 0 },
+    {
+      name: 'gives nothing when another device has it',
+      answer: () => Promise.reject(gone),
+      back: null,
+      said: 0,
+    },
+    {
+      name: 'says it failed offline',
+      answer: () => Promise.reject(offline),
+      back: null,
+      said: 1,
+    },
+  ])('$name when a message is taken out', async ({ answer, back, said }) => {
     seedFeed('c1', [busy().queue('q1', 'wait your turn')])
     retract.mockImplementation(() =>
-      answer().then((text) => ({ state: 'retracted' as const, text })),
+      answer().then((taken) => ({ state: 'retracted' as const, text: taken })),
     )
 
-    await expect(takeOut('w1', 'c1', queued)).resolves.toBe(said ? null : 'wait your turn')
+    await expect(takeOut('w1', 'c1', queued)).resolves.toBe(back)
 
-    expect(retract).toHaveBeenCalledWith('w1', 'c1', 'q1')
+    expect(retract).toHaveBeenCalledWith('w1', 'c1', 'q1', 'queued')
     expect(stop).not.toHaveBeenCalled()
     expect(reported).toHaveBeenCalledTimes(said)
   })
@@ -328,5 +340,79 @@ describe('the queue the daemon holds', () => {
     await sendHeldQueue('w1', 'c1')
     expect(sendQueued).toHaveBeenCalledWith('w1', 'c1')
     expect(reported).toHaveBeenCalledTimes(1)
+  })
+
+  it('comes back to the chat first when its thread is open in the terminal', async () => {
+    const calls: string[] = []
+    writeChat({ id: 'c1', surface: 'terminal' })
+    vi.spyOn(commands, 'switchToNative').mockImplementation(async () => void calls.push('chat'))
+    vi.spyOn(commands, 'sendQueued').mockImplementation(async () => void calls.push('send'))
+
+    await sendHeldQueue('w1', 'c1')
+
+    expect(calls).toEqual(['chat', 'send'])
+  })
+
+  describe('when the answer to a take-back is lost', () => {
+    const open = () => chatStore.getState().unanswered.c1 ?? []
+    const loseTakeBack = async () => {
+      const l = busy()
+      seedFeed('c1', [l.queue('q1', text)])
+      retract.mockRejectedValueOnce(offline)
+      await takeOut('w1', 'c1', queued)
+      return l
+    }
+
+    it('puts the text into the box once the feed shows it was taken out', async () => {
+      const l = await loseTakeBack()
+      expect(readDraft('c1')).toBe('')
+
+      seedFeed('c1', [l.settle('q1', false, 'retracted')])
+
+      expect(readDraft('c1')).toBe(text)
+      expect(open()).toEqual([])
+    })
+
+    it('puts the text into the box when the feed showed it before the answer was lost', async () => {
+      const l = busy()
+      seedFeed('c1', [l.queue('q1', text)])
+      retract.mockImplementationOnce(async () => {
+        seedFeed('c1', [l.settle('q1', false, 'retracted')])
+        throw offline
+      })
+
+      await takeOut('w1', 'c1', queued)
+
+      expect(readDraft('c1')).toBe(text)
+      expect(open()).toEqual([])
+    })
+
+    it('leaves the box alone when it went to the agent', async () => {
+      const l = await loseTakeBack()
+
+      seedFeed('c1', [l.prompt('q1', text)])
+
+      expect(readDraft('c1')).toBe('')
+      expect(open()).toEqual([])
+    })
+
+    it('can be asked again while it is still queued', async () => {
+      await loseTakeBack()
+      retract.mockResolvedValueOnce({ state: 'retracted', text })
+
+      await expect(takeOut('w1', 'c1', queued)).resolves.toBe(text)
+
+      expect(open()).toEqual([])
+    })
+  })
+
+  it('never ends a turn from the list, and says so when the agent has it', async () => {
+    seedFeed('c1', [busy().queue('q1', text)])
+    retract.mockRejectedValueOnce(new ApiError('it runs', 409, 'prompt_with_provider'))
+
+    await removeQueued('w1', 'c1', 'q1')
+
+    expect(retract).toHaveBeenCalledWith('w1', 'c1', 'q1', 'queued')
+    expect(toasts.mock.lastCall?.[0].title).toBe('Its provider already has this prompt')
   })
 })

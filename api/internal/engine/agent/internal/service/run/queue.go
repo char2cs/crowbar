@@ -19,4 +19,12 @@ type Queue interface {
 		retractor.Result,
 		error,
 	)
+	Unqueue(
+		ctx context.Context,
+		threadID string,
+		requestID string,
+	) (
+		retractor.Result,
+		error,
+	)
 }

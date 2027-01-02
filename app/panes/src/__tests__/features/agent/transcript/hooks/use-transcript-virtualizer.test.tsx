@@ -8,7 +8,7 @@ import { useTranscriptScroll } from '@/features/agent/transcript/hooks/pin/use-t
 import { useTranscriptVirtualizer } from '@/features/agent/transcript/hooks/use-transcript-virtualizer'
 
 let restoreRows = () => {}
-beforeEach(() => chatStore.setState({ feeds: {}, sending: {}, refused: {} }))
+beforeEach(() => chatStore.setState({ feeds: {}, sending: {}, refused: {}, unanswered: {} }))
 afterEach(() => {
   restoreRows()
   vi.unstubAllGlobals()
