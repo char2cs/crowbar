@@ -40,7 +40,7 @@ impl Face<'_> {
             name: self.told_name(),
             detail: self.told_detail(turns),
             badges: self.told_badges(),
-            spins: self.is_busy(),
+            dots: self.is_busy().then(|| self.dots().to_owned()),
             words: self.words(),
         }
     }
@@ -90,7 +90,7 @@ mod tests {
 
     use sidebar::Row;
     use slotview::{Badge, Tone};
-    use ui::{IconName, Motion, Rotation};
+    use ui::{FlickerSpinner, IconName, Motion, Rotation};
 
     use super::*;
     use crate::test_support::rows::{subtitle, thread, waiting, working};
@@ -122,7 +122,7 @@ mod tests {
         let detail: Vec<_> = told.detail.iter().map(|part| part.text.as_str()).collect();
         assert_eq!(detail, ["2 changes"], "the line that is shown now");
         assert_eq!(told.badges, [small("3".to_owned(), Tone::Positive)]);
-        assert!(told.spins);
+        assert_eq!(told.dots.as_deref(), Some(FlickerSpinner::pattern_for("a")));
         assert_eq!(told.words.as_deref(), Some("Working, tide-work, 2 changes"));
     }
 
@@ -133,6 +133,6 @@ mod tests {
         assert_eq!(told.detail.len(), 1);
         assert_eq!(told.detail[0].text, "Waiting for you");
         assert_eq!(told.detail[0].tone, RunningTone::Waiting);
-        assert!(!told.spins);
+        assert_eq!(told.dots, None);
     }
 }

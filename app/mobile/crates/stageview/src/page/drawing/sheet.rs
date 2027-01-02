@@ -5,12 +5,13 @@ use gpui::{
     px,
 };
 use stage::{Page, Scene, Sides};
-use ui::{Surface, Theme};
+use ui::Theme;
 use webview::Touches;
 
 use crate::glass::header_place::HeaderPlace;
 use crate::page::body::Body;
 use crate::page::drawing::bar::middle_of_the_bar;
+use crate::page::drawing::ground::surface_of;
 use crate::page::part::part;
 use crate::page::standing::Standing;
 use crate::stage_view::StageView;
@@ -28,10 +29,12 @@ impl StageView {
         cx: &mut Context<'_, Self>,
     ) -> Div {
         let id = part("page", seen.page);
-        let palette = Theme::of(window, cx).palette(Surface::Window);
-        let ground = self.filled(seen.page, cx).ground.clone();
+        let palette = Theme::of(window, cx).palette(surface_of(seen.page));
         let corners = corners_of(seen.round);
-        ground.update(cx, |ground, cx| ground.round(corners, cx));
+        let ground = self.filled(seen.page, cx).ground.clone();
+        let ground = ground.inspect(|ground| {
+            ground.update(cx, |ground, cx| ground.round(corners, cx));
+        });
         let page = div()
             .debug_selector(move || id.to_string())
             .absolute()
@@ -42,7 +45,7 @@ impl StageView {
             .child(
                 over()
                     .left(px(-seen.reach()))
-                    .child(ground)
+                    .children(ground)
                     .child(round(over(), corners).bg(palette.pane_chrome_bg())),
             )
             .child(self.contents((seen, scene), window, cx))

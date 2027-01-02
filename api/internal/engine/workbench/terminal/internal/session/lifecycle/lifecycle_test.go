@@ -72,7 +72,7 @@ func newRig(
 	reaps := &lifecycle.Tracker{}
 	reg := lifecycle.NewRegistry()
 	persister := persist.New(store, t.TempDir(), time.Now)
-	return &rig{reg: reg, reaps: reaps, store: store, life: lifecycle.New(reg, persister, reaps, time.Now)}
+	return &rig{reg: reg, reaps: reaps, store: store, life: lifecycle.New(reg, persister, reaps)}
 }
 
 func (r *rig) knows(

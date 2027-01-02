@@ -52,7 +52,7 @@ impl Workspace {
 mod tests {
     use gpui::{App, TestAppContext, Window, rgb};
     use gpui_kit::component::Theme as KitTheme;
-    use ui::{Appearance, SpaceLook, SpaceTint, ThemeMode};
+    use ui::{Appearance, SpaceLook, SpaceTint, ThemeMode, Vibrancy};
 
     use super::*;
     use crate::test_support::screen::Screen;
@@ -122,6 +122,27 @@ mod tests {
             let told = pages.each_ref().map(|page| screen.has_the_look(page));
             assert_eq!(told, [true; 2], "{name}: the chat and a dialog");
         }
+    }
+
+    #[gpui::test]
+    fn a_page_in_a_tab_has_the_desktop_s_colors_and_the_chat_the_space_s(cx: &mut TestAppContext) {
+        let mut screen = Screen::open(cx);
+        screen.open_file("one.md");
+        screen.place_the_chat(600.0);
+        let (tab, chat) = (screen.shown_page(), screen.chat());
+        for page in [&tab, &chat] {
+            screen.say_ready(page);
+        }
+        screen.cx.update(|window, cx| {
+            Theme::app(cx).with_vibrancy(Vibrancy::Veiled).install(cx);
+            let blue = rgb(BLUE);
+            let tint = SpaceTint::of(blue, Appearance::Light).with_solid(blue);
+            let look = SpaceLook::new(tint.with_pane_alpha(0.6));
+            Theme::wear(window.window_handle().window_id(), look, cx);
+        });
+        let colors = [ideshell::tokens_of, ideshell::ground_tokens_of];
+        assert_eq!(colors.map(|of| screen.wears(&tab, of)), [true, false]);
+        assert_eq!(colors.map(|of| screen.wears(&chat, of)), [false, true]);
     }
 
     #[gpui::test]

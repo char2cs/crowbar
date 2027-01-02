@@ -47,7 +47,7 @@ describe('reduceSession', () => {
     },
     {
       name: 'opens the files view on the path of the params',
-      message: message({ params: { threadId: 'ws-9', ...revealParams('src/a.ts') } }),
+      message: message({ params: { threadId: 'ws-9', ...revealParams('src/a.ts', 1) } }),
       expected: {
         ...INITIAL_SESSION,
         wsId: 'ws-9',
@@ -59,20 +59,29 @@ describe('reduceSession', () => {
     expect(reduceSession(INITIAL_SESSION, input)).toEqual(expected)
   })
 
-  it('reveals the path of an activation again each time, even for the same path', () => {
-    const once = reduceSession(
-      OPEN,
-      message({ event: 'activate', params: { ...revealParams('a.ts') } }),
-    )
-    const twice = reduceSession(
-      once,
-      message({ event: 'activate', params: { ...revealParams('a.ts') } }),
-    )
+  it.each(['activate', 'deactivate'] as const)(
+    'turns an open conversation to each file that is asked for, told by %s',
+    (event) => {
+      const conversation: ReviewSession = { ...OPEN, view: 'conversation' }
+      const again = message({ event, params: { ...revealParams('a.ts', 2) } })
 
-    expect(once.reveal).toEqual({ path: 'a.ts', nonce: 2 })
-    expect(twice.reveal).toEqual({ path: 'a.ts', nonce: 3 })
-    expect(twice.view).toBe('files')
-  })
+      const asked = reduceSession(conversation, again)
+
+      expect(asked).toMatchObject({ view: 'files', reveal: { path: 'a.ts', nonce: 2 } })
+    },
+  )
+
+  it.each(['activate', 'deactivate'] as const)(
+    'stays where the person went when %s only repeats an old wish',
+    (event) => {
+      const conversation: ReviewSession = { ...OPEN, view: 'conversation' }
+      const repeated = message({ event, params: { ...revealParams('a.ts', 1) } })
+
+      const told = reduceSession(conversation, repeated)
+
+      expect(told).toMatchObject({ view: 'conversation', reveal: OPEN.reveal })
+    },
+  )
 
   it.each([
     { event: 'deactivate', active: false },

@@ -1,5 +1,6 @@
+use std::collections::HashMap;
 use std::future::Future;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
 use http::{HeaderValue, Request};
@@ -10,7 +11,7 @@ use tokio::time::timeout;
 use crate::error::Error;
 use crate::host::hosts::HostRegistry;
 use crate::transport::remote::dial::{Dialled, PairedHost, Reached, keep_first, race};
-use crate::transport::remote::link::{Era, EraStream, until_one_era};
+use crate::transport::remote::link::{Era, EraStream, Heard, HeardStream, until_one_era};
 use crate::transport::remote::secrets::TokenStore;
 
 pub(crate) const REMOTE_BODY_LIMIT: usize = 256 * 1024 * 1024;
@@ -22,6 +23,7 @@ pub(crate) struct RemoteHosts {
     registry: Arc<HostRegistry>,
     tokens: Arc<dyn TokenStore>,
     era: Era,
+    heard: Mutex<HashMap<HostId, Heard>>,
 }
 
 impl RemoteHosts {
@@ -33,7 +35,16 @@ impl RemoteHosts {
             registry,
             tokens,
             era: Era::default(),
+            heard: Mutex::default(),
         }
+    }
+
+    pub(crate) fn heard(
+        &self,
+        host: &HostId,
+    ) -> Heard {
+        let mut heard = self.heard.lock().unwrap_or_else(PoisonError::into_inner);
+        heard.entry(host.clone()).or_default().clone()
     }
 
     pub(crate) fn registry(&self) -> &Arc<HostRegistry> {
@@ -84,7 +95,10 @@ impl RemoteHosts {
         let dialling = self.dial_paired(host);
         let dialled = era.run_until_cancelled(dialling).await?;
         Some(dialled.map(|(dialled, authorization)| Reached {
-            stream: Box::new(EraStream::new(dialled.tls, era.clone())),
+            stream: Box::new(EraStream::new(
+                HeardStream::new(dialled.tls, self.heard(host)),
+                era.clone(),
+            )),
             authorization,
             era,
         }))
@@ -95,7 +109,7 @@ impl RemoteHosts {
         host: &HostId,
     ) -> Result<(Dialled, HeaderValue), Error> {
         let paired = PairedHost::load(&self.registry, &self.tokens, host).await?;
-        let (dialled, slower) = race(paired.hosts).await?;
+        let (dialled, slower) = race(paired.hosts, &self.heard(host)).await?;
         let place = (host.clone(), dialled.endpoint.clone());
         tokio::spawn(keep_first(Arc::clone(&self.registry), place, slower));
         Ok((dialled, paired.authorization))

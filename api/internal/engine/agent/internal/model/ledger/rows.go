@@ -2,6 +2,7 @@ package ledger
 
 import (
 	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger/work"
 )
 
 func DecodeBody[B any](
@@ -24,6 +25,8 @@ func NewRow[B any](
 ) {
 	return ledgerrow.NewRow[B](kind, turnID, scope, body)
 }
+
+func RunBefore(page []ledgerrow.Row) *Run { return work.RunBefore(page) }
 
 func Preview(
 	r ledgerrow.Row,

@@ -2,16 +2,29 @@ use protocol::{Breakpoint, ShellFrame, ThemeTokens};
 use webview::Color;
 
 use crate::catalog::Surface;
+use crate::pane_host::reconcile::Ground;
 
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct WindowLook {
     pub theme: Option<ThemeTokens>,
+    pub tab_theme: Option<ThemeTokens>,
     pub background: Option<Color>,
     pub sidebar_background: Option<Color>,
     pub breakpoints: Option<Vec<Breakpoint>>,
 }
 
 impl WindowLook {
+    pub(crate) fn on(
+        self,
+        ground: Ground,
+    ) -> Self {
+        let own = self.tab_theme.clone().filter(|_| ground == Ground::Tabs);
+        Self {
+            theme: own.or(self.theme),
+            ..self
+        }
+    }
+
     pub(crate) fn frames_since(
         &self,
         before: &Self,

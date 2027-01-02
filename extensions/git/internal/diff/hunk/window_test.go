@@ -3,6 +3,7 @@ package hunk_test
 import (
 	"errors"
 	"fmt"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -198,5 +199,26 @@ func TestWindowRefusesALineTooLongToShow(t *testing.T) {
 
 	if !errors.Is(err, output.ErrTooLarge) {
 		t.Fatalf("err = %v", err)
+	}
+}
+
+func TestRegression_WindowHandsALargePatchOverWithoutACopy(t *testing.T) {
+	window := hunk.NewWindow(hunk.Span{})
+	line := "+" + strings.Repeat("a", 1023) + "\n"
+	_, err := window.Write([]byte("@@ -0,0 +1,1024 @@\n" + strings.Repeat(line, 1024)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var before, after runtime.MemStats
+	runtime.ReadMemStats(&before)
+
+	patch := window.Patch()
+
+	runtime.ReadMemStats(&after)
+	if !strings.HasSuffix(patch.Text, line) {
+		t.Fatalf("the patch has %d bytes", len(patch.Text))
+	}
+	if spent := after.TotalAlloc - before.TotalAlloc; spent > 1<<19 {
+		t.Fatalf("handing over 1 MB took %d bytes", spent)
 	}
 }

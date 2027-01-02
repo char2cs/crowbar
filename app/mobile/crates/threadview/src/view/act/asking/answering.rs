@@ -1,4 +1,4 @@
-use gpui::{Context, point, px};
+use gpui::Context;
 use sheet::Answer;
 use sidebar::{Command, Intent};
 
@@ -27,9 +27,6 @@ impl View {
             },
             Answer::PickPlace { place } => self.pick_place(place, cx),
             Answer::Closed { id } if id == FOLDERS => self.browse = None,
-            Answer::Carry { row, at, phase } => {
-                self.carry(row, (point(px(at.x), px(at.y)), *phase), cx);
-            },
             Answer::Landed => self.landed(cx),
             Answer::Keyboard { height, .. } => {
                 self.keyboard = *height;

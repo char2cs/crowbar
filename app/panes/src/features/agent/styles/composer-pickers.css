@@ -595,3 +595,13 @@
   margin: 2px 0 0 auto;
   color: var(--primary);
 }
+.new-thread .thread-picker {
+  flex: none;
+  padding: 0 12px;
+}
+:root[data-platform='ios'] .agent-chat .slash {
+  max-height: calc(var(--visible-height, 100dvh) - var(--safe-top, 0px) - 136px);
+}
+:root[data-platform='ios'] .agent-chat .slash .pf {
+  display: none;
+}

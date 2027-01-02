@@ -1,7 +1,7 @@
 import { ANSWER, SPACES, THREADS } from '../../computer/household.mjs'
 import { fits } from '../../driver/fits.mjs'
 import { id, row, words } from '../../driver/target.mjs'
-import { assert } from '../../../lib/wait.mjs'
+import { assert, until } from '../../../lib/wait.mjs'
 import { chosenSpace, start } from '../../moves/connect.mjs'
 import { openThread } from '../../moves/walk.mjs'
 
@@ -47,7 +47,7 @@ async function leadsBackTo(phone, target) {
   phone.step('tap the status bar')
   assert(!(await isSeen(phone, target)), 'what stands at the top was scrolled away')
   await tapTheStatusBar(phone)
-  assert(await isSeen(phone, target), 'the page in front came to its top')
+  await until('the page in front to come to its top', () => isSeen(phone, target))
 }
 
 async function isSeen(phone, target) {

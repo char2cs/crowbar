@@ -274,7 +274,6 @@
             {"text": "Waiting for you", "tone": "waiting", "font": "text"}
           ],
           "badges": [{"text": "3", "tone": "muted", "font": "mono"}],
-          "spins": false,
           "words": "Waiting for you"
         },
         {
@@ -287,7 +286,7 @@
             {"text": "−6", "tone": "negative", "font": "mono"}
           ],
           "badges": [{"text": "3", "tone": "muted", "font": "mono"}],
-          "spins": true,
+          "dots": "syncing",
           "words": "Working, tide-work +7 −6"
         }
       ],
@@ -310,7 +309,6 @@
                 {"text": "Waiting for you", "tone": "waiting", "font": "text"}
               ],
               "badges": [{"text": "3", "tone": "muted", "font": "mono"}],
-              "spins": false,
               "words": "Waiting for you"
             },
             {
@@ -323,7 +321,7 @@
                 {"text": "−6", "tone": "negative", "font": "mono"}
               ],
               "badges": [{"text": "3", "tone": "muted", "font": "mono"}],
-              "spins": true,
+              "dots": "syncing",
               "words": "Working, tide-work +7 −6"
             }
           ]
@@ -343,7 +341,7 @@
                 {"text": "−6", "tone": "negative", "font": "mono"}
               ],
               "badges": [{"text": "3", "tone": "muted", "font": "mono"}],
-              "spins": true,
+              "dots": "syncing",
               "words": "Working, tide-work +7 −6"
             }
           ]
@@ -1192,6 +1190,39 @@
   "elementRoles": ["button", "heading", "text", "field", "search", "tab", "image"],
   "elementStates": ["selected", "disabled", "expanded", "collapsed"],
   "dropOperations": ["move", "forbidden", "cancel"],
+  "dotPatterns": [
+    "bar-chart",
+    "bounce",
+    "busy",
+    "classic-loading",
+    "comet",
+    "dot-dot-dot",
+    "flash",
+    "framer-loading",
+    "galaxy",
+    "gradient",
+    "importing",
+    "infinite",
+    "initialising",
+    "loading",
+    "loading-gifs",
+    "loading-graph",
+    "newton",
+    "pacman",
+    "ripple",
+    "rocket",
+    "rolling-dice",
+    "saving",
+    "searching",
+    "sleepy",
+    "syncing",
+    "target",
+    "the-claw",
+    "the-great-wave",
+    "tiny-spinner",
+    "tumbleweed",
+    "unboxing"
+  ],
   "runningTones": ["neutral", "muted", "waiting", "positive", "negative", "accent"],
   "runningFonts": ["text", "provisional", "mono", "heading"],
   "runningTiles": [

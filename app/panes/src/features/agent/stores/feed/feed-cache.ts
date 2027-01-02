@@ -3,6 +3,7 @@ import { commit, getDB } from '@/lib/persistence/idb/idb'
 import { WriteQueue } from '@/lib/persistence/idb/write-queue'
 import { ItemMap } from '@/features/agent/stores/item/item-map'
 import type { CachedFeed } from '@/features/agent/stores/feed/cached-feed'
+import { workAhead } from '@/features/agent/transcript/lib/layout/work-groups'
 import type { ChatFeed } from '@/features/agent/stores/prompt/chat-feed'
 
 const FEED_SCHEMA = 3
@@ -35,18 +36,20 @@ function keptScopes(feed: ChatFeed, keep: Set<string>): Record<string, string[]>
 }
 
 function snapshot(feed: ChatFeed): { rows: Rows; cursor: FeedCursor } {
-  const order = feed.order.slice(cutAt(feed))
+  const cut = cutAt(feed)
+  const order = feed.order.slice(cut)
   const listedByFacts = [...feed.facts.shells, ...feed.facts.liveSubagents]
   const keep = new Set([...order, ...listedByFacts])
   const scoped = keptScopes(feed, keep)
   Object.values(scoped).forEach((ids) => ids.forEach((id) => keep.add(id)))
   const items = feed.items.all().filter((item) => keep.has(item.id))
+  const earlierWork = workAhead(feed.order, feed.items, cut, feed.earlierWork)
   const trimmed = order.length < feed.order.length
   const first = trimmed ? Math.min(...order.map((id) => feed.items.get(id)?.seq || Infinity)) : 0
   const { liveTail: _t, live: _l, liveN: _n, items: _i, ...held } = feed
   const { status: _s, error: _e, older: _o, grouping: _g, ...rest } = held
   return {
-    rows: { ...rest, order, scoped, items, liveReasoning: null },
+    rows: { ...rest, order, earlierWork, scoped, items, liveReasoning: null },
     cursor: {
       seq: feed.seq,
       from: trimmed && first !== Infinity ? Math.max(feed.from, first - 1) : feed.from,

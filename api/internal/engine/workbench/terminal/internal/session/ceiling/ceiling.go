@@ -1,8 +1,10 @@
 package ceiling
 
 import (
+	"cmp"
 	"context"
 	"slices"
+	"strings"
 
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/session/entry"
 	"github.com/char2cs/crowbar/api/internal/engine/workbench/terminal/internal/session/lifecycle"
@@ -52,13 +54,13 @@ func byLastActive(
 	a candidate,
 	b candidate,
 ) int {
-	return a.lastActive.Compare(b.lastActive)
+	return cmp.Or(a.lastActive.Compare(b.lastActive), strings.Compare(a.ent.ID, b.ent.ID))
 }
 
 func sortOldestFirst(
 	cs []candidate,
 ) {
-	slices.SortStableFunc(cs, byLastActive)
+	slices.SortFunc(cs, byLastActive)
 }
 
 func (c *Ceiling) oldestFirst() (

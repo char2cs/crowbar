@@ -172,7 +172,7 @@ function release(chatId: string, attachment: Attachment) {
 function feedFrameOf(hostId: string, f: Frame): FeedFrame | undefined {
   switch (f.t) {
     case ROW:
-      return { type: ROW, row: f.row as unknown as LedgerRow, from: f.from }
+      return { type: ROW, row: f.row as unknown as LedgerRow, from: f.from, earlier: f.earlier }
     case 'synced':
       return { type: 'ready', epoch: epochs.of(hostId) ?? '' }
     case 'closed':
@@ -300,8 +300,7 @@ export async function loadOlder(chatId: string) {
   noteOlder(chatId, undefined)
   try {
     const page = await readOlderRows(attachment.hostId, chatId, from)
-    const earlier = page.more ? page.from : 0
-    if (attachments.of(chatId) === attachment) prependRows(chatId, from, page.rows, earlier)
+    if (attachments.of(chatId) === attachment) prependRows(chatId, from, page)
   } catch (err) {
     reportBackground(err, { action: 'Load older messages' })
     if (attachments.of(chatId) === attachment) noteOlder(chatId, 'missing')
