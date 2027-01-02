@@ -225,7 +225,8 @@ final class RunningCard: GlassLayer {
     surface.ground.frame = full.offsetBy(dx: -surface.frame.minX, dy: -surface.frame.minY)
     surface.ground.layoutIfNeeded()
     apron.frame = full
-    apron.cover(from: surface.frame.minY - full.minY, to: surface.frame.midY - full.minY)
+    let shoulder = surface.frame.minY - full.minY
+    apron.cover(from: shoulder - CardShape.edge, to: shoulder)
     let raised = min(max(value, 0), 1)
     controls.isHidden = isTyping
     layTheList(at: value, raised: raised, in: shape)

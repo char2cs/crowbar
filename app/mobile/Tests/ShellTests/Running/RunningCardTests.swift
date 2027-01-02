@@ -259,8 +259,8 @@ final class RunningCardTests: XCTestCase {
       let page = place.page.rect
       XCTAssertEqual(card.apron.frame, page)
       let places = card.apron.fade.locations?.map { page.minY + $0.doubleValue * page.height }
-      XCTAssertEqual(places?.first ?? 0, card.surface.frame.minY, accuracy: 0.5)
-      XCTAssertEqual(places?.last ?? 0, card.surface.frame.midY, accuracy: 0.5)
+      XCTAssertEqual(places?.first ?? 0, card.surface.frame.minY - 10, accuracy: 0.5)
+      XCTAssertEqual(places?.last ?? 0, card.surface.frame.minY, accuracy: 0.5)
     }
     XCTAssertEqual(card.apron.ground.backgroundColor, look.colors.surface.ink)
     XCTAssertEqual(card.apron.ground.veil.backgroundColor, place.veil.ink)
