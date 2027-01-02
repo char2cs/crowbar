@@ -194,6 +194,7 @@ icon_names! {
     "at" { At: regular },
     "camera" { Camera: regular },
     "circle" { CircleFill: fill },
+    "clock" { Clock: regular },
     "file-code" { FileCode: regular },
     "file-image" { FileImage: regular },
     "folder-simple" { FolderSimple: regular },
