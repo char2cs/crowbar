@@ -26,7 +26,13 @@ const rows = [
 
 type TreeLocks = Parameters<typeof treeDropTargets>[2]
 
-const free: TreeLocks = { busy: new Set(), off: new Set(), frozen: new Set() }
+const free: TreeLocks = {
+  busy: new Set(),
+  off: new Set(),
+  frozen: new Set(),
+  threadless: new Set(),
+  folderless: new Set(),
+}
 
 const modes = (subject: string, target: string, locks: Partial<TreeLocks> = {}) =>
   treeDropTargets(rows, subject, { ...free, ...locks })!.targets[target]!.modes

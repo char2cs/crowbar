@@ -53,6 +53,8 @@ export function treeLocks({ rows, facts }: SpaceRows) {
     busy: where((_, held) => !held.ready),
     off: where((_, held) => held.ownerOff),
     frozen: where((row, held) => held.ownerOff && (row.kind === 'folder' || held.owner !== null)),
+    threadless: where((_, held) => held.folder !== undefined && !held.thread),
+    folderless: where((_, held) => held.thread !== undefined && !held.folder),
   }
 }
 

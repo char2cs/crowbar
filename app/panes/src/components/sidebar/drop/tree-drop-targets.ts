@@ -14,6 +14,8 @@ interface TreeLocks {
   busy: ReadonlySet<string>
   off: ReadonlySet<string>
   frozen: ReadonlySet<string>
+  threadless: ReadonlySet<string>
+  folderless: ReadonlySet<string>
 }
 
 interface Drop {
@@ -39,11 +41,13 @@ function modesOn(subject: SidebarRow, target: SidebarRow, locks: TreeLocks): All
   if (locks.busy.has(subject.id) || locks.busy.has(target.id)) return NO_MODES
   if (locks.frozen.has(subject.id)) return NO_MODES
   const allowed = SIDEBAR_DROP_POLICY.allowedModes([subject], { ...target, inTree: true })
-  const beside = target.parentId === null || !locks.off.has(target.parentId)
+  const needsFolder = locks.threadless.has(subject.id)
+  const holds = (id: string) => !locks.off.has(id) && !(needsFolder && locks.folderless.has(id))
+  const beside = target.parentId === null || holds(target.parentId)
   return {
     before: allowed.before && beside,
     after: allowed.after && beside,
-    into: allowed.into && !locks.off.has(target.id),
+    into: allowed.into && holds(target.id),
   }
 }
 

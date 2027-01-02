@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { moveRow } from '@/features/window/row-commands/row-move'
 import { spaceRows } from '@/features/window/space-rows/space-rows'
 import { treeDropTargets } from '@/components/sidebar/drop/tree-drop-targets'
+import { ALL_MODES } from '@/components/tree-dnd/policy/drop-core'
 import { treeLocks } from '@/features/window/row-commands/row-intents'
 import { spaceTree } from '@/core/entities/sidebar/tree/space-tree'
 import { entityStore } from '@/core/entities/entity/entity-store'
@@ -247,5 +248,27 @@ describe('a dropped worktree row', () => {
     const offered = treeDropTargets(held.rows, 'plain', treeLocks(held))!
 
     expect(offered.targets.owner!.modes).toEqual({ before: false, after: false, into: false })
+  })
+
+  it.each([
+    ['notes', 'plain', { before: true, after: true, into: false }],
+    ['notes', 'owner', { before: false, after: false, into: true }],
+    ['notes', 'hung', { before: false, after: false, into: false }],
+    ['notes', 'peer', ALL_MODES],
+    ['notes', 'lead', ALL_MODES],
+    ['peer', 'plain', ALL_MODES],
+    ['peer', 'hung', ALL_MODES],
+    ['spare', 'hung', ALL_MODES],
+  ])('offers %s only the places on %s that can hold it', (subject, target, modes) => {
+    branches(under)
+    putEntities('thread', [
+      threadRecord({ thread: 'hung', folderId: 'dev', parentThreadId: 'plain', order: 1 }),
+      threadRecord({ thread: 'spare', folderId: 'dev', order: 4 }),
+    ])
+    const held = drawn()
+
+    const offered = treeDropTargets(held.rows, subject, treeLocks(held))!
+
+    expect(offered.targets[target]!.modes).toEqual(modes)
   })
 })
