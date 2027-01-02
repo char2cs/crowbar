@@ -26,6 +26,7 @@ func (e *Executor[T]) Create(
 	id string,
 	name string,
 	root string,
+	theme string,
 ) (
 	created space.Space,
 	err error,
@@ -42,7 +43,7 @@ func (e *Executor[T]) Create(
 			created = existing
 			return nil
 		}
-		created = space.Space{ID: id, Name: name, Root: root, Order: nextOrder(all)}
+		created = space.Space{ID: id, Name: name, Root: root, Order: nextOrder(all), Theme: theme}
 		return saveAndAnnounce(ctx, tx, created)
 	})
 	return created, err
@@ -137,6 +138,54 @@ func (e *Executor[T]) ClearIcon(
 			error,
 		) {
 			current.Icon = space.Icon{ImageVersion: current.Icon.ImageVersion}
+			return current, nil
+		},
+	)
+}
+
+func (e *Executor[T]) SetTheme(
+	ctx context.Context,
+	id string,
+	theme string,
+) (
+	space.Space,
+	error,
+) {
+	return e.edit(
+		ctx,
+		id,
+		func(
+			current space.Space,
+		) (
+			space.Space,
+			error,
+		) {
+			current.Theme = theme
+			return current, nil
+		},
+	)
+}
+
+func (e *Executor[T]) OfferTheme(
+	ctx context.Context,
+	id string,
+	theme string,
+) (
+	space.Space,
+	error,
+) {
+	return e.edit(
+		ctx,
+		id,
+		func(
+			current space.Space,
+		) (
+			space.Space,
+			error,
+		) {
+			if current.Theme == "" {
+				current.Theme = theme
+			}
 			return current, nil
 		},
 	)

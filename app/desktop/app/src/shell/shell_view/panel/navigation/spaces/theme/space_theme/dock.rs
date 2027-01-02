@@ -38,10 +38,10 @@ mod tests {
         theme.field_mut().place(gradient::Point::new(121.0, 84.0));
         theme.field_mut().add();
         theme.set_opacity(0.8);
-        save(&mut opened, "a", &theme);
         opened.shell.update(&mut opened.window, |shell, _| {
             shell.data.list_projects(&["a"]);
         });
+        save(&mut opened, "a", &theme);
         opened.window.run_until_parked();
         let on_the_left = chrome_ink(&mut opened);
         dock(&mut opened, DockSide::Right);
@@ -88,10 +88,10 @@ mod tests {
         theme.field_mut().place(gradient::Point::new(121.0, 84.0));
         theme.field_mut().add();
         theme.set_opacity(0.8);
-        save(&mut opened, "a", &theme);
         opened.shell.update(&mut opened.window, |shell, _| {
             shell.data.list_projects(&["a"]);
         });
+        save(&mut opened, "a", &theme);
         opened.window.run_until_parked();
         let narrow = behind_the_sidebar(&mut opened);
         drag_the_sidebar_to(&mut opened, 560.0);

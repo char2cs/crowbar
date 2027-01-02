@@ -51,6 +51,9 @@ flows:
   - id: UF-SPC-07
     area: SPC
     destination: "shell"
+  - id: UF-SPC-08
+    area: SPC
+    destination: "Engine"
   - id: UF-TRE-01
     area: TRE
     destination: "git ext"

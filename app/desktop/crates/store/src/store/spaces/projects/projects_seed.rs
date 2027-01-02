@@ -17,6 +17,14 @@ impl Store {
         self.hub.edit(|state| list(state, ids));
     }
 
+    pub fn paint_project(
+        &self,
+        id: &str,
+        theme: &str,
+    ) {
+        self.hub.edit(|state| paint(state, id, theme));
+    }
+
     pub fn sync_projects(&self) {
         self.hub.edit(sync);
     }
@@ -122,6 +130,18 @@ fn list(
     for (&id, order) in ids.iter().zip(0..) {
         host.store.spaces.put(id, 1, named(id, order));
         host.store.apply(synced(&format!("space:{id}")));
+    }
+}
+
+fn paint(
+    state: &mut State,
+    id: &str,
+    theme: &str,
+) {
+    for host in &mut state.hosts {
+        host.store
+            .spaces
+            .alter(id, |space| theme.clone_into(&mut space.theme));
     }
 }
 

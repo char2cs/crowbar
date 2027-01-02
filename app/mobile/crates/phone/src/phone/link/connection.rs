@@ -102,7 +102,6 @@ fn daemons(
 
 #[cfg(test)]
 mod tests {
-    use gradient::SpaceTheme;
     use keymap::ShellCommand;
     use settings::{KEYBINDING_OVERRIDES, Key, LookChoice, Write as _};
     use sidebar::HostChoice as _;
@@ -125,7 +124,6 @@ mod tests {
             let listed = started.places().hosts();
             let listed: Vec<_> = listed.iter().map(|host| host.id.as_str()).collect();
             assert_eq!(listed, hosts);
-            assert_eq!(started.theme(None), SpaceTheme::default());
         }
     }
 

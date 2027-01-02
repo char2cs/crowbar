@@ -1,5 +1,5 @@
 mod approval;
-mod following;
+pub(crate) mod following;
 mod hearing;
 mod opening;
 #[cfg(test)]
@@ -26,7 +26,10 @@ impl Panels {
         let backend = Rc::clone(&source.settings);
         Self {
             settings: SettingsPanel::new(source, Rc::clone(voice)),
-            theme: ThemePanel::new(backend, Rc::clone(voice)),
+            theme: ThemePanel::new(
+                (backend, Rc::clone(voice)),
+                (Rc::clone(&ports.places), Rc::clone(&ports.sink)),
+            ),
             approval: None,
         }
     }

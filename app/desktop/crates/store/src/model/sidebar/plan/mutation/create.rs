@@ -67,8 +67,25 @@ pub(crate) fn space(
     host: &HostId,
     id: &str,
 ) -> Plan {
+    created((json!({NAME: name, "path": folder}), folder), host, id)
+}
+
+pub(crate) fn themed_space(
+    (name, folder, theme): (&str, &str, &str),
+    host: &HostId,
+    id: &str,
+) -> Plan {
+    let body = json!({NAME: name, "path": folder, "theme": theme});
+    created((body, folder), host, id)
+}
+
+fn created(
+    (body, folder): (serde_json::Value, &str),
+    host: &HostId,
+    id: &str,
+) -> Plan {
     let call = Call::post(daemonapi::Route::spaces())
-        .json(json!({NAME: name, "path": folder}))
+        .json(body)
         .idempotent(id);
     Plan::of(host.as_str(), vec![call])
         .then(After::SelectProject(id.to_owned()))

@@ -6,4 +6,5 @@ type Space struct {
 	Root  string
 	Icon  Icon
 	Order int
+	Theme string
 }

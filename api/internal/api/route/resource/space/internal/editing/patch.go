@@ -19,8 +19,8 @@ func patch(
 			response.Fail(c, problem.New(problem.InvalidArgument, err.Error()))
 			return
 		}
-		if in.Order == nil && in.Name == nil {
-			response.Fail(c, problem.New(problem.InvalidArgument, "order or name is required"))
+		if in == (patchBody{}) {
+			response.Fail(c, problem.New(problem.InvalidArgument, "order, name or theme is required"))
 			return
 		}
 		if err := apply(c, editor, in); err != nil {
@@ -45,6 +45,26 @@ func apply(
 	}
 	if in.Order != nil {
 		if _, err := editor.Reorder(ctx, id, *in.Order); err != nil {
+			return err
+		}
+	}
+	return applyTheme(c, editor, in)
+}
+
+func applyTheme(
+	c *gin.Context,
+	editor spaceediting.Editor,
+	in patchBody,
+) error {
+	ctx := c.Request.Context()
+	id := c.Param(idParam)
+	if in.Theme != nil {
+		if _, err := editor.SetTheme(ctx, id, *in.Theme); err != nil {
+			return err
+		}
+	}
+	if in.OfferedTheme != nil {
+		if _, err := editor.OfferTheme(ctx, id, *in.OfferedTheme); err != nil {
 			return err
 		}
 	}

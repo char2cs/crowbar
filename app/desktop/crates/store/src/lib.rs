@@ -25,5 +25,5 @@ pub use store::{
     BrowseEntry, DeviceOffer, EndpointError, FolderBrowse, FolderChoice, FolderListing, Landing,
     LinkRecovery, LocalLink, Offer, OfferState, PairingPending, PairingSession, PairingStage,
     PairingState, Ports, ProjectsLoad, ROOT_PATH, SettingsAdapter, Store, StoredTheme, SystemFonts,
-    new_host_id, normalized_endpoint, remember_space, save_space_theme, space_theme, stored_theme,
+    new_host_id, normalized_endpoint, theme_text,
 };

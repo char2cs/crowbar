@@ -14,6 +14,12 @@ pub trait ActiveSpace {
     ) -> SpaceIcon {
         SpaceIcon::Default
     }
+    fn space_theme(
+        &self,
+        _project: &ProjectId,
+    ) -> Option<String> {
+        None
+    }
 }
 
 #[cfg(test)]
@@ -28,5 +34,6 @@ mod tests {
         assert!(data.tree(&active).rows.len() > 1);
         assert_eq!(data.tree(&ProjectId::from("elsewhere")).rows.len(), 0);
         assert_eq!(data.space_icon(&active), SpaceIcon::Default);
+        assert_eq!(data.space_theme(&active), None);
     }
 }

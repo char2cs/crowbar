@@ -2,6 +2,8 @@ use gpui::{Context, Window};
 use gradient::SpaceTheme;
 use sidebar::ProjectId;
 use stageview::RailButton;
+use store::StoredTheme;
+use threadview::Source;
 use ui::Theme;
 
 use crate::phone::shown::phone_view::PhoneView;
@@ -23,7 +25,7 @@ impl PhoneView {
     }
 
     pub(crate) fn worn_theme(&self) -> SpaceTheme {
-        self.theme_of(self.ports.places.active_project().as_ref())
+        self.shown_theme_of(self.ports.places.active_project().as_ref())
     }
 
     pub(crate) fn blend_the_spaces(
@@ -32,21 +34,31 @@ impl PhoneView {
         cx: &mut Context<'_, Self>,
     ) {
         let blend = self.threads.read(cx).space_blend();
-        let blend = blend.map(|(ends, come)| (ends.map(|space| self.theme_of(Some(&space))), come));
+        let blend =
+            blend.map(|(ends, come)| (ends.map(|space| self.shown_theme_of(Some(&space))), come));
         self.stage
             .update(cx, |stage, cx| stage.blend(blend, window, cx));
     }
 
-    fn theme_of(
+    fn shown_theme_of(
         &self,
         space: Option<&ProjectId>,
     ) -> SpaceTheme {
-        let space = space.map(ProjectId::as_str);
-        let tried = space.and_then(|space| self.panels.theme.worn(space));
+        let Some(space) = space else {
+            return SpaceTheme::default();
+        };
+        let tried = self.panels.theme.worn(space.as_str());
         tried
             .cloned()
-            .unwrap_or_else(|| self.ports.hosts.theme(space))
+            .unwrap_or_else(|| theme_of(&*self.ports.places, space))
     }
+}
+
+pub(crate) fn theme_of(
+    places: &dyn Source,
+    space: &ProjectId,
+) -> SpaceTheme {
+    StoredTheme::new(space.clone(), places.space_theme(space)).read()
 }
 
 #[cfg(test)]

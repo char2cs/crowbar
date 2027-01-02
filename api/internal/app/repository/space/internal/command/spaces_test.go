@@ -25,7 +25,7 @@ func TestSpaces_ListAndGet(t *testing.T) {
 	roles, err := repo.New(db)
 	require.NoError(t, err)
 	for _, id := range []string{"a", "b"} {
-		_, err := roles.Creator.Create(ctx, id, id, "/"+id)
+		_, err := roles.Creator.Create(ctx, id, id, "/"+id, "")
 		require.NoError(t, err)
 	}
 

@@ -25,7 +25,6 @@ pub struct View {
     folder: Option<ChosenFolder>,
     adding: Adding,
     colors: AnyView,
-    requested: Option<ChosenFolder>,
     failure: Option<SharedString>,
     motion: StepMotion,
     focus: Option<FocusHandle>,
@@ -64,7 +63,6 @@ impl View {
             folder: None,
             adding,
             colors,
-            requested: None,
             failure: None,
             motion,
             focus: None,
@@ -73,10 +71,6 @@ impl View {
 
     pub fn folder(&self) -> Option<&ChosenFolder> {
         self.folder.as_ref()
-    }
-
-    pub fn requested(&self) -> Option<&ChosenFolder> {
-        self.requested.as_ref()
     }
 
     pub fn failed(

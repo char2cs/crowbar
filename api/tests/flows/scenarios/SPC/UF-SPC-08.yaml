@@ -1,0 +1,30 @@
+id: UF-SPC-08
+surfaces: [api]
+variants: [steady, engine-kill9-painted]
+given:
+  - space: main
+when:
+  - post:
+      action: space.update
+      args: {projectId: "${space.main.id}", offeredTheme: '{"opacity":0.5}'}
+      expect: {status: 204}
+  - wait-for:
+      event: entity
+      scope: spaces
+      deadline: 30s
+      match: {/kind: space, /id: "${space.main.id}", /data/theme: '{"opacity":0.5}'}
+  - id: painted
+    post:
+      action: space.update
+      args: {projectId: "${space.main.id}", theme: "{}"}
+      expect: {status: 204}
+  - post:
+      action: space.update
+      args: {projectId: "${space.main.id}", offeredTheme: '{"opacity":0.5}'}
+      expect: {status: 204}
+  - post:
+      action: space.update
+      args: {projectId: "${space.main.id}", theme: "{"}
+      expect: {status: 400}
+then:
+  - get: {action: space.get, args: {projectId: "${space.main.id}"}, expect: {theme: "{}"}}

@@ -22,6 +22,7 @@ func (s *createService) Create(
 	id string,
 	name string,
 	root string,
+	theme string,
 ) (
 	space.Space,
 	error,
@@ -33,11 +34,16 @@ func (s *createService) Create(
 	if err != nil {
 		return space.Space{}, err
 	}
+	if theme != "" {
+		if err := spaceargument.RequireTheme(theme); err != nil {
+			return space.Space{}, err
+		}
+	}
 	resolved, err := s.requireRoot(root)
 	if err != nil {
 		return space.Space{}, err
 	}
-	created, err := s.creator.Create(ctx, id, trimmed, resolved)
+	created, err := s.creator.Create(ctx, id, trimmed, resolved, theme)
 	if err != nil {
 		return space.Space{}, fmt.Errorf("usecase/space: create %s: %w", id, err)
 	}

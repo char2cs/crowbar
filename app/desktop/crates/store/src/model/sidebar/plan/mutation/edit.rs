@@ -104,6 +104,19 @@ pub(crate) fn rename_project(
     Ok(Plan::of(&slot.spec.id, vec![call]).intending(intent))
 }
 
+pub(crate) fn theme_project(
+    state: &State,
+    (project, theme): (&ProjectId, &str),
+) -> Result<Plan, PlanError> {
+    let slot = host_of(state, project.as_str()).ok_or(PlanError::SpaceNotLoaded)?;
+    let call = Call::patch(daemonapi::Route::space(project.as_str())).json(json!({"theme": theme}));
+    let intent = Intent::SpaceThemed {
+        space: project.as_str().to_owned(),
+        theme: theme.to_owned(),
+    };
+    Ok(Plan::of(&slot.spec.id, vec![call]).intending(intent))
+}
+
 pub(crate) fn remove_project(
     state: &State,
     project: &ProjectId,

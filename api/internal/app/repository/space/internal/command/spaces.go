@@ -56,11 +56,12 @@ func (r Spaces) Create(
 	id string,
 	name string,
 	root string,
+	theme string,
 ) (
 	space.Space,
 	error,
 ) {
-	return r.commands.Create(ctx, id, name, root)
+	return r.commands.Create(ctx, id, name, root, theme)
 }
 
 func (r Spaces) Rename(
@@ -83,6 +84,28 @@ func (r Spaces) Reorder(
 	error,
 ) {
 	return r.commands.Reorder(ctx, id, order)
+}
+
+func (r Spaces) SetTheme(
+	ctx context.Context,
+	id string,
+	theme string,
+) (
+	space.Space,
+	error,
+) {
+	return r.commands.SetTheme(ctx, id, theme)
+}
+
+func (r Spaces) OfferTheme(
+	ctx context.Context,
+	id string,
+	theme string,
+) (
+	space.Space,
+	error,
+) {
+	return r.commands.OfferTheme(ctx, id, theme)
 }
 
 func (r Spaces) SetImage(

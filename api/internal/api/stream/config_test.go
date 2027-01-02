@@ -275,7 +275,7 @@ func (wireSpaces) List(
 	err error,
 ) {
 	return []space.Space{
-		{ID: "s1", Name: "Alpha", Root: "/h/alpha", Icon: space.Icon{Emoji: "A"}, Order: 1},
+		{ID: "s1", Name: "Alpha", Root: "/h/alpha", Icon: space.Icon{Emoji: "A"}, Theme: `{"opacity":0.5}`, Order: 1},
 		{ID: "s2", Name: "Beta", Root: "/h/beta", Icon: space.Icon{HasImage: true, ImageVersion: 3}, Order: 2},
 	}, nil
 }

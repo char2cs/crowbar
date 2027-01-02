@@ -16,8 +16,6 @@ use crate::shell::inbox::request::shell_request::ShellRequest;
 use crate::shell::inbox::signal::request_queue::send;
 use crate::shell::shell_view::ShellView;
 use crate::shell::shell_view::drive::events::notice::first_run::first_run_stage::FirstRunStage;
-use crate::shell::shell_view::panel::navigation::sidebar::file::file_tree_flag::refusal;
-use crate::shell::window::notice::notice_key::NoticeKey;
 
 impl ShellView {
     pub(crate) fn update_landing(
@@ -92,25 +90,7 @@ impl ShellView {
         if shown.leaving() {
             return;
         }
-        if shown.requested().is_some() {
-            self.keep_picked_theme(cx);
-        }
         view.update(cx, oobe::View::leave);
-    }
-
-    fn keep_picked_theme(
-        &mut self,
-        cx: &mut Context<'_, Self>,
-    ) {
-        let space = self.data.active_project();
-        let picked = self.first_run.picked_theme(cx);
-        let (Some(space), Some(theme), Some(settings)) = (space, picked, self.settings_backend())
-        else {
-            return;
-        };
-        if let Err(error) = store::save_space_theme(&settings, &space, &theme) {
-            self.show_notice(NoticeKey::Command, refusal(&error), cx);
-        }
     }
 
     fn enter_shell(
@@ -177,13 +157,16 @@ fn content_of(landing: Landing) -> startup::Content {
 mod tests {
     use std::time::Duration;
 
+    use daemonapi::FakeDaemon;
     use gpui::TestAppContext;
-    use gradient::SpaceTheme;
 
     use super::*;
     use crate::shell::shell_view::test_support::{OTHER, composer, in_modal};
-    use crate::shell::shell_view::test_support::{Opened, SPACE, open_started_shell};
+    use crate::shell::shell_view::test_support::{
+        Opened, SPACE, open_shell_to, open_started_shell,
+    };
 
+    const MAKES: (&str, &str) = ("POST", "/v1/spaces");
     const SETTLED: Duration = Duration::from_secs(5);
     const FADED: Duration = Duration::from_millis(300);
 
@@ -234,7 +217,10 @@ mod tests {
     }
 
     fn on_the_colour_step(cx: &mut TestAppContext) -> Opened {
-        let mut opened = open_started_shell(cx);
+        picking_colours(open_started_shell(cx))
+    }
+
+    fn picking_colours(mut opened: Opened) -> Opened {
         opened.space.select(OTHER);
         let shell = opened.shell.clone();
         shell.update_in(&mut opened.window, stage_first_run_view);
@@ -273,37 +259,52 @@ mod tests {
         assert!(card.bottom() <= start.top(), "{card:?} over {start:?}");
     }
 
+    fn created_with(daemon: &FakeDaemon) -> Vec<String> {
+        let seen = daemon.seen().into_iter();
+        let made = seen.filter(|call| (call.method.as_str(), call.path.as_str()) == MAKES);
+        made.filter_map(|call| Some(call.body?["theme"].as_str()?.to_owned()))
+            .collect()
+    }
+
+    fn primary(opened: &mut Opened) -> gpui::Hsla {
+        opened.window.update(|window, cx| {
+            ui::Theme::of(window, cx)
+                .palette(ui::Surface::Window)
+                .primary()
+        })
+    }
+
     #[gpui::test]
-    fn the_new_space_gets_the_picked_theme_and_ends_first_run(cx: &mut TestAppContext) {
-        let mut opened = on_the_colour_step(cx);
-        let field = opened
-            .window
-            .debug_bounds("theme-field")
-            .expect("the field");
+    fn the_new_space_is_made_with_the_picked_theme_and_never_shows_plain(cx: &mut TestAppContext) {
+        let daemon = FakeDaemon::shared();
+        daemon.ok(MAKES.0, MAKES.1, r#"{"id":"p2"}"#);
+        let (shell, _) = open_shell_to(cx, &daemon);
+        let mut opened = picking_colours(shell);
+        let plain = primary(&mut opened);
+        let field = opened.window.debug_bounds("theme-field").expect("a field");
         let at = field.origin + gpui::point(gpui::px(300.0), gpui::px(171.0));
         opened.window.simulate_click(at, gpui::Modifiers::none());
         wait(&mut opened, SETTLED);
-        let shell = opened.shell.clone();
-        let picked = shell.read_with(&opened.window, |shell, cx| {
-            shell.first_run.picked_theme(cx).expect("up")
-        });
-        assert_ne!(picked, SpaceTheme::default(), "a colour was picked");
-        let unsaved = shell.update(&mut opened.window, |shell, _| {
-            store::space_theme(&shell.settings_backend().unwrap(), OTHER)
-        });
-        assert_eq!(unsaved, SpaceTheme::default(), "nothing before the space");
+        let picked = primary(&mut opened);
+        assert_ne!(picked, plain, "a colour was picked");
         click(&mut opened, "oobe-start");
-        land(&mut opened);
-        assert!(view_of(&opened).is_some(), "fading out");
-        wait(&mut opened, FADED);
-        assert!(view_of(&opened).is_none(), "ended");
-        let (active, saved) = shell.update(&mut opened.window, |shell, _| {
-            let settings = shell.settings_backend().unwrap();
-            let active = shell.data.active_project();
-            (active, store::space_theme(&settings, OTHER))
+        opened.streams.block_on(async {
+            while created_with(&daemon).is_empty() {
+                tokio::task::yield_now().await;
+            }
         });
-        assert_eq!(active.as_deref(), Some(OTHER));
-        assert_eq!(saved, picked);
+        let themes = created_with(&daemon);
+        assert_eq!(themes.len(), 1);
+        let shell = opened.shell.clone();
+        shell.update(&mut opened.window, |shell, _| {
+            shell.data.list_projects(&[OTHER]);
+            shell.data.paint_project(OTHER, &themes[0]);
+        });
+        for span in [Duration::ZERO, FADED, SETTLED] {
+            wait(&mut opened, span);
+            assert_eq!(primary(&mut opened), picked, "{span:?}");
+        }
+        assert!(view_of(&opened).is_none(), "ended");
     }
 
     fn refuse_the_space(

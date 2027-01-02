@@ -10,6 +10,7 @@ pub(crate) use project::selection::{
     active_project, chosen_project, host_of, shown, slot_of, visited,
 };
 
+pub(crate) use project::space_theme::space_theme;
 pub(crate) use tree_rows::recorded_rows;
 
 pub(crate) use panels::{panel_context, panels};

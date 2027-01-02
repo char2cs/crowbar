@@ -12,6 +12,7 @@ type Creator interface {
 		id string,
 		name string,
 		root string,
+		theme string,
 	) (
 		space.Space,
 		error,
