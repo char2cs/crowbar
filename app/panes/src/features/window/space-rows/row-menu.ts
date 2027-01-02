@@ -4,6 +4,7 @@ import type { ActiveSession } from '@/core/entities/selection/active-session'
 import { killAgentConfirmation } from '@/features/agent/lib/chat/kill-agent'
 import type { NativeSidebar } from '@/features/window/native-chrome/screen/native-sidebar'
 import { rowActions } from '@/features/window/space-rows/extension-row-actions'
+import type { threadRemoval } from '@/features/window/space-rows/removal/swept-rows'
 import type { RowFacts } from '@/features/window/space-rows/row-facts'
 
 type NativeRowAction = NativeSidebar['actions'][string][number]
@@ -24,6 +25,7 @@ interface MenuContext {
   contributions: readonly ExtensionContribution[]
   moving: boolean
   running: ActiveSession | undefined
+  removal: ReturnType<typeof threadRemoval>
 }
 
 const BEFORE = 'before:'
@@ -70,12 +72,20 @@ function killItem(row: SidebarRow, running: ActiveSession | undefined): NativeRo
   return [item(CORE_ROW_ACTION.killAgent, 'Kill agent', 'Prohibit', extra)]
 }
 
-function removeItem(row: SidebarRow, facts: RowFacts): NativeRowAction[] {
+function removalMessage({ kind, label }: SidebarRow, { takes, keeps }: MenuContext['removal']) {
+  if (kind === FOLDER) return `${label}\n\nWhat is inside moves up a level.`
+  const said = [
+    ...(takes ? ['The threads below it are removed too.'] : []),
+    ...(keeps ? ['Threads with their own folder move up a level.'] : []),
+  ]
+  return said.length > 0 ? `${label}\n\n${said.join(' ')}` : label
+}
+
+function removeItem(row: SidebarRow, facts: RowFacts, context: MenuContext): NativeRowAction[] {
   if (facts.owner !== null) return []
-  const isFolder = row.kind === FOLDER
   const confirm = {
-    title: `Remove ${isFolder ? 'folder' : 'thread'}?`,
-    message: isFolder ? `${row.label}\n\nWhat is inside moves up a level.` : row.label,
+    title: `Remove ${row.kind === FOLDER ? 'folder' : 'thread'}?`,
+    message: removalMessage(row, context.removal),
   }
   const extra = { destructive: true, confirm }
   return [item(CORE_ROW_ACTION.remove, 'Remove', 'Trash', extra)]
@@ -99,7 +109,7 @@ export function rowMenu(row: SidebarRow, facts: RowFacts, context: MenuContext):
   const menu = [
     ...placed(coreItems(row, facts, context), extension),
     ...killItem(row, running),
-    ...removeItem(row, facts),
+    ...removeItem(row, facts, context),
   ]
   return [...menu.filter((held) => !held.destructive), ...menu.filter((held) => held.destructive)]
 }

@@ -174,7 +174,7 @@ function treesOf(s: EntityState, spaces: HostedSpace[]): Record<string, TreeRow[
       id,
       spaceTree(
         onHost(folders.get(id), hostId),
-        onHost(threads.get(id), hostId).filter((thread) => !deleting.has(thread.thread)),
+        onHost(threads.get(id), hostId),
         pendingThreads(ops, id).filter((pending) => !deleting.has(pending.id)),
       ),
     ]),

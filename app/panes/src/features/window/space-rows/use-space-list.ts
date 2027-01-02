@@ -12,6 +12,8 @@ import type { TreeRow } from '@/core/entities/sidebar/tree/tree-row'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { isImageUrl, projectIconUrl } from '@/features/window/lib/project-icon-url'
 import { treeLocks } from '@/features/window/row-commands/row-intents'
+import { levelsOf } from '@/features/window/space-rows/removal/levels'
+import { threadRemoval } from '@/features/window/space-rows/removal/swept-rows'
 import { rowMenu } from '@/features/window/space-rows/row-menu'
 import { spaceRows, type SpaceRows } from '@/features/window/space-rows/space-rows'
 import { isHostResolved } from '@/lib/host/host-resolve'
@@ -114,10 +116,12 @@ function runningByChat(sessions: ReturnType<typeof useActiveSessionList>) {
 }
 
 function menusOf({ rows, facts }: SpaceRows, { contributions, moving, running }: MenuSources) {
+  const levels = levelsOf(rows)
   const menuOf = (row: SidebarRow) => {
     const held = facts.get(row.id)
     const waiting = moving.has(row.id) || Boolean(held?.thread?.pendingMove)
-    const at = { contributions, moving: waiting, running: running.get(row.id) }
+    const removal = threadRemoval(levels, facts, row.id)
+    const at = { contributions, moving: waiting, running: running.get(row.id), removal }
     return held ? [[row.id, rowMenu(row, held, at)] as const] : []
   }
   return Object.fromEntries(rows.flatMap(menuOf))

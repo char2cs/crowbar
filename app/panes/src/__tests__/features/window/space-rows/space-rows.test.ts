@@ -4,6 +4,7 @@ import type { TreeRow } from '@/core/entities/sidebar/tree/tree-row'
 import type { Folder } from '@/core/entities/wire/folder'
 import type { Thread } from '@/core/entities/wire/thread'
 import type { Operation } from '@/core/entities/operation/operation'
+import { removal } from '@/__tests__/__fixtures__/entities/removal'
 import { folderRecord, threadRecord } from '@/__tests__/__fixtures__/entities/space-entities'
 
 type SpaceRowsInput = Parameters<typeof spaceRows>[0]
@@ -71,19 +72,6 @@ const lock = {
 }
 
 const rowsOf = (over: Partial<SpaceRowsInput>) => spaceRows(input(over)).rows
-
-const removal = (over: Partial<Operation> & { kind: string }): Operation => ({
-  id: 'op',
-  label: '',
-  spaceId: 's1',
-  state: 'accepted',
-  items: [],
-  dismissed: false,
-  createdAt: '',
-  updatedAt: '',
-  local: true,
-  ...over,
-})
 
 describe('spaceRows', () => {
   const owned = {

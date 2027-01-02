@@ -1,8 +1,8 @@
 import type { SidebarRow } from '@/components/sidebar/sidebar-row'
-import type { Operation } from '@/core/entities/operation/operation'
 import type { TreeRow } from '@/core/entities/sidebar/tree/tree-row'
 import { UNTITLED_CHAT_LABEL } from '@/core/entities/wire/chat/agent-chat'
-import { entityKey } from '@/core/stream/scope/host-scope'
+import { rowsLeft } from '@/features/window/space-rows/removal/rows-left'
+import type { RemovalRecords } from '@/features/window/space-rows/removal/removal-records'
 import { folderMark, rowBadges, rowSubtitle } from '@/features/window/space-rows/row-decorations'
 import { rowFactsOf, type RowFacts } from '@/features/window/space-rows/row-facts'
 
@@ -11,55 +11,7 @@ export interface SpaceRows {
   facts: ReadonlyMap<string, RowFacts>
 }
 
-type Input = Parameters<typeof rowFactsOf>[0] & {
-  tree: readonly TreeRow[]
-  operations: Readonly<Record<string, Operation>>
-}
-
-const SUBTREE = 'subtree'
-const LIFT = 'lift'
-
-type Removal = typeof SUBTREE | typeof LIFT
-
-const REMOVALS: Readonly<Record<string, Removal>> = {
-  'thread.remove': SUBTREE,
-  'folder.remove': LIFT,
-  'row.hold': SUBTREE,
-}
-
-function stillStored({ hostId, folders, threads }: Input, { folderId, threadId }: Operation) {
-  if (folderId) return Boolean(folders[entityKey(hostId, folderId)])
-  return Boolean(threadId && threads[entityKey(hostId, threadId)])
-}
-
-function removedRows(input: Input): ReadonlyMap<string, Removal> {
-  const held = Object.values(input.operations).filter(
-    (op) => op.spaceId === input.spaceId && stillStored(input, op),
-  )
-  return new Map(
-    held.flatMap((op) => {
-      const removal = REMOVALS[op.kind]
-      const rowId = op.threadId ?? op.folderId
-      return removal && rowId ? [[rowId, removal] as const] : []
-    }),
-  )
-}
-
-function ancestorsOf(byId: ReadonlyMap<string, TreeRow>, id: string | null): string[] {
-  if (!id) return []
-  return [id, ...ancestorsOf(byId, byId.get(id)?.parentId ?? null)]
-}
-
-function withoutRemoved(tree: readonly TreeRow[], removed: ReadonlyMap<string, Removal>) {
-  if (removed.size === 0) return tree
-  const byId = new Map(tree.map((row) => [row.id, row]))
-  return tree.flatMap((row) => {
-    const ancestors = ancestorsOf(byId, row.parentId)
-    const gone = removed.has(row.id) || ancestors.some((id) => removed.get(id) === SUBTREE)
-    if (gone) return []
-    return [{ ...row, parentId: ancestors.find((id) => !removed.has(id)) ?? null }]
-  })
-}
+type Input = Parameters<typeof rowFactsOf>[0] & RemovalRecords & { tree: readonly TreeRow[] }
 
 function drawn(row: TreeRow, spaceId: string, { folder, decorations }: RowFacts): SidebarRow {
   const isThread = row.kind === 'chat'
@@ -88,11 +40,9 @@ function drawn(row: TreeRow, spaceId: string, { folder, decorations }: RowFacts)
 
 export function spaceRows(input: Input): SpaceRows {
   const factsOf = rowFactsOf(input)
-  const facts = new Map<string, RowFacts>()
-  const rows = withoutRemoved(input.tree, removedRows(input)).map((row) => {
-    const held = factsOf(row)
-    facts.set(row.id, held)
-    return drawn(row, input.spaceId, held)
-  })
+  const facts = new Map(input.tree.map((row) => [row.id, factsOf(row)]))
+  const rows = rowsLeft(input.tree, facts, input).map((row) =>
+    drawn(row, input.spaceId, facts.get(row.id) ?? factsOf(row)),
+  )
   return { rows, facts }
 }

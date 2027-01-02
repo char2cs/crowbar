@@ -80,12 +80,11 @@ describe('the sidebar views of the entity store', () => {
     expect(views().roots['c-fork']).toEqual({ path: views().roots.p1.path, readOnlyReason: null })
   })
 
-  it('drops the row of a thread being deleted and draws it again when the delete is forgotten', () => {
+  it('draws no waiting row for a thread being deleted until the delete is forgotten', () => {
     const op = (kind: string, state: Operation['state']): Operation => ({
       ...{ id: kind, kind, state, label: kind, spaceId: 'p1', threadId: 'gone' },
       ...{ items: [], dismissed: false, createdAt: '', updatedAt: '' },
     })
-    putEntities('thread', [threadRecord({ thread: 'gone', spaceId: 'p1', state: 'failed' })])
     const ids = () => views().trees.p1?.map((row) => row.id)
     const create = { ...op('thread.create', 'failed') }
     useLocalOperationsStore.setState({ ops: { create } })

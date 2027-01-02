@@ -32,7 +32,11 @@ const MAX_DEPTH = 64
 const ownerOf = (folder: Folder | undefined) =>
   folder && folder.owner && folder.owner !== 'user' ? folder.owner : null
 
-function nearestOwned(byId: FolderById, at: Folder | undefined, depth = 0): Folder | undefined {
+export function nearestOwned(
+  byId: FolderById,
+  at: Folder | undefined,
+  depth = 0,
+): Folder | undefined {
   if (!at || depth >= MAX_DEPTH) return undefined
   if (ownerOf(at)) return at
   return nearestOwned(byId, at.parentId ? byId(at.parentId) : undefined, depth + 1)

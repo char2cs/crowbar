@@ -30,7 +30,12 @@ const facts = (over: Partial<RowFacts> = {}): RowFacts => ({
   ...over,
 })
 
-const context: MenuContext = { contributions: [git], moving: false, running: undefined }
+const context: MenuContext = {
+  contributions: [git],
+  moving: false,
+  running: undefined,
+  removal: { takes: false, keeps: false },
+}
 
 const owned = (over: Partial<RowFacts> = {}) =>
   facts({ owner: 'git', folder: folderRecord({ id: 'w', owner: 'git', path: '/w' }), ...over })
@@ -77,6 +82,18 @@ describe('rowMenu', () => {
       title: 'Remove folder?',
       message: 'Ideas\n\nWhat is inside moves up a level.',
     })
+  })
+
+  it.each([
+    [{ takes: true, keeps: false }, 'The threads below it are removed too.'],
+    [{ takes: false, keeps: true }, 'Threads with their own folder move up a level.'],
+    [
+      { takes: true, keeps: true },
+      'The threads below it are removed too. Threads with their own folder move up a level.',
+    ],
+  ])('says what goes with a removed thread and what stays: %o', (removal, said) => {
+    const menu = rowMenu(row(), facts(), { ...context, removal })
+    expect(menu.at(-1)?.confirm?.message).toBe(`Fix pricing\n\n${said}`)
   })
 
   it('offers Cancel move and Kill agent only while they apply', () => {
