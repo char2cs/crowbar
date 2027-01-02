@@ -297,25 +297,30 @@ func TestMoveThread_UnplacedThreadIsNotFound(t *testing.T) {
 	assert.Equal(t, problem.NotFound, problem.CodeOf(err))
 }
 
-func TestMoveThread_WorkingThreadBlocksOnlyTheDragInsideItsCwd(t *testing.T) {
+func TestMoveThread_AWorkingThreadIsPlacedAtOnceUnlessItsDirectoryChanges(t *testing.T) {
 	tests := []struct {
-		name     string
-		parent   string
-		wantCode problem.Code
-		wantMove int
+		name      string
+		parent    string
+		wantTrace []string
+		wantMoves int
 	}{
-		{"inside the cwd subtree", "wt", problem.TreeSubtreeWorking, 0},
-		{"outside it waits for the turn instead", "elsewhere", "", 1},
+		{"on a folder of its own checkout", "wt", []string{"place:t1"}, 0},
+		{"on a thread that works where it does", "peer", []string{"place:t1"}, 0},
+		{"on a folder elsewhere it waits for the turn", "elsewhere", nil, 1},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			w := threadWorld("/r")
+			placements := w.repo.tree.Placements()
+			placements["peer"] = domainfolder.Placement{Folder: "repo"}
+			w.repo.tree = tree.Load(spaceID, w.repo.tree.Folders(), placements)
 			w.working["t1"] = true
 
-			err := w.mover().MoveThread(context.Background(), request.MoveThread{Space: spaceID, ID: "t1", Parent: tc.parent, RequestID: "r1"})
+			err := w.mover().MoveThread(t.Context(), request.MoveThread{Space: spaceID, ID: "t1", Parent: tc.parent, RequestID: "r1"})
 
-			expectOutcome(t, err, tc.wantCode, "")
-			assert.Len(t, w.threads.moves, tc.wantMove)
+			require.NoError(t, err)
+			assert.Equal(t, tc.wantTrace, w.repo.trace)
+			assert.Len(t, w.threads.moves, tc.wantMoves)
 		})
 	}
 }

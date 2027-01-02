@@ -6,7 +6,6 @@ import (
 	treepkg "github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command/tree"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/ledger"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
-	"github.com/char2cs/crowbar/api/internal/domain/folder/threadview"
 	domaintree "github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
 )
@@ -15,25 +14,22 @@ func Thread(
 	space string,
 	thread domainthread.ID,
 	at folder.Placement,
-	working threadview.Working,
 ) asynxModels.Command[ledger.Aggregate] {
-	return placing(space, thread, at, working, keepingParent)
+	return placing(space, thread, at, keepingParent)
 }
 
 func Exact(
 	space string,
 	thread domainthread.ID,
 	at folder.Placement,
-	working threadview.Working,
 ) asynxModels.Command[ledger.Aggregate] {
-	return placing(space, thread, at, working, asAsked)
+	return placing(space, thread, at, asAsked)
 }
 
 func placing(
 	space string,
 	thread domainthread.ID,
 	at folder.Placement,
-	working threadview.Working,
 	parented func(current, at folder.Placement) folder.Placement,
 ) asynxModels.Command[ledger.Aggregate] {
 	return treepkg.Edit{
@@ -53,7 +49,7 @@ func placing(
 			if alreadyThere(tree, thread, wanted) {
 				return tree, nil
 			}
-			return tree.MoveThread(thread, wanted, wanted.Order, working)
+			return tree.MoveThread(thread, wanted, wanted.Order)
 		},
 	}
 }

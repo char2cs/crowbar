@@ -7,6 +7,7 @@ import { reportChannelClosed } from '../connection/connection-store'
 import { createTransport } from '../socket/create-transport'
 import { BASE_RECONNECT_DELAY_MS } from '../connection/reconnect-backoff'
 import type { Retry } from '../connection/retry'
+import { refuseWaiters } from './refuse-waiters'
 import type { WsLike } from '../socket/ws-like'
 
 function newChannel(
@@ -32,6 +33,7 @@ function park(ctx: ChannelContext, endpoint: string, hostId: string, retry?: Ret
   ctx.channels.set(endpoint, ch)
   reportChannelClosed(endpoint, hostId)
   ctx.parked.watch(hostId)
+  if (ctx.ports.isHostLost(hostId)) refuseWaiters(ch.waiters, endpoint, 'its host is lost')
   return ch
 }
 

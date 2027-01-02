@@ -1,2 +1,5 @@
 export type WishFileState =
-  { kind: 'uploading'; percent: number } | { kind: 'done' } | { kind: 'failed'; retry: boolean }
+  | { kind: 'uploading'; percent: number }
+  | { kind: 'waiting' }
+  | { kind: 'done' }
+  | { kind: 'failed'; retry: boolean }

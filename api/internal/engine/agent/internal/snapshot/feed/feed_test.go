@@ -2,6 +2,7 @@ package feed_test
 
 import (
 	"errors"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -54,10 +55,10 @@ func TestFeedSubscribeWindowOpensOnTheNewestRowsAndSaysWhere(t *testing.T) {
 	tests := []struct {
 		name        string
 		windowBytes int64
-		wantCap     int64
+		wantCap     ledger.PreviewCaps
 	}{
-		{"without a bytes window rows stay whole", 0, 0},
-		{"with a bytes window rows are previewed", 5000, 8 << 10},
+		{"without a bytes window rows stay whole", 0, ledger.PreviewCaps{}},
+		{"with a bytes window rows are previewed", 5000, pageCaps()},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -71,22 +72,43 @@ func TestFeedSubscribeWindowOpensOnTheNewestRowsAndSaysWhere(t *testing.T) {
 			assert.Equal(t, []int64{7, 8, 9}, SeqsOf(frames))
 			assert.Equal(t, []int64{6, 0, 0}, []int64{frames[0].From, frames[1].From, frames[2].From})
 			assert.Equal(t, frame.Frame{Type: frame.Ready, Seq: 9}, frames[3])
-			assert.Equal(t, []frame.WindowSpec{{Rows: 1, Bytes: tc.windowBytes, PreviewCap: tc.wantCap}}, led.Specs)
+			assert.Equal(t, []frame.WindowSpec{{Rows: 1, Bytes: tc.windowBytes, Upto: 9, Preview: tc.wantCap}}, led.Specs)
 		})
 	}
 }
 
-func TestFeedSubscribeWindowKeepsTheTurnsOfOpenWork(t *testing.T) {
-	turn, err := ledger.NewRow(ledger.KindTurnStarted, "T1", "", session.TurnStarted{RequestID: "T1"})
-	require.NoError(t, err)
-	turn.ChatID, turn.Seq = "t1", 1
-	feed, led, _ := NewFeed([]ledger.Row{turn})
+func pageCaps() ledger.PreviewCaps {
+	return ledger.PreviewCaps{Detail: 8 << 10, Message: 64 << 10}
+}
 
-	out, err := feed.Subscribe(t.Context(), "t1", -1, 0)
+func rowAt[B any](
+	t *testing.T,
+	seq int64,
+	kind ledger.Kind,
+	body B,
+) ledger.Row {
+	t.Helper()
+	row, err := ledger.NewRow(kind, "T1", "", body)
 	require.NoError(t, err)
-	Take(t, out, 2)
+	row.ChatID, row.Seq = "t1", seq
+	return row
+}
 
-	assert.Equal(t, [][]string{{"T1"}}, led.Keeps)
+func TestRegression_FeedAppendedCutsARowTooBigForOneFrame(t *testing.T) {
+	feed, _, _ := NewFeed(nil)
+	out, err := feed.Subscribe(t.Context(), "t1", 0, 5000)
+	require.NoError(t, err)
+	Take(t, out, 1)
+
+	feed.Appended("t1", []ledger.Row{
+		rowAt(t, 1, ledger.KindToolCall, session.ToolCall{ToolID: "a", Phase: session.ToolPost, Output: strings.Repeat("line\n", 20000)}),
+		rowAt(t, 2, ledger.KindToolCall, session.ToolCall{ToolID: "b", Phase: session.ToolPost, Output: strings.Repeat("line\n", 600000)}),
+	})
+	frames := Take(t, out, 2)
+
+	assert.Empty(t, frames[0].Row.Trimmed, "an ordinary row arrives as it is")
+	assert.Equal(t, []string{"output"}, frames[1].Row.Trimmed)
+	assert.Less(t, len(frames[1].Row.Body), 320_000)
 }
 
 func TestFeedSubscribeSinceBeyondTheHeadResyncsFromTheHead(t *testing.T) {

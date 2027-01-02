@@ -8,6 +8,7 @@ struct AddFileRow: View {
   var body: some View {
     HStack(spacing: RowMetrics.gap) {
       details
+      file.state.mark.map { SymbolView($0).foregroundStyle(look.quiet) }
       if case .failed(retry: true) = file.state { retry }
       SymbolButton(symbol: .own(.cross)) { say(.removeFile(file: file.id)) }
         .foregroundStyle(look.quiet)

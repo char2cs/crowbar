@@ -177,6 +177,17 @@ describe('AgentChatPaneGate on an install that has paired a remote host', () => 
     expect(requested()).toEqual([])
   })
 
+  it('ends the wait for a chat nobody has told of once every host still to be read is lost', async () => {
+    resetKnownThreads()
+    mount('', 'c-remote')
+    await act(async () => getOrCreateHostRuntime('host-1').getState().setStatus('probing'))
+    expect(screen.getByText(WAITING)).toBeInTheDocument()
+
+    await act(async () => getOrCreateHostRuntime('host-1').getState().setStatus('down'))
+
+    expect(screen.getByText('Chat unavailable')).toBeInTheDocument()
+  })
+
   it('does not blame the project when it is listed on a host that is not configured', async () => {
     knowThread({ projectId: 'p-remote', repoId: 'r1', wsId: 'w-remote' })
     mount('w-remote')

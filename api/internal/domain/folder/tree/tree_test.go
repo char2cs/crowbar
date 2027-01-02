@@ -208,8 +208,8 @@ func TestRefusals_SayWhatTheUserSees(t *testing.T) {
 		{"a blank name", func() error { _, err := current.Rename("u-ideas", " "); return err }, problem.InvalidArgument, "A folder needs a name"},
 		{"a stale write", func() error { _, err := current.Update("wt-b", stale); return err }, problem.InvalidArgument, "stale"},
 		{"an existing id", func() error { _, err := current.InsertThread("t-a", folder.Placement{}, 0); return err }, problem.IDConflict, "the row is already placed"},
-		{"an unknown row", func() error { _, err := current.Rename("nowhere", "x"); return err }, problem.NotFound, "no such row"},
-		{"an owned folder's rename", func() error { _, err := current.Rename("repo", "x"); return err }, problem.Forbidden, "only its owner changes this row"},
+		{"an unknown row", func() error { _, err := current.Rename("nowhere", "x"); return err }, problem.NotFound, "That is no longer there."},
+		{"an owned folder's rename", func() error { _, err := current.Rename("repo", "x"); return err }, problem.Forbidden, "Only what made this can change it."},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

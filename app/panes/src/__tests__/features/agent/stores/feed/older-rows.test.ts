@@ -11,6 +11,7 @@ import { applyRows, ledger } from '@/__tests__/__fixtures__/transcript/ledger-ro
 import { applyReady } from '@/features/agent/stores/fold/fold-live'
 import { emptyFeed, FeedFold } from '@/features/agent/stores/fold/feed-fold'
 import { fillFull, prependOlder } from '@/features/agent/stores/feed/older-rows'
+import type { ChatFeed } from '@/features/agent/stores/prompt/chat-feed'
 import type { ReasoningItem } from '@/features/agent/stores/item/dialogue/reasoning-item'
 import type { SubagentItem } from '@/features/agent/stores/item/work/subagent-item'
 import type { ToolItem } from '@/features/agent/stores/item/work/tool-item'
@@ -32,6 +33,12 @@ function turns(n: number) {
     rows.push(l.text(`t${i}`, 'm1', 0, `a${i}`, true), l.end(`t${i}`))
   }
   return rows
+}
+
+function textOrTool(feed: ChatFeed, id: string) {
+  const item = feed.items.get(id)
+  if (item?.kind === 'text') return { text: item.text, settled: item.settled }
+  return item?.kind === 'tool' ? { status: item.status } : { id }
 }
 
 describe('prependOlder', () => {
@@ -61,6 +68,34 @@ describe('prependOlder', () => {
     const held = windowOf(rows.slice(4), 4)
     const again = prependOlder(held, rows.slice(0, 4), 0)
     expect(prependOlder(again, rows.slice(0, 4), 0).order).toEqual(again.order)
+  })
+})
+
+describe('a turn cut across pages', () => {
+  const l = ledger()
+  const rows = [
+    l.prompt('r1', 'go'),
+    l.start('t1', 'r1'),
+    l.tool('t1', 'x1', 'pre'),
+    l.tool('t1', 'x1', 'post'),
+    l.text('t1', 'm1', 0, 'one '),
+    l.text('t1', 'm1', 1, 'two', true),
+    l.tool('t1', 'x2', 'post'),
+    l.end('t1'),
+  ]
+  const carried = (from: number) => rows.slice(0, 2).concat(rows.slice(from))
+
+  it.each([3, 4, 5, 6])('reads the same as the whole when cut after row %i', (from) => {
+    const whole = applyReady(applyRows(emptyFeed(), rows), 'e1')
+    const merged = prependOlder(windowOf(carried(from), from), rows.slice(0, from), 0)
+    expect(merged.order).toEqual(whole.order)
+    for (const id of whole.order) expect(merged.items.get(id)).toMatchObject(textOrTool(whole, id))
+  })
+
+  it('leaves no work running that a page shows only the start of', () => {
+    const held = windowOf([rows[0], rows[1], rows[6], rows[7]] as LedgerRow[], 6)
+    const merged = prependOlder(held, [rows[2] as LedgerRow], 2)
+    expect(merged.items.get('t:x1')).toMatchObject({ status: 'abandoned' })
   })
 })
 
@@ -108,6 +143,19 @@ describe('fillFull', () => {
     expect(next.items.get(rid) as ReasoningItem).toMatchObject({ text: 'whole' })
     expect(next.items.get('s:sp') as SubagentItem).toMatchObject({ result: 'whole' })
     expect((next.items.get('s:sp') as SubagentItem).fullSeq).toBeUndefined()
+  })
+
+  it('swaps in the whole message, told in one piece or as the last of several', () => {
+    const user = { ...l.prompt('r1', 'cut'), trimmed: ['text'] }
+    const first = l.text('t1', 'm1', 0, 'one ')
+    const second = { ...l.text('t1', 'm1', 1, 'cut', true), trimmed: ['text'] }
+    const feed = applyRows(emptyFeed(), [user, first, second])
+    expect(feed.items.get('p:r1')).toMatchObject({ fullSeq: user.seq })
+    expect(feed.items.get('m:t1:m1')).toMatchObject({ fullSeq: second.seq, text: 'one cut' })
+    let next = fillFull(feed, 'p:r1', { ...user, body: { ...user.body, text: 'whole' } })
+    next = fillFull(next, 'm:t1:m1', { ...second, body: { ...second.body, text: 'two' } })
+    expect(next.items.get('p:r1')).toMatchObject({ text: 'whole', fullSeq: undefined })
+    expect(next.items.get('m:t1:m1')).toMatchObject({ text: 'one two', fullSeq: undefined })
   })
 
   it('swaps in the whole output of a previewed call and clears the mark', async () => {
@@ -191,12 +239,13 @@ describe('older turns over REST', () => {
     const page = { rows: [p39, s39], from: 38, more: true }
     vi.mocked(readOlderRows).mockRejectedValueOnce(new ApiError('offline', 503))
     await loadOlder('chat-1')
-    expect(feed()).toMatchObject({ from: 40, order: ['p:r41'] })
+    expect(feed()).toMatchObject({ from: 40, order: ['p:r41'], older: 'missing' })
 
     vi.mocked(readOlderRows).mockResolvedValue(page)
     await Promise.all([loadOlder('chat-1'), loadOlder('chat-1')])
     expect(readOlderRows).toHaveBeenCalledTimes(2)
     expect(feed()?.from).toBe(38)
+    expect(feed()?.older).toBeUndefined()
   })
 
   it('drops a page that lands after the feed was replayed under it', async () => {

@@ -132,9 +132,9 @@ func Seeded(
 	require.NoError(tb, err)
 	_, err = repo.Create(ctx, Space, Loose, NoParent, "Loose", 1)
 	require.NoError(tb, err)
-	require.NoError(tb, repo.Place(ctx, Space, "t1", domainfolder.Placement{Folder: InsideRepo}, Idle{}))
-	require.NoError(tb, repo.Place(ctx, Space, "t2", domainfolder.Placement{Folder: InsideRepo, ParentThread: "t1"}, Idle{}))
-	require.NoError(tb, repo.Place(ctx, Space, "t3", domainfolder.Placement{Folder: Loose}, Idle{}))
+	require.NoError(tb, repo.Place(ctx, Space, "t1", domainfolder.Placement{Folder: InsideRepo}))
+	require.NoError(tb, repo.Place(ctx, Space, "t2", domainfolder.Placement{Folder: InsideRepo, ParentThread: "t1"}))
+	require.NoError(tb, repo.Place(ctx, Space, "t3", domainfolder.Placement{Folder: Loose}))
 	return repo
 }
 

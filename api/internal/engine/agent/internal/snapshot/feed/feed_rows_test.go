@@ -58,7 +58,7 @@ func TestFeedRowsPagesBackFromBefore(t *testing.T) {
 			require.NoError(t, err)
 			assert.Equal(t, int64(2), page.From)
 			assert.Equal(t, []int64{3, 4, 5}, rowSeqs(page.Rows))
-			assert.Equal(t, []frame.WindowSpec{{Bytes: tc.wantBytes, Upto: 5, PreviewCap: 8 << 10}}, led.Specs)
+			assert.Equal(t, []frame.WindowSpec{{Bytes: tc.wantBytes, Upto: 5, Preview: pageCaps()}}, led.Specs)
 		})
 	}
 }
