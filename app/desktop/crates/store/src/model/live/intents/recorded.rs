@@ -116,8 +116,7 @@ fn homes_of(store: &Entities) -> Homes<'_> {
     store
         .folders
         .values()
-        .filter(|folder| !folder.detached && !folder.for_thread.is_empty())
-        .map(|folder| (folder.for_thread.as_str(), folder.id.as_str()))
+        .filter_map(|folder| Some((folder.own_thread()?, folder.id.as_str())))
         .collect()
 }
 

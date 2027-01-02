@@ -76,7 +76,7 @@ fn keyed_folder(
     store
         .folders
         .values()
-        .filter(|folder| folder.for_thread == thread && !folder.detached)
+        .filter(|folder| folder.own_thread() == Some(thread))
         .find(|folder| is_owned(folder))
         .map(|folder| folder.id.clone())
 }

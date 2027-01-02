@@ -59,8 +59,7 @@ fn owners_of(
     space: &str,
 ) -> HashMap<String, String> {
     space_folders(store, space)
-        .filter(|folder| !folder.detached && !folder.for_thread.is_empty())
-        .map(|folder| (folder.id.clone(), folder.for_thread.clone()))
+        .filter_map(|folder| Some((folder.id.clone(), folder.own_thread()?.to_owned())))
         .collect()
 }
 

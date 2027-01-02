@@ -104,7 +104,7 @@ pub(crate) fn folder_of<'a>(
         store
             .folders
             .values()
-            .find(|folder| !folder.detached && folder.for_thread == row)
+            .find(|folder| folder.own_thread() == Some(row))
     })
 }
 

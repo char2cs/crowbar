@@ -53,7 +53,7 @@ fn labelled_owner<'a>(
     store
         .folders
         .values()
-        .find(|folder| folder.for_thread == thread && !folder.detached && is_labelled(folder))
+        .find(|folder| folder.own_thread() == Some(thread) && is_labelled(folder))
 }
 
 fn of(

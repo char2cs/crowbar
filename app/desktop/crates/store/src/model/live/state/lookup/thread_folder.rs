@@ -48,7 +48,7 @@ fn keyed_by<'a>(
     store
         .folders
         .values()
-        .find(|folder| folder.for_thread == thread && !folder.detached)
+        .find(|folder| folder.own_thread() == Some(thread))
 }
 
 fn own_path<'a>(

@@ -39,6 +39,11 @@ impl FolderRecord {
         &self.parent_id
     }
 
+    pub(crate) fn own_thread(&self) -> Option<&str> {
+        let owns = !self.detached && !self.for_thread.is_empty();
+        owns.then_some(self.for_thread.as_str())
+    }
+
     pub(crate) fn image_url(&self) -> Option<String> {
         let sha = self.style.icon.strip_prefix(IMAGE_PREFIX)?;
         Some(format!(
@@ -59,6 +64,19 @@ mod tests {
         let style = serde_json::json!({"icon": icon});
         serde_json::from_value(serde_json::json!({"id": "f", "spaceId": space, "style": style}))
             .unwrap()
+    }
+
+    #[test]
+    fn a_folder_is_a_threads_own_until_it_is_detached() {
+        let cases = [
+            (r#"{"forThread":"t"}"#, Some("t")),
+            (r#"{"forThread":"t","detached":true}"#, None),
+            ("{}", None),
+        ];
+        for (data, expected) in cases {
+            let record: FolderRecord = serde_json::from_str(data).unwrap();
+            assert_eq!(record.own_thread(), expected, "{data}");
+        }
     }
 
     #[test]
