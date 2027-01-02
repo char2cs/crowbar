@@ -65,14 +65,14 @@ func TestBackground_FinishDoesNotBeginWorkNobodyCanWaitFor(t *testing.T) {
 	gone, leave := context.WithCancel(t.Context())
 	leave()
 
-	requireNotBegun(t, provisioning.NewBackground(untracked), gone)
-	requireNotBegun(t, stopped, t.Context())
+	requireNotBegun(gone, t, provisioning.NewBackground(untracked))
+	requireNotBegun(t.Context(), t, stopped)
 }
 
 func requireNotBegun(
+	request context.Context,
 	t *testing.T,
 	background *provisioning.Background,
-	request context.Context,
 ) {
 	t.Helper()
 	begun := false

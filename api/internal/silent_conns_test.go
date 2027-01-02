@@ -31,9 +31,11 @@ func (s *silentServer) ServeHTTP(
 
 func newSilentServer(
 	t *testing.T,
-) *silentServer {
+) (
+	held *silentServer,
+) {
 	t.Helper()
-	held := &silentServer{accepted: make(chan struct{}, 1), arrived: make(chan struct{}), answer: make(chan struct{})}
+	held = &silentServer{accepted: make(chan struct{}, 1), arrived: make(chan struct{}), answer: make(chan struct{})}
 	server := &http.Server{ReadHeaderTimeout: silentDeadline, Handler: held}
 	held.conns = watchSilent(server)
 	observe := server.ConnState
@@ -60,7 +62,9 @@ func newSilentServer(
 
 func (s *silentServer) dial(
 	t *testing.T,
-) net.Conn {
+) (
+	conn net.Conn,
+) {
 	t.Helper()
 	conn, err := (&net.Dialer{}).DialContext(t.Context(), "tcp", s.address)
 	require.NoError(t, err)
