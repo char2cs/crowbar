@@ -166,6 +166,16 @@ mod tests {
         moved.map(|(place, _)| place).collect()
     }
 
+    #[test]
+    fn each_press_adds_one_dot_with_and_without_a_theme_to_begin_with() {
+        let mut theme = SpaceTheme::default();
+        for dots in 1..=3 {
+            let mut picker = Picker::new(theme, Backing::Opaque);
+            theme = picker.step(ThemeStep::AddDot).expect("it changes");
+            assert_eq!(theme.color_count(), dots);
+        }
+    }
+
     type Case<'a> = (&'a [ThemeStep], u32, &'a [usize]);
 
     #[test]

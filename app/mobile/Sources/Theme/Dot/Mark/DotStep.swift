@@ -19,8 +19,11 @@ enum DotStep: String, CaseIterable, Identifiable {
     }
   }
 
+  private static func held(_ share: CGFloat) -> CGFloat {
+    min(1, max(0, share))
+  }
+
   func place(from spot: Spot) -> Spot {
-    let whole = DotGrid(size: CGSize(width: 1, height: 1))
-    return whole.spot(CGPoint(x: spot.across + way.x, y: spot.down + way.y))
+    Spot(CGPoint(x: Self.held(spot.across + way.x), y: Self.held(spot.down + way.y)))
   }
 }
