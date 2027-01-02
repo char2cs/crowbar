@@ -24,6 +24,7 @@ impl PhoneView {
         match answer {
             Answer::Slide { .. } => self.slide(answer, window, cx),
             Answer::Keyboard { .. } => self.follow_the_keyboard(answer, window, cx),
+            Answer::KeyboardPutAway => self.take_the_keyboard_from_the_pages(cx),
             Answer::Surroundings { .. } => self.follow_the_device(answer, window, cx),
             Answer::NewThread
             | Answer::OpenRunning { .. }
