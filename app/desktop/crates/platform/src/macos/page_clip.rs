@@ -4,7 +4,7 @@ use std::ptr::NonNull;
 
 use objc2::rc::Retained;
 use objc2::{DefinedClass as _, MainThreadOnly, define_class, msg_send};
-use objc2_app_kit::NSView;
+use objc2_app_kit::{NSAppearanceCustomization as _, NSView};
 use objc2_core_foundation::{CGPoint, CGRect, CGSize};
 use raw_window_handle::{
     AppKitWindowHandle, HandleError, HasWindowHandle, RawWindowHandle, WindowHandle,
@@ -18,6 +18,7 @@ use crate::error::Error;
 use crate::macos::corners::CORNERS;
 use crate::macos::page_clip::picture::clip_state::ClipState;
 use crate::macos::window::appkit_parent::AppkitParent;
+use crate::macos::window::frost::Frost;
 pub use press::drop_points::DropPoints;
 #[cfg(feature = "appkit-probe")]
 pub use press::drop_points::{file_drag_target, web_page};
@@ -130,6 +131,13 @@ impl PageClip {
         opacity: f32,
     ) {
         self.0.setAlphaValue(f64::from(opacity));
+    }
+
+    pub fn wear(
+        &self,
+        tone: Frost,
+    ) {
+        self.0.setAppearance(tone.named().as_deref());
     }
 }
 

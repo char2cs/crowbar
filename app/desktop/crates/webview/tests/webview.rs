@@ -37,9 +37,9 @@ mod appkit {
         NSComparisonResult, NSDate, NSPoint, NSRect, NSRunLoop, NSSize, NSString,
     };
     use webview::{
-        Bounds, Config, Handle, Host, HostConfig, Kind, PageEvent, PageHandler, ParentWindow,
-        ProtocolHandler, ProtocolRequest, ProtocolResponder, ProtocolResponse, Snapshot,
-        Visibility,
+        Bounds, ColorScheme, Config, Handle, Host, HostConfig, Kind, PageEvent, PageHandler,
+        ParentWindow, ProtocolHandler, ProtocolRequest, ProtocolResponder, ProtocolResponse,
+        Snapshot, Visibility,
     };
 
     const PATIENCE: f64 = 20.0;
@@ -247,6 +247,31 @@ document.body.innerHTML = '<div style=\"position:fixed;left:0;top:0;width:100px;
             return Err(format!("the ground reads {clear:?}"));
         }
         Ok(())
+    }
+
+    const WEARS_DARK: &str = "matchMedia('(prefers-color-scheme: dark)').matches";
+
+    fn every_page_wears_the_app_s_scheme_whatever_the_system_s_is(
+        host: &Host,
+        window: &NSWindow,
+    ) -> Result<(), String> {
+        let open = show(host, window, (Kind::Core, APP_PAGE))?;
+        for (scheme, wanted) in [(ColorScheme::Dark, "true"), (ColorScheme::Light, "false")] {
+            host.desktop()
+                .draw_widgets_in(scheme)
+                .map_err(|error| error.to_string())?;
+            let made_later = show(host, window, (Kind::Core, APP_PAGE))?;
+            wears(&open, wanted).map_err(|_| format!("an open page is not {scheme:?}"))?;
+            wears(&made_later, wanted).map_err(|_| format!("a new page is not {scheme:?}"))?;
+        }
+        Ok(())
+    }
+
+    fn wears(
+        page: &Shown,
+        wanted: &str,
+    ) -> Result<(), String> {
+        until(|| (ask(page, WEARS_DARK).as_deref() == Ok(wanted)).then_some(()))
     }
 
     fn hidden_window(main_thread: MainThreadMarker) -> Retained<NSWindow> {
@@ -460,6 +485,7 @@ document.body.innerHTML = '<div style=\"position:fixed;left:0;top:0;width:100px;
         backspace_still_deletes_in_a_field(&host, &window)?;
         crate::agent_page_appkit::an_agent_s_page_never_takes_the_keyboard(&host, &window)?;
         a_page_moved_to_another_window_lives_on_there(&host, main_thread)?;
+        every_page_wears_the_app_s_scheme_whatever_the_system_s_is(&host, &window)?;
         an_app_page_stays_while_a_browser_page_goes_back(&host, &window)
     }
 }

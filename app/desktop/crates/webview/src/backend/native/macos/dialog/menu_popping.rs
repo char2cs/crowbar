@@ -3,7 +3,6 @@ use std::cell::Cell;
 use objc2::MainThreadMarker;
 use platform::{AppkitParent, ContextMenu, Frost, MenuRow};
 
-use crate::backend::desktop::color_scheme::ColorScheme;
 use crate::backend::desktop::menu_popping::{ChosenEntry, MenuPopping};
 use crate::backend::native::macos::appkit_platform::AppkitPlatform;
 use crate::dialog::menu::{MenuEntry, MenuRequest};
@@ -24,7 +23,7 @@ impl MenuPopping for AppkitPlatform {
         };
         let main_thread = self.main_thread;
         let asked = Cell::new(Some((request, answer)));
-        let tone = self.widget_scheme.get().map(tone_of);
+        let tone = self.widget_tone();
         platform::on_next_turn(main_thread, move || {
             pop_up(asked.take(), (address, tone), main_thread);
         });
@@ -47,13 +46,6 @@ fn pop_up(
         menu.wear(tone);
     }
     answer(shown.and_then(|view| menu.show(&view, (request.x, request.y))));
-}
-
-fn tone_of(scheme: ColorScheme) -> Frost {
-    match scheme {
-        ColorScheme::Light => Frost::Light,
-        ColorScheme::Dark => Frost::Dark,
-    }
 }
 
 fn row(entry: &MenuEntry) -> MenuRow {
@@ -85,17 +77,6 @@ fn row(entry: &MenuEntry) -> MenuRow {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn a_menu_is_dressed_in_the_widget_scheme() {
-        let cases = [
-            (ColorScheme::Light, Frost::Light),
-            (ColorScheme::Dark, Frost::Dark),
-        ];
-        for (scheme, tone) in cases {
-            assert_eq!(tone_of(scheme), tone, "{scheme:?}");
-        }
-    }
 
     #[test]
     fn a_submenu_s_entries_become_its_rows() {

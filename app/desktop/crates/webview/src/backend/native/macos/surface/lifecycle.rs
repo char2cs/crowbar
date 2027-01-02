@@ -109,6 +109,9 @@ impl ViewLifecycle for AppkitPlatform {
         };
         let clip = PageClip::within(&view, config.on_page.clone().map(reporting_presses))?;
         clip.set_frame(frame_of(config.bounds));
+        if let Some(tone) = self.widget_tone() {
+            clip.wear(tone);
+        }
         let points = clip.drop_points();
         let config = Config {
             on_page: config
