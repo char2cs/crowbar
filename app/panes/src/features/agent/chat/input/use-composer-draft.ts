@@ -90,8 +90,8 @@ function useEditInstead(
     (text: string) => {
       const typed = read()
       const isFree = typed.trim() === '' || stashPrompt(promptStashRegistry, wsId, chatId, typed)
-      if (isFree) load(text)
-      else putBack(text)
+      const put = isFree ? load : putBack
+      put(text)
       focus()
     },
     [wsId, chatId, read, load, focus, putBack],
