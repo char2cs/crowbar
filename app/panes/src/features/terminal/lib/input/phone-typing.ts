@@ -19,6 +19,7 @@ const FILLER = `${'_ '.repeat(49)}_`
 const ENOUGH_FILLER = FILLER.slice(0, 20)
 const PREVIEW = '.composition-view'
 const SHOWN = 'active'
+const IME_MIN_SIZE = '1px'
 
 export function forgetTyped(textarea: HTMLTextAreaElement): void {
   textarea.value = FILLER
@@ -180,6 +181,7 @@ function listen(element: HTMLElement, typing: PhoneTyping): () => void {
 export function followPhoneTyping(terminal: Terminal, control: ControlKey): () => void {
   const { element, textarea } = terminal
   if (!element || !textarea) return () => {}
+  Object.assign(textarea.style, { minWidth: IME_MIN_SIZE, minHeight: IME_MIN_SIZE })
   const typing = new PhoneTyping({ terminal, element, textarea, control })
   const keys = terminal.onKey(typing.keyTakenByTerminal)
   const stop = listen(element, typing)

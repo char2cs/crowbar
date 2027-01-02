@@ -213,6 +213,11 @@ describe('typing on the keyboard of an iPhone', () => {
     expect(shellLine(sent())).toBe('makethe')
   })
 
+  it('keeps the textarea large enough for an input method to edit', () => {
+    const { textarea } = mount()
+    expect([textarea.style.minWidth, textarea.style.minHeight]).toEqual(['1px', '1px'])
+  })
+
   it('shows the marked text at the terminal and sends it only once it is chosen', () => {
     const { textarea, sent, terminal } = mount()
     const preview = () => terminal.element?.querySelector('.composition-view')
