@@ -28,6 +28,7 @@ type OnAttach = (files: DraftFile[]) => Promise<void>
 interface Mentions {
   onMentionFile: () => void
   onMentionThread: () => void
+  onStartCommand: () => void
 }
 
 function draftWish(items: PlusItem[]): AddWish {
