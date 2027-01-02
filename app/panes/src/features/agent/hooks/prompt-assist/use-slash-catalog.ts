@@ -1,3 +1,7 @@
+import { getPlaceSlashCatalog } from '@/features/agent/api/chat/agent-chat-reads'
+import type { ChatMarkdownEditorHandle } from '@/features/agent/composer/plate/editor/chat-markdown-editor-handle'
+import type { ComposerShape } from '@/features/agent/composer/plate/shape/composer-shape'
+import type { usePlaceMention } from '@/features/agent/hooks/prompt-assist/use-place-mention'
 import { useCallback, useEffect, useMemo, useRef, useState, type Dispatch } from 'react'
 import { useChatPaneHost } from '@/features/hosts/lib/placement/host-resolve-cached'
 import { getSlashCatalog } from '@/features/agent/api/chat/agent-chat-reads'
@@ -185,6 +189,19 @@ function useSlashItems(
   return { items, selected, move }
 }
 
+function useSlashList(scope: string) {
+  const menu = useSlashMenu(scope)
+  const [state, setState] = useScoped<SlashCatalogState>(scope, CLOSED)
+  const show = useCallback(
+    (catalog: SlashCatalog) => setState({ state: READY, catalog }),
+    [setState],
+  )
+  const fail = useCallback((error: unknown) => setState(failure(error)), [setState])
+  const listed = useSlashItems(state, menu.query, menu.chosen, menu.setChosen)
+  const total = state.state === READY ? state.catalog.items.length : 0
+  return { menu, state, show, fail, total, ...listed }
+}
+
 export function useSlashCatalog(options: SlashCatalogOptions) {
   const scope = scopeOf(options)
   const menu = useSlashMenu(scope)
@@ -210,5 +227,68 @@ export function useSlashCatalog(options: SlashCatalogOptions) {
     reset: menu.reset,
     move,
     accept: menu.accept,
+  }
+}
+
+const PLACE_GAPS: Record<NonNullable<PlaceCommandsInput['gap']>, string> = {
+  noPlace: 'Choose a place to list its commands.',
+  away: 'Your computer can’t be reached. Commands are listed once it answers.',
+  noThread: 'Commands are listed once this folder has a thread.',
+}
+const UNREAD = 'Commands couldn’t be listed.'
+const LATER = 'Commands are listed once the thread has started.'
+const MORE_LATER = 'More commands are listed once the thread has started.'
+const NONE = 'This agent has no commands to list.'
+
+type List = ReturnType<typeof useSlashList>
+
+function noteOf({ state, total }: List): string | undefined {
+  if (state.state === 'error') return UNREAD
+  if (state.state !== 'ready') return undefined
+  if (state.catalog.completeness !== 'declared') return total === 0 ? NONE : undefined
+  return total === 0 ? LATER : MORE_LATER
+}
+
+interface PlaceCommandsInput {
+  placeId: string
+  providerId: string
+  gap: ReturnType<typeof usePlaceMention>['gap']
+  editor: () => ChatMarkdownEditorHandle | null
+}
+
+export function usePlaceCommands({ placeId, providerId, gap, editor }: PlaceCommandsInput) {
+  const list = useSlashList(JSON.stringify([placeId, providerId]))
+  const { menu, items, selected, move, fail, show } = list
+  const isWanted = menu.open && !gap && providerId !== ''
+
+  useEffect(() => {
+    if (!isWanted) return
+    const controller = new AbortController()
+    const { signal } = controller
+    getPlaceSlashCatalog(placeId, providerId, signal).then(
+      (catalog) => !signal.aborted && show(catalog),
+      (error: unknown) => !signal.aborted && fail(error),
+    )
+    return () => controller.abort()
+  }, [isWanted, placeId, providerId, show, fail])
+
+  const picker = {
+    open: menu.open,
+    items: gap ? [] : items,
+    highlighted: menu.open && !gap ? items[selected] : undefined,
+    close: menu.close,
+    move,
+  }
+
+  return {
+    picker,
+    selected,
+    query: menu.query,
+    total: list.total,
+    note: gap ? PLACE_GAPS[gap] : noteOf(list),
+    noteShape: (shape: ComposerShape) => menu.noteQuery(shape.slashQuery),
+    pick: (item: Pick<SlashCatalogItem, 'insertText'>) =>
+      editor()?.completeCommand(menu.accept(item)),
+    offer: () => editor()?.startCommand(),
   }
 }
