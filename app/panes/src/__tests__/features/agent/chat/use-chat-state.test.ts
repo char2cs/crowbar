@@ -6,8 +6,9 @@ import * as uploads from '@/features/agent/composer/attach/upload-draft-files'
 import { changeDraftFiles } from '@/features/agent/composer/draft/persist/draft-file'
 import { readDraft } from '@/features/agent/composer/draft/persist/draft-persistence'
 import { chatStore } from '@/features/agent/stores/chat-store'
+import * as platform from '@/lib/shell/platform'
 import { ApiError } from '@/lib/errors/problem/api-error'
-import { applyFeedFrame, openFeed } from '@/features/agent/stores/feed/feed-folds'
+import { applyFeedFrame, failFeed, openFeed } from '@/features/agent/stores/feed/feed-folds'
 import { enterShell, leaveShell } from '@/__tests__/__fixtures__/shell/in-shell'
 import { ledger } from '@/__tests__/__fixtures__/transcript/ledger-rows'
 
@@ -46,6 +47,19 @@ describe('useChatState', () => {
       if (rows > 0) applyFeedFrame('chat-1', { type: 'row', row: ledger().prompt('r1', 'hi') })
     })
     expect(result.current.blank.blank).toBe(blank)
+  })
+
+  it.each([
+    { name: 'an empty chat on the phone', phone: true, rows: 0, said: /isn’t loaded yet/ },
+    { name: 'a filled chat on the phone', phone: true, rows: 1, said: /keeps trying/ },
+    { name: 'an empty chat on a computer', phone: false, rows: 0, said: /keeps trying/ },
+  ])('leaves the reason to the page of $name', ({ phone, rows, said }) => {
+    vi.spyOn(platform, 'isPhone').mockReturnValue(phone)
+    onTestFinished(() => void vi.restoreAllMocks())
+    if (rows > 0) applyFeedFrame('chat-1', { type: 'row', row: ledger().prompt('r1', 'hi') })
+    failFeed('chat-1')
+    const { result } = renderHook(() => useChatState(propsOf()))
+    expect(result.current.feed.unfollowed).toMatch(said)
   })
 
   it('labels the provider by its id when the catalogue does not know it', () => {
