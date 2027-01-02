@@ -43,6 +43,20 @@ final class KeyRow: UIScrollView {
       trailingAnchor.constraint(equalTo: host.trailingAnchor),
       bottomAnchor.constraint(equalTo: guide.topAnchor),
       heightAnchor.constraint(equalToConstant: Self.bar),
+    ])
+    holdTheKeys()
+  }
+
+  @available(*, unavailable)
+  required init?(coder: NSCoder) { nil }
+
+  override func layoutSubviews() {
+    length.constant = max(0, CGFloat(items.count) * step - Spacing.small)
+    super.layoutSubviews()
+  }
+
+  private func holdTheKeys() {
+    NSLayoutConstraint.activate([
       keys.leadingAnchor.constraint(
         equalTo: contentLayoutGuide.leadingAnchor,
         constant: Spacing.small
@@ -56,14 +70,6 @@ final class KeyRow: UIScrollView {
       keys.heightAnchor.constraint(equalTo: frameLayoutGuide.heightAnchor),
       length,
     ])
-  }
-
-  @available(*, unavailable)
-  required init?(coder: NSCoder) { nil }
-
-  override func layoutSubviews() {
-    length.constant = max(0, CGFloat(items.count) * step - Spacing.small)
-    super.layoutSubviews()
   }
 
   func follow(_ items: [ActionButton]) {
