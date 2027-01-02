@@ -39,7 +39,7 @@ impl Turns {
         if !subtitle.is_rotating() {
             return line(0);
         }
-        self.seen.set(true);
+        self.keep_turning();
         let count = subtitle.len();
         let share = self.rotation.progress(self.now, count, self.motion);
         let slid = |at: usize, top: Pixels| {
@@ -59,6 +59,21 @@ impl Turns {
             .overflow_hidden()
             .children(leaves.map(|at| slid(at, height * -share)))
             .child(slid(comes, height * (1.0 - share)))
+    }
+
+    pub(crate) fn line_of(
+        &self,
+        subtitle: &Subtitle,
+    ) -> usize {
+        self.rotation.index(self.now, subtitle.len())
+    }
+
+    pub(crate) fn turn(&self) -> usize {
+        self.rotation.index(self.now, usize::MAX)
+    }
+
+    pub(crate) fn keep_turning(&self) {
+        self.seen.set(true);
     }
 
     pub(crate) fn wakes_in(&self) -> Option<Duration> {

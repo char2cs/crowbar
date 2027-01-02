@@ -14,6 +14,7 @@ use gpui::{AppContext as _, Context, Edges, Entity, EventEmitter, Pixels, Window
 use gradient::SpaceTheme;
 use stage::{Page, Stage};
 
+use crate::rail::host_frames::HostFrames;
 use crate::rail::rail_button::RailButton;
 use crate::rail::rail_faces::RailFaces;
 use crate::rail::rail_hosts::RailHosts;
@@ -30,6 +31,7 @@ pub struct StageView {
     slots: BTreeMap<Page, Filled>,
     faces: Rc<dyn RailFaces>,
     hosts: RailHosts,
+    host_frames: HostFrames,
     buttons: Vec<RailButton>,
     cover: Option<Rc<dyn Cover>>,
     theme: SpaceTheme,
@@ -66,6 +68,7 @@ impl StageView {
             slots: BTreeMap::new(),
             faces: parts.faces,
             hosts: RailHosts::default(),
+            host_frames: HostFrames::default(),
             buttons: Vec::new(),
             cover: None,
             theme: SpaceTheme::default(),
@@ -93,6 +96,10 @@ impl StageView {
     #[must_use]
     pub fn hosts(&self) -> &RailHosts {
         &self.hosts
+    }
+
+    pub(crate) fn host_frames(&self) -> &HostFrames {
+        &self.host_frames
     }
 
     pub(crate) fn rail_buttons(&self) -> &[RailButton] {

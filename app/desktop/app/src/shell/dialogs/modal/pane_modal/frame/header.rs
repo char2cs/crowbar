@@ -24,6 +24,7 @@ impl PaneModal {
             .px(px(HEADER_PAD))
             .border_b_1()
             .border_color(palette.border())
+            .text_color(palette.foreground())
             .child(self.heading(window, cx))
             .child(self.actions(cx))
     }
@@ -66,9 +67,7 @@ impl PaneModal {
                 .debug_selector(|| "pane-modal-approval".into())
                 .child(open)
         });
-        let busy = self
-            .busy
-            .then(|| Spinner::new("pane-modal-busy").on(Surface::Window));
+        let busy = self.busy.then(|| Spinner::new("pane-modal-busy"));
         let close = IconButton::new("pane-modal-close", IconName::X)
             .tooltip("Close")
             .on_click(cx.listener(|this, _, _, cx| this.close_button(cx)));

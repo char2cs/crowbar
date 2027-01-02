@@ -11,7 +11,6 @@ const TO_STAND = 0.4
 
 export default {
   name: 'folders',
-  family: 'iPhone',
   async run(scene) {
     const { phone, household } = scene
     await start(scene)

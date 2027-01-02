@@ -12,7 +12,6 @@ const CAPSULE = id('capsule')
 
 export default {
   name: 'network',
-  family: 'iPhone',
   async run(scene) {
     await loseItWhileScanning(scene)
     await openSpace(scene, SPACES[0])

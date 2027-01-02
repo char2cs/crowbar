@@ -278,8 +278,8 @@
 .rv-spinner {
   width: 14px;
   height: 14px;
-  border: 2px solid var(--rv-border);
-  border-top-color: var(--rv-foreground);
+  border: 2px solid color-mix(in srgb, currentColor 25%, transparent);
+  border-top-color: currentColor;
   border-radius: 50%;
   animation: rv-spin 0.8s linear infinite;
 }

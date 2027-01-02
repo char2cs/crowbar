@@ -11,6 +11,16 @@ impl Confirm {
         &self.action
     }
 
+    #[must_use]
+    pub fn title(&self) -> &str {
+        &self.title
+    }
+
+    #[must_use]
+    pub fn message(&self) -> &str {
+        &self.message
+    }
+
     pub fn new(
         title: impl Into<String>,
         message: impl Into<String>,

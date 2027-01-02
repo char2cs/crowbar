@@ -13,7 +13,6 @@ const REFUSED = says('A row stays in the project home or the repo it belongs to'
 
 export default {
   name: 'hold',
-  family: 'iPhone',
   async run(scene) {
     await start(scene)
     const { title, entry } = await renameFromTheMenu(scene)

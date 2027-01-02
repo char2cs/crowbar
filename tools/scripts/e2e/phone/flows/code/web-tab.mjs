@@ -14,7 +14,6 @@ const AFTER = ' is bright'
 
 export default {
   name: 'web-tab',
-  family: 'iPhone',
   async run(scene) {
     const { phone } = scene
     await start(scene)

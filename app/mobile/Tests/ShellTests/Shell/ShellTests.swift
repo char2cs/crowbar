@@ -55,7 +55,7 @@ final class ShellTests: XCTestCase {
     let answered = CrowbarAnswer(bytes: UnsafePointer(answer.baseAddress), length: swipe.count)
     let object = UnsafeMutablePointer<CrowbarAnswer>.allocate(capacity: 1)
     object.initialize(to: answered)
-    let early = Array(try Contract.example("requests", "newThread"))
+    let early = Array(try Contract.example("requests", "running"))
     Shell()
       .start { swift, show, done in
         done.initialize(
@@ -73,9 +73,9 @@ final class ShellTests: XCTestCase {
       }
     let pans = try XCTUnwrap(stage.view.gestureRecognizers)
     let fingers = try XCTUnwrap(pans.compactMap { $0.delegate as? Fingers }.first)
-    let button = stage.view.subviews.first { $0.accessibilityIdentifier == "new-thread" }
+    let card = stage.view.subviews.first { $0 is RunningCard }
     XCTAssertTrue(pans.contains { $0.delegate is Keyboard })
     XCTAssertTrue(fingers.gestureRecognizerShouldBegin(fingers.pan))
-    XCTAssertEqual(button?.isHidden, false)
+    XCTAssertEqual(card?.isHidden, false)
   }
 }

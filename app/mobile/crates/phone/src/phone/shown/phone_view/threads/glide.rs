@@ -61,10 +61,7 @@ impl PhoneView {
         let across = event.position.x.into();
         let page = self.stage.read(cx).scene(window, cx).page_at(across);
         let (across, along) = match page {
-            Some(Page::Threads) => (
-                Reach::default(),
-                self.threads.read(cx).reach(event.position),
-            ),
+            Some(Page::Threads) => (Reach::default(), self.threads.read(cx).reach()),
             Some(Page::Code) => self.work.beside.code.read(cx).reach(event.position, cx),
             Some(Page::Thread) => (Reach::default(), Reach::default()),
             _ => return true,

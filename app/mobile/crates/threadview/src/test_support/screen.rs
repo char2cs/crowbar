@@ -3,24 +3,24 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use gpui::{
-    AppContext as _, Entity, Modifiers, Pixels, Point, TestAppContext, VisualTestContext, point,
-    px, size,
+    AppContext as _, Entity, Modifiers, Pixels, Point, ScrollDelta, ScrollEvent, ScrollSource,
+    TestAppContext, TouchPhase, VisualTestContext, point, px, size,
 };
 use sheet::{Alert, Answer, Frame, Insets, Phase, Request, Tick};
 use stage::{Gesture, LevelPlace};
 use ui::{ReadPart, Readout, Surface, Theme, ToastPlacement, ToastQueue};
 
-use crate::page::slip;
 use crate::test_support::disk::Disk;
 use crate::test_support::rows::home;
 use crate::test_support::shell::{Shell, project};
 use crate::view::View;
+use crate::view::carry::parting;
 use crate::view::event::Event;
 use crate::view::parts::Parts;
 use crate::view::stand::Stand;
 
 pub(crate) const WIDTH: f32 = 402.0;
-pub(crate) const SETTLE: Duration = slip::SPAN;
+pub(crate) const SETTLE: Duration = parting::SPAN;
 pub(crate) const HEIGHT: f32 = 874.0;
 
 pub(crate) struct Screen<'a> {
@@ -157,6 +157,17 @@ impl<'a> Screen<'a> {
 
     pub(crate) fn refresh(&mut self) {
         self.view.update(self.cx, View::refresh);
+        self.draw();
+    }
+
+    pub(crate) fn scroll_to_the_end(&mut self) {
+        self.cx.simulate_event(ScrollEvent {
+            position: point(px(200.0), px(400.0)),
+            delta: ScrollDelta::Pixels(point(px(0.0), px(-9000.0))),
+            modifiers: Modifiers::default(),
+            touch_phase: TouchPhase::Moved,
+            source: ScrollSource::Touch,
+        });
         self.draw();
     }
 

@@ -10,7 +10,6 @@ const TEXT = 'Every letter has its place, from the first to the last'
 
 export default {
   name: 'type-at-once',
-  family: 'iPhone',
   async run(scene) {
     const { phone, agent, household } = scene
     await start(scene)

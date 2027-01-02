@@ -16,6 +16,8 @@ use crate::values::Listener;
 use crate::values::Snapshot;
 use crate::values::Value;
 
+const REFUSAL_REASON: &str = "the fake backend is refusing writes";
+
 #[derive(Clone, Default)]
 pub struct FakeBackend {
     pub(crate) state: Rc<RefCell<State>>,

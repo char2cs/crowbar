@@ -8,7 +8,6 @@ const NOTHING = 'giraffe'
 
 export default {
   name: 'search',
-  family: 'iPhone',
   async run(scene) {
     const { phone, household } = scene
     const [studio, garden] = SPACES.map((name) => household.spaces[name])

@@ -4,7 +4,6 @@ use sidebar::{Command, ProjectId};
 use stage::{Gesture, List, Reach, Search, Track, Ways};
 
 use crate::look::along::along;
-use crate::look::thing::Thing;
 use crate::page::search::finder::Finder;
 use crate::view::View;
 use crate::view::act::watch::movement;
@@ -23,12 +22,9 @@ impl View {
     }
 
     #[must_use]
-    pub fn reach(
-        &self,
-        at: Point<Pixels>,
-    ) -> Reach {
+    pub fn reach(&self) -> Reach {
         let (before, after) = (0.0, 0.0);
-        let Some(scroll) = self.scroll_under(at) else {
+        let Some(scroll) = self.scroll_shown() else {
             return Reach { before, after };
         };
         let before = -f32::from(scroll.offset().y);
@@ -137,19 +133,11 @@ impl View {
         self.send(Command::SelectProject(space), cx);
     }
 
-    fn scroll_under(
-        &self,
-        at: Point<Pixels>,
-    ) -> Option<&ScrollHandle> {
+    fn scroll_shown(&self) -> Option<&ScrollHandle> {
         if self.finder.is_open() {
             return Some(&self.finder.scroll);
         }
         let spot = self.spot(self.stand.level)?;
-        let lot = self.sights.of(&Thing::Lot);
-        let is_working = lot.is_some_and(|lot| lot.bounds.contains(&at));
-        if is_working {
-            return self.lots.get(&spot.space);
-        }
         self.scrolls.get(&spot)
     }
 }
