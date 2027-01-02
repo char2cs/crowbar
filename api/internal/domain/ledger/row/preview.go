@@ -3,6 +3,7 @@ package row
 import (
 	"encoding/json"
 	"strings"
+	"unicode"
 	"unicode/utf8"
 )
 
@@ -57,6 +58,8 @@ func Preview(
 	return r
 }
 
+func endsLine(r rune) bool { return r == '\n' }
+
 func cutText(
 	text string,
 	limit int,
@@ -65,8 +68,11 @@ func cutText(
 	for !utf8.ValidString(text) {
 		text = text[:len(text)-1]
 	}
-	if i := strings.LastIndexByte(text, '\n'); i >= 0 {
-		return text[:i+1]
+	for _, ends := range []func(rune) bool{endsLine, unicode.IsSpace} {
+		if i := strings.LastIndexFunc(text, ends); i >= len(text)/2 {
+			_, size := utf8.DecodeRuneInString(text[i:])
+			return text[:i+size]
+		}
 	}
 	return text
 }

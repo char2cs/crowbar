@@ -30,6 +30,7 @@ import (
 	ledgerconversation "github.com/char2cs/crowbar/api/internal/domain/ledger/conversation"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger/move"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger/row"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger/work"
 	"github.com/char2cs/crowbar/api/internal/domain/lsp"
 	"github.com/char2cs/crowbar/api/internal/domain/lsp/span"
 	"github.com/char2cs/crowbar/api/internal/domain/operation"
@@ -441,7 +442,7 @@ func wireFeed(
 		{Row: said},
 		{Type: "ready", Seq: 3},
 		{Delta: &ledger.Delta{ID: "m1", TurnID: "turn-1", Scope: "sub-1", Stream: "answer", N: 1, Text: "te", Replace: true}},
-		{Row: answered, From: 2},
+		{Row: answered, From: 2, Earlier: &work.Earlier{Steps: 7, Since: answered.At}},
 		{Type: "deleted"},
 	}
 }

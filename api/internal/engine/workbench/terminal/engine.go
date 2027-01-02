@@ -34,7 +34,7 @@ func New(
 	reg := lifecycle.NewRegistry()
 	reaps := &lifecycle.Tracker{}
 	store := persist.New(opts.Sessions, opts.Home, opts.Clock)
-	life := lifecycle.New(reg, store, reaps, opts.Clock)
+	life := lifecycle.New(reg, store, reaps)
 	host := palette.NewHost(themes)
 	born := birth.New(reg, life, store, reaps, renderer.New(), themes, profiles, opts.Limits.MaxSessions)
 	ticks, release := maintenanceTicks(opts)

@@ -12,6 +12,7 @@ use crate::journey::step::Step;
 use crate::meeting::trouble::Trouble;
 use crate::view::View;
 use crate::view::paint::drawing::Drawing;
+use crate::view::paint::page::scan::CAMERA_OFF;
 use crate::view::paint::part::weight::Weight;
 use crate::view::paint::part::wide_button::{WideButton, beside};
 
@@ -51,6 +52,11 @@ impl View {
 
     pub(super) fn is_without_camera(&self) -> bool {
         self.filming.is_refused() && self.meeting.trouble.is_none()
+    }
+
+    pub(super) fn camera_words(&self) -> Option<&'static str> {
+        let is_told_below = self.meeting.trouble.is_none() && self.meeting.computer.is_none();
+        (self.filming.is_refused() && !is_told_below).then_some(CAMERA_OFF)
     }
 
     pub(super) fn beside_settings(

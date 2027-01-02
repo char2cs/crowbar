@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import type { EarlierWork } from '@/features/agent/api/feed/earlier-work'
 import { attachFeed } from '@/features/agent/stores/feed/chat-feed'
 import { useFeedHost } from '@/features/hosts/lib/placement/host-resolve-cached'
 import { useChatStore } from '@/features/agent/stores/chat-store'
@@ -25,16 +26,25 @@ interface Grouped {
   order: string[]
   grouping: number
   openTurn: string | null
+  before?: EarlierWork
   rows: DisplayRow[]
 }
 
+const KEYS = ['order', 'grouping', 'openTurn', 'before'] as const
+
 function rowsMemo() {
   let held: Grouped | undefined
-  return (order: string[], { items, grouping }: ChatFeed, openTurn: string | null) => {
-    const same = held?.order === order && held.grouping === grouping && held.openTurn === openTurn
+  return (
+    order: string[],
+    { items, grouping }: ChatFeed,
+    openTurn: string | null,
+    before?: EarlierWork,
+  ) => {
+    const key = { order, grouping, openTurn, before }
+    const same = held && KEYS.every((part) => held?.[part] === key[part])
     if (held && same) return held.rows
-    const rows = workRows(order, items, openTurn, held?.rows ?? NO_ROWS)
-    held = { order, grouping, openTurn, rows }
+    const rows = workRows(order, items, { openTurn, before }, held?.rows ?? NO_ROWS)
+    held = { ...key, rows }
     return rows
   }
 }
@@ -46,7 +56,7 @@ export function useDisplayRows(chatId: string | undefined): DisplayRow[] {
     if (!feed) return NO_ROWS
     const { order, liveTail, facts } = feed
     const openTurn = facts.running && liveTail.length === 0 ? facts.running.turnId : null
-    return rowsOf(order, feed, openTurn)
+    return rowsOf(order, feed, openTurn, feed.earlierWork)
   })
 }
 
