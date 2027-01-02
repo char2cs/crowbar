@@ -726,7 +726,8 @@ async fn come_back_after(
 #[tokio::test]
 #[ignore = "real-infra: fake computers on loopback TLS sockets"]
 async fn what_waits_on_an_old_connection_ends_when_the_phone_comes_back() -> TestResult {
-    for (method, status, times) in [("GET", 200, 2), ("POST", 503, 1)] {
+    let cases = [("GET", 200, None, 2), ("POST", 503, Some("answer-lost"), 1)];
+    for (method, status, marker, times) in cases {
         let (tell, mut arrived) = tokio::sync::mpsc::unbounded_channel();
         let street = Street::open(telling(tell, computer())).await?;
         let phone = Phone::start()?;
@@ -739,7 +740,12 @@ async fn what_waits_on_an_old_connection_ends_when_the_phone_comes_back() -> Tes
             phone.ask(method, "/v1/slow"),
             come_back_after(&phone, &mut arrived),
         );
-        assert_eq!(answer.0?.status(), status, "{method}");
+        let answer = answer.0?;
+        assert_eq!(
+            (answer.status(), answer.proxy_marker()),
+            (status, marker),
+            "{method}"
+        );
         ends(&mut page).await;
         let sent = street.right.requests();
         let sent = sent.iter().filter(|seen| seen.target == "/v1/slow").count();

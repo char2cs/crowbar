@@ -245,6 +245,31 @@ final class RunningCardTests: XCTestCase {
   }
 
   @MainActor
+  func testThePageRunsOutBehindItWithThePagesOwnGround() throws {
+    let stage = Stage.lit()
+    stage.window.isHidden = false
+    let card = RunningCard(over: stage.view, symbols: SymbolShelf(.main), say: { _ in })
+    card.show(.idle)
+    let place: RunningPlace = try Contract.read("requests", "placeRunning")
+    let look: LookRequest = try Contract.read("requests", "look")
+    card.move(place)
+    card.follow(look.colors)
+    for progress: CGFloat in [0, 1] {
+      card.stand(at: progress)
+      let page = place.page.rect
+      XCTAssertEqual(card.apron.frame, page)
+      let places = card.apron.fade.locations?.map { page.minY + $0.doubleValue * page.height }
+      XCTAssertEqual(places?.first ?? 0, card.surface.frame.minY, accuracy: 0.5)
+      XCTAssertEqual(places?.last ?? 0, card.surface.frame.midY, accuracy: 0.5)
+    }
+    XCTAssertEqual(card.apron.ground.backgroundColor, look.colors.surface.ink)
+    XCTAssertEqual(card.apron.ground.veil.backgroundColor, place.veil.ink)
+    let order = try [card.apron, card.dim, card.surface]
+      .map { try XCTUnwrap(card.subviews.firstIndex(of: $0)) }
+    XCTAssertEqual(order, order.sorted())
+  }
+
+  @MainActor
   func testClosedItsSearchIsNeitherSeenNorFound() {
     let stage = Stage.lit()
     stage.window.isHidden = false
