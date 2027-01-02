@@ -26,16 +26,72 @@ when:
         id: 7a110000-0000-4000-8000-000000000005
         text: then say hi
         clientRequestId: 7a110000-0000-4000-8000-b00000000005
-      expect: {status: 409}
+      expect: {status: 200}
   - post:
-      action: home.thread.retract
+      action: home.thread.prompt
       args:
         projectId: "${space.main.id}"
         id: 7a110000-0000-4000-8000-000000000005
-        requestId: 7a110000-0000-4000-8000-b00000000005
+        text: then say hi
+        clientRequestId: 7a110000-0000-4000-8000-b00000000005
+      expect: {status: 200}
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a110000-0000-4000-8000-000000000005
+        text: then say something else
+        clientRequestId: 7a110000-0000-4000-8000-b00000000005
+      expect: {status: 409}
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a110000-0000-4000-8000-000000000005
+        text: never mind
+        clientRequestId: 7a110000-0000-4000-8000-c00000000005
+      expect: {status: 200}
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a110000-0000-4000-8000-000000000005
+        text: then say bye
+        clientRequestId: 7a110000-0000-4000-8000-d00000000005
+      expect: {status: 200}
+  - post:
+      action: home.thread.retract
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000005, requestId: 7a110000-0000-4000-8000-c00000000005}
+      expect: {status: 200}
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a110000-0000-4000-8000-000000000005
+        text: never mind
+        clientRequestId: 7a110000-0000-4000-8000-c00000000005
+      expect: {status: 409}
+  - post:
+      action: home.thread.retract
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000005, requestId: 7a110000-0000-4000-8000-e00000000005}
       expect: {status: 404}
+  - get-until:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-000000000005, before: 80}
+      deadline: 60s
+      contains: {/rows: [{kind: prompt_queued, body: {requestId: 7a110000-0000-4000-8000-b00000000005, text: then say hi}}, {kind: prompt_queued, body: {requestId: 7a110000-0000-4000-8000-c00000000005}}, {kind: prompt_queued, body: {requestId: 7a110000-0000-4000-8000-d00000000005}}, {kind: prompt_settled, body: {requestId: 7a110000-0000-4000-8000-c00000000005, reason: retracted}}]}
+  - post:
+      action: home.thread.stop
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000005}
+      expect: {status: 204}
+  - get-until:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-000000000005, before: 80}
+      deadline: 60s
+      ordered: {/rows: [{kind: turn_ended, body: {status: interrupted}}, {kind: user_message, body: {requestId: 7a110000-0000-4000-8000-b00000000005, text: then say hi}}, {kind: turn_started, body: {requestId: 7a110000-0000-4000-8000-b00000000005}}, {kind: turn_ended}, {kind: user_message, body: {requestId: 7a110000-0000-4000-8000-d00000000005, text: then say bye}}, {kind: turn_started, body: {requestId: 7a110000-0000-4000-8000-d00000000005}}, {kind: turn_ended}]}
+  - wait-for: {event: row, scope: "chat:7a110000-0000-4000-8000-000000000005", deadline: 30s, exactly: 3, match: {/scope: "chat:7a110000-0000-4000-8000-000000000005", /row/kind: user_message}, until: synced, until-match: {/scope: "chat:7a110000-0000-4000-8000-000000000005"}}
 then:
   - get:
       action: home.thread.get
       args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000005}
-      expect: {id: 7a110000-0000-4000-8000-000000000005}
+      expect: {id: 7a110000-0000-4000-8000-000000000005, working: false}

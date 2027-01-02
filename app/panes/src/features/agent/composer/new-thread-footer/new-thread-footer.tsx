@@ -18,6 +18,7 @@ import { useFooterFeed } from '@/features/agent/composer/new-thread-footer/feed/
 import {
   resolvedValue,
   setFooterValue,
+  useHasAutoOpened,
   useHeldFooterValues,
   visibleFields,
 } from '@/features/agent/composer/new-thread-footer/feed/footer-values'
@@ -64,7 +65,9 @@ function asksFirst({ field }: Placed): boolean {
 function useWaitingList({ paneId, draftId, visible }: FooterDraft, chips: Placed[]) {
   const mode = useStore(windowPaneStore, (state) => state.panes[paneId]?.draft?.mode)
   const held = useHeldFooterValues(draftId)
-  if (mode !== IMPORT_MODE || !visible) return undefined
+  const opened = useHasAutoOpened(draftId)
+  const asksNow = visible && !opened
+  if (mode !== IMPORT_MODE || !asksNow) return undefined
   const waiting = chips.find((placed) => {
     const chosen = held?.[placed.footer.extensionId]?.[placed.field.id]
     return asksFirst(placed) && nothingIn(resolvedValue(placed.field, chosen))

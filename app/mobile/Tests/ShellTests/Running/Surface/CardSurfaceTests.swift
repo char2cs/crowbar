@@ -86,6 +86,22 @@ final class CardSurfaceTests: XCTestCase {
   }
 
   @MainActor
+  func testInTheDarkItsEdgeIsLit() {
+    let surface = CardSurface(frame: CGRect(x: 0, y: 0, width: 380, height: 300))
+    let stage = Stage.lit()
+    stage.window.isHidden = false
+    stage.view.addSubview(surface)
+    let cases: [(UIUserInterfaceStyle, CGFloat)] = [(.dark, 0.18), (.light, 0)]
+    for (style, lit) in cases {
+      surface.overrideUserInterfaceStyle = style
+      surface.setNeedsLayout()
+      surface.layoutIfNeeded()
+      XCTAssertEqual(surface.edge.layer.borderColor?.alpha ?? -1, lit, accuracy: 0.001)
+      XCTAssertEqual(surface.edge.layer.cornerRadius, 42)
+    }
+  }
+
+  @MainActor
   func testTheRimOfTheGlassIsLeftAboveTheGround() {
     let surface = CardSurface(frame: CGRect(x: 0, y: 0, width: 380, height: 300))
     surface.layoutIfNeeded()

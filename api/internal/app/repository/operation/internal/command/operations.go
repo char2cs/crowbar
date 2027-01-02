@@ -95,6 +95,17 @@ func (r *Operations) Fail(
 	return finish.Fail(ctx, r.rows, r.clock, id, cause)
 }
 
+func (r *Operations) Refuse(
+	ctx context.Context,
+	id string,
+	cause error,
+) (
+	domainoperation.Operation,
+	error,
+) {
+	return finish.Refuse(ctx, r.rows, r.clock, id, cause)
+}
+
 func (r *Operations) Cancel(
 	ctx context.Context,
 	id string,

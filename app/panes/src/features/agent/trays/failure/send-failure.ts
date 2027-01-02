@@ -6,7 +6,7 @@ interface SendFailureText {
 }
 
 const NOT_SENT = 'Your message was not sent'
-const CHECK_CONNECTION = 'Your message is back in the box. Check the connection and send it again.'
+const BACK_IN_THE_BOX = 'Your message is back in the box. Change it or send it again.'
 
 export function describeSendFailure({ code, message }: SendFailure): SendFailureText {
   switch (code) {
@@ -39,6 +39,6 @@ export function describeSendFailure({ code, message }: SendFailure): SendFailure
     case 'failed_dependency':
       return { headline: NOT_SENT, hint: message }
     default:
-      return { headline: NOT_SENT, hint: CHECK_CONNECTION }
+      return { headline: NOT_SENT, hint: BACK_IN_THE_BOX }
   }
 }

@@ -247,8 +247,39 @@
     right: 0;
   }
 
-  main .rv-file-header > :is(.rv-button, .rv-viewed-toggle, .rv-muted:has(.rv-button)) {
+  main .rv-file-facts > :is(.rv-button, .rv-viewed-toggle, .rv-muted:has(.rv-button)) {
     flex: none;
+  }
+
+  main [data-header-rows='2'] .rv-file-header {
+    flex-wrap: wrap;
+    row-gap: 0;
+    align-content: center;
+    overflow: hidden;
+  }
+
+  main [data-header-rows='2'] .rv-file-name {
+    flex-basis: 50%;
+  }
+
+  main [data-header-rows='2'] .rv-file-facts {
+    display: flex;
+    flex: 0 0 100%;
+    align-items: center;
+    gap: 12px;
+    margin-block: -8px;
+    padding-block: 8px;
+    overflow: auto hidden;
+    scrollbar-width: none;
+  }
+
+  main [data-header-rows='2'] .rv-file-facts > * {
+    flex: none;
+    max-width: none;
+  }
+
+  main [data-header-rows='2'] .rv-viewed-toggle {
+    order: -1;
   }
 
   main .rv-pane-tabs {

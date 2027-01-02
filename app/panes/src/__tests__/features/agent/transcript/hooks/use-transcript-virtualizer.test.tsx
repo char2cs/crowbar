@@ -8,7 +8,7 @@ import { useTranscriptScroll } from '@/features/agent/transcript/hooks/pin/use-t
 import { useTranscriptVirtualizer } from '@/features/agent/transcript/hooks/use-transcript-virtualizer'
 
 let restoreRows = () => {}
-beforeEach(() => chatStore.setState({ feeds: {}, sending: {}, refused: {} }))
+beforeEach(() => chatStore.setState({ feeds: {}, sending: {}, refused: {}, unanswered: {} }))
 afterEach(() => {
   restoreRows()
   vi.unstubAllGlobals()
@@ -20,12 +20,29 @@ const seedPrompts = (n: number) => {
   seedFeed('chat-1', rows)
 }
 
+const virtualizerOf = (rows: string[]) =>
+  renderHook(() => {
+    const scroll = useTranscriptScroll({ loadingHistory: false, arriving: false })
+    return useTranscriptVirtualizer({ rows, itemOf: () => undefined, scroll })
+  })
+
 describe('useTranscriptVirtualizer', () => {
+  it.each([
+    ['a late correction leaves a list at its top', 0, 77, 0],
+    ['a correction moves a list on its way', 300, 77, 377],
+    ['a row that is asked for is reached from the top', 0, undefined, 400],
+  ])('%s', (_, stands, adjustments, top) => {
+    const { result } = virtualizerOf(['a'])
+    const list = document.createElement('div')
+    list.scrollTop = stands
+    list.scrollTo = (({ top: to }: ScrollToOptions) => (list.scrollTop = to!)) as never
+    const box = { scrollElement: list, options: {} } as never
+    result.current.options.scrollToFn(adjustments ? stands : top, { adjustments }, box)
+    expect(list.scrollTop).toBe(top)
+  })
+
   it('counts the rows it is given and keys them by id', () => {
-    const { result } = renderHook(() => {
-      const scroll = useTranscriptScroll({ loadingHistory: false, arriving: false })
-      return useTranscriptVirtualizer({ rows: ['a', 'b', 'c'], itemOf: () => undefined, scroll })
-    })
+    const { result } = virtualizerOf(['a', 'b', 'c'])
     expect(result.current.options.count).toBe(3)
     expect(result.current.options.getItemKey(1)).toBe('b')
     expect(result.current.options.getItemKey(9)).toBe(9)

@@ -33,7 +33,7 @@ const originalRect = HTMLElement.prototype.getBoundingClientRect
 let restoreRows = () => {}
 
 beforeEach(() => {
-  chatStore.setState({ feeds: {}, sending: {}, refused: {}, expanded: {} })
+  chatStore.setState({ feeds: {}, sending: {}, refused: {}, unanswered: {}, expanded: {} })
   toolRenders.clear()
   HTMLElement.prototype.getBoundingClientRect = function getBoundingClientRect() {
     return { ...rect, toJSON: () => rect } as DOMRect

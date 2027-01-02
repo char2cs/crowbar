@@ -4,7 +4,7 @@ import { AgentReturnToChatNotice } from '@/features/agent/terminal/agent-return-
 import type { PaneActions } from '@/features/agent/pane/state/pane-actions'
 import type { PaneState } from '@/features/agent/pane/state/pane-state'
 import { CHAT_VIEW, TERMINAL_VIEW } from '@/features/agent/pane/state/pane-views'
-import { takeOut } from '@/features/agent/stores/sending/take-back/take-back'
+import { removeQueued } from '@/features/agent/stores/sending/take-back/take-back'
 
 interface PaneTerminalNoticesProps {
   wsId: string
@@ -15,7 +15,7 @@ interface PaneTerminalNoticesProps {
 function QueuedPrompts({ wsId, state, actions }: PaneTerminalNoticesProps) {
   const { queue, waitingCount } = state.prompts
   const cancel = () => {
-    for (const message of queue) void takeOut(wsId, state.shownChatId, message)
+    for (const message of queue) void removeQueued(wsId, state.shownChatId, message.requestId)
   }
   return (
     <div className="flex items-center justify-between gap-3 border-t py-2 text-muted-foreground text-xs">

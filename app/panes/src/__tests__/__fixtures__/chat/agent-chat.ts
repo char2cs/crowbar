@@ -42,7 +42,7 @@ export function chatSnapshot(chat: Partial<ChatEntity> & { id: string }): ChatEn
 }
 
 export function forgetSending(): void {
-  chatStore.setState({ sending: {}, refused: {} })
+  chatStore.setState({ sending: {}, refused: {}, unanswered: {} })
 }
 
 export function resetChatStore(): void {
@@ -51,6 +51,7 @@ export function resetChatStore(): void {
     feeds: {},
     sending: {},
     refused: {},
+    unanswered: {},
     presentations: {},
     expanded: {},
     scrollPositions: {},

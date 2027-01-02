@@ -22,6 +22,7 @@ type Deps struct {
 		SendOrQueue(ctx context.Context, threadID, text, requestID, providerID string, chosen *selection.Chat) (submission.Submission, error)
 		ReleaseQueue(ctx context.Context, threadID string) error
 		Retract(ctx context.Context, threadID, requestID string) (retractor.Result, error)
+		Unqueue(ctx context.Context, threadID, requestID string) (retractor.Result, error)
 	}
 	Answer     promptanswer.Responder
 	WaitAnswer termanswer.Answerer

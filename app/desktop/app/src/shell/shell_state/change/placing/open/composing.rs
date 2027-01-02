@@ -1,5 +1,5 @@
 use layout::{Command, PaneInstance, SpaceId, THREAD_ID};
-use pagefeed::{draft_of, draft_params};
+use pagefeed::{chosen_params, draft_of};
 use panehost::{chat_type, promote_composer};
 use protocol::{PaneId, PaneState};
 use store::DraftThread;
@@ -43,7 +43,7 @@ impl ShellState {
             id: thread,
             ..draft.clone()
         };
-        let mut params = draft_params(&draft)?;
+        let mut params = chosen_params(&draft)?;
         if !DraftThread::is_draft(&draft.id) {
             params = awaiting_first_message(params)?;
         }

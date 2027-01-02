@@ -12,6 +12,8 @@ const FIRST_OVERSCAN = 1
 const scrollThen =
   (afterWrite: () => void): typeof elementScroll =>
   (offset, options, instance) => {
+    const isCorrection = options.adjustments !== undefined
+    if (isCorrection && instance.scrollElement?.scrollTop === 0) return
     elementScroll(offset, options, instance)
     afterWrite()
   }

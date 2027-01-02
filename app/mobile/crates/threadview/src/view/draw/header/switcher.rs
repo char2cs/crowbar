@@ -18,6 +18,7 @@ use crate::view::draw::header::chip::{CHIP, Chip, NAME, NAME_ROOM, in_a_row, pic
 use crate::view::draw::{HEADER, grown};
 
 const END: f32 = 8.0;
+const CHIP_FROM: f32 = 18.0;
 const NAME_WIDEST: f32 = 190.0;
 const FADES: &[Fade] = &[
     Fade {
@@ -40,6 +41,8 @@ impl View {
         let position = self.spaces.position(self.clock.now());
         let spaces = self.shelf.spaces().iter();
         let named = spaces.map(|space| (space.clone(), named(&space.name, look, window)));
+        let widest = self.widest_name(look);
+        let named = named.map(|(space, wide)| (space, wide.min(widest)));
         let middle = self.width() / 2.0 - SWITCHER;
         let chips = Rc::new(in_a_row(named.collect(), (position, middle)));
         let row = div()
@@ -61,6 +64,16 @@ impl View {
             .opacity((1.0 - self.stand.depth() * 2.0).max(0.0))
             .child(faded)
             .into_any_element()
+    }
+
+    fn widest_name(
+        &self,
+        look: &Look,
+    ) -> f32 {
+        if !look.is_huge() {
+            return NAME_WIDEST;
+        }
+        self.width() - 2.0 * (SWITCHER + CHIP_FROM) - CHIP
     }
 
     fn chip(
@@ -98,7 +111,7 @@ fn named(
     let size: Pixels = Look::size(NAME).to_pixels(window.rem_size());
     let text = SharedString::from(name.to_owned());
     let line = window.text_system().shape_line(text, size, &[run], None);
-    (f32::from(line.width) + NAME_ROOM).ceil().min(NAME_WIDEST)
+    (f32::from(line.width) + NAME_ROOM).ceil()
 }
 
 #[cfg(test)]
@@ -181,5 +194,31 @@ mod tests {
             let middle = home * (1.0 - position) + work * position;
             assert!((middle - WIDTH / 2.0).abs() < 1.0, "{share}: {middle}");
         }
+    }
+
+    #[gpui::test]
+    fn a_long_name_wraps_within_its_chip_only_at_an_accessibility_size(cx: &mut TestAppContext) {
+        let name = "Harbour warehouse prices";
+        let mut screen = Screen::open(cx, Shell::new(vec![(project("here", name), Vec::new())]));
+        for (size, wide) in [(17.0, 234.0), (23.0, 234.0), (28.0, 234.0), (53.0, 234.0)] {
+            let rem = px(16.0 * size / 17.0);
+            screen.cx.update(|window, _| window.set_rem_size(rem));
+            screen.refresh();
+            let chip = screen.element(&format!("space {name}")).frame;
+            assert!(
+                (f32::from(chip.size.width) - wide).abs() < 1.0,
+                "{size}: {chip:?}"
+            );
+            let end = px(WIDTH - SWITCHER);
+            assert!(chip.right() <= end, "{size}: {chip:?}");
+        }
+        screen.cx.simulate_resize(gpui::size(px(320.0), px(700.0)));
+        screen
+            .view
+            .update(screen.cx, |view, _| view.stand.levels[0].width = 320.0);
+        screen.draw();
+        let chip = screen.element(&format!("space {name}")).frame;
+        assert!(chip.right() <= px(320.0 - SWITCHER), "{chip:?}");
+        assert!(chip.left() >= px(SWITCHER), "{chip:?}");
     }
 }

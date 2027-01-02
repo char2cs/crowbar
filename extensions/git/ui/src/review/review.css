@@ -1058,6 +1058,10 @@
   font-size: calc(13px * var(--app-ui-scale, 1));
 }
 
+.rv-file-facts {
+  display: contents;
+}
+
 .rv-file-letter {
   font-weight: 600;
 }

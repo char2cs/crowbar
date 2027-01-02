@@ -1,6 +1,6 @@
 use crate::look::Look;
 use crate::look::face::Face;
-use crate::look::face::seat::Seat;
+use crate::look::face::fit::seat::Seat;
 
 const MOST: usize = 3;
 const ROW: f32 = 52.0;

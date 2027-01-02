@@ -59,6 +59,33 @@ func TestBackground_WaitGivesUpAtItsDeadline(t *testing.T) {
 	<-ended
 }
 
+func TestBackground_FinishDoesNotBeginWorkNobodyCanWaitFor(t *testing.T) {
+	stopped := provisioning.NewBackground(untracked)
+	stopped.Cancel()
+	gone, leave := context.WithCancel(t.Context())
+	leave()
+
+	requireNotBegun(gone, t, provisioning.NewBackground(untracked))
+	requireNotBegun(t.Context(), t, stopped)
+}
+
+func requireNotBegun(
+	request context.Context,
+	t *testing.T,
+	background *provisioning.Background,
+) {
+	t.Helper()
+	begun := false
+
+	err := background.Finish(request, func(context.Context) error {
+		begun = true
+		return nil
+	})
+
+	require.ErrorIs(t, err, context.Canceled)
+	assert.False(t, begun)
+}
+
 func untracked() (
 	done func(),
 ) {

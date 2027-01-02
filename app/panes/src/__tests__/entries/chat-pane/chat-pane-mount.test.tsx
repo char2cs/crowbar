@@ -11,6 +11,11 @@ import {
 import { ROOT_PANE_ID } from '@/features/panes/lib/pane-constants'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { NO_DRAFT } from '@/entries/document/draft-target'
+import {
+  claimAutoOpen,
+  heldFooterValues,
+  setFooterValue,
+} from '@/features/agent/composer/new-thread-footer/feed/footer-values'
 import { useFooterFeed } from '@/features/agent/composer/new-thread-footer/feed/footer-feed'
 
 const broken = vi.hoisted(() => ({ chatId: '' }))
@@ -172,6 +177,28 @@ describe('ChatPaneMount', () => {
     send('destroy')
     expect(useFooterFeed.getState().footers).toEqual([])
   })
+
+  it.each(['activate', 'deactivate'] as const)(
+    'starts the choices of an import anew once for each time it is chosen, told by %s',
+    (event) => {
+      const send = startedMount()
+      const draft = { threadId: 'draft-6', spaceId: 's1', mode: 'import' }
+      send('mount', { ...draft, asked: '1' })
+      const choose = () => {
+        claimAutoOpen('draft-6')
+        setFooterValue('draft-6', 'git', 'remote', 'main')
+      }
+      const isAnew = () => claimAutoOpen('draft-6') && !heldFooterValues('draft-6')?.git
+      choose()
+      const told = ['1', '2', '2', undefined, '3'].map((asked) => {
+        send(event, asked ? { ...draft, asked } : draft)
+        const anew = isAnew()
+        choose()
+        return anew
+      })
+      expect(told).toEqual([false, true, false, false, true])
+    },
+  )
 
   it('has the chat on screen by the time it tells the shell the draft became that chat', async () => {
     const send = startedMount()

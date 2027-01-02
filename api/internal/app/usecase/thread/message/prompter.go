@@ -30,4 +30,12 @@ type Prompter interface {
 		agent.RetractResult,
 		error,
 	)
+	Unqueue(
+		ctx context.Context,
+		threadID string,
+		requestID string,
+	) (
+		agent.RetractResult,
+		error,
+	)
 }
