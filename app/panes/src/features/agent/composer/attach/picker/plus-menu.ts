@@ -1,3 +1,4 @@
+export const MENU_LABEL = 'Add to this message'
 import type { KeyboardEvent } from 'react'
 import { IS_MAC } from '@/lib/shell/platform'
 

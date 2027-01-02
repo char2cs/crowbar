@@ -11,7 +11,7 @@ export const ITEM_ICON_PX = 16
 interface MessageActions {
   onMentionFile: () => void
   onMentionThread: () => void
-  onStartCommand: () => void
+  onStartCommand?: () => void
   onRestoreStash?: () => void
 }
 
@@ -30,6 +30,21 @@ function stashItems({ onRestoreStash }: MessageActions): PlusItem[] {
   ]
 }
 
+function commandItems({ onStartCommand }: MessageActions): PlusItem[] {
+  if (!onStartCommand) return []
+  return [
+    {
+      id: 'command',
+      label: 'Run a command',
+      icon: <TerminalWindowIcon size={ITEM_ICON_PX} />,
+      glyph: 'TerminalWindow',
+      hint: '/',
+      takesKeyboard: true,
+      run: onStartCommand,
+    },
+  ]
+}
+
 export function messageItems(actions: MessageActions, declared: PlusItem[]): PlusItem[] {
   return [
     {
@@ -42,15 +57,7 @@ export function messageItems(actions: MessageActions, declared: PlusItem[]): Plu
       takesKeyboard: true,
       run: actions.onMentionFile,
     },
-    {
-      id: 'command',
-      label: 'Run a command',
-      icon: <TerminalWindowIcon size={ITEM_ICON_PX} />,
-      glyph: 'TerminalWindow',
-      hint: '/',
-      takesKeyboard: true,
-      run: actions.onStartCommand,
-    },
+    ...commandItems(actions),
     {
       id: 'thread',
       label: 'Another thread',
