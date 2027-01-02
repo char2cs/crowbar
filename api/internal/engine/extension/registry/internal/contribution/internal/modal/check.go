@@ -12,9 +12,10 @@ const (
 	sizeLarge  = "large"
 	sizeFull   = "full"
 
-	paramFolder = "folder"
-	paramThread = "thread"
-	paramSpace  = "space"
+	paramFolder  = "folder"
+	paramThread  = "thread"
+	paramSpace   = "space"
+	paramWorking = "working"
 )
 
 func Check(modals []Declaration) error {
@@ -44,5 +45,5 @@ func checkModal(
 	if err = check.OneOf(check.Member(key, "size"), modal.Size, sizeSmall, sizeMedium, sizeLarge, sizeFull); err != nil {
 		return err
 	}
-	return check.Names(check.Member(key, "params"), slices.Clone(modal.Params), paramFolder, paramThread, paramSpace)
+	return check.Names(check.Member(key, "params"), slices.Clone(modal.Params), paramFolder, paramThread, paramSpace, paramWorking)
 }

@@ -17,6 +17,7 @@ const (
 	onAlways          = "always"
 	onOwned           = "owned"
 	onStated          = "stated"
+	onThread          = "thread"
 	orderBefore       = "before:"
 	reasonOrder       = "must be before:<entry>"
 	reasonParentMenu  = "needs a menu item without a parent on the same surface"
@@ -84,7 +85,7 @@ func validateActionEnums(
 	if err := refuse.OneOf(refuse.Member(key, "placement"), action.Placement, placementHover, placementMenu); err != nil {
 		return err
 	}
-	return refuse.OneOf(refuse.Member(key, "on"), action.On, onAlways, onOwned, onStated)
+	return refuse.OneOf(refuse.Member(key, "on"), action.On, onAlways, onOwned, onStated, onThread)
 }
 
 func validateActionParts(

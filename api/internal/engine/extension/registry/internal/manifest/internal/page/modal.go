@@ -11,6 +11,7 @@ const (
 	sizeLarge  = "large"
 	sizeFull   = "full"
 	forSpace   = "space"
+	forWorking = "working"
 )
 
 type Modal struct {
@@ -49,7 +50,7 @@ func validateModal(
 	if err = refuse.OneOf(refuse.Member(key, "size"), modal.Size, sizeSmall, sizeMedium, sizeLarge, sizeFull); err != nil {
 		return err
 	}
-	if err = refuse.Names(refuse.Member(key, "params"), modal.Params, forFolder, forThread, forSpace); err != nil {
+	if err = refuse.Names(refuse.Member(key, "params"), modal.Params, forFolder, forThread, forSpace, forWorking); err != nil {
 		return err
 	}
 	return check.RequireEntry(listing, refuse.Member(key, "entry"), modal.Entry)
