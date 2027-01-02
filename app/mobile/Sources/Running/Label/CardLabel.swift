@@ -3,7 +3,9 @@ import UIKit
 final class CardLabel: UIView {
   private static let usual: CGFloat = 28
   private static let size: CGFloat = 13
-  private static let side: CGFloat = 16
+  private static let side = CardShape.inset
+  private static let wave: CGFloat = 20
+  private static let fewest: CGFloat = 3
   private static let gap: CGFloat = 9
   private static let high: CGFloat = 9
   private static let half: CGFloat = 0.5
@@ -57,13 +59,17 @@ final class CardLabel: UIView {
       width: wide,
       height: bounds.height
     )
-    let side = Self.side * scale
+    let side = Self.side
     let long = max(0, words.frame.minX - side - Self.gap * scale)
     let high = Self.high * scale
     let top = bounds.midY - high * Self.half
     before.frame = CGRect(x: side, y: top, width: long, height: high)
     after.frame = CGRect(x: bounds.width - side - long, y: top, width: long, height: high)
-    for rule in [before, after] { rule.scale = scale }
+    let isTooShort = long < Self.fewest * Self.wave * scale
+    for rule in [before, after] {
+      rule.scale = scale
+      rule.isHidden = isTooShort
+    }
   }
 
   private func ink(_ text: UIColor) {
