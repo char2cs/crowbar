@@ -751,7 +751,12 @@ when:
         id: 7a110000-0000-4000-8000-000000000416
         text: /cost
         clientRequestId: 7a110000-0000-4000-8000-d00000000416
-      expect: {status: 409}
+      expect: {status: 200}
+  - get-until:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-000000000416, before: 80}
+      deadline: 60s
+      contains: {/rows: [{kind: prompt_queued, body: {requestId: 7a110000-0000-4000-8000-d00000000416, text: /cost}}]}
   - get-until:
       action: home.thread.telemetry
       args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000416}
@@ -791,6 +796,15 @@ when:
       args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-000000000416, before: 80}
       deadline: 60s
       contains: {/rows: [{kind: user_message, body: {text: "and now?", delivery: type, requestId: 7a110000-0000-4000-8000-e00000000416}}, {kind: turn_started, body: {requestId: 7a110000-0000-4000-8000-e00000000416}}]}
+  - post:
+      action: home.thread.queue-send
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000416}
+      expect: {status: 204}
+  - get-until:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-000000000416, before: 80}
+      deadline: 60s
+      ordered: {/rows: [{kind: prompt_queued, body: {requestId: 7a110000-0000-4000-8000-d00000000416}}, {kind: turn_started, body: {requestId: 7a110000-0000-4000-8000-e00000000416}}, {kind: turn_ended}, {kind: user_message, body: {text: /cost, requestId: 7a110000-0000-4000-8000-d00000000416}}]}
   - post:
       action: home.thread.create
       args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000417, provider: claude}
@@ -937,6 +951,19 @@ when:
         id: 7a110000-0000-4000-8000-000000000418
         text: hello
         clientRequestId: 7a110000-0000-4000-8000-c00000000418
+      expect: {status: 200}
+  - get-until:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-000000000418, before: 80}
+      deadline: 60s
+      contains: {/rows: [{kind: prompt_queued, body: {requestId: 7a110000-0000-4000-8000-c00000000418, text: hello}}]}
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a110000-0000-4000-8000-000000000418
+        text: goodbye
+        clientRequestId: 7a110000-0000-4000-8000-c00000000418
       expect: {status: 409}
   - post:
       action: home.thread.choice-answer
@@ -951,19 +978,11 @@ when:
       args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-000000000418, before: 80}
       deadline: 60s
       contains: {/rows: [{kind: ask_resolved, body: {askId: "${choice}"}}]}
-  - post:
-      action: home.thread.prompt
-      args:
-        projectId: "${space.main.id}"
-        id: 7a110000-0000-4000-8000-000000000418
-        text: hello
-        clientRequestId: 7a110000-0000-4000-8000-c00000000418
-      expect: {status: 200}
   - get-until:
       action: thread.row.list
       args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-000000000418, before: 80}
       deadline: 60s
-      contains: {/rows: [{kind: turn_started, body: {requestId: 7a110000-0000-4000-8000-c00000000418}}, {kind: assistant_text, body: {text: hello}}]}
+      ordered: {/rows: [{kind: prompt_queued, body: {requestId: 7a110000-0000-4000-8000-c00000000418, text: hello}}, {kind: ask_resolved, body: {askId: "${choice}"}}, {kind: turn_ended}, {kind: user_message, body: {text: hello, requestId: 7a110000-0000-4000-8000-c00000000418}}, {kind: turn_started, body: {requestId: 7a110000-0000-4000-8000-c00000000418}}, {kind: assistant_text, body: {text: hello}}]}
   - post:
       action: home.thread.create
       args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000419, provider: claude}
@@ -1183,7 +1202,7 @@ when:
         id: 7a110000-0000-4000-8000-000000000004
         text: then say hi
         clientRequestId: 7a110000-0000-4000-8000-b00000000004
-      expect: {status: 409, variants: {engine-kill9-tool-started: {status: 200}}}
+      expect: {status: 200}
   - only-in: [steady]
     post:
       action: home.thread.stop
@@ -1194,7 +1213,7 @@ when:
       action: thread.row.list
       args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-000000000004, before: 80}
       deadline: 60s
-      ordered: {/rows: [{kind: turn_started, body: {requestId: 7a110000-0000-4000-8000-a00000000004}}, {kind: turn_ended, body: {status: interrupted}}]}
+      ordered: {/rows: [{kind: prompt_queued, body: {requestId: 7a110000-0000-4000-8000-b00000000004, text: then say hi}}, {kind: turn_ended, body: {status: interrupted}}, {kind: user_message, body: {requestId: 7a110000-0000-4000-8000-b00000000004}}, {kind: turn_started, body: {requestId: 7a110000-0000-4000-8000-b00000000004}}, {kind: turn_ended}]}
   - only-in: [engine-kill9-tool-started]
     get-until:
       action: thread.row.list
