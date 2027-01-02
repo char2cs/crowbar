@@ -102,9 +102,7 @@ impl ShellView {
             | DataOutcome::OpenDraft(_)
             | DataOutcome::ComposeChat(_)) => self.open_told(opened, window, cx),
             DataOutcome::PickDescriptor => self.pick_descriptor(window, cx),
-            pairs @ (DataOutcome::PairHost | DataOutcome::AddDevice) => {
-                self.pair(&pairs, window, cx)
-            },
+            asks @ (DataOutcome::PairHost | DataOutcome::AddDevice) => self.pair(&asks, window, cx),
             DataOutcome::ClearBrowsingData => self.clear_browsing_data(cx),
             DataOutcome::CopyText(text) => cx.write_to_clipboard(ClipboardItem::new_string(text)),
             DataOutcome::NameRow { row, name } => self.name_new_row((row, &name), window, cx),
