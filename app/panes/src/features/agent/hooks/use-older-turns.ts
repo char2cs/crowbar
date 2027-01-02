@@ -1,15 +1,18 @@
-import { type RefObject, useEffect, useLayoutEffect } from 'react'
+import { type RefObject, useEffect, useLayoutEffect, useRef } from 'react'
 import { nearsLoadedTop } from '@/features/agent/lib/feed-window'
 import { loadOlder } from '@/features/agent/stores/feed/chat-feed'
 import { useChatStore } from '@/features/agent/stores/chat-store'
 
-function followTop(el: HTMLElement, chatId: string) {
-  const load = () => {
-    if (nearsLoadedTop(el.scrollTop, el.clientHeight)) void loadOlder(chatId)
-  }
-  if (el.scrollHeight <= el.clientHeight) load()
-  el.addEventListener('scrollend', load)
-  return () => el.removeEventListener('scrollend', load)
+const restEvent = () => ('onscrollend' in window ? 'scrollend' : 'scroll')
+
+function loadNearTop(el: HTMLElement, chatId: string) {
+  if (nearsLoadedTop(el.scrollTop, el.clientHeight)) void loadOlder(chatId)
+}
+
+function followTop(el: HTMLElement, load: () => void) {
+  const settled = restEvent()
+  el.addEventListener(settled, load)
+  return () => el.removeEventListener(settled, load)
 }
 
 export function useOlderTurns(
@@ -17,11 +20,17 @@ export function useOlderTurns(
   scrollRef: RefObject<HTMLElement | null>,
   keepPlace: () => void,
 ) {
+  const shownFrom = useRef<{ chatId: string; from: number } | null>(null)
   const from = useChatStore((s) => s.feeds[chatId]?.from ?? 0)
   useLayoutEffect(() => keepPlace(), [from, keepPlace])
   useEffect(() => {
     const el = scrollRef.current
+    const before = shownFrom.current
+    shownFrom.current = { chatId, from }
     if (from === 0 || !el) return
-    return followTop(el, chatId)
+    const load = () => loadNearTop(el, chatId)
+    const grew = before?.chatId === chatId && from < before.from
+    if (grew || el.scrollHeight <= el.clientHeight) load()
+    return followTop(el, load)
   }, [chatId, from, scrollRef])
 }

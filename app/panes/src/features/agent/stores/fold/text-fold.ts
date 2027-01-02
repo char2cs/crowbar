@@ -1,5 +1,5 @@
 import type { LedgerRow } from '@/features/agent/api/row/ledger-row'
-import { fuller, textOf } from '@/features/agent/stores/fold/fold-live'
+import { fuller, streamedWhole, textOf } from '@/features/agent/stores/fold/fold-live'
 import type { FeedFold } from '@/features/agent/stores/fold/feed-fold'
 import { placeMessage } from '@/features/agent/stores/fold/ledger/fold-rounds'
 import { notePlan } from '@/features/agent/stores/fold/ledger/fold-subagents'
@@ -45,13 +45,18 @@ function addChunk(item: TextItem, body: TextRow['body']) {
   if (final) item.finalIndex = index
 }
 
+export function retold(item: TextItem): TextItem {
+  const { text, settled } = textOf(item)
+  return { ...item, text, settled: item.settled || settled }
+}
+
 function foldText(row: TextRow, id: string, known: TextItem | undefined): TextItem {
-  const item: TextItem = known ? { ...known, chunks: { ...known.chunks } } : startText(row, id)
-  item.reply ??= row.body.reply
-  addChunk(item, row.body)
-  const folded = textOf(item)
-  item.text = folded.text
-  item.settled = item.settled || folded.settled
+  const told: TextItem = known ? { ...known, chunks: { ...known.chunks } } : startText(row, id)
+  told.reply ??= row.body.reply
+  const whole = streamedWhole(told) && told.fullSeq === undefined
+  addChunk(told, row.body)
+  if (row.trimmed?.includes('text') && !whole) told.fullSeq = row.seq
+  const item = retold(told)
   if (known && known.seq === 0) {
     item.seq = row.seq
     item.at = row.at

@@ -10,6 +10,7 @@ import type { UserItem } from '@/features/agent/stores/item/dialogue/user-item'
 import { MarkdownMessageStatic } from '@/features/agent/transcript/plate/message/markdown-message-static'
 import { MessageBoundary } from '@/features/agent/transcript/rows/message-boundary'
 import { slashCommand } from '@/features/agent/transcript/lib/payload/slash-command'
+import { ShowFull } from '@/features/agent/transcript/rows/show-full'
 import type { PromptActions } from '@/features/agent/transcript/rows/message/prompt-actions'
 
 const REFUSED = 'refused'
@@ -26,6 +27,7 @@ interface PromptState {
   error?: string
   retried?: boolean
   builtin?: boolean
+  partial?: boolean
 }
 
 function refusedWords(reason: string) {
@@ -51,10 +53,11 @@ function usePromptState(chatId: string, id: string, item?: UserItem): PromptStat
   if (fact?.state === 'settled' && fact.builtin) return { text: item?.text, builtin: true }
   if (fact?.state !== REFUSED) return { text: item?.text }
   const error = refusedWords(fact.reason)
-  return { text: item?.text, state: REFUSED, error, retried }
+  const partial = item?.fullSeq !== undefined
+  return { text: item?.text, state: REFUSED, error, retried, partial }
 }
 
-function MachineRow({ item, name }: { item: UserItem; name: string }) {
+function MachineRow({ chatId, item, name }: { chatId: string; item: UserItem; name: string }) {
   const harness = item.origin === HARNESS
   const big = item.text.length > MAX_INLINE_CHARS || item.text.split('\n').length > MAX_INLINE_LINES
   return (
@@ -81,6 +84,7 @@ function MachineRow({ item, name }: { item: UserItem; name: string }) {
         ) : (
           <code>{item.text}</code>
         )}
+        <ShowFull chatId={chatId} id={item.id} fullSeq={item.fullSeq} what="message" />
       </div>
     </article>
   )
@@ -157,10 +161,12 @@ interface PromptView {
   firstTurn: boolean
   error?: string
   retried?: boolean
+  partial?: boolean
   actions: PromptActions
 }
 
-function QueuedPrompt({ id, text, state, firstTurn, error, retried, actions }: PromptView) {
+function QueuedPrompt(props: PromptView) {
+  const { id, text, state, firstTurn, error, retried, partial, actions } = props
   const bad = state === REFUSED
   return (
     <div className={firstTurn ? 'frozen firstq' : cn('queued', bad ? 'bad' : 'sent')}>
@@ -172,13 +178,15 @@ function QueuedPrompt({ id, text, state, firstTurn, error, retried, actions }: P
           {error}
         </span>
       )}
-      <PromptActs
-        requestId={id.slice(2)}
-        text={text}
-        state={state}
-        retried={retried}
-        actions={actions}
-      />
+      {!partial && (
+        <PromptActs
+          requestId={id.slice(2)}
+          text={text}
+          state={state}
+          retried={retried}
+          actions={actions}
+        />
+      )}
     </div>
   )
 }
@@ -212,10 +220,10 @@ function UserRowBody({
   firstTurn: boolean
   actions: PromptActions
 }) {
-  const { text, state, error, retried, builtin } = usePromptState(chatId, id, item)
+  const { text, state, error, retried, partial, builtin } = usePromptState(chatId, id, item)
   if (item && isMachineOrigin(item)) {
     const name = providers.find((p) => p.id === provider)?.displayName ?? provider ?? 'the provider'
-    return <MachineRow item={item} name={name} />
+    return <MachineRow chatId={chatId} item={item} name={name} />
   }
   if (text === undefined) return null
   const slash = state ? undefined : slashCommand(text)
@@ -237,11 +245,13 @@ function UserRowBody({
           firstTurn={firstTurn}
           error={error}
           retried={retried}
+          partial={partial}
           actions={actions}
         />
       ) : (
         <SentPrompt text={text} firstTurn={firstTurn} />
       )}
+      <ShowFull chatId={chatId} id={id} fullSeq={item?.fullSeq} what="message" />
       {builtin && <p className="meta">Ran in the terminal</p>}
     </article>
   )

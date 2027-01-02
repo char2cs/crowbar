@@ -1,6 +1,11 @@
 import { describe, it, expect } from 'vitest'
 import { openedOn } from '@/lib/ws/channel/channel-opened'
-import { fakeChannel, fakeContext, fakeSocket } from '@/__tests__/__fixtures__/daemon/ws-context'
+import {
+  fakeChannel,
+  fakeContext,
+  fakePorts,
+  fakeSocket,
+} from '@/__tests__/__fixtures__/daemon/ws-context'
 
 describe('openedOn', () => {
   it('rejects for an endpoint with no channel', async () => {
@@ -11,6 +16,13 @@ describe('openedOn', () => {
     const ch = fakeChannel({ socket: fakeSocket(state) })
     const ctx = fakeContext({ channels: new Map([[ch.endpoint, ch]]) })
     await expect(openedOn(ctx, ch.endpoint)).resolves.toBeUndefined()
+  })
+
+  it('rejects at once while its host is known to be lost', async () => {
+    const ch = fakeChannel({ socket: null })
+    const ports = fakePorts({ isHostLost: () => true })
+    const ctx = fakeContext({ ports, channels: new Map([[ch.endpoint, ch]]) })
+    await expect(openedOn(ctx, ch.endpoint)).rejects.toThrow('host is lost')
   })
 
   it('waits on a socket that is not open yet', async () => {

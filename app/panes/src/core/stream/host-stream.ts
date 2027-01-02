@@ -58,9 +58,10 @@ export class HostStream {
   start(): void {
     if (this.stopSocket) return
     const stopDrops = wsManager.onDrop(this.endpoint, () => {
+      const unanswered = [...this.holds.keys()].filter((scope) => !this.current.has(scope))
       this.ready = false
       this.current.clear()
-      for (const scope of [...this.awaiting]) this.snapshotFailed(scope)
+      for (const scope of unanswered) this.snapshotFailed(scope)
     })
     const stop = wsManager.subscribe(this.endpoint, (raw) => this.onMessage(raw))
     const letGo = HOST_SCOPES.map((scope) => this.hold(scope))
