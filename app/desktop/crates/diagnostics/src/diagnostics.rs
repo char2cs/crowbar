@@ -9,6 +9,7 @@ use crate::logging::CrashReport;
 use crate::logging::DiskLogStore;
 use crate::logging::LogPaths;
 use crate::logging::LogSink;
+use crate::logging::Outlet;
 use crate::logging::RotatingLog;
 use crate::logging::adapters::system_clock;
 use crate::report::adapters::DiskFiles;
@@ -30,7 +31,10 @@ pub fn start(
     tracing_subscriber::fmt()
         .with_env_filter(filter)
         .with_ansi(false)
-        .with_writer(LogSink::new(file))
+        .with_writer(LogSink::new([
+            Outlet::new(file),
+            Outlet::new(std::io::stderr()),
+        ]))
         .try_init()
         .map_err(Error::AlreadyInstalled)?;
     install_crash_hook(paths.dir(), version);
@@ -100,7 +104,13 @@ fn report_for(
 
 #[cfg(test)]
 mod tests {
+    use std::io::Read;
+    use std::process::{Command, Stdio};
+
     use super::*;
+
+    const SECOND_PROCESS: &str = "CROWBAR_CLOSED_STDERR";
+    const THIS_TEST: &str = "diagnostics::tests::a_closed_stderr_stops_neither_the_app_nor_its_log";
 
     #[test]
     fn a_log_file_error_names_the_directory() {
@@ -109,5 +119,41 @@ mod tests {
             std::io::Error::from(std::io::ErrorKind::PermissionDenied),
         );
         assert!(error.to_string().contains("/data/logs"), "{error}");
+    }
+
+    fn say_and_panic(dir: &Path) {
+        std::io::stdin()
+            .read_to_end(&mut Vec::new())
+            .expect("the start");
+        start(&LogPaths::in_data_dir(dir), "test").expect("a log");
+        tracing::info!("before the panic");
+        assert!(std::thread::spawn(|| panic!("on purpose")).join().is_err());
+        tracing::info!("after the panic");
+    }
+
+    #[test]
+    #[ignore = "real-infra: a second process whose stderr is closed"]
+    fn a_closed_stderr_stops_neither_the_app_nor_its_log() {
+        if let Some(dir) = std::env::var_os(SECOND_PROCESS) {
+            return say_and_panic(Path::new(&dir));
+        }
+        let dir = tempfile::tempdir().expect("a directory");
+        let mut child = Command::new(std::env::current_exe().expect("this test"))
+            .args(["--exact", THIS_TEST, "--include-ignored", "--nocapture"])
+            .env(SECOND_PROCESS, dir.path())
+            .stdin(Stdio::piped())
+            .stdout(Stdio::null())
+            .stderr(Stdio::piped())
+            .spawn()
+            .expect("a second process");
+        drop(child.stderr.take());
+        drop(child.stdin.take());
+        let ended = child.wait().expect("an end");
+        assert!(ended.success(), "{ended}");
+        let log = LogPaths::in_data_dir(dir.path()).current();
+        let log = std::fs::read_to_string(log).expect("a log");
+        for said in ["before the panic", "the shell panicked", "after the panic"] {
+            assert!(log.contains(said), "{said} is missing from {log}");
+        }
     }
 }

@@ -649,6 +649,10 @@
   cursor: pointer;
 }
 
+.rv-reply {
+  display: contents;
+}
+
 .rv-card {
   overflow: hidden;
   border: 1px solid var(--rv-border);

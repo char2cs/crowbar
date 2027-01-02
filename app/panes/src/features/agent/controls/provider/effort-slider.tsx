@@ -102,7 +102,7 @@ function EffortLevelButton({
       type="button"
       onClick={() => onPick(level)}
       className={cn(
-        'rounded px-1 py-0.5 text-[length:calc(10px*var(--app-ui-scale))] hover:bg-muted hover:text-foreground',
+        'rounded px-1 py-0.5 pointer-coarse:min-h-11 pointer-coarse:flex-1 text-[length:calc(10px*var(--app-ui-scale))] hover:bg-muted hover:text-foreground',
         current ? 'font-bold text-foreground' : 'text-muted-foreground',
       )}
     >
@@ -138,7 +138,7 @@ function EffortTrack({
         tabIndex={0}
         onPointerDown={onPointerDown}
         onKeyDown={effortKeyHandler(levels, index, onPick)}
-        className="relative h-1 cursor-grab touch-none rounded-full bg-muted active:cursor-grabbing"
+        className="relative h-1 pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-top-5.5 pointer-coarse:after:-bottom-4.5 cursor-grab touch-none rounded-full bg-muted active:cursor-grabbing"
       >
         {knownIndex !== -1 && <EffortThumb pct={pct} />}
       </div>

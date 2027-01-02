@@ -1,0 +1,197 @@
+@media (pointer: coarse) {
+  main {
+    --finger: 44px;
+    --finger-row: max(var(--finger), calc(16px * 1.618 * var(--app-ui-scale, 1)));
+  }
+
+  main
+    :is(
+      .rv-button,
+      .rv-icon-button,
+      .rv-link-button,
+      .rv-segmented-item,
+      .rv-menu-trigger,
+      .rv-viewed-toggle,
+      .rv-reply,
+      .ch-button
+    ),
+  main .dc-root button {
+    position: relative;
+  }
+
+  main
+    :is(
+      .rv-button,
+      .rv-icon-button,
+      .rv-link-button,
+      .rv-segmented-item,
+      .rv-menu-trigger,
+      .rv-viewed-toggle,
+      .rv-reply,
+      .ch-button
+    )::after,
+  main .dc-root button::after,
+  main .ch-row .ck input::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, var(--finger));
+    height: max(100%, var(--finger));
+    transform: translate(-50%, -50%);
+  }
+
+  main :is(.ch-row, .ch-path) {
+    min-height: var(--finger-row);
+  }
+
+  main .ch-row .ck {
+    z-index: 1;
+  }
+
+  main .ch-row .ck input::after {
+    left: -13px;
+    transform: translateY(-50%);
+  }
+
+  main .ch-row .ch-body::after {
+    content: '';
+    position: absolute;
+    inset: -1px -7px;
+  }
+
+  main .ch-select {
+    height: var(--finger);
+    margin-block: -8px;
+    border-color: transparent;
+    background: none;
+    box-shadow: none;
+  }
+
+  main .ch-select-frame::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border: 1px solid var(--ch-border);
+    border-radius: var(--ch-radius);
+    background: light-dark(transparent, color-mix(in srgb, var(--ch-border) 32%, transparent));
+    box-shadow: 0 1px 2px #0000000d;
+    pointer-events: none;
+  }
+
+  main .ch-select-frame:has(:focus-visible)::before {
+    border-color: var(--focus-ring);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus-ring) 24%, transparent);
+  }
+
+  main :is(.rv-thread-header, .rv-incomplete, .rv-image-zoom, .rv-binary-toggle, .ch-problem),
+  main :is(.rv-binary-row.rv-link-button, .rv-menu-item, .rv-search-hit, .dc-root label) {
+    min-height: var(--finger);
+  }
+
+  main .ch-problem {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  main .ch-link {
+    min-width: var(--finger);
+    min-height: var(--finger);
+  }
+
+  main .ch-card-body {
+    gap: 16px;
+  }
+
+  main :is(.rv-composer-footer, .rv-dialog-footer) {
+    flex-wrap: wrap;
+    gap: 16px 8px;
+  }
+
+  main :is(.rv-menu-item, .rv-search-hit) {
+    align-items: center;
+  }
+
+  main .rv-icon-button {
+    flex: none;
+  }
+
+  main .rv-icon-button::after {
+    left: -12px;
+    width: calc(var(--finger) + 12px);
+    transform: translateY(-50%);
+  }
+
+  main .rv-menu-trigger {
+    opacity: 1;
+  }
+
+  main .rv-menu-trigger::after {
+    right: -10px;
+    left: auto;
+    transform: translateY(-50%);
+  }
+
+  main .rv-thread-footer {
+    flex-wrap: wrap;
+    gap: 20px 8px;
+  }
+
+  main .rv-reply {
+    display: flex;
+    flex: 1 1 110px;
+    min-width: 0;
+  }
+
+  main .rv-file-header {
+    overflow: auto hidden;
+    scrollbar-width: none;
+  }
+
+  main .rv-file-header > :is(.rv-button, .rv-viewed-toggle, .rv-muted:has(.rv-button)) {
+    flex: none;
+  }
+
+  main .rv-pane-tabs {
+    row-gap: 16px;
+  }
+
+  main .rv-toggle-group .rv-button:first-child::after {
+    right: 0;
+    left: auto;
+    transform: translateY(-50%);
+  }
+
+  main .rv-toggle-group .rv-button:last-child::after {
+    left: 0;
+    transform: translateY(-50%);
+  }
+
+  main .rv-toggle-group + .rv-button {
+    margin-left: 14px;
+  }
+
+  main .rv-search {
+    padding-block: 10px;
+  }
+
+  main .rv-search-row {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 20px 12px;
+  }
+
+  main .rv-search-input {
+    flex-basis: 240px;
+  }
+
+  main .rv-search-input input {
+    height: var(--finger);
+    margin-block: -9px;
+  }
+
+  main .dc-root footer {
+    row-gap: 12px;
+  }
+}

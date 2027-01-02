@@ -79,14 +79,6 @@
   backdrop-filter: blur(18px) saturate(1.6);
 }
 
-.agent-chat-pane[data-touch] .agent-chat .work-group-toggle {
-  position: relative;
-}
-.agent-chat-pane[data-touch] .agent-chat .work-group-toggle::after {
-  content: '';
-  position: absolute;
-  inset: -10px 0;
-}
 .agent-chat-pane[data-touch] .agent-chat .turnbar {
   position: static;
   display: flex;

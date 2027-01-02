@@ -30,7 +30,7 @@ interface KeyRowProps {
 
 function KeyRow({ ctrl, onToggleCtrl, onSend }: KeyRowProps) {
   return (
-    <div className="flex items-center gap-1 overflow-x-auto">
+    <div className="flex items-center gap-1 overflow-x-auto pointer-coarse:-my-2 pointer-coarse:gap-4 pointer-coarse:py-2">
       {KEYS.map(({ label, name, bytes }) => (
         <Button
           key={name}

@@ -1,0 +1,26 @@
+@media (pointer: coarse) {
+  [data-separator-wrapper] {
+    z-index: 4;
+  }
+  [data-expand-button] {
+    position: relative;
+    z-index: 1;
+  }
+  [data-expand-up] {
+    z-index: 2;
+  }
+  [data-expand-button]::after {
+    content: '';
+    position: absolute;
+    inset: -6px -6px -6px -12px;
+  }
+  [data-expand-down]::after {
+    inset-inline: 0 -18px;
+  }
+  [data-separator-first] [data-expand-button]::after {
+    inset-block: 0 -12px;
+  }
+  [data-separator-last] [data-expand-button]::after {
+    inset-block: -12px 0;
+  }
+}

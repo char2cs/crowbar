@@ -293,21 +293,3 @@
 .agent-chat .mcp-server[data-hue='5'] {
   --mcp-hue: var(--chart-5);
 }
-.agent-chat-pane[data-touch] .agent-chat :is(.reasoning-toggle, button.subagent-head) {
-  position: relative;
-}
-.agent-chat-pane[data-touch]
-  .agent-chat
-  :is(.reasoning-toggle, button.subagent-head, .tool-row-toggle)::after {
-  content: '';
-  position: absolute;
-}
-.agent-chat-pane[data-touch] .agent-chat .reasoning-toggle::after {
-  inset: -14px -12px;
-}
-.agent-chat-pane[data-touch] .agent-chat button.subagent-head::after {
-  inset: -14px 0;
-}
-.agent-chat-pane[data-touch] .agent-chat .tool-row-toggle::after {
-  inset: -4px -2px -4px -330px;
-}

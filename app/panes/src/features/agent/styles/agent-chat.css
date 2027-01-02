@@ -19,6 +19,7 @@
 @import './activity-plan.css';
 @import './dock-trays.css';
 @import './chat-fingers.css';
+@import './chat-reach.css';
 @import './large-text.css';
 
 .agent-chat-pane {
