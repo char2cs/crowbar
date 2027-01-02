@@ -286,7 +286,7 @@ mod tests {
         let mut opened = open(cx, (Route::default(), px(402.0)));
         stands_between(&mut opened);
         opened.stand_on(DUO.0, DUO.1);
-        assert_eq!(opened.button_at(), Some(308.0));
+        assert_eq!(opened.button_at(), Some(192.0));
         opened.hear_outcome("chat");
         stands_between(&mut opened);
         opened.press("open-code-thread");

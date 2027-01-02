@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
 import type { AgentTelemetry } from '@/features/agent/api/usage/agent-telemetry'
+import { setDevice } from '@/__tests__/__fixtures__/shell/set-device'
 import { AgentContextGauge } from '@/features/agent/controls/agent-context-gauge'
 
 function telemetry(overrides: Partial<AgentTelemetry> = {}): AgentTelemetry {
@@ -77,6 +78,17 @@ describe('AgentContextGauge', () => {
     })
     expect(tip.textContent).toContain('5-hour: 12%')
     expect(tip.textContent).toContain('$0.4213')
+  })
+
+  it.each([
+    { name: 'nothing without a report', report: null, shows: false },
+    { name: 'nothing for a report without usage', report: telemetry(), shows: false },
+    { name: 'a known percentage', report: reported(12), shows: true },
+  ])('shows on a phone $name', ({ report, shows }) => {
+    setDevice('phone')
+    render(<AgentContextGauge telemetry={report} onCompact={vi.fn()} />)
+    expect(screen.queryByTestId('agent-context-gauge') !== null).toBe(shows)
+    setDevice('computer')
   })
 
   describe('compaction', () => {

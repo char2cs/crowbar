@@ -132,6 +132,20 @@ describe('AgentTerminalSurface', () => {
     expect(screen.queryByRole('button', { name: 'Escape' }) !== null).toBe(keys)
   })
 
+  it.each([
+    { device: 'a phone', phone: true, controls: false, foot: true },
+    { device: 'a computer', phone: false, controls: true, foot: false },
+  ])(
+    'on $device keeps its controls at the top: $controls, and room for the bar: $foot',
+    ({ phone, controls, foot }) => {
+      vi.spyOn(platform, 'isPhone').mockReturnValue(phone)
+      const footRef = vi.fn()
+      surface({ footRef })
+      expect(screen.queryByRole('tablist', { name: 'View' }) !== null).toBe(controls)
+      expect(footRef.mock.calls.length > 0).toBe(foot)
+    },
+  )
+
   it('takes focus on a split surface, and only then', () => {
     const split = surface({ splitting: true, focused: true })
     fireEvent.mouseDown(screen.getByTestId('agent-terminal-surface'))

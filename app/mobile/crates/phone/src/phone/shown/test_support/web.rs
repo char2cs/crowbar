@@ -108,7 +108,7 @@ impl Web {
         })
     }
 
-    fn post(
+    pub(crate) fn post(
         &self,
         view: Id,
         frame: &str,

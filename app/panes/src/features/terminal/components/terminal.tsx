@@ -20,6 +20,7 @@ import { useXtermInstance } from '../hooks/use-xterm-instance'
 import type { TerminalAddons } from '../hooks/addon/terminal-addons'
 import type { TerminalSearchState } from '../hooks/search/terminal-search-state'
 import { useTerminalStore } from '../stores/terminal-store'
+import { forgetTyped } from '../lib/input/phone-typing'
 import { TerminalHostNotice } from './terminal-host-notice'
 import type { TerminalFocusHandle } from './connection/terminal-focus-handle'
 import { TerminalSearch } from './search/terminal-search'
@@ -142,6 +143,11 @@ interface HandleSources {
   focus: () => void
 }
 
+function sendKey(terminal: Terminal | null, write: HandleSources['write'], data: string): void {
+  if (terminal?.textarea) forgetTyped(terminal.textarea)
+  write(data, 'key-bar')
+}
+
 function useTerminalHandles(sources: HandleSources): void {
   const { ref, sessionId, terminal, addons, container, search, write, focus } = sources
   const getSession = useTerminalStore((s) => s.getSession)
@@ -149,10 +155,11 @@ function useTerminalHandles(sources: HandleSources): void {
     fitToContainer(addons?.fitAddon ?? null, container)
   }, [addons, container])
 
-  useImperativeHandle(ref, () => ({ focus, send: (data: string) => write(data, 'key-bar') }), [
-    focus,
-    write,
-  ])
+  useImperativeHandle(
+    ref,
+    () => ({ focus, send: (data: string) => sendKey(terminal, write, data) }),
+    [focus, terminal, write],
+  )
   useImperativeHandle(
     getSession(sessionId)?.ref,
     () => ({

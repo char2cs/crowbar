@@ -126,9 +126,13 @@ mod tests {
             .read_to_end(&mut Vec::new())
             .expect("the start");
         start(&LogPaths::in_data_dir(dir), "test").expect("a log");
-        tracing::info!("before the panic");
+        say("before the panic");
         assert!(std::thread::spawn(|| panic!("on purpose")).join().is_err());
-        tracing::info!("after the panic");
+        say("after the panic");
+    }
+
+    fn say(words: &str) {
+        tracing::info!("{words}");
     }
 
     #[test]

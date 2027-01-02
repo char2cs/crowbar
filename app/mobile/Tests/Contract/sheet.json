@@ -339,6 +339,7 @@
     {"kind": "pickEffort", "effort": "low"},
     {"kind": "pickPermission", "permission": "ask"},
     {"kind": "pickPlace", "place": "branch"},
+    {"kind": "retryPlaces"},
     {"kind": "addFrom", "source": "command"},
     {
       "kind": "addFiles",
@@ -944,7 +945,8 @@
           "icon": {"kind": "symbol", "name": "GitBranch"}
         }
       ],
-      "chosen": "here"
+      "chosen": "here",
+      "note": {"text": "Fetching branches…", "busy": true, "retry": "Try again"}
     }
   ],
   "controls": [

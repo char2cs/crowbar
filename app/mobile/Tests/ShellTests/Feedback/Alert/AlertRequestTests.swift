@@ -17,6 +17,18 @@ final class AlertRequestTests: XCTestCase {
   }
 
   @MainActor
+  func testTheWholeNameIsSelectedWhenItsFieldOpens() throws {
+    let stage = Stage.lit()
+    let request: AlertRequest = try Contract.read("requests", "alert")
+    let alert = request.controller { _, _ in }
+    let field = try XCTUnwrap(alert.textFields?.first)
+    stage.view.addSubview(field)
+    XCTAssertTrue(field.becomeFirstResponder())
+    let selected = try XCTUnwrap(field.selectedTextRange)
+    XCTAssertEqual(field.text(in: selected), "Fix the login")
+  }
+
+  @MainActor
   func testTheRoleOfAButtonIsItsStyle() {
     let cases: [(PartRole, UIAlertAction.Style)] = [
       (.plain, .default), (.main, .default), (.cancel, .cancel), (.dangerous, .destructive),

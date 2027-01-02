@@ -33,6 +33,7 @@ fn submenu(
 ) -> MenuEntry {
     MenuEntry::Submenu {
         label: header.label.clone(),
+        icon: header.icon.clone(),
         entries: children.iter().map(item).collect(),
     }
 }
@@ -45,11 +46,7 @@ fn declared_entry(
         .enabled
         .then(|| MenuEntry::action(&action.label, Intent::row_item(row, action)));
     let entry = live.unwrap_or_else(|| MenuEntry::unavailable(&action.label));
-    let entry = entry.with_tooltip(action.tooltip_text());
-    if !action.is_destructive() {
-        return entry;
-    }
-    entry.destructive()
+    entry.declared_by(action)
 }
 
 fn entry_key(entry: &MenuEntry) -> &str {
@@ -67,8 +64,8 @@ mod tests {
     use crate::session::{Command, Row, RowKind};
 
     const MANIFEST: &str = r#"[
-        {"id":"git.lock","placement":"menu","on":"always","label":"Lock"},
-        {"id":"git.more","placement":"menu","on":"always","label":"More"},
+        {"id":"git.lock","placement":"menu","on":"always","label":"Lock","icon":"lock"},
+        {"id":"git.more","placement":"menu","on":"always","label":"More","icon":"gear"},
         {"id":"git.pull","placement":"menu","on":"always","label":"Pull","parent":"git.more"}
     ]"#;
 
@@ -103,7 +100,7 @@ mod tests {
             } => sent(label, command),
             MenuEntry::Action { label, .. } => label.clone(),
             MenuEntry::Unavailable { label, .. } => format!("{label} unavailable"),
-            MenuEntry::Submenu { label, entries } => {
+            MenuEntry::Submenu { label, entries, .. } => {
                 let inner: Vec<String> = entries.iter().map(describe).collect();
                 format!("{label}[{}]", inner.join(","))
             },
@@ -131,6 +128,24 @@ mod tests {
         "Lock unavailable",
         "More[Pull unavailable]",
     ];
+
+    #[test]
+    fn a_declared_action_brings_its_own_icon_or_none() {
+        for enabled in [true, false] {
+            let mut row = row();
+            row.actions
+                .iter_mut()
+                .for_each(|action| action.enabled = enabled);
+            let entries = compose(Vec::new(), (&row.id, &row.actions));
+            let icons: Vec<_> = entries.iter().map(MenuEntry::icon).collect();
+            assert_eq!(icons, [Some("lock"), Some("gear")], "{enabled}");
+            let inner = entries.iter().find_map(|entry| match entry {
+                MenuEntry::Submenu { entries, .. } => entries.first(),
+                _ => None,
+            });
+            assert_eq!(inner.map(MenuEntry::icon), Some(None), "{enabled}");
+        }
+    }
 
     #[test]
     fn declared_actions_follow_the_core_entries_and_send_or_stay_unavailable_when_disabled() {

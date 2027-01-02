@@ -1,6 +1,6 @@
 import { renderHook } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { formatClock, useTextClock } from '@/features/agent/activity/lib/text-clock'
+import { formatClock, formatTimer, useTextClock } from '@/features/agent/activity/lib/text-clock'
 
 afterEach(() => vi.useRealTimers())
 
@@ -20,6 +20,17 @@ describe('formatClock', () => {
     [-5, '0s'],
   ])('writes %i seconds as %s', (seconds, written) => {
     expect(formatClock(seconds)).toBe(written)
+  })
+})
+
+describe('formatTimer', () => {
+  it.each([
+    [8, '0:08'],
+    [102, '1:42'],
+    [3905, '1:05:05'],
+    [-5, '0:00'],
+  ])('writes %i seconds as %s', (seconds, written) => {
+    expect(formatTimer(seconds)).toBe(written)
   })
 })
 

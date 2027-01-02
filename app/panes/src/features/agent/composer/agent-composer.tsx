@@ -165,11 +165,11 @@ function isDocument(props: Pick<AgentComposerProps, 'placement'>): boolean {
 
 function placeholderOf(props: AgentComposerProps): string {
   if (isDocument(props)) return props.greeting
-  if (props.asks.length > 0) return 'Or say what to do instead'
+  if (props.asks.length > 0) return 'Or say what to do instead…'
   if (props.working || props.sending) {
-    return props.takesMidTurn ? 'Send a follow-up…' : 'Queue a follow-up…'
+    return props.takesMidTurn ? 'Send a message…' : 'Queue a message…'
   }
-  return isPhone() ? 'Ask for a change…' : 'Ask for a change, or type / for commands'
+  return 'Ask for a change…'
 }
 
 type Drops = ReturnType<typeof useFileDrops>

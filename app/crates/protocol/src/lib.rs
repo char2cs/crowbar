@@ -15,7 +15,7 @@ pub use control::{
     Segment, SettingKey, SettingValues, ShellFrame, ShellPart, SlotItems, SlotTone, SourceOpens,
     StagedFile, StagedFileState, StatusKind, Surroundings, ThemeTokens, ToastTone, Unanswered,
     VisibleHeight, WindowHeader, Wish, WishAnchor, WishAnswer, WishChoice, WishEntry, WishGroup,
-    WishIcon, WishProvider, WishSource,
+    WishIcon, WishNote, WishProvider, WishSource,
 };
 pub use error::{Error, Result};
 pub use identity::{

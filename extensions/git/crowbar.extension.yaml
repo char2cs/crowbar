@@ -37,7 +37,7 @@ contributes:
         opens: { new-thread: { mode: import } } }
     - { id: git.remove,  surface: row, placement: menu, icon: trash, label: Delete Repo, on: stated, hold: true,
         opens: { modal: remove-repo, on-close: git.remove-done } }
-    - { id: git.add-repo, surface: space, placement: menu, label: Import a Repo…, on: always,
+    - { id: git.add-repo, surface: space, placement: menu, icon: download-simple, label: Import a Repo…, on: always,
         input: { directory: { title: Add repository, submit: Add repository } },
         order: before:new-folder }
   handlers: [git.new-thread, git.remote-branches, git.discard-done, git.remove-done, git.branch-out-cut, git.branch-out-retry, git.reparent,

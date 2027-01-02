@@ -17,7 +17,9 @@ enum SheetStyle {
     sheet.prefersGrabberVisible = true
     sheet.prefersScrollingExpandsWhenScrolledToEdge = false
     sheet.detents = detents(of: SheetFit(view: view), in: sheet)
-    if self == .clear { sheet.largestUndimmedDetentIdentifier = Self.low }
+    guard self == .clear else { return }
+    sheet.largestUndimmedDetentIdentifier = Self.low
+    controller.view.backgroundColor = .clear
   }
 
   @MainActor

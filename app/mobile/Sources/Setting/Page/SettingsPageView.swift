@@ -13,6 +13,7 @@ struct SettingsPageView: View {
       if !page.buttons.isEmpty { buttons }
     }
     .scrollDismissesKeyboard(.interactively)
+    .environment(\.editMode, .constant(page.hasGrips ? .active : .inactive))
   }
 
   private var detail: some View {

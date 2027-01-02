@@ -8,7 +8,7 @@ describe('DiffTabControls', () => {
     const onToggleSearch = vi.fn()
     render(
       <DiffTabControls
-        diffStyle="split"
+        choice="split"
         searchOpen={false}
         onDiffStyleChange={onDiffStyleChange}
         onToggleSearch={onToggleSearch}
@@ -22,10 +22,26 @@ describe('DiffTabControls', () => {
     expect(onToggleSearch).toHaveBeenCalledTimes(1)
   })
 
+  it.each([
+    { choice: undefined, offered: false },
+    { choice: 'unified', offered: true },
+  ] as const)('offers the layouts when there is a choice: $choice', ({ choice, offered }) => {
+    render(
+      <DiffTabControls
+        choice={choice}
+        searchOpen={false}
+        onDiffStyleChange={vi.fn()}
+        onToggleSearch={vi.fn()}
+      />,
+    )
+
+    expect(screen.queryByRole('group', { name: 'Diff layout' }) !== null).toBe(offered)
+  })
+
   it.each([true, false])('shows the search button as pressed=%s', (searchOpen) => {
     render(
       <DiffTabControls
-        diffStyle="split"
+        choice="split"
         searchOpen={searchOpen}
         onDiffStyleChange={vi.fn()}
         onToggleSearch={vi.fn()}

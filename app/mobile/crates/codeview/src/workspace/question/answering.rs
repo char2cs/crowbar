@@ -4,6 +4,7 @@ use sheet::Answer;
 
 use crate::look::button::AGREE;
 use crate::workspace::Workspace;
+use crate::workspace::pane::document::tools::tool::Tool;
 use crate::workspace::part::event::Event;
 use crate::workspace::question::asking::{COPY, DISCARD, OPEN_HERE, OPEN_OUTSIDE};
 use crate::workspace::question::edit::Edit;
@@ -36,6 +37,9 @@ impl Workspace {
             Answer::Attach => self.upload(cx),
             Answer::Closed { id } => self.leave_question(id, cx),
             Answer::MenuClosed { menu } => self.menu_closed(menu, cx),
+            Answer::Shortcut { id } if Tool::of_id(id) == Some(Tool::Find) => {
+                self.find_by_key(window, cx);
+            },
             Answer::Press { id } | Answer::Shortcut { id } => self.key_pressed(id, cx),
             Answer::Return => self.take_the_size_back(cx),
             _ => {},
@@ -74,6 +78,7 @@ impl Workspace {
             (Inquiry::File(inquiry), AGREE) => self.file_agreed(inquiry, text, cx),
             (Inquiry::Recreate(pane), AGREE) => self.editors.recreate(&pane, cx),
             (Inquiry::Name(pane, _), AGREE) => self.name_file(&pane, text, cx),
+            (Inquiry::Line(pane), AGREE) => self.go_to_line((&pane, text), window, cx),
             (Inquiry::Recreate(pane) | Inquiry::Name(pane, _), _) => {
                 self.closing.remove(&pane);
             },
@@ -99,7 +104,19 @@ impl Workspace {
             },
             Some(Inquiry::PageMenu(ask)) => ask.answer(path_of(entry)),
             Some(_) => {},
-            None => self.file_picked((menu, entry), cx),
+            None => self.row_answered((menu, entry), window, cx),
+        }
+    }
+
+    fn row_answered(
+        &mut self,
+        (row, entry): (&str, &str),
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) {
+        match self.held_pane(row).zip(Tool::of_id(entry)) {
+            Some(chosen) => self.use_tool(chosen, window, cx),
+            None => self.file_picked((row, entry), cx),
         }
     }
 

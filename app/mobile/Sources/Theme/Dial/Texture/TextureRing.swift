@@ -16,7 +16,7 @@ struct TextureRing: View {
   var body: some View {
     ZStack {
       ticks
-      Circle().fill(look.raised).frame(width: Self.face, height: Self.face)
+      Circle().fill(look.soft).frame(width: Self.face, height: Self.face)
       Capsule()
         .frame(width: Self.handWidth, height: Self.handHeight)
         .offset(y: -Self.handPlace)
