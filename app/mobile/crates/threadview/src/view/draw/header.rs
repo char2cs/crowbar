@@ -102,7 +102,7 @@ mod tests {
     use crate::look::Look;
     use crate::look::turns::Turns;
     use crate::test_support::screen::Screen;
-    use crate::view::draw::header::switcher::PILL;
+    use crate::view::draw::header::chip::PILL;
     use crate::view::event::Event;
 
     fn pill(screen: &mut Screen<'_>) -> f32 {

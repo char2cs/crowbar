@@ -41,6 +41,27 @@
     transform: translate(-50%, -50%);
   }
 
+  main :is(.rv-button-md, .rv-button-sm, .rv-button-xs, .ch-button) {
+    max-width: 100%;
+    height: auto;
+    padding-block: 1px;
+    line-height: max(20px, 1.4em);
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  main .rv-button-md {
+    min-height: 32px;
+  }
+
+  main :is(.rv-button-sm, .ch-button) {
+    min-height: 28px;
+  }
+
+  main .rv-button-xs {
+    min-height: 24px;
+  }
+
   main :is(.ch-row, .ch-path) {
     min-height: var(--finger-row);
   }
@@ -61,7 +82,7 @@
   }
 
   main .ch-select {
-    height: var(--finger);
+    height: max(var(--finger), calc(16px + 21px * var(--app-ui-scale, 1)));
     margin-block: -8px;
     border-color: transparent;
     background: none;
@@ -77,6 +98,11 @@
     background: light-dark(transparent, color-mix(in srgb, var(--ch-border) 32%, transparent));
     box-shadow: 0 1px 2px #0000000d;
     pointer-events: none;
+  }
+
+  main .ch-select-frame svg {
+    inset-block: 0;
+    margin-block: auto;
   }
 
   main .ch-select-frame:has(:focus-visible)::before {
@@ -138,6 +164,42 @@
     gap: 20px 8px;
   }
 
+  main .rv-thread-footer .rv-button-sm {
+    padding-inline: clamp(1px, calc(100% - 96px), 9px);
+  }
+
+  main .rv-input {
+    height: max(28px, calc(21px * var(--app-ui-scale, 1)));
+  }
+
+  main .rv-badge {
+    flex: none;
+    height: max(18px, calc(18px * var(--app-ui-scale, 1)));
+  }
+
+  main .rv-thread-header {
+    flex-wrap: wrap;
+  }
+
+  main .rv-thread-header .rv-icon-button {
+    margin-block: max(0px, calc(2px * (var(--app-ui-scale, 1) - 1)));
+  }
+
+  main .rv-thread-header .rv-truncate {
+    flex: 1 1 max(0px, calc(80px * (var(--app-ui-scale, 1) - 1)));
+    max-width: max-content;
+  }
+
+  main .rv-segmented-item {
+    height: auto;
+    min-height: calc(30px * max(1, var(--app-ui-scale, 1)));
+    padding-inline: max(3px, calc(17px - 7px * max(1, var(--app-ui-scale, 1))));
+  }
+
+  main .rv-segmented-label {
+    white-space: normal;
+  }
+
   main .rv-reply {
     display: flex;
     flex: 1 1 110px;
@@ -187,7 +249,7 @@
   }
 
   main .rv-search-input input {
-    height: var(--finger);
+    height: max(var(--finger), calc(18px + 21px * var(--app-ui-scale, 1)));
     margin-block: -9px;
   }
 

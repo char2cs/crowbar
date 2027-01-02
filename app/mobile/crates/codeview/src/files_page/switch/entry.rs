@@ -1,6 +1,5 @@
-use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, Context, InteractiveElement as _, IntoElement as _, ParentElement as _,
+    AnyElement, Context, Div, InteractiveElement as _, IntoElement as _, ParentElement as _,
     SharedString, StatefulInteractiveElement as _, Styled as _, Window, div, px,
 };
 use ui::{
@@ -9,10 +8,10 @@ use ui::{
 };
 
 use crate::files_page::FilesPage;
+use crate::files_page::switch::raised::{AROUND, CORNERS};
 use crate::workspace::part::section::Section;
 
 const HEIGHT: f32 = 44.0;
-const CORNERS: f32 = 22.0;
 const PICTURE: f32 = 20.0;
 
 pub(super) struct Entry {
@@ -29,7 +28,8 @@ impl Entry {
         window: &Window,
         cx: &Context<'_, FilesPage>,
     ) -> AnyElement {
-        let palette = Theme::of(window, cx).palette(Surface::Window);
+        let theme = Theme::of(window, cx);
+        let wash = theme.palette(Surface::Ground).accent();
         let Self {
             section,
             id,
@@ -37,12 +37,12 @@ impl Entry {
             icons,
         } = self;
         let (plain, filled) = icons;
-        let icon = match pose {
-            Pose::On => filled,
-            Pose::Off => plain,
+        let (icon, ground) = match pose {
+            Pose::On => (filled, Surface::Window),
+            Pose::Off => (plain, Surface::Ground),
         };
-        let is_shown = pose == Pose::On;
-        let chosen = is_shown.then_some(PartState::Selected);
+        let ink = theme.palette(ground).foreground();
+        let chosen = (pose == Pose::On).then_some(PartState::Selected);
         div()
             .id(id.clone())
             .relative()
@@ -51,15 +51,9 @@ impl Entry {
             .items_center()
             .justify_center()
             .h(px(HEIGHT))
-            .rounded(px(CORNERS))
-            .when(is_shown, |it| it.bg(palette.card()).shadow_sm())
             .click_target()
-            .child(touch_wash(palette.accent(), px(CORNERS)))
-            .child(
-                Icon::new(icon)
-                    .size(px(PICTURE))
-                    .color(palette.foreground()),
-            )
+            .child(within().child(touch_wash(wash, px(CORNERS))))
+            .child(Icon::new(icon).size(px(PICTURE)).color(ink))
             .readable(ReadPart::new(id, title, PartRole::Tab).in_state(chosen))
             .on_click(cx.listener(move |this, _, _, cx| {
                 let section = section.clone();
@@ -67,6 +61,10 @@ impl Entry {
             }))
             .into_any_element()
     }
+}
+
+fn within() -> Div {
+    div().absolute().inset_0().my(px(AROUND))
 }
 
 #[cfg(test)]

@@ -13,37 +13,42 @@ impl CodePage {
     ) {
         let wanted = (shown.clone(), tabs);
         if self.bar.centred.as_ref() != Some(&wanted) {
-            self.bar.centred = Some(wanted);
-            cx.on_next_frame(window, |page, _, cx| page.begin_centring(cx));
+            let shown = shown.clone();
+            cx.on_next_frame(window, move |page, _, cx| page.begin_centring(&shown, cx));
+        }
+        let is_changing = self.bar.row.is_changing(cx.background_executor().now());
+        self.bar.centred = (!is_changing).then_some(wanted);
+        if is_changing {
+            window.request_animation_frame();
         }
         self.slide_tabs(window, cx);
     }
 
     fn begin_centring(
         &mut self,
+        shown: &Shown,
         cx: &mut Context<'_, Self>,
     ) {
-        let Some(target) = self.centred_offset() else {
+        let Some(target) = self.centred_offset(shown) else {
             return;
         };
         let now = cx.background_executor().now();
         let from = f32::from(self.bar.scroll.offset().x);
-        let mut slide = Slide::resting(from, Spring::Strip);
+        let slide = self.bar.slide.take();
+        let mut slide = slide.unwrap_or_else(|| Slide::resting(from, Spring::Strip));
         slide.go(target, now, motion(cx));
         self.bar.slide = Some(slide);
         cx.notify();
     }
 
-    fn centred_offset(&self) -> Option<f32> {
+    fn centred_offset(
+        &self,
+        shown: &Shown,
+    ) -> Option<f32> {
         let bar = self.bar.scroll.bounds();
-        let (shown, tabs) = self.bar.centred.as_ref()?;
-        let frames = self.bar.frames.borrow();
-        let frame = match shown {
-            Shown::Tab(pane) => frames.iter().find(|(tab, _)| tab == pane)?.1,
-            Shown::NewTab => self.bar.scroll.bounds_for_item(tabs.checked_sub(1)?)?,
-        };
-        let from = self.bar.scroll.offset().x;
-        let centred = from + bar.center().x - frame.center().x;
+        let place = self.bar.row.place_of(shown)?;
+        let frame = self.bar.scroll.bounds_for_item(place)?;
+        let centred = bar.center().x - frame.center().x;
         let farthest = -self.bar.scroll.max_offset().x;
         Some(f32::from(centred.clamp(farthest, px(0.0))))
     }

@@ -2,10 +2,12 @@ package ledger_test
 
 import (
 	"context"
+	"maps"
 	"path/filepath"
 	"slices"
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	ledgermarker "github.com/char2cs/crowbar/api/internal/domain/ledger/marker"
 	ledgermessage "github.com/char2cs/crowbar/api/internal/domain/ledger/message"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger/move"
@@ -182,12 +184,13 @@ func exchange(
 	}
 }
 
-func TestSummary_IsWhatTheWholeHistorySays(t *testing.T) {
+func histories(t *testing.T) map[string][]ledgerrow.Row {
+	t.Helper()
 	failedMove := []ledgerrow.Row{
 		mustRow(t, ledgerrow.KindMove, "", move.Move{Phase: move.Requested, RequestID: "m1", To: "f1"}),
 		mustRow(t, ledgerrow.KindMove, "", move.Move{Phase: move.Failed, RequestID: "m1", Reason: "no room"}),
 	}
-	chats := map[string][]ledgerrow.Row{
+	return map[string][]ledgerrow.Row{
 		"no history":          nil,
 		"idle":                slices.Concat(exchange(t, "r1", "first"), exchange(t, "r2", "second")),
 		"moved before a turn": slices.Concat(exchange(t, "r1", "first"), failedMove, exchange(t, "r2", "second")),
@@ -195,7 +198,10 @@ func TestSummary_IsWhatTheWholeHistorySays(t *testing.T) {
 		"waiting prompt":      slices.Concat(exchange(t, "r1", "first"), []ledgerrow.Row{prompt(t, "r2", "b")}),
 		"running":             slices.Concat(exchange(t, "r1", "first"), []ledgerrow.Row{prompt(t, "r2", "b"), started(t, "r2")}),
 	}
-	for name, rows := range chats {
+}
+
+func TestSummary_IsWhatTheWholeHistorySays(t *testing.T) {
+	for name, rows := range histories(t) {
 		t.Run(name, func(t *testing.T) {
 			s := newStore(t)
 			require.NoError(t, s.Import(t.Context(), "c1", numbered("c1", fixedNow(), rows...)))
@@ -220,4 +226,40 @@ func TestSummary_AnIdleChatIsSummedUpWithoutItsHistory(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "second", got.Reply)
 	assert.False(t, s.HoldsState("c1"), "listing an idle chat never folds its history")
+}
+
+func TestSummaries_SayOfEachChatWhatItsWholeHistorySays(t *testing.T) {
+	s := newStore(t)
+	chats := histories(t)
+	for id, rows := range chats {
+		require.NoError(t, s.Import(t.Context(), id, numbered(id, fixedNow(), rows...)))
+	}
+
+	got, err := s.Summaries(t.Context(), slices.Collect(maps.Keys(chats)))
+
+	require.NoError(t, err)
+	assert.False(t, s.HoldsState("idle"), "listing idle chats never folds their history")
+	assert.True(t, s.HoldsState("running"), "a chat at work is read whole")
+	want := map[string]ledger.Summary{}
+	for id := range chats {
+		whole, err := s.State(t.Context(), id)
+		require.NoError(t, err)
+		want[id] = whole.Summary()
+	}
+	assert.Equal(t, want, got)
+}
+
+func TestSummaries_AChatWithoutAHeadIsReadWhole(t *testing.T) {
+	db := openDB(t, filepath.Join(t.TempDir(), ledgerstore.FileName))
+	s, err := ledgerstore.Open(t.Context(), db, clock)
+	require.NoError(t, err)
+	rows := slices.Concat(exchange(t, "r1", "first"), exchange(t, "r2", "second"))
+	require.NoError(t, s.Import(t.Context(), "c1", numbered("c1", fixedNow(), rows...)))
+	require.NoError(t, db.Exec(`DELETE FROM chat_ledger_heads`).Error)
+
+	got, err := s.Summaries(t.Context(), []string{"c1"})
+
+	require.NoError(t, err)
+	assert.Equal(t, "second", got["c1"].Reply)
+	assert.True(t, s.HoldsState("c1"))
 }

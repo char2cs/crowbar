@@ -8,25 +8,22 @@ use ui::{Icon, IconName, PartState};
 
 use crate::look::Look;
 use crate::look::face::Face;
+use crate::look::face::seat::Seat;
 use crate::look::sight::Sight;
 use crate::look::thing::Thing;
 use crate::page::tally::Tally;
 use crate::view::draw::rowset::leaving::{KEEP, Leaving};
+use crate::view::draw::rowset::tall::{COUNT, FINGER, GAP, SIDE, SMALL, STEP, end_of, room};
 use crate::view::draw::rowset::{Rowset, tell};
 
 pub(crate) const ROW: f32 = 50.0;
 pub(crate) const PLACE: f32 = 54.0;
 const HEAD: f32 = 40.0;
-pub(crate) const FINGER: f32 = 44.0;
-pub(crate) const SIDE: f32 = 8.0;
-pub(crate) const STEP: f32 = 18.0;
-pub(crate) const GAP: f32 = 12.0;
 const CORNER: f32 = 15.0;
-pub(crate) const COUNT: f32 = 15.0;
-pub(crate) const SMALL: f32 = 14.0;
 const MARGINS: f32 = 2.0;
 const ICON: f32 = 16.0;
 const FADED: f32 = 0.35;
+const FILLED: &str = "-fill";
 pub(crate) const BAR: f32 = 2.0;
 
 impl Rowset {
@@ -36,7 +33,7 @@ impl Rowset {
     ) -> AnyElement {
         let look = &self.look;
         let lead = Badges::new(&row.badges).lead();
-        let named = lead.and_then(|badge| IconName::named(badge.icon.as_deref()?));
+        let named = lead.and_then(|badge| outlined(badge.icon.as_deref()?));
         let icon = Icon::new(named.unwrap_or(IconName::GitFork))
             .size(look.picture(ICON))
             .color(look.quiet());
@@ -49,6 +46,7 @@ impl Rowset {
                     .truncate()
                     .font_family(look.mono)
                     .text_size(Look::size(SMALL))
+                    .text_color(look.quiet())
                     .child(row.shown_label().to_owned()),
             );
         let sight = Sight::new(row.shown_label(), ui::PartRole::Heading, self.thing(row));
@@ -63,7 +61,11 @@ impl Rowset {
     ) -> AnyElement {
         let face = Face::of(row);
         let shell = self.pressable(row, indent, self.shell_height(line, ROW));
-        let shell = shell.children(face.parts(&self.look));
+        let seat = Seat {
+            room: room(indent, (self.page.width(), &self.look)),
+            end: 0.0,
+        };
+        let shell = shell.children(face.parts(&self.look, seat, None));
         let sight = Sight::button(row.shown_label(), self.thing(row))
             .valued(face.words())
             .in_state(self.selection(&row.id))
@@ -97,10 +99,13 @@ impl Rowset {
             (None, _) | (_, 0) => end.into_any_element(),
             _ => self.inside(row, end),
         };
+        let seat = Seat {
+            room: room(indent, (self.page.width(), look)),
+            end: end_of((row, tally), look),
+        };
         let shell = self
             .pressable(row, indent, self.shell_height(line, PLACE))
-            .children(face.parts(look))
-            .child(end);
+            .children(face.parts(look, seat, Some(end)));
         let threads = count.map(|count| match tally.threads {
             1 => "1 thread".to_owned(),
             _ => format!("{count} threads"),
@@ -224,13 +229,17 @@ fn unavailable(row: &Row) -> Option<PartState> {
     row.greyed.then_some(PartState::Disabled)
 }
 
+fn outlined(icon: &str) -> Option<IconName> {
+    IconName::named(icon.strip_suffix(FILLED).unwrap_or(icon))
+}
+
 #[cfg(test)]
 mod tests {
     use gpui::{TestAppContext, px};
 
     use sheet::Insets;
     use sidebar::{Attention, Row, RowId};
-    use ui::{PartState, Theme};
+    use ui::{IconName, PartState, Theme};
 
     use crate::test_support::rows::{home, working};
     use crate::test_support::screen::Screen;
@@ -308,6 +317,24 @@ mod tests {
     }
 
     const LARGEST: f32 = 53.0 / 17.0;
+    #[gpui::test]
+    fn a_long_word_is_not_broken_while_the_row_has_room_for_it(cx: &mut TestAppContext) {
+        let mut screen = sized(cx, LARGEST);
+        let mut rows = home();
+        let repo = rows.iter_mut().find(|row| row.id.as_str() == "crowbar");
+        let repo = repo.expect("the repository");
+        (repo.label, repo.view) = ("lighthouse".to_owned(), Some("board".to_owned()));
+        screen.shell.put("home", &rows);
+        screen.refresh();
+        assert_eq!(lines_of(&mut screen, "name crowbar", (22.0, LARGEST)), 1.0);
+        let row = screen.element("row home crowbar").frame;
+        let name = screen.cx.debug_bounds("name crowbar").expect("the name");
+        let inside = screen.element("inside crowbar").frame;
+        assert!(inside.top() >= name.bottom(), "{inside:?} under {name:?}");
+        assert!(inside.bottom() <= row.bottom(), "{inside:?} in {row:?}");
+        assert!(inside.size.height >= px(super::FINGER), "{inside:?}");
+    }
+
     const LARGE: f32 = 23.0 / 17.0;
     const LONG: &str = "Open the gate of the old lighthouse";
 
@@ -361,6 +388,18 @@ mod tests {
             );
             assert_eq!(lines_of(&mut screen, "name locks", (22.0, scale)), 1.0);
             assert_eq!(lines_of(&mut screen, "detail locks", (18.0, scale)), 1.0);
+        }
+    }
+
+    #[test]
+    fn the_icon_of_a_branch_is_drawn_in_lines() {
+        let cases = [
+            ("lock-fill", Some(IconName::Lock)),
+            ("git-branch", Some(IconName::GitFork)),
+            ("nothing", None),
+        ];
+        for (icon, wanted) in cases {
+            assert_eq!(super::outlined(icon), wanted, "{icon}");
         }
     }
 }

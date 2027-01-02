@@ -3,4 +3,5 @@ pub enum Surface {
     #[default]
     Window,
     Chrome,
+    Ground,
 }

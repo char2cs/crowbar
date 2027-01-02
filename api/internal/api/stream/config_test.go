@@ -101,6 +101,16 @@ func (fakeThreads) Get(
 	return threadview.Info{}, nil
 }
 
+func (fakeThreads) InSpace(
+	context.Context,
+	string,
+) (
+	infos []threadview.Info,
+	err error,
+) {
+	return nil, nil
+}
+
 type fakeOperations struct{}
 
 func (fakeOperations) List(
@@ -325,6 +335,23 @@ func (wireInfos) Get(
 		info.LastTurn = &threadview.Turn{ID: "turn-2", Status: threadview.TurnFailed}
 	}
 	return info, nil
+}
+
+func (w wireInfos) InSpace(
+	ctx context.Context,
+	_ string,
+) (
+	infos []threadview.Info,
+	err error,
+) {
+	for _, id := range []thread.ID{"t-failed", "t-pending", "t-ready"} {
+		info, err := w.Get(ctx, id)
+		if err != nil {
+			return nil, err
+		}
+		infos = append(infos, info)
+	}
+	return infos, nil
 }
 
 type wireOperations struct{}

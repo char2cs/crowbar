@@ -43,7 +43,7 @@ impl Drawing {
         cx: &mut App,
     ) -> AnyElement {
         let theme = Theme::of(window, cx);
-        let palette = theme.palette(Surface::Window);
+        let palette = theme.palette(Surface::Ground);
         let id: SharedString = row_id(&row.path).into();
         let icons = cx.default_global::<MaterialTable>();
         let glyph = FileGlyph::of((self.view.icons, row.kind), &row.name, icons);
@@ -91,7 +91,7 @@ fn letters(
     cx: &App,
 ) -> Div {
     let theme = Theme::of(window, cx);
-    let palette = theme.palette(Surface::Window);
+    let palette = theme.palette(Surface::Ground);
     let told = badges.trailing().filter_map(|badge| {
         let ink = tone_color(badge.tone, &palette);
         Some(div().text_color(ink).child(badge.text.clone()?))
