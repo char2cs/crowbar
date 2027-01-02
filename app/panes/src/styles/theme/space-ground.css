@@ -1,13 +1,50 @@
 :root[data-platform='ios'] {
-  --background: var(--surface, #fcfcfa);
+  --background: var(--surface, var(--plain-ground));
   --card: var(--raised, #ffffff);
   --popover: var(--raised, #ffffff);
 }
 
 :root[data-platform='ios'].dark {
-  --background: var(--surface, #1c1c1a);
+  --background: var(--surface, var(--plain-ground));
   --card: var(--background);
   --popover: var(--background);
   --muted: color-mix(in srgb, var(--background), var(--foreground) 4.7%);
   --border: color-mix(in srgb, var(--background), var(--foreground) 10.7%);
+}
+
+:root[data-platform='ios']
+  :is(
+    .dock,
+    .docframe,
+    .thread-bar,
+    .thread-files,
+    .thread-picker,
+    .blank-picker,
+    .viewswitch,
+    .composer-note
+  ) {
+  --background: var(--plain-ground);
+  --card: var(--background);
+  --popover: var(--background);
+  --muted: var(--plain-muted);
+  --border: var(--plain-border);
+  --input: var(--border);
+  --warn-ground: var(--background);
+  --warn-edge: color-mix(in oklch, var(--warning) 70%, var(--foreground));
+  --danger-ground: var(--background);
+  --danger-edge: color-mix(in oklch, var(--destructive) 80%, var(--border));
+}
+:root[data-platform='ios']
+  :is(
+    .thread-bar,
+    .thread-files li,
+    .composer-note,
+    .offline-reason,
+    .viewswitch [data-slot='segmented-control']
+  ) {
+  background: var(--background);
+}
+:root[data-platform='ios'] .viewswitch [data-slot='segmented-control-indicator'] {
+  background: var(--accent);
+  box-shadow: none;
 }

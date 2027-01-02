@@ -14,12 +14,13 @@ final class CardFadeTests: XCTestCase {
     }
   }
 
-  @MainActor
-  func testOutsideAnAnimationItIsThereAtOnce() {
-    let view = UIView()
-    for alpha: CGFloat in [0, 1, 0.5] {
-      CardFade.set(view, to: alpha)
-      XCTAssertEqual(view.alpha, alpha, accuracy: 0.001)
+  func testItsRowsStandBeforeTheSearchComes() {
+    let cases: [(CGFloat, CGFloat, CGFloat)] = [
+      (-0.01, 0, 0), (0.3, 0.5, 0), (0.6, 1, 0), (0.8, 1, 0.5), (1, 1, 1),
+    ]
+    for (raised, slid, shown) in cases {
+      XCTAssertEqual(CardFade.slid(raised), slid, accuracy: 0.001, "\(raised)")
+      XCTAssertEqual(CardFade.shown(raised), shown, accuracy: 0.001, "\(raised)")
     }
   }
 }

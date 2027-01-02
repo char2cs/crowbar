@@ -23,6 +23,18 @@ struct CardPull: Equatable {
     return reached
   }
 
+  func caught(
+    at progress: CGFloat,
+    moved: CGFloat,
+    travel next: CGFloat
+  ) -> CardPull {
+    guard next > 0 else { return self }
+    var reached = progress
+    if progress < 0 { reached = progress / Self.band }
+    if progress > 1 { reached = 1 + (progress - 1) / Self.band }
+    return CardPull(start: start, caught: reached + moved / next, travel: next)
+  }
+
   func rest(
     speed: CGFloat,
     at progress: CGFloat
