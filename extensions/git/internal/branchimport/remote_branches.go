@@ -1,6 +1,7 @@
 package branchimport
 
 import (
+	"errors"
 	"fmt"
 	"slices"
 
@@ -13,11 +14,13 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/route"
+	"github.com/char2cs/crowbar/extensions/git/internal/worktree/fault"
 )
 
 const (
 	labelUnreachable = "Couldn't reach the remote to list branches."
 	labelNoBranches  = "No branches on the remote."
+	labelNoRemote    = "This repository has no remote."
 	labelSeparator   = " · "
 	labelOneParent   = "creates 1 parent branch"
 	labelParents     = "creates %d parent branches"
@@ -61,6 +64,9 @@ func (s *importer) choicesFor(
 	}
 	imported := known.Branches()
 	branches, err := s.deps.Remotes.RemoteBranches(repo, protected, imported)
+	if errors.Is(err, fault.ErrNoRemote) {
+		return []plan.Choice{unavailable(labelNoRemote)}
+	}
 	if err != nil {
 		s.warn(err)
 		return []plan.Choice{unavailable(labelUnreachable)}

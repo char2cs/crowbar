@@ -216,8 +216,21 @@ func (s *Service) RemoteBranches(
 			Imported:  slices.Contains(imported, name),
 		})
 	}
+	if fetchErr != nil && len(branches) == 0 {
+		return nil, s.whyNoBranches(repo, fetchErr)
+	}
 	slices.SortStableFunc(branches, protectedFirst)
 	return branches, nil
+}
+
+func (s *Service) whyNoBranches(
+	repo string,
+	fetchErr error,
+) error {
+	if _, err := s.require("find origin", repo, 0, "remote", "get-url", "origin"); err != nil {
+		return fault.ErrNoRemote
+	}
+	return fetchErr
 }
 
 func originNames(output string) (names []string) {
