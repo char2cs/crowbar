@@ -88,6 +88,11 @@ function closesCycle(id: string, parents: ReadonlyMap<string, string | null>): b
   return false
 }
 
+function circlesOf(placed: readonly Placed[]): ReadonlySet<string> {
+  const parents = new Map(placed.map(({ row }) => [row.id, row.parentId]))
+  return new Set([...parents.keys()].filter((id) => closesCycle(id, parents)))
+}
+
 function compareRows(a: TreeRow, b: TreeRow): number {
   const placed = a.order - b.order || a.rank - b.rank
   if (placed !== 0) return placed
@@ -158,8 +163,15 @@ export function spaceTree(
   for (const thread of threads) loose.set(thread.thread, threadNode(thread))
   const filed = nodesOf(folders, loose)
   const gone = new Map(folders.flatMap((f) => (f.detached ? [[f.id, f] as const] : [])))
-  const placed = [...filed.nodes.values()].map((node) => placeOf(node, filed, gone))
-  const parents = new Map(placed.map(({ row }) => [row.id, row.parentId]))
-  for (const { row } of placed) if (closesCycle(row.id, parents)) row.parentId = null
+  const nodes = [...filed.nodes.values()]
+  const hung = nodes.map((node) => placeOf(node, filed, gone))
+  const circling = circlesOf(hung)
+  const placed = nodes.map((node, at) =>
+    circling.has(node.row.id)
+      ? placeOf({ row: node.row, parents: node.parents.slice(1) }, filed, gone)
+      : hung[at],
+  )
+  const circles = circlesOf(placed)
+  for (const { row } of placed) if (circles.has(row.id)) row.parentId = null
   return renumbered(placed.sort(comparePlaced))
 }

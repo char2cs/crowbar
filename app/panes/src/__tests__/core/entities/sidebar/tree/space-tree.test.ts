@@ -53,6 +53,32 @@ describe('the tree of a Space', () => {
       ['chat:k<p', 'chat:n<k', 'chat:p<dev', 'folder:dev<'],
     ],
     [
+      'files a git thread that holds its own parent in its folder',
+      [
+        folderRecord({ id: 'dev' }),
+        folderRecord({ id: 'wt', parentId: 'dev', parentThreadId: 'p', forThread: 'k' }),
+      ],
+      [
+        threadRecord({ thread: 'p', folderId: 'wt' }),
+        threadRecord({ thread: 'k', folderId: 'wt', parentThreadId: 'p' }),
+        threadRecord({ thread: 'n', folderId: 'wt', parentThreadId: 'p' }),
+      ],
+      ['chat:k<dev', 'chat:n<p', 'chat:p<k', 'folder:dev<'],
+    ],
+    [
+      'files two git threads under each other in their folders',
+      [
+        folderRecord({ id: 'dev' }),
+        folderRecord({ id: 'one', parentId: 'dev', parentThreadId: 'b', forThread: 'a' }),
+        folderRecord({ id: 'two', parentId: 'dev', parentThreadId: 'a', forThread: 'b' }),
+      ],
+      [
+        threadRecord({ thread: 'a', folderId: 'one', parentThreadId: 'b' }),
+        threadRecord({ thread: 'b', folderId: 'two', parentThreadId: 'a' }),
+      ],
+      ['chat:a<dev', 'chat:b<dev', 'folder:dev<'],
+    ],
+    [
       'files a git thread with an unknown parent thread in its folder',
       [
         folderRecord({ id: 'dev' }),

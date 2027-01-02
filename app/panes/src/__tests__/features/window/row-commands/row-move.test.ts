@@ -191,6 +191,30 @@ describe('a dropped worktree row', () => {
     expect(parentOf('owner')).toBe(over)
   })
 
+  it.each([
+    ['notes', 'owner', { order: 1, parentId: 'owner' }],
+    ['peer', 'peer', { order: 1, parentId: 'owner' }],
+  ])('%s lands between both kinds of rows below a worktree and stays', async (id, row, body) => {
+    branches()
+    putEntities('thread', [
+      threadRecord({ thread: 'hung', folderId: 'wt', parentThreadId: 'owner' }),
+      threadRecord({ thread: 'filed', folderId: 'wt', order: 2 }),
+    ])
+    putEntities('folder', [folderRecord({ id: 'drawer', parentId: 'wt', order: 1 })])
+    const below = () => drawn().rows.flatMap((r) => (r.parentId === 'owner' ? [r.id] : []))
+    const git = row === 'peer'
+
+    await moveRow(space, drawn(), { subjectId: id, targetId: 'drawer', mode: 'before' })
+
+    expect(below()).toEqual(['hung', id, 'drawer', 'filed'])
+    expect(sent()).toEqual(body)
+    const at = { parentId: 'wt', order: 1, parentThreadId: git ? 'owner' : undefined }
+    putEntities('folder', [
+      folderRecord({ id: git ? 'wt2' : id, forThread: git ? id : undefined, ...at }),
+    ])
+    expect(below()).toEqual(['hung', id, 'drawer', 'filed'])
+  })
+
   it('goes back when the daemon refuses it', async () => {
     branches()
     daemon.apiFetch.mockRejectedValueOnce(new Error('no'))
