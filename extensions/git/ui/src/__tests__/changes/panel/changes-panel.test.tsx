@@ -1,6 +1,6 @@
 import { events, open, panel, request } from '@crowbar/pane-sdk'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { listed } from '@/__tests__/__fixtures__/listed'
 import { pointer } from '@/__tests__/__fixtures__/phone/pointer'
 import { revealParams } from '@/review/session/reveal-params'
@@ -73,6 +73,10 @@ beforeEach(() => {
   vi.mocked(panel.context).mockReturnValue({ threadId: 't1', folderId: 'f1' })
 })
 
+const NOW = 1_700_000_000_000
+
+afterEach(() => void vi.useRealTimers())
+
 describe('ChangesPanel', () => {
   it('shows the branch, the merge card, the count and the changed files of the pane thread', async () => {
     serve()
@@ -86,10 +90,11 @@ describe('ChangesPanel', () => {
   })
 
   it('opens the review at the clicked file', async () => {
+    vi.setSystemTime(NOW)
     serve()
     render(<ChangesPanel compact={false} />)
     fireEvent.click(await screen.findByText('a.ts'))
-    expect(open).toHaveBeenCalledWith('review', revealParams('src/a.ts'))
+    expect(open).toHaveBeenCalledWith('review', revealParams('src/a.ts', NOW))
   })
 
   it('says so when no repository is open', () => {
