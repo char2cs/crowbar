@@ -2,6 +2,7 @@ import {
   convertNodesDeserialize,
   getMergedOptionsDeserialize,
   MarkdownPlugin,
+  type DeserializeMdOptions,
   markdownToAstProcessor,
 } from '@platejs/markdown'
 import { TextApi, type Descendant, type Value } from 'platejs'
@@ -13,23 +14,30 @@ type PlateEditorPlugins = NonNullable<Parameters<typeof createPlateEditor>[0]>['
 type HeadlessEditor = ReturnType<typeof createPlateEditor>
 type AstChild = ReturnType<typeof markdownToAstProcessor>['children'][number]
 
-const DESERIALIZE = { withoutMdx: true }
+type RemarkPlugins = NonNullable<DeserializeMdOptions['remarkPlugins']>
 
 class MarkdownCodec {
   private deserializeEditor: HeadlessEditor | undefined
   private serializeEditor: HeadlessEditor | undefined
   private readonly keys = createNodeKeys()
 
-  constructor(private readonly plugins: PlateEditorPlugins) {}
+  private readonly deserialize: DeserializeMdOptions
+
+  constructor(
+    private readonly plugins: PlateEditorPlugins,
+    remarkPlugins?: RemarkPlugins,
+  ) {
+    this.deserialize = { withoutMdx: true, remarkPlugins }
+  }
 
   toValue(md: string): Value {
-    return this.deserializer().getApi(MarkdownPlugin).markdown.deserialize(md, DESERIALIZE)
+    return this.deserializer().getApi(MarkdownPlugin).markdown.deserialize(md, this.deserialize)
   }
 
   parse(md: string): ParsedMarkdown {
     const editor = this.deserializer()
-    const options = getMergedOptionsDeserialize(editor, DESERIALIZE)
-    const root = markdownToAstProcessor(editor, md, DESERIALIZE)
+    const options = getMergedOptionsDeserialize(editor, this.deserialize)
+    const root = markdownToAstProcessor(editor, md, this.deserialize)
     const source: MarkdownSource = { text: md, blocks: [] }
     const value = root.children.flatMap((child) => this.blockNodes(child, options, source))
     return { value, source }
@@ -67,6 +75,9 @@ class MarkdownCodec {
   }
 }
 
-export function createMarkdownCodec(plugins: PlateEditorPlugins): MarkdownCodec {
-  return new MarkdownCodec(plugins)
+export function createMarkdownCodec(
+  plugins: PlateEditorPlugins,
+  remarkPlugins?: RemarkPlugins,
+): MarkdownCodec {
+  return new MarkdownCodec(plugins, remarkPlugins)
 }
