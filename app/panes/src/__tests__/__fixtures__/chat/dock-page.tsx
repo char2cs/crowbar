@@ -18,6 +18,7 @@ import type { AskItem } from '@/features/agent/stores/item/work/ask-item'
 import { AgentTerminalFoot } from '@/features/agent/terminal/agent-terminal-foot'
 import { AgentTerminalWaitBanner } from '@/features/agent/terminal/agent-terminal-wait-banner'
 import { useAgentProvidersStore } from '@/features/settings/stores/agent-providers-store'
+import { getOrCreateHostRuntime } from '@/features/hosts/host-runtime-registry'
 import '@/features/agent/styles/agent-chat.css'
 import '@/features/agent/styles/terminal-foot.css'
 
@@ -29,6 +30,7 @@ type Dock = Partial<Omit<ComponentProps<typeof ChatDock>, 'composer'>> & {
 
 const AT = '2026-10-01T12:00:00Z'
 const LOREM = 'The list keeps its place while rows come in, and nothing jumps under the finger. '
+const AWAY = 'away'
 const noop = () => undefined
 
 const provider: AgentProvider = {
@@ -225,7 +227,7 @@ function NewThread() {
         paneId="p1"
         chatId="draft-1"
         wsId="w1"
-        hostId="local"
+        hostId={AWAY}
         isActive={false}
         isVisible
         surface="modal"
@@ -270,8 +272,13 @@ export const SHAPES = [
 
 export function showShape(name: string): void {
   root?.unmount()
-  useAgentProvidersStore.setState({ status: 'ready', providers: [provider] })
+  useAgentProvidersStore.setState({
+    status: 'ready',
+    providers: [provider],
+    remote: { [AWAY]: [provider] },
+  })
   seed(name, name === 'queue paused')
+  getOrCreateHostRuntime(AWAY).getState().setStatus('down')
   const refused = { failure: { kind: 'failed', message: 'The agent refused it.' } }
   if (name === 'refused') chatStore.setState({ refused: { [name]: refused } } as never)
   const host = document.getElementById('dock-page') ?? document.createElement('div')
