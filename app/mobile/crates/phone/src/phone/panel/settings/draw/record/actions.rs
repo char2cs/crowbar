@@ -92,9 +92,7 @@ mod tests {
             room.panel.hear(&Answer::PickEntry { menu, entry });
             let is_run = room.backend.commands().len() == 1;
             assert_eq!(is_run, !is_asked, "{action}");
-            if is_asked {
-                room.answer("yes");
-            }
+            let _answered = is_asked.then(|| room.answer("yes"));
             let action = action.to_owned();
             let command = RecordCommand::Run { action };
             let want = ("extensions".to_owned(), "notes".to_owned(), command);
