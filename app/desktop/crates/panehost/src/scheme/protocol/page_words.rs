@@ -78,6 +78,15 @@ mod tests {
     }
 
     #[test]
+    fn only_on_the_phone_the_words_stand_in_the_middle_of_the_page() {
+        let (everywhere, phone) = LAYOUT
+            .split_once("@supports (-webkit-touch-callout: none)")
+            .expect("the phone has rules of its own");
+        assert!(phone.contains("place-content: center"));
+        assert!(!everywhere.contains("place-content"));
+    }
+
+    #[test]
     fn a_page_that_is_not_there_promises_nothing_and_a_file_is_no_page() {
         let f = fixture_with(recorded_extension_bundles());
         reply(&f, DaemonResponse::new(404, Vec::new(), Vec::new()));
