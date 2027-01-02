@@ -1,5 +1,4 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { readFileSync } from 'node:fs'
 import { forgetTyped } from '@/features/terminal/lib/input/phone-typing'
 import { mountXterm } from '@/features/terminal/lib/xterm/mount-xterm'
 import { iosKeyboard, shellLine } from '@/__tests__/__fixtures__/terminal/ios-keyboard'
@@ -7,7 +6,7 @@ import { setDevice } from '@/__tests__/__fixtures__/shell/set-device'
 
 type Keyboard = ReturnType<typeof iosKeyboard>
 
-const xtermStyles = readFileSync('node_modules/@xterm/xterm/css/xterm.css', 'utf8')
+const xtermStyles = 'textarea { white-space: nowrap }'
 
 const releases: Array<() => void> = []
 
