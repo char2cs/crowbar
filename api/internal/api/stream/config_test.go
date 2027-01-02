@@ -292,7 +292,7 @@ func (wireTree) Tree(
 			Space: spaceID,
 			Folders: []folderview.View{
 				folderview.ViewOf(folder.Restore(user, folder.UserOwner(), ""), folderview.Facts{}),
-				folderview.ViewOf(folder.Restore(owned, folder.ExtensionOwner("git"), "t-ready"), folderview.Facts{Enabled: true}),
+				folderview.ViewOf(folder.Restore(owned, folder.ExtensionOwner("git"), "t-ready"), folderview.Facts{ParentThread: "t-failed", Enabled: true}),
 				folderview.ViewOf(folder.Restore(denied, folder.ExtensionOwner("git"), ""), folderview.Facts{WriteDeny: deny}),
 			},
 			Threads: []folderview.ThreadView{

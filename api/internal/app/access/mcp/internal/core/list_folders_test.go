@@ -63,3 +63,18 @@ func TestListFolders_Failures(t *testing.T) {
 		})
 	}
 }
+
+func TestRegression_ListFoldersShowsTheChatsAboveAWorktree(t *testing.T) {
+	r := newWorktreeRig("git")
+
+	text, err := r.call("list_folders", `{}`)
+
+	require.NoError(t, err)
+	require.Equal(t,
+		"Chats above this one, nearest first:\n"+
+			"    parent  Plan\n"+
+			"    grandparent  Goal\n"+
+			"* wt\n"+
+			"    git  Build\n",
+		text)
+}

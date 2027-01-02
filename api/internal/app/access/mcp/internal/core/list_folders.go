@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 
 	internalcaller "github.com/char2cs/crowbar/api/internal/app/access/mcp/internal/caller"
@@ -17,6 +18,7 @@ const (
 	toolListFolders  = "list_folders"
 	noVisibleFolders = "No visible folders."
 	callerMarker     = "* "
+	aboveHeading     = "Chats above this one, nearest first:\n"
 	chatRowFormat    = "    %s  %s\n"
 	labelSeparator   = "  "
 	untitledChat     = "(untitled)"
@@ -38,7 +40,39 @@ func (c *core) listFolders(
 	if err != nil {
 		return "", fmt.Errorf("mcp: %s: threads of space %s: %w", toolListFolders, caller.SpaceID, err)
 	}
-	return renderFolders(scope, chatsByFolder(scope, threads)), nil
+	return renderAbove(chatsAbove(scope, threads)) + renderFolders(scope, chatsByFolder(scope, threads)), nil
+}
+
+func chatsAbove(
+	scope corescope.Scope,
+	threads []corechat.Thread,
+) (
+	above []corechat.Thread,
+) {
+	for _, id := range scope.Above() {
+		placement, _ := scope.Placement(id)
+		at := slices.IndexFunc(threads, func(member corechat.Thread) bool {
+			return member.ID == id.String()
+		})
+		if at >= 0 && !scope.Sees(placement.Folder) {
+			above = append(above, threads[at])
+		}
+	}
+	return above
+}
+
+func renderAbove(
+	above []corechat.Thread,
+) string {
+	if len(above) == 0 {
+		return ""
+	}
+	var b strings.Builder
+	b.WriteString(aboveHeading)
+	for _, chat := range above {
+		fmt.Fprintf(&b, chatRowFormat, chat.ID, chatTitle(chat))
+	}
+	return b.String()
 }
 
 func chatsByFolder(

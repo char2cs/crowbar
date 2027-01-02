@@ -127,6 +127,28 @@ func newCoreRig(
 	return r
 }
 
+func newWorktreeRig(
+	self string,
+) *coreRig {
+	branch := folder.Restore(folder.Folder{ID: "branch", Space: spaceID}, folder.ExtensionOwner("git"), "")
+	wt := folder.Restore(folder.Folder{ID: "wt", Space: spaceID, Parent: "branch"}, folder.ExtensionOwner("git"), "git")
+	tree := foldertree.Load(spaceID, []folder.Folder{branch, wt}, map[domainthread.ID]folder.Placement{
+		"grandparent": {Folder: "branch"},
+		"parent":      {Folder: "branch", ParentThread: "grandparent"},
+		"beside":      {Folder: "branch"},
+		"git":         {Folder: "wt", ParentThread: "parent"},
+	})
+	r := newCoreRig(nil)
+	at, _ := tree.Placement(domainthread.ID(self))
+	r.caller.ThreadID = self
+	r.caller.Folder, _ = tree.Folder(at.Folder)
+	threads := coreThreads{threads: []chat.Thread{
+		{ID: "grandparent", Title: "Goal"}, {ID: "parent", Title: "Plan"}, {ID: "beside", Title: "Else"}, {ID: "git", Title: "Build"},
+	}}
+	r.core = core.New(r.titles, threads, r.logs, coreFolders{tree: tree}, r.metrics)
+	return r
+}
+
 func turns(
 	n int,
 ) (
