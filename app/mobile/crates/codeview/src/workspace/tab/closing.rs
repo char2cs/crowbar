@@ -101,6 +101,7 @@ mod tests {
         let mut screen = Screen::open(cx);
         screen.open_file("a.rs");
         screen.press("new tab");
+        screen.come_to_rest();
         assert_eq!(screen.tabs(), ["a.rs", "New tab"]);
         screen.press("close New tab");
         assert_eq!(screen.tabs(), ["a.rs"]);

@@ -133,6 +133,7 @@ mod tests {
         screen.type_into_file("hello");
         screen.save();
         screen.answer_alert("Save", Some("src/new.rs"));
+        screen.come_to_rest();
         assert_eq!(screen.tabs(), ["new.rs", "b.rs"]);
         assert_eq!(screen.written().as_deref(), Some("hello"));
         assert!(!screen.is_marked("new.rs"));

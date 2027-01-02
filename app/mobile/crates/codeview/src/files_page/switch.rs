@@ -1,3 +1,6 @@
+mod entry;
+mod raised;
+
 use gpui::{
     AnyElement, Context, IntoElement as _, ParentElement as _, Styled as _, Window, div, px,
 };
@@ -5,54 +8,66 @@ use ideshell::panel_icons;
 use ui::{IconName, Pose, Surface, Theme};
 
 use crate::files_page::FilesPage;
-use crate::files_page::entry::Entry;
+use crate::files_page::switch::entry::Entry;
+use crate::files_page::switch::raised::AROUND;
 use crate::workspace::part::section::Section;
 
 const FILES: &str = "Files";
-const CORNERS: f32 = 22.0;
+const CORNERS: f32 = 15.0;
 const MARGIN: f32 = 12.0;
 
 impl FilesPage {
     pub(super) fn switch(
-        &self,
+        &mut self,
         window: &Window,
         cx: &Context<'_, Self>,
     ) -> Option<AnyElement> {
-        let panels = self.workspace.read(cx).folder.extension_panels();
-        if panels.is_empty() {
+        let entries = self.entries(cx);
+        if entries.len() == 1 {
             return None;
         }
+        let section = self.workspace.read(cx).shown_section();
+        let chosen = entries.iter().position(|entry| entry.section == section);
+        let place = (chosen.unwrap_or_default(), entries.len());
+        let raised = self.raised(place, window, cx);
+        let entries = entries.into_iter().map(|entry| {
+            let is_shown = section == entry.section;
+            entry.draw(Pose::from(is_shown), window, cx)
+        });
+        let palette = Theme::of(window, cx).palette(Surface::Ground);
+        Some(
+            div()
+                .relative()
+                .flex()
+                .flex_none()
+                .m(px(MARGIN))
+                .px(px(AROUND))
+                .rounded(px(CORNERS))
+                .bg(palette.sidebar_element_idle())
+                .child(raised)
+                .children(entries)
+                .into_any_element(),
+        )
+    }
+
+    fn entries(
+        &self,
+        cx: &Context<'_, Self>,
+    ) -> Vec<Entry> {
         let files = Entry {
             section: Section::Files,
             id: "section files".into(),
             title: FILES.into(),
             icons: (IconName::FolderOpen, IconName::FolderOpenFill),
         };
+        let panels = self.workspace.read(cx).folder.extension_panels();
         let panels = panels.into_iter().map(|entry| Entry {
             id: format!("section {}.{}", entry.panel.extension, entry.panel.panel).into(),
             title: entry.title.into(),
             icons: panel_icons(&entry.icon),
             section: Section::Panel(entry.panel),
         });
-        let entries = std::iter::once(files).chain(panels);
-        let section = self.workspace.read(cx).shown_section();
-        let entries: Vec<_> = entries
-            .map(|entry| {
-                let is_shown = section == entry.section;
-                entry.draw(Pose::from(is_shown), window, cx)
-            })
-            .collect();
-        let palette = Theme::of(window, cx).palette(Surface::Window);
-        Some(
-            div()
-                .flex()
-                .flex_none()
-                .m(px(MARGIN))
-                .rounded(px(CORNERS))
-                .bg(palette.sidebar_element_idle())
-                .children(entries)
-                .into_any_element(),
-        )
+        std::iter::once(files).chain(panels).collect()
     }
 }
 
