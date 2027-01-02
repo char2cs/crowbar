@@ -190,7 +190,6 @@ mod tests {
             "file-explorer",
             &[
                 "row:fileTreeIndentSize=number",
-                "row:fileTreeDensity=select",
                 "row:compactFoldersInFileTree=switch",
                 "row:showHiddenFilesInFileTree=switch",
                 "row:showGitignoredFilesInFileTree=switch",

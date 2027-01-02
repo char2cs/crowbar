@@ -24,6 +24,7 @@ pub(crate) fn visible_panes(
             pane: hole.pane,
             panel: None,
             modal: None,
+            ground: panehost::Ground::Window,
         })
         .collect()
 }
@@ -142,6 +143,7 @@ mod tests {
             header: WindowHeader::default(),
             panel: None,
             modal: None,
+            ground: panehost::Ground::Window,
         }
     }
 

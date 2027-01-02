@@ -1,6 +1,6 @@
 import { open } from '@crowbar/pane-sdk'
 import { fireEvent, render, screen } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { listed } from '@/__tests__/__fixtures__/listed'
 import { ChangedTree } from '@/changes/tree/changed-tree'
 import type { ListedFile } from '@/listing/listed-file'
@@ -29,9 +29,14 @@ function show(marks: Record<string, string> = {}, files: readonly ListedFile[] =
   return onView
 }
 
+const NOW = 1_700_000_000_000
+
 beforeEach(() => {
+  vi.setSystemTime(NOW)
   vi.mocked(open).mockReset()
 })
+
+afterEach(() => void vi.useRealTimers())
 
 describe('ChangedTree', () => {
   it('lists folders before files, with the open comments of a file', () => {
@@ -44,7 +49,7 @@ describe('ChangedTree', () => {
   it('clicking a file opens the review at its path', () => {
     show()
     fireEvent.click(screen.getByText('README.md'))
-    expect(open).toHaveBeenCalledWith('review', revealParams('README.md'))
+    expect(open).toHaveBeenCalledWith('review', revealParams('README.md', NOW))
   })
 
   it('folding a folder hides its files and unfolding brings them back', () => {

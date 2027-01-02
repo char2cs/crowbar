@@ -50,7 +50,10 @@ impl View {
         }
         match self.journey.step() {
             Step::Welcome => button("connect", CONNECT),
-            Step::Scan => Some(ReadPart::new("camera", "Camera", PartRole::Image)),
+            Step::Scan => {
+                let told = self.camera_words().unwrap_or("Camera");
+                Some(ReadPart::new("camera", told, PartRole::Image))
+            },
             Step::Address | Step::Print | Step::Code => button("scan", "Scan the code instead"),
             Step::Spaces => None,
         }

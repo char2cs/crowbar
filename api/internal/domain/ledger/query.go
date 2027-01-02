@@ -10,6 +10,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/ledger/move"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger/plan"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger/prompt"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger/queue"
 	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger/runner"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger/shell"
@@ -133,6 +134,13 @@ func (s State) FailedMove() (
 	return s.moves.Failed()
 }
 
+func (s State) LatestMove() (
+	move.Move,
+	bool,
+) {
+	return s.moves.Latest()
+}
+
 func (s State) MoveReady() (
 	move.Move,
 	bool,
@@ -143,6 +151,25 @@ func (s State) MoveReady() (
 		return move.Move{}, false
 	}
 	return m, true
+}
+
+func (s State) Queue() queue.Book { return s.queue }
+
+func (s State) QueueReady() (
+	queue.Message,
+	bool,
+) {
+	waiting := s.queue.Waiting()
+	_, held := s.queue.Held()
+	_, moving := s.moves.Pending()
+	stopped := held || moving || len(s.PendingAsks()) > 0
+	compacting, _ := s.Compaction()
+	working := s.Busy() || s.prompts.Waiting() || compacting
+	quiet := !stopped && !working
+	if len(waiting) == 0 || !quiet {
+		return queue.Message{}, false
+	}
+	return waiting[0], true
 }
 
 func (s State) LeftDirs() []string { return s.moves.Left() }

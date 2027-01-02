@@ -1,5 +1,5 @@
 import { afterEach } from 'vitest'
-import { releaseOutboxHolds } from '@/__tests__/__fixtures__/chat/agent-chat'
+import { forgetSending } from '@/__tests__/__fixtures__/chat/agent-chat'
 import { openHomeChat } from '@/components/layout/action/open-actions'
 import type { NavigateFn } from '@/components/layout/action/navigate-fn'
 import { startThread } from '@/components/layout/action/thread-create'
@@ -9,7 +9,7 @@ import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 
 export const FIRST_PROMPT: DraftPrompt = { text: 'hello', provider: '', model: '', effort: '' }
 
-afterEach(releaseOutboxHolds)
+afterEach(forgetSending)
 
 export function draftPaneId(): string | undefined {
   return Object.values(windowPaneStore.getState().panes).find((p) => isDraftChatId(p.chatId))?.id

@@ -9,6 +9,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/ledger/move"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger/plan"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger/prompt"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger/queue"
 	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger/runner"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger/session"
@@ -48,6 +49,8 @@ func appliers() map[ledgerrow.Kind]func(*State, ledgerrow.Row) {
 		ledgerrow.KindPlan:          (*State).applyPlan,
 		ledgerrow.KindMove:          (*State).applyMove,
 		ledgerrow.KindShell:         (*State).applyShell,
+		ledgerrow.KindPromptQueued:  (*State).queuePrompt,
+		ledgerrow.KindQueue:         (*State).holdQueue,
 	}
 }
 
@@ -117,9 +120,29 @@ func (s *State) stopScope(r ledgerrow.Row) {
 	}
 }
 
-func (s *State) receivePrompt(r ledgerrow.Row) { s.prompts.Receive(r) }
+func (s *State) receivePrompt(r ledgerrow.Row) {
+	s.prompts.Receive(r)
+	if body, err := ledgerrow.DecodeBody[prompt.UserMessage](r); err == nil {
+		s.queue.Close(body.RequestID)
+		s.queue.Retry(body.RetryOf)
+	}
+}
 
-func (s *State) settlePrompt(r ledgerrow.Row) { s.prompts.Settle(r) }
+func (s *State) settlePrompt(r ledgerrow.Row) {
+	s.prompts.Settle(r)
+	body, err := ledgerrow.DecodeBody[prompt.Settled](r)
+	if err != nil {
+		return
+	}
+	s.queue.Withdraw(body.RequestID)
+	if receipt, sent := s.Receipt(body.RequestID); sent && receipt.Failed() {
+		s.queue.Fail(body.RequestID, receipt.Reason)
+	}
+}
+
+func (s *State) queuePrompt(r ledgerrow.Row) { s.queue.Add(r) }
+
+func (s *State) holdQueue(r ledgerrow.Row) { s.queue.Hold(r) }
 
 func (s *State) bindConversation(r ledgerrow.Row) { s.conversations.Bind(r) }
 
@@ -178,6 +201,8 @@ func checker(kind ledgerrow.Kind) (
 		return move.Check, true
 	case ledgerrow.KindShell:
 		return ledgershell.Check, true
+	case ledgerrow.KindPromptQueued, ledgerrow.KindQueue:
+		return queue.Check, true
 	}
 	return nil, false
 }

@@ -4,8 +4,13 @@ final class DotSpinner: UIView {
   private static let motion = "dots"
   private static let half: CGFloat = 0.5
 
-  private let strip: DotStrip?
-  private let dots: [CALayer]
+  var ink = UIColor.label {
+    didSet { color() }
+  }
+
+  private(set) var pattern: String?
+  private var strip: DotStrip?
+  private var dots: [CALayer]
 
   var isTurning: Bool { dots.contains { $0.animation(forKey: Self.motion) != nil } }
 
@@ -20,6 +25,24 @@ final class DotSpinner: UIView {
   @available(*, unavailable)
   required init?(coder: NSCoder) { nil }
 
+  static func offset(
+    at seconds: TimeInterval,
+    over duration: Double
+  ) -> TimeInterval {
+    duration > 0 ? seconds.truncatingRemainder(dividingBy: duration) : 0
+  }
+
+  func wear(_ name: String) {
+    guard name != pattern else { return }
+    pattern = name
+    for dot in dots { dot.removeFromSuperlayer() }
+    strip = DotStrip(in: .main, named: name)
+    dots = strip?.dots.map { _ in CALayer() } ?? []
+    for dot in dots { layer.addSublayer(dot) }
+    color()
+    setNeedsLayout()
+  }
+
   override func layoutSubviews() {
     super.layoutSubviews()
     guard let strip else { return }
@@ -28,11 +51,6 @@ final class DotSpinner: UIView {
       layer.frame = dot.frame.applying(CGAffineTransform(scaleX: scale, y: scale))
       layer.cornerRadius = layer.bounds.width * Self.half
     }
-  }
-
-  override func tintColorDidChange() {
-    super.tintColorDidChange()
-    color()
   }
 
   func turn() {
@@ -57,12 +75,13 @@ final class DotSpinner: UIView {
     motion.values = shares
     motion.calculationMode = .discrete
     motion.duration = duration
+    motion.timeOffset = Self.offset(at: Date().timeIntervalSince1970, over: duration)
     motion.repeatCount = .infinity
     motion.isRemovedOnCompletion = false
     return motion
   }
 
   private func color() {
-    for layer in dots { layer.backgroundColor = tintColor.cgColor }
+    for layer in dots { layer.backgroundColor = ink.cgColor }
   }
 }

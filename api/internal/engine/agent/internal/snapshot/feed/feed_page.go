@@ -59,76 +59,32 @@ func (f *feed) page(
 	for _, row := range slices.Backward(rows) {
 		trail.Follow(row)
 	}
-	carried, err := f.carried(ctx, threadID, from, spec, trail)
-	if err != nil {
+	back := &walk{trail: trail, run: ledger.RunBefore(rows), budget: spec.Bytes, caps: spec.Preview}
+	if err := f.walkBack(ctx, threadID, from, back); err != nil {
 		return frame.RowsPage{}, err
 	}
-	return frame.RowsPage{Rows: append(carried, rows...), From: from}, nil
+	return frame.RowsPage{Rows: append(back.carried(), rows...), From: from, Earlier: back.run.Earlier()}, nil
 }
 
-func (f *feed) carried(
+func (f *feed) walkBack(
 	ctx context.Context,
 	threadID string,
 	from int64,
-	spec frame.WindowSpec,
-	trail *ledger.Trail,
-) (
-	rows []ledger.Row,
-	err error,
-) {
-	rows = []ledger.Row{}
-	budget := spec.Bytes
+	back *walk,
+) error {
 	upto := from
-	for upto > 0 && !trail.Complete() {
-		earlier, err := f.ledger.Earlier(ctx, threadID, trail.Turns(), upto, replayPage)
+	for upto > 0 && back.goesOn() {
+		earlier, err := f.ledger.Earlier(ctx, threadID, back.trail.Turns(), upto, replayPage)
 		if err != nil {
-			return nil, fmt.Errorf("feed: %s: carried: %w", threadID, err)
+			return fmt.Errorf("feed: %s: carried: %w", threadID, err)
 		}
 		if len(earlier) == 0 {
-			break
+			return nil
 		}
-		found := previewed(wanted(earlier, trail), spec.Preview)
-		kept := affordable(found, budget)
-		for _, row := range kept {
-			budget -= int64(len(row.Body))
-		}
-		slices.Reverse(kept)
-		rows = append(kept, rows...)
-		if len(kept) < len(found) {
-			return rows, nil
-		}
+		back.take(earlier)
 		upto = earlier[len(earlier)-1].Seq - 1
 	}
-	return rows, nil
-}
-
-func affordable(
-	rows []ledger.Row,
-	budget int64,
-) []ledger.Row {
-	for i, row := range rows {
-		budget -= int64(len(row.Body))
-		if budget < 0 {
-			return rows[:i]
-		}
-	}
-	return rows
-}
-
-func wanted(
-	earlier []ledger.Row,
-	trail *ledger.Trail,
-) (
-	rows []ledger.Row,
-) {
-	for _, row := range earlier {
-		if !trail.Wants(row) {
-			continue
-		}
-		trail.Follow(row)
-		rows = append(rows, row)
-	}
-	return rows
+	return nil
 }
 
 func (f *feed) read(
@@ -174,5 +130,9 @@ func capsOf(
 	if windowBytes <= 0 {
 		return ledger.PreviewCaps{}
 	}
-	return ledger.PreviewCaps{Detail: detailBytes, Message: messageBytes}
+	return previewCaps()
+}
+
+func previewCaps() ledger.PreviewCaps {
+	return ledger.PreviewCaps{Detail: ledger.DetailPreview, Message: ledger.MessagePreview}
 }

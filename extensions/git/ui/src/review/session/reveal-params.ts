@@ -1,4 +1,8 @@
+import type { FileReveal } from '@/review/scroll/file-reveal'
+
 const KEY = 'file'
+
+const ASKED = 'asked'
 
 const PIECE_LENGTH = 128
 
@@ -19,13 +23,19 @@ function textOf(words: string): string {
   return new TextDecoder().decode(Uint8Array.from(binary, (char) => char.charCodeAt(0)))
 }
 
-export function revealParams(path: string): Record<string, string> {
-  const pieces = wordsOf(path).match(PIECES) ?? []
-  return Object.fromEntries(pieces.map((piece, index) => [keyOf(index), piece]))
-}
-
-export function revealedPath(params: Readonly<Record<string, string>>): string | undefined {
+function pathOf(params: Readonly<Record<string, string>>): string | undefined {
   const count = Object.keys(params).filter((key) => key.startsWith(KEY)).length
   if (count === 0) return undefined
   return textOf(Array.from({ length: count }, (_, index) => params[keyOf(index)]).join(''))
+}
+
+export function revealParams(path: string, asked: number): Record<string, string> {
+  const pieces = wordsOf(path).match(PIECES) ?? []
+  const named = Object.fromEntries(pieces.map((piece, index) => [keyOf(index), piece]))
+  return { ...named, [ASKED]: String(asked) }
+}
+
+export function revealOf(params: Readonly<Record<string, string>>): FileReveal | undefined {
+  const path = pathOf(params)
+  return path ? { path, nonce: Number(params[ASKED] ?? 0) } : undefined
 }

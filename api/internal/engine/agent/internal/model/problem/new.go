@@ -26,3 +26,9 @@ func Said(
 	said := problem.Of(err)
 	return said.Message, said.Code != problem.Internal
 }
+
+func CodeOf(
+	err error,
+) Code {
+	return problem.CodeOf(err)
+}

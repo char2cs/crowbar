@@ -1,54 +1,80 @@
 use std::collections::hash_map::RandomState;
-use std::hash::BuildHasher as _;
+use std::hash::{BuildHasher as _, DefaultHasher, Hash as _, Hasher as _};
 
 use crate::display::loading::flicker_spinner::sprite::Sprite;
 
-const SOURCES: &[&str] = &[
-    include_str!("../../../../../../../panes/src/components/ui/spinner/spinners/bar-chart.svg"),
-    include_str!("../../../../../../../panes/src/components/ui/spinner/spinners/bounce.svg"),
-    include_str!("../../../../../../../panes/src/components/ui/spinner/spinners/busy.svg"),
-    include_str!(
-        "../../../../../../../panes/src/components/ui/spinner/spinners/classic-loading.svg"
-    ),
-    include_str!("../../../../../../../panes/src/components/ui/spinner/spinners/comet.svg"),
-    include_str!("../../../../../../../panes/src/components/ui/spinner/spinners/dot-dot-dot.svg"),
-    include_str!("../../../../../../../panes/src/components/ui/spinner/spinners/flash.svg"),
-    include_str!(
-        "../../../../../../../panes/src/components/ui/spinner/spinners/framer-loading.svg"
-    ),
-    include_str!("../../../../../../../panes/src/components/ui/spinner/spinners/galaxy.svg"),
-    include_str!("../../../../../../../panes/src/components/ui/spinner/spinners/gradient.svg"),
-    include_str!("../../../../../../../panes/src/components/ui/spinner/spinners/importing.svg"),
-    include_str!("../../../../../../../panes/src/components/ui/spinner/spinners/infinite.svg"),
-    include_str!("../../../../../../../panes/src/components/ui/spinner/spinners/initialising.svg"),
-    include_str!("../../../../../../../panes/src/components/ui/spinner/spinners/loading-gifs.svg"),
-    include_str!("../../../../../../../panes/src/components/ui/spinner/spinners/loading-graph.svg"),
-    include_str!("../../../../../../../panes/src/components/ui/spinner/spinners/loading.svg"),
-    include_str!("../../../../../../../panes/src/components/ui/spinner/spinners/newton.svg"),
-    include_str!("../../../../../../../panes/src/components/ui/spinner/spinners/pacman.svg"),
-    include_str!("../../../../../../../panes/src/components/ui/spinner/spinners/ripple.svg"),
-    include_str!("../../../../../../../panes/src/components/ui/spinner/spinners/rocket.svg"),
-    include_str!("../../../../../../../panes/src/components/ui/spinner/spinners/rolling-dice.svg"),
-    include_str!("../../../../../../../panes/src/components/ui/spinner/spinners/saving.svg"),
-    include_str!("../../../../../../../panes/src/components/ui/spinner/spinners/searching.svg"),
-    include_str!("../../../../../../../panes/src/components/ui/spinner/spinners/sleepy.svg"),
-    include_str!("../../../../../../../panes/src/components/ui/spinner/spinners/syncing.svg"),
-    include_str!("../../../../../../../panes/src/components/ui/spinner/spinners/target.svg"),
-    include_str!("../../../../../../../panes/src/components/ui/spinner/spinners/the-claw.svg"),
-    include_str!(
-        "../../../../../../../panes/src/components/ui/spinner/spinners/the-great-wave.svg"
-    ),
-    include_str!("../../../../../../../panes/src/components/ui/spinner/spinners/tiny-spinner.svg"),
-    include_str!("../../../../../../../panes/src/components/ui/spinner/spinners/tumbleweed.svg"),
-    include_str!("../../../../../../../panes/src/components/ui/spinner/spinners/unboxing.svg"),
+macro_rules! sprite {
+    ($name:literal) => {
+        (
+            $name,
+            include_str!(concat!(
+                "../../../../../../../panes/src/components/ui/spinner/spinners/",
+                $name,
+                ".svg"
+            )),
+        )
+    };
+}
+
+const SOURCES: &[(&str, &str)] = &[
+    sprite!("bar-chart"),
+    sprite!("bounce"),
+    sprite!("busy"),
+    sprite!("classic-loading"),
+    sprite!("comet"),
+    sprite!("dot-dot-dot"),
+    sprite!("flash"),
+    sprite!("framer-loading"),
+    sprite!("galaxy"),
+    sprite!("gradient"),
+    sprite!("importing"),
+    sprite!("infinite"),
+    sprite!("initialising"),
+    sprite!("loading-gifs"),
+    sprite!("loading-graph"),
+    sprite!("loading"),
+    sprite!("newton"),
+    sprite!("pacman"),
+    sprite!("ripple"),
+    sprite!("rocket"),
+    sprite!("rolling-dice"),
+    sprite!("saving"),
+    sprite!("searching"),
+    sprite!("sleepy"),
+    sprite!("syncing"),
+    sprite!("target"),
+    sprite!("the-claw"),
+    sprite!("the-great-wave"),
+    sprite!("tiny-spinner"),
+    sprite!("tumbleweed"),
+    sprite!("unboxing"),
 ];
 
 pub(crate) fn pick() -> Option<Sprite> {
+    let roll = RandomState::new().hash_one(SOURCES.as_ptr());
+    Sprite::parse(at(roll)?.1)
+}
+
+pub(crate) fn names() -> impl Iterator<Item = &'static str> {
+    SOURCES.iter().map(|&(name, _)| name)
+}
+
+pub(crate) fn name_for(key: &str) -> &'static str {
+    let mut hasher = DefaultHasher::new();
+    key.hash(&mut hasher);
+    at(hasher.finish()).map_or("", |&(name, _)| name)
+}
+
+pub(crate) fn named(name: &str) -> Option<Sprite> {
+    let (_, source) = SOURCES.iter().find(|(held, _)| *held == name)?;
+    Sprite::parse(source)
+}
+
+fn at(roll: u64) -> Option<&'static (&'static str, &'static str)> {
     let count = u64::try_from(SOURCES.len())
         .ok()
         .filter(|count| *count > 0)?;
-    let roll = RandomState::new().hash_one(SOURCES.as_ptr()) % count;
-    Sprite::parse(SOURCES.get(usize::try_from(roll).ok()?)?)
+    SOURCES.get(usize::try_from(roll % count).ok()?)
 }
 
 #[cfg(test)]
@@ -60,14 +86,21 @@ mod tests {
 
     #[test]
     fn every_bundled_sprite_parses_and_steps_every_ninety_milliseconds() {
-        for (index, source) in SOURCES.iter().enumerate() {
+        for (index, (_, source)) in SOURCES.iter().enumerate() {
             let sprite = Sprite::parse(source).expect("bakes");
             assert_eq!(sprite.frame_at(Duration::ZERO).1, STEP, "sprite {index}");
         }
     }
 
     #[test]
-    fn a_pick_bakes_one_of_the_sprites() {
+    fn a_key_always_has_the_same_sprite_and_keys_have_many() {
+        let picked: Vec<_> = (0..200).map(|at| name_for(&format!("row {at}"))).collect();
+        let again: Vec<_> = (0..200).map(|at| name_for(&format!("row {at}"))).collect();
+        assert_eq!(picked, again);
+        let different: std::collections::BTreeSet<_> = picked.iter().collect();
+        assert!(different.len() > 20, "{different:?}");
+        assert!(names().all(|name| named(name).is_some()));
+        assert!(named("no such sprite").is_none());
         assert!(pick().is_some(), "a sprite");
     }
 }

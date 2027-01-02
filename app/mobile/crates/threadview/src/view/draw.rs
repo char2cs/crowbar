@@ -38,8 +38,8 @@ impl Render for View {
         self.finish_return(cx);
         let is_pulled = self.scroll_the_edge();
         let turns = Turns::new(self.rotation, self.clock.now(), Motion::of(cx));
-        self.keep_the_card(&turns);
         let look = Look::of(window, cx, turns);
+        self.keep_the_card(&look, window.viewport_size().height.into());
         let levels = self.levels(&look, cx);
         let header = self.header(&look, window, cx);
         let finder = self.finder(&look, cx);

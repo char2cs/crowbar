@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { finishUnsentFiles } from '@/components/layout/draft/draft-thread'
 import { openDraftFiles, useDraftFiles } from '@/features/agent/composer/draft/persist/draft-file'
 import { useDraftSendingStore } from '@/features/agent/lib/chat/draft-chat'
+import { isPhone } from '@/lib/shell/platform'
 import { openThread } from '@/features/window/lib/open-thread'
 import { resumeChat } from '@/features/agent/api/chat/agent-chat-commands'
 import { offeredCompact } from '@/features/agent/chat/keyboard/offered-compact'
@@ -40,6 +41,12 @@ function useUnsentFiles(chatId: string, status: ReturnType<typeof useFeedStatus>
   return useDraftFiles(chatId)
 }
 
+function unfollowedReason(facts: ComposerFacts, feedError: string | undefined) {
+  if (facts.status !== 'error') return undefined
+  if (facts.empty && isPhone()) return 'This chat isn’t loaded yet.'
+  return feedError || 'Couldn’t reach this chat. Crowbar keeps trying.'
+}
+
 function useChatFeedState({ chatId, offline = false }: AgentChatViewProps) {
   useChatFeed(chatId)
   const facts = useComposerFacts(chatId)
@@ -49,10 +56,7 @@ function useChatFeedState({ chatId, offline = false }: AgentChatViewProps) {
   const [initialScrollPosition] = useState(() => getScrollPosition(chatId))
   useChatOpenMark(facts.status)
   const unsentFiles = useUnsentFiles(chatId, offline ? 'offline' : facts.status)
-  const unfollowed =
-    facts.status === 'error'
-      ? feedError || 'Couldn’t reach this chat. Crowbar keeps trying.'
-      : undefined
+  const unfollowed = unfollowedReason(facts, feedError)
   return { facts, unfollowed, handingOver, unsentFiles, telemetry, initialScrollPosition }
 }
 
@@ -99,9 +103,9 @@ function useChatBlank(props: AgentChatViewProps, feed: ChatFeedState, draft: Cha
   const dock = useDock()
   const emptyDocRef = useRef<AgentEmptyDocumentHandle>(null)
   const greeting = useNewThreadGreeting({ isVisible: visible })
-  const nothingYet = facts.empty && draft.prompts.queued === 0
+  const nothingYet = facts.empty && !draft.prompts.isUnsettled
   const unborn = !!props.threadBlocked && nothingYet
-  const blank = unborn || isBlankChat(facts, draft.prompts.queued)
+  const blank = unborn || (isBlankChat(facts) && nothingYet)
   const settling = !unborn && nothingYet && facts.status === 'connecting'
   const noteArrival = () => {
     if (blank) dock.noteArrivalOrigin(emptyDocRef.current?.getHandleRect() ?? null)
@@ -155,4 +159,5 @@ export function useChatState(props: AgentChatViewProps) {
 }
 
 type ChatFeedState = ReturnType<typeof useChatFeedState>
+type ComposerFacts = ReturnType<typeof useComposerFacts>
 type ProviderView = ReturnType<typeof useProviderView>

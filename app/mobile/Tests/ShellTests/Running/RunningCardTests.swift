@@ -38,6 +38,7 @@ final class RunningCardTests: XCTestCase {
     card.show(.idle)
     XCTAssertEqual(card.rest, .raised)
     card.show(try Contract.read("requests", "running"))
+    card.withdraw()
     card.show(
       RunningContent(
         computer: "laptop",
@@ -47,23 +48,122 @@ final class RunningCardTests: XCTestCase {
         spaces: [],
         empty: nil,
         search: "",
-        newThread: "New thread"
+        newThread: "New thread",
+        text: .usual
       )
     )
     XCTAssertEqual(card.rest, .closed)
   }
 
   @MainActor
-  func testAtTheLargestTextItGrowsNoFurtherThanTheGlassWordsDo() throws {
+  func testItFollowsTheTextSizeRustSendsAndItsButtonsStopWhereBarButtonsDo() throws {
     let stage = Stage.lit()
+    stage.window.isHidden = false
     let card = RunningCard(over: stage.view, symbols: SymbolShelf(.main), say: { _ in })
-    card.show(try Contract.read("requests", "running"))
-    stage.size(.extraExtraExtraLarge)
-    let tall = card.surface.frame.height
-    XCTAssertGreaterThan(tall, 245)
-    stage.size(.accessibilityExtraExtraExtraLarge)
-    XCTAssertEqual(card.surface.frame.height, tall, accuracy: 0.5)
-    XCTAssertLessThan(tall, stage.view.bounds.height / 2)
+    let usual: RunningContent = try Contract.read("requests", "running")
+    card.show(usual)
+    let plain = card.surface.frame.height
+    card.show(usual.lettered(.huge))
+    card.layoutIfNeeded()
+    XCTAssertGreaterThan(card.surface.frame.height, plain)
+    XCTAssertEqual(card.controls.frame.height, 50 * 23 / 17, accuracy: 0.5)
+    XCTAssertEqual(card.search.frame.height, 50 * 3, accuracy: 0.5)
+    XCTAssertLessThanOrEqual(card.controls.offer.frame.maxX, card.controls.bounds.width)
+    XCTAssertGreaterThanOrEqual(
+      card.controls.words.frame.width,
+      card.controls.words.intrinsicContentSize.width - 0.5
+    )
+  }
+
+  @MainActor
+  func testItsGroundIsThePagesOwnWhereverTheCardStands() throws {
+    let stage = Stage.lit()
+    stage.window.isHidden = false
+    let card = RunningCard(over: stage.view, symbols: SymbolShelf(.main), say: { _ in })
+    card.show(.idle)
+    let place: RunningPlace = try Contract.read("requests", "placeRunning")
+    card.move(place)
+    for rest in [CardPull.Rest.closed, .raised] {
+      card.settle(to: rest)
+      let seen = card.surface.ground.convert(card.surface.ground.bounds, to: card)
+      XCTAssertEqual(seen, place.page.rect, "\(rest)")
+    }
+    XCTAssertEqual(card.surface.ground.veil.backgroundColor, place.veil.ink)
+    XCTAssertEqual(card.surface.ground.above.alpha, CGFloat(place.come), accuracy: 0.001)
+  }
+
+  @MainActor
+  func testNoLayerOfItEverStandsNowhereEvenBeforeItHasRoom() {
+    let room = CGRect(x: 0, y: 0, width: 400, height: 800)
+    let cases: [(CGRect, CardPull.Rest)] = [
+      (.zero, .raised), (.zero, .closed), (room, .raised), (room, .closed),
+    ]
+    for (frame, rest) in cases {
+      let host = UIView(frame: frame)
+      let card = RunningCard(over: host, symbols: SymbolShelf(.main), say: { _ in })
+      card.settle(to: rest)
+      requireFinite(card.layer, "\(frame) \(rest)")
+    }
+  }
+
+  @MainActor
+  private func requireFinite(
+    _ layer: CALayer,
+    _ when: String
+  ) {
+    let place = [layer.position.x, layer.position.y, layer.bounds.width, layer.bounds.height]
+    XCTAssertTrue(place.allSatisfy(\.isFinite), "\(when) \(place)")
+    for sublayer in layer.sublayers ?? [] { requireFinite(sublayer, when) }
+  }
+
+  @MainActor
+  func testPulledUpItStandsOverTheHeaderUntilItHasClosedAgain() {
+    let stage = Stage.lit()
+    stage.window.isHidden = false
+    let header = GlassLayer(over: stage.view)
+    let card = RunningCard(over: stage.view, symbols: SymbolShelf(.main), say: { _ in })
+    card.order = CardOrder(header: header)
+    card.show(.idle)
+    XCTAssertEqual(stage.view.subviews.first, card)
+    card.settle(to: .raised)
+    XCTAssertEqual(stage.view.subviews.last, card)
+    XCTAssertEqual(card.layer.zPosition, header.layer.zPosition)
+    card.settle(to: .closed)
+    card.motion?.stopAnimation(false)
+    card.motion?.finishAnimation(at: .end)
+    XCTAssertEqual(stage.view.subviews.first, card)
+    XCTAssertEqual(card.layer.zPosition, 0)
+  }
+
+  @MainActor
+  func testPlacedAgainItStandsAsItWasHoweverItCameBack() throws {
+    let place: RunningPlace = try Contract.read("requests", "placeRunning")
+    for rest in [CardPull.Rest.closed, .raised] {
+      let stage = Stage.lit()
+      stage.window.isHidden = false
+      let card = RunningCard(over: stage.view, symbols: SymbolShelf(.main), say: { _ in })
+      card.show(.idle)
+      card.move(place)
+      card.settle(to: rest)
+      card.withdraw()
+      XCTAssertTrue(card.isHidden)
+      card.move(place)
+      XCTAssertFalse(card.isHidden, "\(rest)")
+      XCTAssertEqual(card.rest, rest)
+    }
+  }
+
+  @MainActor
+  func testWithdrawnItGivesUpTheKeyboard() throws {
+    let stage = Stage.lit()
+    stage.window.makeKeyAndVisible()
+    let card = RunningCard(over: stage.view, symbols: SymbolShelf(.main), say: { _ in })
+    card.show(.idle)
+    card.move(try Contract.read("requests", "placeRunning"))
+    card.settle(to: .raised)
+    XCTAssertTrue(card.search.field.becomeFirstResponder())
+    card.withdraw()
+    XCTAssertFalse(card.search.field.isFirstResponder)
   }
 
   @MainActor

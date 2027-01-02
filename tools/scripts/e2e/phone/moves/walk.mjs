@@ -1,10 +1,10 @@
 import { middleOf } from '../driver/phone.mjs'
 import { REPOSITORY, threadOf } from '../computer/household.mjs'
 import { KEYBOARD, field, id, row } from '../driver/target.mjs'
+import { isAboveTheCard } from './card.mjs'
 
-const ABOVE_THE_BUTTONS = 120
-const LOW = 0.75
-const HIGH = 0.4
+const LOW = 0.6
+const HIGH = 0.25
 const SCROLL_SPEED = 700
 const TO_STAND = 0.3
 
@@ -58,9 +58,7 @@ export async function bring(phone, target) {
 
 async function isInReach(phone, target) {
   if (!(await phone.has(target))) return false
-  const { area } = await phone.list()
-  const part = await phone.read(target)
-  return part.area.y + part.area.height < area.y + area.height - ABOVE_THE_BUTTONS
+  return isAboveTheCard(await phone.list(), await phone.read(target))
 }
 
 const rowsIn = (screen) => screen.parts.filter((part) => part.id.startsWith('row '))

@@ -16,7 +16,7 @@ import { SubagentCard } from '@/features/agent/transcript/rows/work/subagent-car
 import { TextRow } from '@/features/agent/transcript/rows/message/text-row'
 import { AskRow, ToolRow } from '@/features/agent/transcript/rows/work/tool-row'
 import { UserRow } from '@/features/agent/transcript/rows/message/user-row'
-import { WorkGroupRow } from '@/features/agent/transcript/rows/work/work-group-row'
+import { TurnWork } from '@/features/agent/transcript/rows/work/steps/turn-work'
 
 const FACT = { provider: 'providers', effort: 'efforts', model: 'models' } as const
 
@@ -135,13 +135,14 @@ function TranscriptRowBody({
 }) {
   const item = useChatItem(chatId, id)
   if (group?.members) {
-    const { members, earlier, until } = group
+    const { members, earlier, before, until } = group
     return (
-      <WorkGroupRow
+      <TurnWork
         chatId={chatId}
         id={id}
         members={members}
         earlier={earlier}
+        before={before}
         until={until}
         onHandedOver={onHandedOver}
       />

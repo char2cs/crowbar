@@ -69,6 +69,7 @@ pub(crate) fn window_look(
 ) -> panehost::WindowLook {
     let theme = theme.settled();
     panehost::WindowLook {
+        tab_theme: None,
         theme: tokens_of(theme),
         background: Some(ideshell::surface_color(theme)),
         sidebar_background: None,

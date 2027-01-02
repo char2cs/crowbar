@@ -46,6 +46,12 @@ export async function retractPrompt(
   )
 }
 
+export async function sendQueued(wsId: string, chatId: string): Promise<void> {
+  await apiFetch<unknown>(`${chatBase(wsId)}/${encodeURIComponent(chatId)}/queue/send`, {
+    method: POST,
+  })
+}
+
 export async function setChatPermissionLevel(
   wsId: string,
   chatId: string,

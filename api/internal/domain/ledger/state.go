@@ -10,6 +10,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/ledger/move"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger/plan"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger/prompt"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger/queue"
 	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger/runner"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger/shell"
@@ -21,6 +22,7 @@ type State struct {
 	head   int64
 
 	prompts       prompt.Book
+	queue         queue.Book
 	conversations conversation.Book
 	runners       runner.Book
 	turns         lifecycle.Fold
@@ -47,6 +49,7 @@ func Fold(
 
 func (s State) Clone() State {
 	s.prompts = s.prompts.Clone()
+	s.queue = s.queue.Clone()
 	s.conversations = s.conversations.Clone()
 	s.runners = s.runners.Clone()
 	s.turns = s.turns.Clone()
@@ -71,5 +74,6 @@ func (s State) HasOpenWork() bool {
 	_, running := s.turns.Running()
 	_, live := s.runners.Live()
 	_, moving := s.moves.Pending()
-	return s.prompts.Waiting() || running || live || len(s.Subagents()) > 0 || moving
+	queued := len(s.queue.Waiting()) > 0
+	return s.prompts.Waiting() || running || live || len(s.Subagents()) > 0 || moving || queued
 }

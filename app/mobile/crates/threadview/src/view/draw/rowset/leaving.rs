@@ -132,7 +132,7 @@ mod tests {
         screen.draw();
         let scale = screen.cx.update(|window, _| window.scale_factor());
         let red = |window: &mut gpui::Window, cx: &mut gpui::App| {
-            Theme::of(window, cx).palette(Surface::Window).destructive()
+            Theme::of(window, cx).palette(Surface::Ground).destructive()
         };
         let red = screen.cx.update(red);
         let quads = screen.cx.update(|window, _| window.painted_quads());

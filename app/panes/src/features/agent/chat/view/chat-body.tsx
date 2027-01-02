@@ -65,7 +65,7 @@ function DockPart({ props, state, input, surface }: PartProps & { surface: HTMLE
       providers={props.providers}
       failureActions={state.actions.rowActions}
       onStopShell={state.actions.onStopShell}
-      onEditPrompt={state.draft.editPrompt}
+      onEditQueued={input.editQueued}
       pickers={
         <>
           <StashPickerView composer={state.draft.composer} />

@@ -97,7 +97,7 @@ function usePaneSwitch(props: AgentChatPaneBodyProps, state: PaneState, escort: 
   const [switchInFlight, setSwitchInFlight] = useState(false)
   const reviving = state.attach.attachment.state === REVIVING
   const switchBlocked =
-    state.fields.working || switchInFlight || state.outbox.deliveryPending || reviving
+    state.fields.working || switchInFlight || state.prompts.deliveryPending || reviving
   const handleSwitch = async (providerId: string): Promise<boolean> => {
     if (switchBlocked) return false
     return flagWhile(setSwitchInFlight, () => attemptSwitch(props, state, escort, providerId))

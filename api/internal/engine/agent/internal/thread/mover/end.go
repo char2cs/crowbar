@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 
+	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
 	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
@@ -91,7 +92,7 @@ func (o *moving) standWhereItWas(
 	if from == nil {
 		return nil
 	}
-	if err := o.placement.Put(ctx, record.SpaceID, domainthread.ID(record.ID), *from); err != nil {
+	if err := o.placement.Put(ctx, record.SpaceID, domainthread.ID(record.ID), folder.Drop{At: *from}); err != nil {
 		return fmt.Errorf("thread: undo move %s: place: %w", record.ID, err)
 	}
 	return nil

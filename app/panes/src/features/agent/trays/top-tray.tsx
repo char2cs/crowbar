@@ -1,6 +1,8 @@
 import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
 import type { PlanItem } from '@/features/agent/api/row/plan-item'
 import { PlanTray } from '@/features/agent/trays/queue/plan-tray'
+import type { QueuedMessage } from '@/features/agent/stores/prompt/queue/queued-message'
+import { QueueHoldNotice } from '@/features/agent/trays/queue/queue-hold-notice'
 import { QueuedTray } from '@/features/agent/trays/queue/queued-tray'
 import { SendFailureTray } from '@/features/agent/trays/failure/send-failure-tray'
 import { ResolvedTray } from '@/features/agent/trays/queue/resolved-tray'
@@ -10,19 +12,21 @@ import { useTopTray } from '@/features/agent/trays/use-top-tray'
 import type { FailureActions } from '@/features/agent/transcript/lib/failure/failure-actions'
 
 interface TopTrayProps {
+  wsId: string
   chatId: string
   plan: PlanItem[] | undefined
   providers: AgentProvider[]
   actions: FailureActions
-  onEdit: (text: string) => void
+  onEdit: (message: QueuedMessage) => void
   offline?: boolean
 }
 
-export function TopTray({ chatId, plan, providers, actions, onEdit, offline }: TopTrayProps) {
-  const { steps, queued, failed, resolved } = useTopTray(chatId, plan)
+export function TopTray(props: TopTrayProps) {
+  const { wsId, chatId, plan, providers, actions, onEdit, offline } = props
+  const { steps, queued, arriving, hold, isRefused, resolved } = useTopTray(chatId, plan)
   const stop = useNewestStop(chatId)
-  const idle =
-    !offline && !failed && !stop && !steps && queued.length === 0 && resolved.length === 0
+  const isUnsent = isRefused || queued.length + arriving.length > 0
+  const idle = !offline && !isUnsent && !stop && !steps && resolved.length === 0
   if (idle) return null
   return (
     <div className="tray-top" data-testid="agent-top-tray">
@@ -37,9 +41,10 @@ export function TopTray({ chatId, plan, providers, actions, onEdit, offline }: T
       {stop && (
         <TurnFailureTray chatId={chatId} item={stop} providers={providers} actions={actions} />
       )}
-      <SendFailureTray chatId={chatId} item={failed} onEdit={onEdit} />
+      <SendFailureTray chatId={chatId} />
       <PlanTray plan={steps ?? undefined} />
-      <QueuedTray chatId={chatId} items={queued} onEdit={onEdit} />
+      {hold && <QueueHoldNotice wsId={wsId} chatId={chatId} hold={hold} offline={offline} />}
+      <QueuedTray wsId={wsId} chatId={chatId} queued={queued} arriving={arriving} onEdit={onEdit} />
       <ResolvedTray choices={resolved} />
     </div>
   )

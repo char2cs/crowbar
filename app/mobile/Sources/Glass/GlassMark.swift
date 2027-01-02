@@ -29,6 +29,11 @@ final class GlassMark: UIView {
     dot.center = CGPoint(x: bounds.midX, y: bounds.midY)
   }
 
+  override func tintColorDidChange() {
+    super.tintColorDidChange()
+    spinner.ink = tintColor
+  }
+
   func turn() {
     spinner.alpha = 1
     dot.alpha = 0

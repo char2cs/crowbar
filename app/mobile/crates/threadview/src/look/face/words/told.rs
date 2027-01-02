@@ -1,12 +1,33 @@
-use sheet::{RunningFont, RunningPart, RunningRow, RunningTone};
+use sheet::{RunningFont, RunningPart, RunningRow, RunningText, RunningTone};
 use sidebar::{Attention, Font, Titling};
 use slotview::Badges;
 
-use crate::look::face::Face;
+use crate::look::Look;
 use crate::look::face::words::parts::{said, small, tile};
+use crate::look::face::{
+    DETAIL, DETAIL_LINE, Face, GAP, MONO_DETAIL, MONO_NAME, NAME, NAME_LINE, SPINNER,
+};
 use crate::look::turns::Turns;
+use crate::view::draw::rowset::tall::GAP as ROW_GAP;
 
 impl Face<'_> {
+    pub(crate) fn told_sizes(look: &Look) -> RunningText {
+        let grown = |size: f32| size * look.scale;
+        RunningText {
+            scale: look.scale,
+            huge: look.is_huge(),
+            name: grown(NAME),
+            mono_name: grown(MONO_NAME),
+            name_line: grown(NAME_LINE),
+            detail: grown(DETAIL),
+            mono_detail: grown(MONO_DETAIL),
+            detail_line: grown(DETAIL_LINE),
+            spinner: f32::from(look.picture(SPINNER)),
+            gap: ROW_GAP,
+            parts_gap: grown(GAP),
+        }
+    }
+
     pub(crate) fn told(
         &self,
         id: String,
@@ -19,7 +40,7 @@ impl Face<'_> {
             name: self.told_name(),
             detail: self.told_detail(turns),
             badges: self.told_badges(),
-            spins: self.is_busy(),
+            dots: self.is_busy().then(|| self.dots().to_owned()),
             words: self.words(),
         }
     }
@@ -69,7 +90,7 @@ mod tests {
 
     use sidebar::Row;
     use slotview::{Badge, Tone};
-    use ui::{IconName, Motion, Rotation};
+    use ui::{FlickerSpinner, IconName, Motion, Rotation};
 
     use super::*;
     use crate::test_support::rows::{subtitle, thread, waiting, working};
@@ -101,7 +122,7 @@ mod tests {
         let detail: Vec<_> = told.detail.iter().map(|part| part.text.as_str()).collect();
         assert_eq!(detail, ["2 changes"], "the line that is shown now");
         assert_eq!(told.badges, [small("3".to_owned(), Tone::Positive)]);
-        assert!(told.spins);
+        assert_eq!(told.dots.as_deref(), Some(FlickerSpinner::pattern_for("a")));
         assert_eq!(told.words.as_deref(), Some("Working, tide-work, 2 changes"));
     }
 
@@ -112,6 +133,6 @@ mod tests {
         assert_eq!(told.detail.len(), 1);
         assert_eq!(told.detail[0].text, "Waiting for you");
         assert_eq!(told.detail[0].tone, RunningTone::Waiting);
-        assert!(!told.spins);
+        assert_eq!(told.dots, None);
     }
 }

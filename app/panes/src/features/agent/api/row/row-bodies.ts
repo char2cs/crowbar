@@ -83,4 +83,6 @@ export interface RowBodies {
     summary?: string
   }
   move: MoveBody
+  prompt_queued: { requestId: string; text: string; retryOf?: string; first?: boolean }
+  queue: { phase: 'held' | 'released'; requestId?: string; reason?: string; detail?: string }
 }

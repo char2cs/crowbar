@@ -1,13 +1,13 @@
-use browser::{PageUpdate, PageUrl, resolve_address};
-use browserbar::{BrowserBar, Event as Pressed};
+mod driving;
+mod visiting;
+
+use browserbar::BrowserBar;
 use gpui::{AppContext as _, Context, Entity};
-use panehost::BrowseAction;
-use protocol::{PaneId, PaneState, PaneTitle};
+use protocol::PaneId;
 
 use crate::workspace::Workspace;
-use crate::workspace::part::trouble::Trouble as _;
 
-const URL: &str = "url";
+pub(crate) const URL: &str = "url";
 
 impl Workspace {
     pub(crate) fn is_browser(
@@ -41,91 +41,28 @@ impl Workspace {
         self.pages.bars.insert(pane.clone(), (bar.clone(), heard));
         bar
     }
-
-    pub(crate) fn browsed(
-        &mut self,
-        pane: &PaneId,
-        update: PageUpdate,
-        cx: &mut Context<'_, Self>,
-    ) {
-        match update {
-            PageUpdate::Loading { url }
-            | PageUpdate::Loaded { url }
-            | PageUpdate::Moved { url } => self.went_to(pane, &url, cx),
-            PageUpdate::Title { title } => {
-                let title = PaneTitle::new(title).or_tell("naming a page");
-                title.map_or_default(|title| self.titles.set(pane.clone(), title));
-                cx.notify();
-            },
-            _ => {},
-        }
-    }
-
-    fn went_to(
-        &mut self,
-        pane: &PaneId,
-        url: &str,
-        cx: &mut Context<'_, Self>,
-    ) {
-        if PageUrl::is_blank(url) {
-            return;
-        }
-        self.bar_of(pane, cx)
-            .update(cx, |bar, cx| bar.set_address(url, cx));
-        let state = PaneState::new(serde_json::json!({ URL: url }));
-        let Some(state) = state.or_tell("remembering an address") else {
-            return;
-        };
-        self.keep_state((pane, state), "remembering an address", cx);
-    }
-
-    fn bar_pressed(
-        &mut self,
-        pane: &PaneId,
-        event: &Pressed,
-        cx: &mut Context<'_, Self>,
-    ) {
-        let action = match event {
-            Pressed::Go(typed) => self.address_of(typed).map(BrowseAction::Go),
-            Pressed::Back => Some(BrowseAction::Back),
-            Pressed::Forward => Some(BrowseAction::Forward),
-            Pressed::Reload => Some(BrowseAction::Reload),
-            _ => None,
-        };
-        if let Some(action) = action {
-            let driven = self.pages.host.browse(pane, &action);
-            driven.or_tell("moving a browser");
-        }
-        self.sync(cx);
-    }
-
-    fn address_of(
-        &self,
-        typed: &str,
-    ) -> Option<PageUrl> {
-        let address = resolve_address(typed, &self.choices.engine)?;
-        PageUrl::parse(&address).ok()
-    }
 }
 
 #[cfg(test)]
 mod tests {
     use gpui::TestAppContext;
+    use ui::PartState;
 
     use crate::test_support::screen::Screen;
 
     #[gpui::test]
-    fn a_browser_remembers_where_it_went(cx: &mut TestAppContext) {
+    fn every_part_of_the_bar_is_read_out(cx: &mut TestAppContext) {
         let mut screen = Screen::open(cx);
         screen.press("open browser");
+        let steps = ["browser-back", "browser-forward", "browser-reload"];
+        let off =
+            |screen: &mut Screen<'_>| steps.map(|step| screen.part(step).is(PartState::Disabled));
+        assert_eq!(off(&mut screen), [true; 3], "no page yet");
         let pane = screen.shown_pane();
-        for (went, remembered) in [
-            ("https://a.test/", "https://a.test/"),
-            ("about:blank", "https://a.test/"),
-        ] {
-            screen.browsed_to(&pane, went);
-            let state = screen.state_of(&pane);
-            assert_eq!(state["url"], remembered, "{went}");
-        }
+        screen.browsed_to(&pane, "https://a.test/");
+        assert_eq!(off(&mut screen), [false; 3]);
+        let words = steps.map(|step| screen.words_of(step));
+        assert_eq!(words, ["Back", "Forward", "Reload"]);
+        assert_eq!(screen.words_of("browser-address"), "Address");
     }
 }

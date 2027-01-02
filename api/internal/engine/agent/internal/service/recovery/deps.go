@@ -17,6 +17,7 @@ type Deps struct {
 		Resume(ctx context.Context) error
 	}
 	Prompt interface {
+		HoldQueueOnBoot(ctx context.Context) error
 		SettleOnBoot(ctx context.Context) error
 	}
 	Records interface {

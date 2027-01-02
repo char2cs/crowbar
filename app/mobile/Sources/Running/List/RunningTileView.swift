@@ -18,6 +18,7 @@ final class RunningTileView: UILabel {
     font = CrowbarFont.uiFont(size: Self.letters, weight: .semibold)
     layer.cornerRadius = Self.corner
     layer.masksToBounds = true
+    backgroundColor = .clear
     picture.frame = bounds
     picture.contentMode = .scaleAspectFit
     addSubview(picture)

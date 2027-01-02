@@ -63,7 +63,8 @@ struct Table {
       "screenChanged": only { screen.announce() },
       "running": each(RunningContent.self) { card.show($0) },
       "placeRunning": each(RunningPlace.self) { card.move($0) },
-      "hideRunning": only { card.isHidden = true },
+      "hideRunning": only { card.withdraw() },
+      "runningGround": each(RunningGround.self) { card.surface.ground.show($0) },
       "headerButtons": each(HeaderRequest.self) { header.follow($0.buttons) },
       "notes": each(NotesRequest.self) { notes.follow($0.notes) },
     ]

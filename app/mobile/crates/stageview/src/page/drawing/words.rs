@@ -7,10 +7,10 @@ use ideshell::tone_color;
 use slotview::Segment;
 use stage::Page;
 use ui::{
-    ClickTarget as _, FittedText, Palette, PartRole, ReadPart, Readable as _, Surface, Theme,
-    touch_wash,
+    ClickTarget as _, FittedText, Palette, PartRole, ReadPart, Readable as _, Theme, touch_wash,
 };
 
+use crate::page::drawing::ground::surface_of;
 use crate::page::header::words::Words;
 use crate::page::part::part;
 use crate::stage_view::StageView;
@@ -28,7 +28,7 @@ pub(super) fn words(
 ) -> Stateful<Div> {
     let (page, said, least) = shown;
     let theme = Theme::of(window, cx);
-    let palette = theme.palette(Surface::Window);
+    let palette = theme.palette(surface_of(page));
     let scale = theme.ui_scale();
     let id = part("title", page);
     let selector = id.clone();

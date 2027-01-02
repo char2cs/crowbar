@@ -29,8 +29,8 @@ impl Face<'_> {
         });
         let spinner = self.is_busy().then(|| {
             FlickerSpinner::new(format!("spin-{}", self.row.id.as_str()))
+                .pattern(self.dots())
                 .size(look.picture(SPINNER))
-                .color(look.ink())
                 .into_any_element()
         });
         drawn.chain(spinner).chain(end).collect()

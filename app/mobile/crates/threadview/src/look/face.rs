@@ -28,6 +28,7 @@ pub(super) const DETAIL: f32 = 13.5;
 pub(super) const DETAIL_LINE: f32 = 18.0;
 pub(super) const MONO_DETAIL: f32 = 12.0;
 pub(super) const SPINNER: f32 = 17.0;
+const GAP: f32 = 5.0;
 
 pub(crate) struct Face<'a> {
     pub(crate) row: &'a Row,

@@ -7,6 +7,19 @@ use crate::stage_view::filled::Filled;
 use stage::Page;
 
 impl StageView {
+    #[must_use]
+    pub fn worn(&self) -> (&SpaceTheme, Option<&SpaceTheme>) {
+        match &self.blend {
+            Some(([below, above], _)) => (below, Some(above)),
+            None => (&self.theme, None),
+        }
+    }
+
+    #[must_use]
+    pub fn come(&self) -> f32 {
+        self.blend.as_ref().map_or(0.0, |(_, come)| *come)
+    }
+
     pub fn wear(
         &mut self,
         theme: SpaceTheme,
@@ -61,7 +74,7 @@ impl StageView {
         conditions: Conditions,
         cx: &mut Context<'_, Self>,
     ) {
-        let slots = self.slots.values().map(|slot| &slot.ground);
+        let slots = self.slots.values().filter_map(|slot| slot.ground.as_ref());
         for ground in slots.chain([&self.ground]) {
             ground.update(cx, |ground, cx| match &self.blend {
                 Some((ends, come)) => ground.blend(ends, (*come, conditions), cx),
@@ -84,7 +97,7 @@ impl StageView {
         cx: &mut Context<'_, Self>,
     ) -> &mut Filled {
         let look = (&self.theme, backdrop::conditions_of(&Theme::app(cx)));
-        let make = || Filled::empty(look, cx);
+        let make = || Filled::empty(page, look, cx);
         self.slots.entry(page).or_insert_with(make)
     }
 }
@@ -197,6 +210,18 @@ mod tests {
     }
 
     #[gpui::test]
+    fn the_code_has_the_desktop_s_ground_in_every_space(cx: &mut TestAppContext) {
+        let mut opened = open(cx, (Page::Code, px(402.0)));
+        let modes = [ThemeMode::Light, ThemeMode::Dark].into_iter();
+        for (mode, count) in modes.flat_map(|mode| [1, 3].map(|count| (mode, count))) {
+            let (grounds, _) = worn(&mut opened, (mode, &colored(count, 0.8)));
+            let plain = Theme::default().with_mode(mode).palette(Surface::Window);
+            let found = grounds.last();
+            assert_eq!(found, Some(&plain.pane_background()), "{mode:?} {count}");
+        }
+    }
+
+    #[gpui::test]
     fn a_page_of_a_space_without_a_theme_is_plain_paper(cx: &mut TestAppContext) {
         let mut opened = open(cx, (Page::Thread, px(402.0)));
         for mode in [ThemeMode::Light, ThemeMode::Dark] {
@@ -214,6 +239,20 @@ mod tests {
         let blend = Some((ends.map(SpaceTheme::clone), come));
         opened.change(|view, window, cx| view.blend(blend, window, cx));
         grounds(opened).last().map_or_default(|veil| veil.a)
+    }
+
+    #[gpui::test]
+    fn it_says_which_grounds_it_wears_and_how_far_the_second_has_come(cx: &mut TestAppContext) {
+        let mut opened = open(cx, (Page::Thread, px(402.0)));
+        let (plain, strong) = (SpaceTheme::default(), colored(1, 0.25));
+        let ends = [plain.clone(), strong.clone()];
+        opened.change(|view, window, cx| view.blend(Some((ends, 0.25)), window, cx));
+        opened.change(|view, _, _| {
+            assert_eq!(view.worn(), (&plain, Some(&strong)));
+            assert!((view.come() - 0.25).abs() < f32::EPSILON);
+        });
+        opened.change(|view, window, cx| view.blend(None, window, cx));
+        opened.change(|view, _, _| assert_eq!((view.worn().1, view.come()), (None, 0.0)));
     }
 
     #[gpui::test]

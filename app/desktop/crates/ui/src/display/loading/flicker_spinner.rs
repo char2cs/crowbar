@@ -12,8 +12,6 @@ use gpui::{
 
 use crate::display::loading::flicker_spinner::playback::Playback;
 use crate::display::loading::flicker_spinner::sprite::Layer;
-use crate::foundation::Surface;
-use crate::foundation::Theme;
 use crate::foundation::design::tokens::space::spacing;
 use crate::foundation::opaque_debug;
 
@@ -21,7 +19,7 @@ use crate::foundation::opaque_debug;
 pub struct FlickerSpinner {
     id: ElementId,
     size: Pixels,
-    color: Option<Hsla>,
+    pattern: Option<&'static str>,
 }
 
 impl FlickerSpinner {
@@ -29,8 +27,25 @@ impl FlickerSpinner {
         Self {
             id: id.into(),
             size: spacing::STEP_4,
-            color: None,
+            pattern: None,
         }
+    }
+
+    pub fn patterns() -> impl Iterator<Item = &'static str> {
+        sprites::names()
+    }
+
+    pub fn pattern_for(key: &str) -> &'static str {
+        sprites::name_for(key)
+    }
+
+    #[must_use]
+    pub fn pattern(
+        mut self,
+        name: &'static str,
+    ) -> Self {
+        self.pattern = Some(name);
+        self
     }
 
     #[must_use]
@@ -39,15 +54,6 @@ impl FlickerSpinner {
         size: Pixels,
     ) -> Self {
         self.size = size;
-        self
-    }
-
-    #[must_use]
-    pub fn color(
-        mut self,
-        color: Hsla,
-    ) -> Self {
-        self.color = Some(color);
         self
     }
 }
@@ -86,11 +92,12 @@ impl RenderOnce for FlickerSpinner {
         window: &mut Window,
         cx: &mut App,
     ) -> impl IntoElement {
-        let foreground = Theme::of(window, cx)
-            .palette(Surface::default())
-            .foreground();
-        let color = self.color.unwrap_or(foreground);
-        let playback = window.use_keyed_state(self.id, cx, |_, cx| Playback::start(cx));
+        let color = window.text_style().color;
+        let pattern = self.pattern;
+        let playback = window.use_keyed_state(self.id, cx, move |_, cx| match pattern {
+            Some(name) => Playback::named(name, cx),
+            None => Playback::start(cx),
+        });
         let shown = playback.update(cx, Playback::frame);
         let layers = shown.map(|(sprite, frame)| sprite.layers(frame));
         canvas(
@@ -118,7 +125,8 @@ mod tests {
     };
 
     use super::*;
-    use crate::testing::test_support::probe::{measure, open};
+    use crate::foundation::Theme;
+    use crate::testing::test_support::probe::{inks_within, measure, open};
 
     const STEP: Duration = Duration::from_millis(90);
     const JUST_BEFORE: Duration = Duration::from_millis(1);
@@ -226,26 +234,13 @@ mod tests {
     }
 
     #[gpui::test]
-    fn an_uncoloured_spinner_lights_its_dots_in_the_surface_foreground(cx: &mut TestAppContext) {
-        let cx = open(cx, |_, _| FlickerSpinner::new("s"));
-        cx.run_until_parked();
-        let (inks, foreground) = cx.update(|window, cx| {
-            let scene = window.rendered_scene();
-            let inks: Vec<Hsla> = scene.monochrome_sprites.iter().map(|s| s.color).collect();
-            (
-                inks,
-                Theme::of(window, cx)
-                    .palette(Surface::default())
-                    .foreground(),
-            )
-        });
-        let hue = |colour: &Hsla| (colour.h, colour.s, colour.l);
-        assert!(!inks.is_empty(), "dots are painted");
-        assert!(
-            inks.iter().all(|ink| hue(ink) == hue(&foreground)),
-            "{inks:?}"
-        );
-        assert!(inks.iter().all(|ink| ink.a <= foreground.a), "{inks:?}");
+    fn a_spinner_lights_its_dots_in_the_color_of_the_text_it_stands_in(cx: &mut TestAppContext) {
+        for ink in [gpui::red(), gpui::blue()] {
+            let inks = inks_within(cx, ink, || FlickerSpinner::new("s"));
+            assert!(!inks.is_empty(), "dots are painted");
+            let as_written = |seen: &Hsla| seen.opacity(0.0) == ink.opacity(0.0);
+            assert!(inks.iter().all(as_written), "{inks:?}");
+        }
     }
 
     #[gpui::test]

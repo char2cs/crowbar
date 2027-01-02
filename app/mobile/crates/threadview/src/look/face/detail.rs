@@ -4,9 +4,7 @@ use gpui::{
 use slotview::Segment;
 
 use crate::look::Look;
-use crate::look::face::{DETAIL, DETAIL_LINE, Face, MONO_DETAIL};
-
-const GAP: f32 = 5.0;
+use crate::look::face::{DETAIL, DETAIL_LINE, Face, GAP, MONO_DETAIL};
 
 impl Face<'_> {
     pub(super) fn detail(

@@ -1,3 +1,4 @@
+import type { EarlierWork } from '@/features/agent/api/feed/earlier-work'
 import type { ItemMap } from '@/features/agent/stores/item/item-map'
 import type { ReasoningItem } from '@/features/agent/stores/item/dialogue/reasoning-item'
 import type { ToolItem } from '@/features/agent/stores/item/work/tool-item'
@@ -69,6 +70,7 @@ const sameIds = (a: string[] = [], b: string[] = []) =>
 const sameRow = (a: DisplayRow, b: DisplayRow) =>
   a.until === b.until &&
   a.open === b.open &&
+  a.before?.steps === b.before?.steps &&
   sameIds(a.members, b.members) &&
   sameIds(a.earlier, b.earlier)
 
@@ -102,25 +104,51 @@ function groupRows(shown: string[], items: ItemMap): [DisplayRow[], OpenGroup | 
   return [rows, group]
 }
 
+interface WorkEdges {
+  openTurn: string | null
+  before?: EarlierWork
+}
+
 export function workRows(
   order: string[],
   items: ItemMap,
-  openTurn: string | null,
+  { openTurn, before }: WorkEdges,
   prev?: DisplayRow[],
 ): DisplayRow[] {
   const shown = order.filter((id) => !hidden(items.get(id)))
   const [rows, group] = groupRows(shown, items)
   if (group && group.turnId === openTurn) group.row.open = true
+  const first = before && rows.find((row) => row.members)
+  if (first) first.before = before
   const keyed = rows.map((row) => keyedByCall(row, items))
   return reuse(keyed, prev)
 }
 
+export function workAhead(
+  order: string[],
+  items: ItemMap,
+  cut: number,
+  before?: EarlierWork,
+): EarlierWork | undefined {
+  const kept = new Set(order.slice(cut))
+  const first = workRows(order, items, { openTurn: null, before }).find((row) =>
+    (row.members ?? [row.id]).some((id) => kept.has(id)),
+  )
+  const ahead = first?.members?.filter((id) => !kept.has(id)) ?? []
+  const lead = items.get(ahead[0] ?? '')
+  if (!lead) return first?.before
+  const { steps, since } = first?.before ?? { steps: 0, since: startOf(lead) }
+  return { steps: steps + ahead.length, since }
+}
+
+const startOf = (item: TranscriptItem) => (isThought(item) ? item.startedAt : item.at)
+
 const stamp = (item: TranscriptItem) => Date.parse(item.at)
 
-export function workedSeconds(members: TranscriptItem[], until?: string): number {
+export function workedSeconds(members: TranscriptItem[], until?: string, since?: string): number {
   const [first] = members
   if (!first) return 0
-  const start = Date.parse(isThought(first) ? first.startedAt : first.at)
+  const start = Date.parse(since ?? startOf(first))
   const ends = members.flatMap((item) =>
     isCall(item) ? [stamp(item) + (item.body.durationMs ?? 0)] : [],
   )
