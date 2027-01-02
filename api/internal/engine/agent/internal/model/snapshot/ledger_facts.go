@@ -53,14 +53,17 @@ func (f LedgerFacts) DiffersFrom(
 func (f LedgerFacts) FlipsTo(
 	other LedgerFacts,
 ) bool {
-	return f.Busy != other.Busy || f.Asking != other.Asking || f.pendingMoveID() != other.pendingMoveID()
+	return f.Busy != other.Busy || f.Asking != other.Asking || !sameMove(f.PendingMove, other.PendingMove)
 }
 
-func (f LedgerFacts) pendingMoveID() string {
-	if f.PendingMove == nil {
-		return ""
+func sameMove(
+	a *runner.Move,
+	b *runner.Move,
+) bool {
+	if a == nil || b == nil {
+		return a == b
 	}
-	return f.PendingMove.RequestID
+	return a.RequestID == b.RequestID && slices.Equal(a.Following, b.Following)
 }
 
 func sameExit(

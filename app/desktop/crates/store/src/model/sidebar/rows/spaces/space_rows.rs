@@ -300,6 +300,42 @@ mod tests {
         }
     }
 
+    fn told_as_dropped([first, second, third]: [&str; 3]) -> Vec<Frame> {
+        let told = |thread: &str, following: Value| {
+            let mut to =
+                json!({"folderId": "wt", "parentThreadId": "owner", "order": 2_147_483_647});
+            if following != json!([]) {
+                to["following"] = following;
+            }
+            waiting(thread, &to)
+        };
+        vec![
+            told(first, json!([])),
+            told(first, json!([second])),
+            told(second, json!([])),
+            told(first, json!([second, third])),
+            told(third, json!([])),
+            told(second, json!([third])),
+        ]
+    }
+
+    #[test]
+    fn threads_that_wait_for_a_branch_stand_in_the_order_they_were_dropped() {
+        let drops = [
+            ["ant", "cat", "bee"],
+            ["fox", "dog", "eel"],
+            ["gnu", "hen", "ibis"],
+            ["c", "b", "a"],
+        ];
+        for dropped in drops {
+            let rows = drawn(&held(plus(told_as_dropped(dropped))), "p", &[]);
+            let ids: Vec<&str> = rows.iter().map(|row| row.id.as_str()).collect();
+            let [first, second, third] = dropped;
+            let order = ["main", "owner", "talk", first, second, third];
+            assert_eq!(ids[..order.len()], order);
+        }
+    }
+
     #[test]
     fn a_waiting_thread_that_is_dropped_again_stands_where_it_was_dropped() {
         let store = held(plus([waiting(

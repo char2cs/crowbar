@@ -1130,6 +1130,45 @@ func TestLedgerSubscriber_ATurnStartAndEndEachAnnounceTheThreadChanged(t *testin
 	assert.Zero(t, blank, "every announced change carries the id a subscriber keys its delivery by")
 }
 
+func (w world) dropBehind(
+	t *testing.T,
+	id string,
+) {
+	t.Helper()
+	last := folder.LastPosition
+	_, err := w.agent.ThreadRelocator.Move(t.Context(), id, runner.Move{
+		RequestID: "to-branch-" + id, To: targetKey, ParentID: "branch", Order: &last, By: event.OriginKindUser,
+	})
+	require.NoError(t, err)
+	require.NoError(t, w.agent.DueMoves.LetIn(t.Context(), spaceID, "branch", id, nil))
+}
+
+func TestRegression_WhoListensKnowsTheOrderOfTheThreadsThatWaitForABranch(t *testing.T) {
+	w := newWorld(t)
+	dropped := []string{"cat", "ant", "bee"}
+	for _, id := range dropped {
+		w.create(t, id)
+		started, err := modelledger.NewRow(modelledger.KindTurnStarted, "T-"+id, "", session.TurnStarted{})
+		require.NoError(t, err)
+		_, _, err = w.ledger.Append(t.Context(), id, started)
+		require.NoError(t, err)
+	}
+	changes := w.changes()
+
+	known := map[string][]string{}
+	for _, id := range dropped {
+		w.dropBehind(t, id)
+		for len(changes) > 0 {
+			told := (<-changes).Target
+			info, err := w.agent.ExtensionThreads.Get(t.Context(), thread.ID(told))
+			require.NoError(t, err)
+			known[told] = info.MovingTo.Following
+		}
+	}
+
+	assert.Equal(t, map[string][]string{"cat": {"ant", "bee"}, "ant": {"bee"}, "bee": nil}, known)
+}
+
 func TestLedgerSubscriber_AMoveRequestedWhileTheThreadWorksAppliesWhenTheTurnEnds(t *testing.T) {
 	w := newWorld(t)
 	w.create(t, "t1")
