@@ -251,7 +251,7 @@ func TestThreadsStart_DeliversTheQueuedPromptToANewRunner(t *testing.T) {
 	assert.Contains(t, strings.Join(w.terminal.created[0], " "), "hello")
 }
 
-func TestRunsSend_ToACLIThatExitsDuringStartupLosesTheSession(t *testing.T) {
+func TestRegression_RunsSend_ToACLIThatRefusesTheSessionDuringStartupOpensAFreshOne(t *testing.T) {
 	w := newWorld(t)
 	w.create(t, "t1")
 	_, err := w.agent.ThreadEditor.Start(t.Context(), "t1")
@@ -271,9 +271,10 @@ func TestRunsSend_ToACLIThatExitsDuringStartupLosesTheSession(t *testing.T) {
 
 	_, err = w.agent.Runs.Send(t.Context(), "t1", "carry on", uuid.NewString(), "", nil)
 
-	require.ErrorIs(t, err, agent.ErrSessionLost)
-	require.Len(t, w.terminal.created, 2)
+	require.NoError(t, err)
+	require.Len(t, w.terminal.created, 3)
 	assert.Contains(t, w.terminal.created[1], "--resume")
+	assert.NotContains(t, w.terminal.created[2], "--resume")
 }
 
 type replacement struct {
@@ -281,11 +282,12 @@ type replacement struct {
 	broken error
 	output func(sessionID string) string
 	want   problem.Code
+	starts int
 }
 
 func TestRunsSend_AfterAKillStartsANewRunner(t *testing.T) {
 	cases := []replacement{
-		{name: "the replacement starts"},
+		{name: "the replacement starts", starts: 1},
 		{name: "the replacement cannot be spawned", broken: assert.AnError, want: problem.AgentNotStarted},
 		{
 			name:   "the replacement exits before its launch is recorded",
@@ -295,7 +297,7 @@ func TestRunsSend_AfterAKillStartsANewRunner(t *testing.T) {
 		{
 			name:   "the replacement refuses the session before its launch is recorded",
 			output: func(sessionID string) string { return "No conversation found with session ID: " + sessionID },
-			want:   problem.SessionLost,
+			starts: 2,
 		},
 	}
 	for _, tc := range cases {
@@ -315,7 +317,7 @@ func (tc replacement) run(t *testing.T) {
 	if tc.want == "" {
 		require.NoError(t, err)
 		assert.NotEmpty(t, sent.RunnerID)
-		assert.Len(t, w.terminal.created, 2)
+		assert.Len(t, w.terminal.created, 1+tc.starts)
 		return
 	}
 	require.Equal(t, tc.want, problem.CodeOf(err))

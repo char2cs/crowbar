@@ -40,6 +40,10 @@ type Prompt struct {
 	At                                                    time.Time
 }
 
+func (p Prompt) LostItsSession() bool {
+	return p.Status == StatusSettled && !p.Consumed && p.Reason == ReasonSessionLost
+}
+
 func (p Prompt) Runs(command string) bool {
 	rest, found := strings.CutPrefix(strings.TrimSpace(cmp.Or(p.Dispatch, p.Text)), command)
 	return found && command != "" && (rest == "" || rest != strings.TrimLeftFunc(rest, unicode.IsSpace))

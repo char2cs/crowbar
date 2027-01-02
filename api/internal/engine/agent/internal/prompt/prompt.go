@@ -73,6 +73,7 @@ func New(
 		Record:      recorder.Record,
 		Fail:        settling.Fail,
 		Displace:    displacer.Displace,
+		Resolve:     resolver.Resolve,
 	})
 	typing := newTypist(deps, pending, restarter, dispatcher, recorder, settling, carrying)
 	relaying := relay.NewSender(relay.Deps{
@@ -95,6 +96,7 @@ func New(
 		ByThread:         deps.Runners.ByThread,
 		Target:           deps.Agents.Resolve,
 		RequireFolder:    deps.RequireFolder,
+		QuitOutgoing:     deps.Displacer.QuitOutgoing,
 		Replay:           pending.Replay,
 		RequireIdle:      pending.RequireIdle,
 		RequireNoPending: pending.RequireNoPending,

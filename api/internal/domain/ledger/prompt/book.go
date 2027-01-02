@@ -29,7 +29,7 @@ func (b *Book) Receive(r ledgerrow.Row) {
 	if err != nil || !fromCrowbar {
 		return
 	}
-	if _, seen := b.receipts[body.RequestID]; seen {
+	if earlier, seen := b.receipts[body.RequestID]; seen && !earlier.LostItsSession() {
 		return
 	}
 	if b.receipts == nil {

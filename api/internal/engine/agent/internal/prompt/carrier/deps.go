@@ -25,4 +25,11 @@ type Deps struct {
 		sending submission.Request[*mapping.AliasDescriptor],
 		planned modeldelivery.Plan[*mapping.AliasDescriptor],
 	) (modeldelivery.Plan[*mapping.AliasDescriptor], error)
+	Resolve func(
+		ctx context.Context,
+		threadID string,
+		providerID string,
+		live model.Runner,
+		d *mapping.AliasDescriptor,
+	) (modeldelivery.Plan[*mapping.AliasDescriptor], error)
 }

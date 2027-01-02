@@ -50,6 +50,9 @@ func (t *Turn) execute(
 		if err := ctx.Err(); err != nil {
 			return err
 		}
+		if !step.AppliesTo(t.Prompt) {
+			continue
+		}
 		if err := handlers[step.Kind](ctx, t, step.Action); err != nil {
 			return err
 		}

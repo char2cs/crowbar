@@ -1,0 +1,10 @@
+description: lists the folders through the Crowbar MCP server when asked, and says so when the prompt carries the earlier conversation
+steps:
+  - do: mcp
+    on: list the folders
+    tool: list_folders
+  - do: text
+    on: "user: remember the milk"
+    text: "as with the milk, "
+  - do: text
+    text: noted

@@ -8,6 +8,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	modeldelivery "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/delivery"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/prompt"
@@ -29,6 +30,30 @@ func NewCarrier(
 }
 
 func (c *carrying) Launch(
+	ctx context.Context,
+	held lease.Hold,
+	sending submission.Request[*mapping.AliasDescriptor],
+	planned modeldelivery.Plan[*mapping.AliasDescriptor],
+) (
+	submission.Submission,
+	error,
+) {
+	sent, err := c.launch(ctx, held, sending, planned)
+	if !errors.Is(err, submission.ErrSessionLost) {
+		return sent, err
+	}
+	fresh, planErr := c.deps.Resolve(ctx, sending.Record.ID, planned.Provider, model.Runner{}, planned.Descriptor)
+	if planErr != nil {
+		return submission.Submission{}, planErr
+	}
+	if fresh.Resuming {
+		return submission.Submission{}, err
+	}
+	fresh.Selection = planned.Selection
+	return c.launch(ctx, held, sending, fresh)
+}
+
+func (c *carrying) launch(
 	ctx context.Context,
 	held lease.Hold,
 	sending submission.Request[*mapping.AliasDescriptor],

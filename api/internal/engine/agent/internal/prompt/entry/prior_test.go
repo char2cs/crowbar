@@ -17,16 +17,17 @@ func kept(
 ) {
 }
 
-func settleAll(
-	t *testing.T,
-	l *memoryLedger,
-) {
-	t.Helper()
-	t.Helper()
-	rows, err := prompt.Settle(state(t, l), func(prompt.Prompt) bool { return true }, prompt.ReasonRetracted)
-	require.NoError(t, err)
-	_, _, err = l.Append(t.Context(), threadID, rows...)
-	require.NoError(t, err)
+func settledFor(reason string) func(*testing.T, *memoryLedger) {
+	return func(
+		t *testing.T,
+		l *memoryLedger,
+	) {
+		t.Helper()
+		rows, err := prompt.Settle(state(t, l), func(prompt.Prompt) bool { return true }, reason)
+		require.NoError(t, err)
+		_, _, err = l.Append(t.Context(), threadID, rows...)
+		require.NoError(t, err)
+	}
 }
 
 func TestPrior_ClassifiesAKnownRequestID(t *testing.T) {
@@ -41,7 +42,9 @@ func TestPrior_ClassifiesAKnownRequestID(t *testing.T) {
 		{"unknown id is fresh", kept, "other", "hello", false, nil},
 		{"same text replays", kept, requestID, "hello", true, nil},
 		{"other text conflicts", kept, requestID, "different", false, submission.ErrRequestIDConflict},
-		{"settled prompt conflicts", settleAll, requestID, "hello", false, submission.ErrRequestIDConflict},
+		{"settled prompt conflicts", settledFor(prompt.ReasonRetracted), requestID, "hello", false, submission.ErrRequestIDConflict},
+		{"a prompt whose session was lost is fresh", settledFor(prompt.ReasonSessionLost), requestID, "hello", false, nil},
+		{"other text after a lost session conflicts", settledFor(prompt.ReasonSessionLost), requestID, "different", false, submission.ErrRequestIDConflict},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

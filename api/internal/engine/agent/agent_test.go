@@ -1107,7 +1107,7 @@ func (t *fakeTerminal) CreateCommand(
 	t.exits[id] = onExit
 	refusal := t.refusal
 	t.mu.Unlock()
-	if refusal != "" {
+	if refusal != "" && slices.Contains(argv, "--resume") {
 		onExit(1, refusal)
 	}
 	return id, nil

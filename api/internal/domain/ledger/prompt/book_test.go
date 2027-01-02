@@ -190,3 +190,17 @@ func requestIDs(
 	}
 	return ids
 }
+
+func TestRegression_PromptBook_APromptWhoseSessionWasLostIsCarriedAgain(t *testing.T) {
+	var b ledgerprompt.Book
+	b.Receive(crowbar(t, "r1", "a", "T1"))
+	b.Settle(settle(t, ledgerprompt.Settled{RequestID: "r1", Reason: ledgerprompt.ReasonSessionLost}))
+
+	b.Receive(crowbar(t, "r1", "a", "T2"))
+
+	got, _ := b.Receipt("r1")
+	assert.Equal(t, ledgerprompt.StatusPending, got.Status)
+	assert.Equal(t, "T2", got.TurnID)
+	assert.Empty(t, got.Reason)
+	assert.Equal(t, []string{"r1"}, requestIDs(b.Pending()))
+}

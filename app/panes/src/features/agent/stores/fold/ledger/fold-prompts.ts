@@ -24,7 +24,7 @@ export function applyUserMessage(fold: FeedFold, row: LedgerRow<'user_message'>)
     origin,
     requestId,
   })
-  fold.place(id, '')
+  if (!fold.placed(id)) fold.place(id, '')
   if (fold.facts.decidedAsks.length > 0) fold.set('decidedAsks', [])
   if (!requestId) return
   if (retryOf && fold.facts.prompts[retryOf]?.state === 'refused') {

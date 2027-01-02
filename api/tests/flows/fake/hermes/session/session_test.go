@@ -60,3 +60,10 @@ func TestSessionRelaysCloseWithTheGateway(t *testing.T) {
 
 	require.True(t, r.Relays.Peers[0].Closed())
 }
+
+func TestRegression_TwoSessionsNeverShareAnAdmission(t *testing.T) {
+	_, first, _ := session.NewSession("one", "", nil).Begin(func() {})
+	_, second, _ := session.NewSession("two", "", nil).Begin(func() {})
+
+	require.NotEqual(t, first, second)
+}

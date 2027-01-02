@@ -48,7 +48,7 @@ func (s *Session) Begin(cancel context.CancelFunc) (
 	s.turns++
 	s.generation = fmt.Sprintf("gen-%d", s.turns)
 	s.cancel = cancel
-	return s.generation, fmt.Sprintf("adm-%d", s.turns), true
+	return s.generation, fmt.Sprintf("%s-adm-%d", s.ID, s.turns), true
 }
 
 func (s *Session) End() {

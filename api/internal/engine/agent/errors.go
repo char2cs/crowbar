@@ -20,7 +20,6 @@ var (
 	ErrBusy              = submission.ErrBusy
 	ErrMoving            = submission.ErrMoving
 	ErrWithProvider      = submission.ErrWithProvider
-	ErrSessionLost       = submission.ErrSessionLost
 	ErrRequestIDInUse    = submission.ErrRequestIDConflict
 	ErrNotWaiting        = answer.ErrNotWaiting
 	ErrNotPending        = answer.ErrNotPending

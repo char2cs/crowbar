@@ -1,0 +1,221 @@
+id: UF-TOL-24
+surfaces: [api]
+variants: [steady]
+given:
+  - space: main
+  - provider: recalls
+when:
+  - post:
+      action: home.thread.create
+      args: {projectId: "${space.main.id}", id: 7a130000-0000-4000-8000-000000240001, provider: hermes}
+      expect: {status: 201}
+  - post:
+      action: home.thread.prompt
+      args: {projectId: "${space.main.id}", id: 7a130000-0000-4000-8000-000000240001, text: remember the milk, clientRequestId: 7a130000-0000-4000-8000-a02400000101}
+      expect: {status: 200}
+  - get-until:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a130000-0000-4000-8000-000000240001, before: 1000, bytes: 262144}
+      deadline: 20s
+      contains:
+        /rows:
+          - {kind: user_message, body: {text: remember the milk}}
+          - {kind: turn_ended, body: {status: done}}
+  - get:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a130000-0000-4000-8000-000000240001}
+    capture: {hermesFirst: /conversation/sessionId}
+  - post:
+      action: thread.kill
+      args: {projectId: "${space.main.id}", chatId: 7a130000-0000-4000-8000-000000240001}
+      expect: {status: 204}
+  - get-until:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a130000-0000-4000-8000-000000240001}
+      expect: {liveRunnerId: ""}
+      deadline: 30s
+  - post:
+      action: home.thread.prompt
+      args: {projectId: "${space.main.id}", id: 7a130000-0000-4000-8000-000000240001, text: remember the bread, clientRequestId: 7a130000-0000-4000-8000-a02400000201}
+      expect: {status: 200}
+  - get-until:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a130000-0000-4000-8000-000000240001, before: 1000, bytes: 262144}
+      deadline: 20s
+      contains:
+        /rows:
+          - {kind: user_message, body: {text: remember the bread}}
+          - {kind: turn_ended, body: {status: done}}
+  - get:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a130000-0000-4000-8000-000000240001}
+      expect: {/conversation/sessionId: "${hermesFirst}", /conversation/state: bound}
+  - post:
+      action: thread.kill
+      args: {projectId: "${space.main.id}", chatId: 7a130000-0000-4000-8000-000000240001}
+      expect: {status: 204}
+  - get-until:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a130000-0000-4000-8000-000000240001}
+      expect: {liveRunnerId: ""}
+      deadline: 30s
+  - post:
+      action: home.thread.create
+      args: {projectId: "${space.main.id}", id: 7a130000-0000-4000-8000-000000240002, provider: codex}
+      expect: {status: 201}
+  - post:
+      action: home.thread.prompt
+      args: {projectId: "${space.main.id}", id: 7a130000-0000-4000-8000-000000240002, text: remember the milk, clientRequestId: 7a130000-0000-4000-8000-a02400000102}
+      expect: {status: 200}
+  - get-until:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a130000-0000-4000-8000-000000240002, before: 1000, bytes: 262144}
+      deadline: 20s
+      contains:
+        /rows:
+          - {kind: user_message, body: {text: remember the milk}}
+          - {kind: turn_ended, body: {status: done}}
+  - get:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a130000-0000-4000-8000-000000240002}
+    capture: {codexFirst: /conversation/sessionId}
+  - post:
+      action: thread.kill
+      args: {projectId: "${space.main.id}", chatId: 7a130000-0000-4000-8000-000000240002}
+      expect: {status: 204}
+  - get-until:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a130000-0000-4000-8000-000000240002}
+      expect: {liveRunnerId: ""}
+      deadline: 30s
+  - post:
+      action: home.thread.prompt
+      args: {projectId: "${space.main.id}", id: 7a130000-0000-4000-8000-000000240002, text: remember the bread, clientRequestId: 7a130000-0000-4000-8000-a02400000202}
+      expect: {status: 200}
+  - get-until:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a130000-0000-4000-8000-000000240002, before: 1000, bytes: 262144}
+      deadline: 20s
+      contains:
+        /rows:
+          - {kind: user_message, body: {text: remember the bread}}
+          - {kind: turn_ended, body: {status: done}}
+  - get:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a130000-0000-4000-8000-000000240002}
+      expect: {/conversation/sessionId: "${codexFirst}", /conversation/state: bound}
+  - post:
+      action: thread.kill
+      args: {projectId: "${space.main.id}", chatId: 7a130000-0000-4000-8000-000000240002}
+      expect: {status: 204}
+  - get-until:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a130000-0000-4000-8000-000000240002}
+      expect: {liveRunnerId: ""}
+      deadline: 30s
+  - post:
+      action: settings.chat.providers.set
+      args: {providers: [{id: claude}, {id: codex, mcpDisabled: true}, {id: hermes, mcpDisabled: true}]}
+      expect: {status: 200, /1/mcpEnabled: false, /2/mcpEnabled: false}
+  - post:
+      action: home.thread.prompt
+      args: {projectId: "${space.main.id}", id: 7a130000-0000-4000-8000-000000240001, text: remember the eggs, clientRequestId: 7a130000-0000-4000-8000-a02400000301}
+      expect: {status: 200}
+  - get-until:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a130000-0000-4000-8000-000000240001, before: 1000, bytes: 262144}
+      deadline: 20s
+      contains:
+        /rows:
+          - {kind: user_message, body: {text: remember the eggs}}
+          - {kind: turn_ended, body: {status: done}}
+  - get:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a130000-0000-4000-8000-000000240001}
+    capture: {hermesWithout: /conversation/sessionId}
+  - post:
+      action: thread.kill
+      args: {projectId: "${space.main.id}", chatId: 7a130000-0000-4000-8000-000000240001}
+      expect: {status: 204}
+  - get-until:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a130000-0000-4000-8000-000000240001}
+      expect: {liveRunnerId: ""}
+      deadline: 30s
+  - post:
+      action: home.thread.prompt
+      args: {projectId: "${space.main.id}", id: 7a130000-0000-4000-8000-000000240002, text: remember the eggs, clientRequestId: 7a130000-0000-4000-8000-a02400000302}
+      expect: {status: 200}
+  - get-until:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a130000-0000-4000-8000-000000240002, before: 1000, bytes: 262144}
+      deadline: 20s
+      contains:
+        /rows:
+          - {kind: user_message, body: {text: remember the eggs}}
+          - {kind: turn_ended, body: {status: done}}
+  - get:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a130000-0000-4000-8000-000000240002}
+    capture: {codexWithout: /conversation/sessionId}
+  - post:
+      action: thread.kill
+      args: {projectId: "${space.main.id}", chatId: 7a130000-0000-4000-8000-000000240002}
+      expect: {status: 204}
+  - get-until:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a130000-0000-4000-8000-000000240002}
+      expect: {liveRunnerId: ""}
+      deadline: 30s
+  - post:
+      action: settings.chat.providers.set
+      args: {providers: [{id: claude}, {id: codex, mcpDisabled: false}, {id: hermes, mcpDisabled: false}]}
+      expect: {status: 200, /1/mcpEnabled: true, /2/mcpEnabled: true}
+  - post:
+      action: home.thread.prompt
+      args: {projectId: "${space.main.id}", id: 7a130000-0000-4000-8000-000000240001, text: list the folders, clientRequestId: 7a130000-0000-4000-8000-a02400000401}
+      expect: {status: 200}
+  - get-until:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a130000-0000-4000-8000-000000240001, before: 1000, bytes: 262144}
+      deadline: 20s
+      contains:
+        /rows:
+          - {kind: tool_call, body: {mcpServer: crw, mcpTool: list_folders, phase: post, status: ok}}
+          - {kind: turn_ended, body: {status: done}}
+  - post:
+      action: home.thread.prompt
+      args: {projectId: "${space.main.id}", id: 7a130000-0000-4000-8000-000000240002, text: list the folders, clientRequestId: 7a130000-0000-4000-8000-a02400000402}
+      expect: {status: 200}
+  - get-until:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a130000-0000-4000-8000-000000240002, before: 1000, bytes: 262144}
+      deadline: 20s
+      contains:
+        /rows:
+          - {kind: tool_call, body: {mcpServer: crw, mcpTool: list_folders, phase: post, status: ok}}
+          - {kind: turn_ended, body: {status: done}}
+then:
+  - get:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a130000-0000-4000-8000-000000240001, before: 1000, bytes: 262144}
+      contains:
+        /rows:
+          - {kind: session_lost, body: {sessionId: "${hermesFirst}"}}
+          - {kind: session_lost, body: {sessionId: "${hermesWithout}"}}
+          - {kind: assistant_text, body: {text: "as with the milk, noted"}}
+          - {kind: tool_call, body: {mcpServer: crw, mcpTool: list_folders, phase: post, status: ok}}
+  - get:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a130000-0000-4000-8000-000000240001}
+      expect: {/conversation/sessionId: {not: "${hermesWithout}"}, /conversation/state: bound}
+  - get:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a130000-0000-4000-8000-000000240002, before: 1000, bytes: 262144}
+      contains:
+        /rows:
+          - {kind: tool_call, body: {mcpServer: crw, mcpTool: list_folders, phase: post, status: ok}}
+  - get:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a130000-0000-4000-8000-000000240002}
+      expect: {/conversation/sessionId: "${codexFirst}", /conversation/state: bound}

@@ -42,3 +42,10 @@ func TestStepsTheWireCannotCarryAreSkipped(t *testing.T) {
 		})
 	}
 }
+
+func TestRegression_AStepRunsOnlyForThePromptItNames(t *testing.T) {
+	source := "steps:\n  - {do: text, on: bread, text: crumbs}\n  - {do: text, text: noted}\n"
+	_, events := testkit.RunScript(t, source, "remember the milk")
+
+	require.Equal(t, []string{"noted"}, texts(events, "message.delta"))
+}

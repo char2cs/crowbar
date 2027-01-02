@@ -23,6 +23,24 @@ describe('prompt delivery', () => {
     expect(feed.facts.prompts.r1).toEqual(fact)
   })
 
+  it('shows a prompt whose lost session was replaced once, where the fresh session takes it up', () => {
+    const l = ledger()
+    const feed = applyRows(emptyFeed(), [
+      l.prompt('r1', 'a'),
+      l.row('session_lost', { provider: 'provider-a', sessionId: 's1', reason: 'refused' }),
+      l.settle('r1', false, 'session_lost'),
+      l.row('runner_exited', { runnerId: 'runner-1', reason: 'resume_failed', exitCode: 0 }),
+      l.prompt('r1', 'a'),
+      l.row('marker', { kind: 'from_record' }),
+      l.start('turn-1', 'r1'),
+    ])
+    expect(feed.facts.prompts.r1).toEqual({ state: 'delivered', turnId: 'turn-1' })
+    expect(feed.order.map((id) => feed.items.get(id))).toMatchObject([
+      { kind: 'user', requestId: 'r1' },
+      { kind: 'marker', marker: 'from_record' },
+    ])
+  })
+
   it('drops a prompt retracted before delivery from the order', () => {
     const l = ledger()
     const feed = applyRows(emptyFeed(), [l.prompt('r1', 'a'), l.settle('r1', false, 'retracted')])

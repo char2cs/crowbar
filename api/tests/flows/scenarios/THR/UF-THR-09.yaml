@@ -422,7 +422,18 @@ when:
         id: 7a110000-0000-4000-8000-000000000096
         text: two
         clientRequestId: 7a110000-0000-4000-8000-c00000000096
-      expect: {status: 409, /error: "prompt: the provider no longer has this chat's session"}
+      expect: {status: 200}
+  - get-until:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-000000000096, before: 1000, bytes: 262144}
+      ordered:
+        /rows:
+          - kind: session_lost
+          - kind: marker
+            body: {kind: from_record}
+          - kind: turn_ended
+            body: {status: done}
+      deadline: 30s
 then:
   - get:
       action: home.thread.get

@@ -32,10 +32,18 @@ type calls struct {
 	recorded  []ledger.Entry
 	spawned   []delivery.SpawnInput
 	failed    []error
-	spawnErr  error
+	spawnErrs []error
+	replanned delivery.Plan[*mapping.AliasDescriptor]
 	session   string
 	connected bool
 	displaced int
+}
+
+func (c *calls) spawnErr() error {
+	if len(c.spawned) > len(c.spawnErrs) {
+		return nil
+	}
+	return c.spawnErrs[len(c.spawned)-1]
 }
 
 func (c *calls) carrier() carrier.Carrier {
@@ -45,7 +53,7 @@ func (c *calls) carrier() carrier.Carrier {
 			model.Runner,
 			bool,
 		) {
-			return model.Runner{ID: runnerID, TerminalSession: c.session}, c.spawnErr == nil
+			return model.Runner{ID: runnerID, TerminalSession: c.session}, c.spawnErr() == nil
 		},
 		Connected: func(string) bool { return c.connected },
 		Spawn: func(
@@ -58,7 +66,7 @@ func (c *calls) carrier() carrier.Carrier {
 			error,
 		) {
 			c.spawned = append(c.spawned, in)
-			return in.RunnerID, c.spawnErr
+			return in.RunnerID, c.spawnErr()
 		},
 		Record: func(
 			_ context.Context,
@@ -90,6 +98,18 @@ func (c *calls) carrier() carrier.Carrier {
 		) {
 			c.displaced++
 			return planned, nil
+		},
+		Resolve: func(
+			_ context.Context,
+			_ string,
+			_ string,
+			_ model.Runner,
+			_ *mapping.AliasDescriptor,
+		) (
+			delivery.Plan[*mapping.AliasDescriptor],
+			error,
+		) {
+			return c.replanned, nil
 		},
 	})
 }
@@ -164,7 +184,7 @@ func TestCarrierLaunch_ASpawnFailureIsClassifiedBeforeItSettlesThePrompt(t *test
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			c := &calls{spawnErr: tc.err}
+			c := &calls{spawnErrs: []error{tc.err}, replanned: delivery.Plan[*mapping.AliasDescriptor]{Resuming: true}}
 
 			_, err := launch(t, c)
 
@@ -173,4 +193,32 @@ func TestCarrierLaunch_ASpawnFailureIsClassifiedBeforeItSettlesThePrompt(t *test
 			assert.ErrorIs(t, c.failed[0], tc.want)
 		})
 	}
+}
+
+func TestRegression_CarrierLaunch_ARefusedSessionsPromptGoesToAFreshOne(t *testing.T) {
+	c := &calls{
+		connected: true,
+		spawnErrs: []error{supplier.ErrSessionRefused},
+		replanned: delivery.Plan[*mapping.AliasDescriptor]{Provider: "claude", Conversation: "the whole talk"},
+	}
+
+	got, err := launch(t, c)
+
+	require.NoError(t, err)
+	require.Len(t, c.spawned, 2)
+	assert.Equal(t, "the whole talk", c.spawned[1].Conversation)
+	assert.Equal(t, "hello", c.spawned[1].PromptMessage)
+	assert.Equal(t, got.RunnerID, c.spawned[1].RunnerID)
+	require.Len(t, c.recorded, 2)
+	assert.Equal(t, requestID, c.recorded[1].RequestID)
+	assert.Equal(t, got.RunnerID, c.recorded[1].Carrier)
+}
+
+func TestCarrierLaunch_AFreshSessionThatIsRefusedTooEndsThePrompt(t *testing.T) {
+	c := &calls{spawnErrs: []error{supplier.ErrSessionRefused, supplier.ErrSessionRefused}}
+
+	_, err := launch(t, c)
+
+	require.ErrorIs(t, err, submission.ErrSessionLost)
+	assert.Len(t, c.spawned, 2)
 }

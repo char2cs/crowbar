@@ -2,6 +2,7 @@ package sender
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping"
@@ -114,10 +115,34 @@ func (s *courier) deliver(
 	if err := s.deps.RequireNoPending(ctx, record.ID); err != nil {
 		return submission.Submission{}, err
 	}
-	if sent, handled, err := s.deps.SendRelay(ctx, sending); handled {
+	sent, handled, err := s.deps.SendRelay(ctx, sending)
+	if errors.Is(err, submission.ErrSessionLost) {
+		return s.redeliver(ctx, held, sending)
+	}
+	if handled {
 		return sent, err
 	}
 	planned, err := s.deps.Resolve(ctx, record.ID, live.ProviderID, live, target.Descriptor)
+	if err != nil {
+		return submission.Submission{}, err
+	}
+	return s.deps.Launch(ctx, held, sending, planned)
+}
+
+func (s *courier) redeliver(
+	ctx context.Context,
+	held lease.Hold,
+	sending submission.Request[*mapping.AliasDescriptor],
+) (
+	submission.Submission,
+	error,
+) {
+	threadID := sending.Record.ID
+	err := held.Outside(ctx, func() error { return s.deps.QuitOutgoing(ctx, threadID) })
+	if err != nil {
+		return submission.Submission{}, fmt.Errorf("prompt: send: %w", err)
+	}
+	planned, err := s.deps.Resolve(ctx, threadID, sending.Live.ProviderID, model.Runner{}, sending.Target.Descriptor)
 	if err != nil {
 		return submission.Submission{}, err
 	}

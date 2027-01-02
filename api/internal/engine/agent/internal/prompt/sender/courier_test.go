@@ -30,6 +30,8 @@ type flow struct {
 	typed      *submission.Submission
 	typedErr   error
 	relayed    *submission.Submission
+	relayErr   error
+	quits      int
 	idleErr    error
 	pendingErr error
 	live       bool
@@ -37,6 +39,7 @@ type flow struct {
 	awaitErr   error
 	resolved   int
 	launched   []submission.Request[*mapping.AliasDescriptor]
+	outgoing   string
 	cwd        string
 	folderErr  error
 }
@@ -154,31 +157,39 @@ func (f *flow) sender() sender.Sender {
 			if f.relayed != nil {
 				return *f.relayed, true, nil
 			}
-			return submission.Submission{}, false, nil
+			return submission.Submission{}, f.relayErr != nil, f.relayErr
+		},
+		QuitOutgoing: func(
+			context.Context,
+			string,
+		) error {
+			f.quits++
+			return nil
 		},
 		Resolve: func(
 			_ context.Context,
 			_ string,
 			provider string,
-			_ model.Runner,
+			outgoing model.Runner,
 			_ *mapping.AliasDescriptor,
 		) (
 			delivery.Plan[*mapping.AliasDescriptor],
 			error,
 		) {
 			f.resolved++
-			return delivery.Plan[*mapping.AliasDescriptor]{Provider: provider}, nil
+			return delivery.Plan[*mapping.AliasDescriptor]{Provider: provider, Outgoing: outgoing}, nil
 		},
 		Launch: func(
 			_ context.Context,
 			_ lease.Hold,
 			sending submission.Request[*mapping.AliasDescriptor],
-			_ delivery.Plan[*mapping.AliasDescriptor],
+			planned delivery.Plan[*mapping.AliasDescriptor],
 		) (
 			submission.Submission,
 			error,
 		) {
 			f.launched = append(f.launched, sending)
+			f.outgoing = planned.Outgoing.ID
 			return submission.Submission{RunnerID: "r2"}, nil
 		},
 	})
@@ -372,6 +383,29 @@ func TestSenderSend_PushesOverTheRelayWhenItTakesTheRequest(t *testing.T) {
 
 	require.NoError(t, err)
 	assert.Equal(t, "r1", got.RunnerID)
+	assert.Empty(t, f.launched)
+}
+
+func TestRegression_SenderSend_ASessionLostOnALiveRunnerGoesToAFreshOne(t *testing.T) {
+	f := newFlow()
+	f.relayErr = submission.ErrSessionLost
+
+	got, err := send(t, f, "hi")
+
+	require.NoError(t, err)
+	assert.Equal(t, "r2", got.RunnerID)
+	assert.Equal(t, 1, f.quits)
+	require.Len(t, f.launched, 1)
+	assert.Empty(t, f.outgoing)
+}
+
+func TestSenderSend_PassesARelayFailure(t *testing.T) {
+	f := newFlow()
+	f.relayErr = errNo
+
+	_, err := send(t, f, "hi")
+
+	require.ErrorIs(t, err, errNo)
 	assert.Empty(t, f.launched)
 }
 
