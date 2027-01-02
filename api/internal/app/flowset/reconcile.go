@@ -4,6 +4,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/dependency"
 	"github.com/char2cs/crowbar/api/internal/app/flow/reconcile"
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
+	"github.com/char2cs/crowbar/api/internal/app/flowset/internal/detached"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/registry"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/view"
 )
@@ -12,13 +13,14 @@ func newReconcile(
 	in dependency.Inputs,
 	flows structure.Flows,
 	threads Newthread,
+	finisher detached.Finisher,
 ) reconcile.Flows {
 	repos := in.Repositories
 	agents := in.Engines.Agents
 	reader, editor := agents.ThreadReader, agents.ThreadEditor
 	host := in.Engines.Extensions
 	events := in.Engines.Bus
-	return reconcile.New(reconcile.Deps{
+	wired := reconcile.New(reconcile.Deps{
 		Bus:              events,
 		Spaces:           repos.Space.Reader,
 		PathFolders:      repos.Folder,
@@ -46,6 +48,7 @@ func newReconcile(
 		Unfinished:       repos.Operation.Intents,
 		Attempts:         repos.Operation.Intents,
 		Settler:          repos.Operation.Settler,
+		Concluder:        repos.Operation.Concluder,
 		Deletions:        reader,
 		Owners:           registry.NewBootOwners(in.Registry),
 		Starter:          repos.Operation.Starter,
@@ -57,4 +60,6 @@ func newReconcile(
 		Extensions:       view.Boot(host.Process),
 		Outbox:           events.Drain,
 	})
+	wired.Removals = detached.NewHolds(wired.Removals, finisher)
+	return wired
 }

@@ -50,6 +50,31 @@ func (b *Background) Serve(
 	})
 }
 
+func (b *Background) Finish(
+	request context.Context,
+	work func(
+		ctx context.Context,
+	) error,
+) error {
+	if err := request.Err(); err != nil {
+		return err
+	}
+	ended := make(chan error, 1)
+	b.Serve(request, func(ctx context.Context) {
+		if err := ctx.Err(); err != nil {
+			ended <- err
+			return
+		}
+		ended <- work(ctx)
+	})
+	select {
+	case err := <-ended:
+		return err
+	case <-request.Done():
+		return request.Err()
+	}
+}
+
 func (b *Background) relay(
 	ctx context.Context,
 	cancel context.CancelFunc,
