@@ -17,6 +17,7 @@ func TestScope_SeesTheCallersSubtree(t *testing.T) {
 	below := folder.Restore(folder.Folder{ID: "below", Space: "s", Parent: "mine"}, folder.UserOwner(), "")
 	root := folder.Restore(folder.Folder{ID: "root", Space: "s"}, folder.UserOwner(), "")
 	layout := tree.Load("s", []folder.Folder{root, mine, below}, map[thread.ID]folder.Placement{
+		"self":  {Folder: "mine"},
 		"child": {Folder: "mine", ParentThread: "self"},
 		"above": {Folder: "mine"},
 	})

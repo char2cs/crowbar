@@ -25,19 +25,21 @@ func (t Tree) RemoveFolder(
 		return Tree{}, err
 	}
 	above := t.ParentThread(id)
-	own, hasThread := t.graph().Thread(id)
+	own, hasThread := t.rows.Thread(id)
 	children := slices.DeleteFunc(t.Children(id), func(item row.Row) bool {
 		return hasThread && t.ParentThread(item.ID) == own
 	})
 	removed = t.clone()
 	delete(removed.folders, id)
 	removed.adopt(id, stored.Parent)
+	removed = removed.linked()
 	for _, child := range children {
 		removed.hangRow(child, above)
 	}
 	if hasThread {
 		children = slices.Insert(children, 0, row.Row{Kind: row.Thread, ID: own.String()})
 	}
+	removed = removed.linked()
 	removed.promote(t, id, children)
 	return removed.revised(t), nil
 }
@@ -46,7 +48,7 @@ func (t Tree) hangRow(
 	item row.Row,
 	above thread.ID,
 ) {
-	if own, found := t.graph().Thread(item.ID); found {
+	if own, found := t.rows.Thread(item.ID); found {
 		t.hang(own, above)
 	}
 }
@@ -56,19 +58,17 @@ func (t Tree) promote(
 	id string,
 	children []row.Row,
 ) {
-	level := from.graph().Parent(id)
+	level := from.rows.Parent(id)
 	beside := slices.Clone(children)
 	beside = slices.DeleteFunc(beside, func(item row.Row) bool {
-		return t.graph().Parent(item.ID) != level
+		return t.rows.Parent(item.ID) != level
 	})
 	if len(beside) > 0 {
 		t.number(promoted(from.Children(level), beside, id))
 	}
-	for _, child := range children {
-		if lands := t.graph().Parent(child.ID); lands != level {
-			t.add(child, lands, len(t.Children(lands)))
-		}
-	}
+	t.addLast(slices.DeleteFunc(children, func(item row.Row) bool {
+		return t.rows.Parent(item.ID) == level
+	}))
 }
 
 func (t Tree) RemoveThread(
@@ -101,6 +101,7 @@ func (t Tree) withoutThread(
 	}
 	removed = t.clone()
 	delete(removed.threads, id)
+	removed = removed.linked()
 	var lifted []row.Row
 	for _, child := range t.Children(item.ID) {
 		if t.ParentThread(child.ID) == id {
@@ -109,6 +110,7 @@ func (t Tree) withoutThread(
 			lifted = append(lifted, child)
 		}
 	}
+	removed = removed.linked()
 	if item.Kind == row.Thread {
 		removed.promote(t, item.ID, lifted)
 		return removed
@@ -137,12 +139,9 @@ func (t Tree) settle(
 	from Tree,
 	rows []row.Row,
 ) {
-	for _, item := range rows {
-		lands := t.graph().Parent(item.ID)
-		if lands != from.graph().Parent(item.ID) {
-			t.add(item, lands, len(t.Children(lands)))
-		}
-	}
+	t.addLast(slices.DeleteFunc(rows, func(item row.Row) bool {
+		return t.rows.Parent(item.ID) == from.rows.Parent(item.ID)
+	}))
 }
 
 func (t Tree) adopt(
@@ -212,7 +211,7 @@ func (t Tree) DetachOwnedBy(
 			detached.folders[id] = detachedOnce(stored)
 		}
 	}
-	return detached, nil
+	return detached.linked(), nil
 }
 
 func (t Tree) withDetached(
@@ -220,7 +219,7 @@ func (t Tree) withDetached(
 ) Tree {
 	detached := t.clone()
 	detached.folders[stored.ID] = detachedOnce(stored)
-	return detached
+	return detached.linked()
 }
 
 func detachedOnce(f folder.Folder) folder.Folder {

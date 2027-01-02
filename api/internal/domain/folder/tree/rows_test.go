@@ -142,7 +142,7 @@ func TestTree_ThreadAncestors(t *testing.T) {
 		{"one level", "child", []thread.ID{"root"}},
 		{"a top-level thread", "root", nil},
 		{"a thread nobody placed", "ghost", nil},
-		{"a parent that is not placed", "orphan", []thread.ID{"gone"}},
+		{"a parent that is not placed", "orphan", nil},
 		{"a parent cycle", "x", []thread.ID{"y"}},
 	}
 	for _, tc := range tests {
@@ -277,11 +277,11 @@ func TestTree_IsVacant(t *testing.T) {
 	}
 }
 
-func TestTree_ParentThreads(t *testing.T) {
-	got := branches(t).ParentThreads()
+func TestTree_ParentThread(t *testing.T) {
+	got := branches(t)
 
-	assert.Equal(t, thread.ID("talk"), got["wt-git"])
-	assert.Empty(t, got["wt-lone"])
+	assert.Equal(t, thread.ID("talk"), got.ParentThread("wt-git"))
+	assert.Empty(t, got.ParentThread("wt-lone"))
 }
 
 func TestRegression_ThreadSubtreeStopsAtAWorktree(t *testing.T) {

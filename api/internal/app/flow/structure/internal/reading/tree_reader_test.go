@@ -535,3 +535,20 @@ func worktreeWorld() world {
 		"talk", "git",
 	)
 }
+
+func TestRegression_Tree_AStoredLoopNamesTheSameParentOnBothRecords(t *testing.T) {
+	wt := domainfolder.Restore(ownedFixture("wt", "repo"), domainfolder.ExtensionOwner(gitOwner), "git")
+	placements := map[domainthread.ID]domainfolder.Placement{
+		"git":  {Folder: "wt", ParentThread: "talk"},
+		"talk": {Folder: "wt"},
+	}
+	w := newWorld([]domainfolder.Folder{ownedFixture("repo", ""), wt}, placements, "git", "talk")
+
+	snapshot, err := w.tree(t)
+
+	require.NoError(t, err)
+	assert.Equal(t, []string{"repo", "wt"}, folderIDs(snapshot))
+	assert.Empty(t, snapshot.Folders[1].ParentThread)
+	assert.Equal(t, []string{"git", "talk"}, threadIDs(snapshot))
+	assert.Empty(t, snapshot.Threads[0].Placement.ParentThread)
+}

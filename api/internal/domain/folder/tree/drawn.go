@@ -64,9 +64,8 @@ func (t Tree) storedIndex(
 func (t Tree) Position(
 	id string,
 ) int {
-	rows := t.graph()
-	return slices.IndexFunc(t.Drawn(t.DrawnParent(rows.Parent(id))), func(item row.Row) bool {
-		return item.ID == rows.Row(id)
+	return slices.IndexFunc(t.Drawn(t.DrawnParent(t.rows.Parent(id))), func(item row.Row) bool {
+		return item.ID == t.rows.Row(id)
 	})
 }
 
@@ -74,8 +73,7 @@ func (t Tree) StaysUnder(
 	id string,
 	parent string,
 ) bool {
-	rows := t.graph()
-	return rows.Row(t.DrawnParent(parent)) == t.DrawnParent(rows.Parent(id))
+	return t.rows.Row(t.DrawnParent(parent)) == t.DrawnParent(t.rows.Parent(id))
 }
 
 func (t Tree) Landing(
@@ -85,11 +83,10 @@ func (t Tree) Landing(
 	at folder.Placement,
 	err error,
 ) {
-	rows := t.graph()
-	stored := t.folders[rows.Row(id)]
+	stored := t.folders[t.rows.Row(id)]
 	above := thread.ID(t.DrawnParent(parent))
-	home := rows.Row(above.String())
-	_, hangs := rows.Thread(stored.ID)
+	home := t.rows.Row(above.String())
+	_, hangs := t.rows.Thread(stored.ID)
 	_, underThread := t.threads[above]
 	if t.StaysUnder(id, parent) {
 		return folder.Placement{Folder: t.DrawnParent(stored.Parent), ParentThread: t.keptThread(id, above)}, nil
@@ -114,10 +111,9 @@ func (t Tree) keptThread(
 	id string,
 	named thread.ID,
 ) thread.ID {
-	rows := t.graph()
-	_, hangs := rows.Thread(id)
+	_, hangs := t.rows.Thread(id)
 	if _, isThread := t.threads[named]; isThread && hangs {
 		return named
 	}
-	return rows.ParentThread(id)
+	return t.rows.ParentThread(id)
 }

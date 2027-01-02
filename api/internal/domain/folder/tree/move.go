@@ -18,7 +18,7 @@ func (t Tree) MoveFolder(
 	moved Tree,
 	err error,
 ) {
-	id = t.graph().Row(id)
+	id = t.rows.Row(id)
 	operation := "move folder " + id + " under " + parent
 	if _, found := t.folders[id]; !found {
 		return Tree{}, row.Missing(operation)
@@ -30,24 +30,24 @@ func (t Tree) MoveFolder(
 	if err = t.checkFolderMove(id, at, working, operation); err != nil {
 		return Tree{}, err
 	}
-	moved = t.clone()
-	moved.file(id, at)
-	level := moved.graph().Parent(id)
+	moved = t.filed(id, at)
+	level := moved.rows.Parent(id)
 	moved.arrange(row.Row{Kind: row.Folder, ID: id}, level, moved.storedIndex(id, level, index))
 	return moved.revised(t), nil
 }
 
-func (t Tree) file(
+func (t Tree) filed(
 	id string,
 	at folder.Placement,
-) {
+) Tree {
+	moved := t.clone()
 	stored := t.folders[id]
 	stored.Parent = at.Folder
-	own, found := t.graph().Thread(id)
-	t.folders[id] = stored
-	if found {
-		t.hang(own, at.ParentThread)
+	moved.folders[id] = stored
+	if own, found := t.rows.Thread(id); found {
+		moved.hang(own, at.ParentThread)
 	}
+	return moved.linked()
 }
 
 func (t Tree) hang(
@@ -79,9 +79,10 @@ func (t Tree) MoveThread(
 	moved = t.clone()
 	to.Order = held.Order
 	moved.threads[id] = to
+	moved = moved.linked()
 	moving := moved.rowOf(id)
-	level := moved.graph().Parent(moving.ID)
-	staysInPlace := moving.Kind == row.Folder && level == t.graph().Parent(moving.ID)
+	level := moved.rows.Parent(moving.ID)
+	staysInPlace := moving.Kind == row.Folder && level == t.rows.Parent(moving.ID)
 	if staysInPlace {
 		return moved.revised(t), nil
 	}
@@ -96,7 +97,7 @@ func (t Tree) MoveThread(
 func (t Tree) rowOf(
 	id thread.ID,
 ) row.Row {
-	at := t.graph().Row(id.String())
+	at := t.rows.Row(id.String())
 	if _, isFolder := t.folders[at]; isFolder {
 		return row.Row{Kind: row.Folder, ID: at}
 	}
@@ -109,7 +110,7 @@ func (t Tree) Companions(
 	companions []thread.ID,
 ) {
 	from := t.threads[id].Folder
-	for _, item := range t.graph().Below(id.String()) {
+	for _, item := range t.rows.Below(id.String()) {
 		placed, isThread := t.threads[thread.ID(item.ID)]
 		if isThread && placed.Folder == from {
 			companions = append(companions, thread.ID(item.ID))
@@ -184,7 +185,7 @@ func (t Tree) leavesItsRow(
 	to folder.Placement,
 ) bool {
 	entersOwnFolder := to.ParentThread == "" && t.isHomeOf(to.Folder, id)
-	staysUnderItsThread := to.ParentThread != "" && to.ParentThread == t.threads[id].ParentThread
+	staysUnderItsThread := to.ParentThread != "" && to.ParentThread == t.ParentThread(id.String())
 	return !entersOwnFolder && !staysUnderItsThread
 }
 
@@ -224,10 +225,29 @@ func (t Tree) repoOf(
 func (t Tree) holdsCheckout(
 	id thread.ID,
 ) bool {
+	hung := t.storedBelow(id)
 	return slices.ContainsFunc(t.Folders(), func(stored folder.Folder) bool {
-		own := stored.ForThread()
-		return own != "" && (own == id || slices.Contains(t.ThreadAncestors(own), id))
+		return stored.ForThread() != "" && hung[stored.ForThread()]
 	})
+}
+
+func (t Tree) storedBelow(
+	id thread.ID,
+) (
+	hung map[thread.ID]bool,
+) {
+	children := map[thread.ID][]thread.ID{}
+	for child, placed := range t.threads {
+		children[placed.ParentThread] = append(children[placed.ParentThread], child)
+	}
+	hung = map[thread.ID]bool{}
+	for open := []thread.ID{id}; len(open) > 0; open = open[1:] {
+		if !hung[open[0]] {
+			open = append(open, children[open[0]]...)
+		}
+		hung[open[0]] = true
+	}
+	return hung
 }
 
 func (t Tree) checkDrag(

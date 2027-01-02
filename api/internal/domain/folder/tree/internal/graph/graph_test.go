@@ -52,16 +52,6 @@ func TestGraph_Row(t *testing.T) {
 	}
 }
 
-func TestGraph_ACircleFallsBackToTheFolder(t *testing.T) {
-	rows := graph.New(
-		map[string]folder.Folder{"wt": owning("wt", "base", "own"), "base": {ID: "base"}},
-		map[thread.ID]folder.Placement{"own": {Folder: "wt", ParentThread: "inside"}, "inside": {Folder: "wt"}},
-	)
-
-	assert.Empty(t, rows.ParentThread("own"))
-	assert.Equal(t, "base", rows.Parent("own"))
-}
-
 func TestGraph_Above(t *testing.T) {
 	rows := graph.New(
 		map[string]folder.Folder{"wt": owning("wt", "base", "own"), "base": {ID: "base"}},

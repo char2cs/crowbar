@@ -6,6 +6,7 @@ import (
 	"slices"
 
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree/internal/graph"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
@@ -13,6 +14,7 @@ type Tree struct {
 	space   string
 	folders map[string]folder.Folder
 	threads map[thread.ID]folder.Placement
+	rows    graph.Graph
 }
 
 func Empty(
@@ -22,7 +24,7 @@ func Empty(
 		space:   space,
 		folders: map[string]folder.Folder{},
 		threads: map[thread.ID]folder.Placement{},
-	}
+	}.linked()
 }
 
 func Load(
@@ -35,7 +37,7 @@ func Load(
 		loaded.folders[stored.ID] = stored
 	}
 	maps.Copy(loaded.threads, threads)
-	return loaded
+	return loaded.linked()
 }
 
 func (t Tree) Space() string {
@@ -126,19 +128,24 @@ func (t Tree) clone() Tree {
 	}
 }
 
+func (t Tree) linked() Tree {
+	t.rows = graph.New(t.folders, t.threads)
+	return t
+}
+
 func (t Tree) revised(
 	from Tree,
 ) Tree {
-	rows, before := t.graph(), from.graph()
+	revised := t.linked()
 	for id, current := range t.folders {
 		previous, known := from.folders[id]
-		staysPut := current.PlacedLike(previous) && rows.ParentThread(id) == before.ParentThread(id)
+		staysPut := current.PlacedLike(previous) && revised.ParentThread(id) == from.ParentThread(id)
 		if known && !staysPut {
 			current.Rev = previous.Rev + 1
-			t.folders[id] = current
+			revised.folders[id] = current
 		}
 	}
-	return t
+	return revised
 }
 
 func compareFolders(

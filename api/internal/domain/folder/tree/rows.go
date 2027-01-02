@@ -6,18 +6,13 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/row"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/threadview"
-	"github.com/char2cs/crowbar/api/internal/domain/folder/tree/internal/graph"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 )
-
-func (t Tree) graph() graph.Graph {
-	return graph.New(t.folders, t.threads)
-}
 
 func (t Tree) Children(
 	parent string,
 ) []row.Row {
-	return t.graph().Children(parent)
+	return t.rows.Children(parent)
 }
 
 func (t Tree) Home(
@@ -33,18 +28,7 @@ func (t Tree) Home(
 func (t Tree) ParentThread(
 	id string,
 ) thread.ID {
-	return t.graph().ParentThread(id)
-}
-
-func (t Tree) ParentThreads() (
-	parents map[string]thread.ID,
-) {
-	rows := t.graph()
-	parents = make(map[string]thread.ID, len(t.folders))
-	for id := range t.folders {
-		parents[id] = rows.ParentThread(id)
-	}
-	return parents
+	return t.rows.ParentThread(id)
 }
 
 func (t Tree) Covers(
@@ -52,9 +36,8 @@ func (t Tree) Covers(
 ) (
 	ids []string,
 ) {
-	rows := t.graph()
-	ids = []string{rows.Row(root)}
-	for _, item := range rows.Below(root) {
+	ids = []string{t.rows.Row(root)}
+	for _, item := range t.rows.Below(root) {
 		ids = append(ids, item.ID)
 	}
 	for _, own := range t.ThreadsIn(root) {
@@ -74,12 +57,11 @@ func (t Tree) ThreadsIn(
 ) (
 	threads []thread.ID,
 ) {
-	rows := t.graph()
-	if own, found := rows.Thread(id); found {
+	if own, found := t.rows.Thread(id); found {
 		threads = append(threads, own)
 	}
-	for _, item := range rows.Below(id) {
-		if own, found := rows.Thread(item.ID); found {
+	for _, item := range t.rows.Below(id) {
+		if own, found := t.rows.Thread(item.ID); found {
 			threads = append(threads, own)
 		}
 	}
@@ -91,9 +73,8 @@ func (t Tree) ThreadsAbove(
 ) (
 	threads []thread.ID,
 ) {
-	rows := t.graph()
-	for _, above := range rows.Above(id) {
-		if own, found := rows.Thread(above); found {
+	for _, above := range t.rows.Above(id) {
+		if own, found := t.rows.Thread(above); found {
 			threads = append(threads, own)
 		}
 	}
@@ -104,8 +85,7 @@ func (t Tree) Within(
 	root string,
 	id string,
 ) bool {
-	rows := t.graph()
-	return rows.Row(root) == rows.Row(id) || slices.Contains(rows.Above(id), rows.Row(root))
+	return t.rows.Row(root) == t.rows.Row(id) || slices.Contains(t.rows.Above(id), t.rows.Row(root))
 }
 
 func (t Tree) add(
@@ -119,6 +99,36 @@ func (t Tree) add(
 		return
 	}
 	t.number(slices.Insert(level, index, added))
+}
+
+func (t Tree) addLast(
+	added []row.Row,
+) {
+	joining := make(map[string]struct{}, len(added))
+	for _, item := range added {
+		joining[item.ID] = struct{}{}
+	}
+	next := map[string]int{}
+	for _, item := range added {
+		level := t.rows.Parent(item.ID)
+		if _, known := next[level]; !known {
+			next[level] = t.endOf(level, joining)
+		}
+		t.setOrder(item, next[level])
+		next[level]++
+	}
+}
+
+func (t Tree) endOf(
+	level string,
+	joining map[string]struct{},
+) int {
+	kept := slices.DeleteFunc(t.Children(level), func(item row.Row) bool {
+		_, joins := joining[item.ID]
+		return joins
+	})
+	end, _ := freeOrder(kept, len(kept))
+	return end
 }
 
 func (t Tree) arrange(
@@ -254,15 +264,11 @@ func (t Tree) ThreadAncestors(
 	ancestors []thread.ID,
 ) {
 	seen := map[thread.ID]bool{id: true}
-	for at := id; ; {
-		parent := t.threads[at].ParentThread
-		if parent == "" || seen[parent] {
-			return ancestors
-		}
-		seen[parent] = true
-		ancestors = append(ancestors, parent)
-		at = parent
+	for above := t.ParentThread(id.String()); above != "" && !seen[above]; above = t.ParentThread(above.String()) {
+		seen[above] = true
+		ancestors = append(ancestors, above)
 	}
+	return ancestors
 }
 
 func (t Tree) PathOf(

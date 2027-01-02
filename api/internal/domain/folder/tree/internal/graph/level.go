@@ -10,13 +10,13 @@ import (
 func (g Graph) Children(
 	parent string,
 ) []row.Row {
-	return g.levels()[g.Row(parent)]
+	return slices.Clone(g.levels[g.Row(parent)])
 }
 
 func (g Graph) Below(
 	id string,
 ) []row.Row {
-	return below(g.levels(), g.Row(id), map[string]struct{}{g.Row(id): {}})
+	return below(g.levels, g.Row(id), map[string]struct{}{g.Row(id): {}})
 }
 
 func below(
@@ -37,25 +37,21 @@ func below(
 	return rows
 }
 
-func (g Graph) levels() (
-	levels map[string][]row.Row,
-) {
-	levels = map[string][]row.Row{}
+func (g Graph) fillLevels() {
 	for id, stored := range g.folders {
 		parent := g.Parent(id)
-		levels[parent] = append(levels[parent], row.Row{Kind: row.Folder, ID: id, Order: stored.Order})
+		g.levels[parent] = append(g.levels[parent], row.Row{Kind: row.Folder, ID: id, Order: stored.Order})
 	}
 	for id, placed := range g.threads {
 		if _, housed := g.homes[id]; housed {
 			continue
 		}
 		parent := g.Parent(id.String())
-		levels[parent] = append(levels[parent], row.Row{Kind: row.Thread, ID: id.String(), Order: placed.Order})
+		g.levels[parent] = append(g.levels[parent], row.Row{Kind: row.Thread, ID: id.String(), Order: placed.Order})
 	}
-	for _, level := range levels {
+	for _, level := range g.levels {
 		slices.SortFunc(level, compareRows)
 	}
-	return levels
 }
 
 func compareRows(

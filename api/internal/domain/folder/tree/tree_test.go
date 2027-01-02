@@ -1,6 +1,8 @@
 package tree_test
 
 import (
+	"maps"
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -304,4 +306,94 @@ func branches(t *testing.T) tree.Tree {
 		"helper": {Folder: "wt-git", ParentThread: "git", Order: 2},
 		"lone":   {Folder: "wt-lone"},
 	})
+}
+
+type storedLoop struct {
+	name    string
+	folders []folder.Folder
+	threads map[thread.ID]folder.Placement
+	above   map[string]thread.ID
+	parents map[string]string
+}
+
+func storedLoops(t *testing.T) []storedLoop {
+	t.Helper()
+	return []storedLoop{
+		{
+			name:    "a parent filed in its own git thread's folder",
+			folders: []folder.Folder{newFolder(t, "repo", noParent, gitOwner), forThread(t, "wt", "repo", "git")},
+			threads: map[thread.ID]folder.Placement{
+				"git":   {Folder: "wt", ParentThread: "talk"},
+				"talk":  {Folder: "wt"},
+				"below": {Folder: "wt", ParentThread: "talk"},
+			},
+			above:   map[string]thread.ID{"wt": "", "git": "", "talk": "", "below": "talk"},
+			parents: map[string]string{"wt": "repo", "talk": "wt", "below": "talk"},
+		},
+		{
+			name:    "two git threads under each other",
+			folders: []folder.Folder{newFolder(t, "repo", noParent, gitOwner), forThread(t, "one", "repo", "first"), forThread(t, "two", "one", "second")},
+			threads: map[thread.ID]folder.Placement{
+				"first":  {Folder: "one", ParentThread: "second"},
+				"second": {Folder: "two", ParentThread: "first"},
+			},
+			above:   map[string]thread.ID{"one": "", "two": ""},
+			parents: map[string]string{"one": "repo", "two": "one"},
+		},
+		{
+			name:    "falling back to the folder closes a second loop",
+			folders: []folder.Folder{newFolder(t, "repo", noParent, gitOwner), forThread(t, "two", "repo", "second"), forThread(t, "one", "two", "first")},
+			threads: map[thread.ID]folder.Placement{
+				"first":  {Folder: "one", ParentThread: "talk"},
+				"talk":   {Folder: "one"},
+				"second": {Folder: "two", ParentThread: "aside"},
+				"aside":  {Folder: "one"},
+			},
+			above:   map[string]thread.ID{"one": "", "two": ""},
+			parents: map[string]string{"two": "repo", "one": "two", "talk": "one", "aside": "one"},
+		},
+	}
+}
+
+func (l storedLoop) load() tree.Tree {
+	return tree.Load(testSpace, l.folders, l.threads)
+}
+
+func (l storedLoop) checkParents(
+	t *testing.T,
+	current tree.Tree,
+) {
+	t.Helper()
+	for id, above := range l.above {
+		assert.Equal(t, above, current.ParentThread(id), id)
+	}
+	for id, parent := range l.parents {
+		assert.Contains(t, ids(current.Children(parent)), id)
+		assert.True(t, current.Within(parent, id), id)
+		assert.True(t, current.Within("repo", id), id)
+	}
+}
+
+func (l storedLoop) checkWorking(
+	t *testing.T,
+	current tree.Tree,
+) {
+	t.Helper()
+	for id := range l.threads {
+		_, err := current.MoveFolder("repo", noParent, 0, workingSet{id: true})
+		requireCode(t, problem.TreeSubtreeWorking, err)
+	}
+}
+
+func TestRegression_Load_AStoredLoopIsOneTreeForEveryReader(t *testing.T) {
+	for _, loop := range storedLoops(t) {
+		t.Run(loop.name, func(t *testing.T) {
+			current := loop.load()
+
+			loop.checkParents(t, current)
+			loop.checkWorking(t, current)
+			assert.ElementsMatch(t, slices.Collect(maps.Keys(loop.threads)), current.ThreadsIn("repo"))
+			assert.Len(t, current.Covers("repo"), 1+len(loop.parents)+len(loop.threads))
+		})
+	}
 }

@@ -45,20 +45,7 @@ func (s Scope) Above() []thread.ID {
 func (s Scope) HangsBelowCaller(
 	chatID string,
 ) bool {
-	seen := map[thread.ID]bool{}
-	current := thread.ID(chatID)
-	for !seen[current] {
-		seen[current] = true
-		placement, placed := s.tree.Placement(current)
-		if !placed || placement.ParentThread == "" {
-			return false
-		}
-		if placement.ParentThread.String() == s.caller.ThreadID {
-			return true
-		}
-		current = placement.ParentThread
-	}
-	return false
+	return slices.Contains(s.tree.ThreadAncestors(thread.ID(chatID)), thread.ID(s.caller.ThreadID))
 }
 
 func (s Scope) Placement(

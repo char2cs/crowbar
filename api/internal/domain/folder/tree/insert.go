@@ -26,8 +26,9 @@ func (t Tree) InsertFolder(
 	seated, takesSeat := t.seated(added)
 	inserted = t.clone()
 	inserted.folders[added.ID] = seated
+	inserted = inserted.linked()
 	if !takesSeat {
-		inserted.add(row.Row{Kind: row.Folder, ID: added.ID}, inserted.graph().Parent(added.ID), index)
+		inserted.add(row.Row{Kind: row.Folder, ID: added.ID}, inserted.rows.Parent(added.ID), index)
 	}
 	return inserted.revised(t), nil
 }
@@ -71,9 +72,10 @@ func (t Tree) InsertThread(
 	}
 	inserted = t.clone()
 	inserted.threads[id] = at
+	inserted = inserted.linked()
 	added := inserted.rowOf(id)
-	level := inserted.graph().Parent(added.ID)
-	waited := added.Kind == row.Folder && level == t.graph().Parent(added.ID)
+	level := inserted.rows.Parent(added.ID)
+	waited := added.Kind == row.Folder && level == t.rows.Parent(added.ID)
 	if !waited {
 		inserted.add(added, level, index)
 	}

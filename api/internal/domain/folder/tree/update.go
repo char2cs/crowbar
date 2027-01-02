@@ -28,8 +28,9 @@ func (t Tree) Update(
 	updated = t.clone()
 	updated.folders[id] = written
 	updated.hangNearest(t, id)
-	level := updated.graph().Parent(id)
-	if !takesSeat && level != t.graph().Parent(id) {
+	updated = updated.linked()
+	level := updated.rows.Parent(id)
+	if !takesSeat && level != t.rows.Parent(id) {
 		updated.arrange(row.Row{Kind: row.Folder, ID: id}, level, len(updated.Children(level)))
 	}
 	return updated.revised(t), nil
@@ -41,7 +42,7 @@ func (t Tree) hangNearest(
 ) {
 	before, _ := from.NearestOwned(from.folders[id].Parent)
 	branch, _ := t.NearestOwned(t.folders[id].Parent)
-	own, _ := from.graph().Thread(id)
+	own, _ := from.rows.Thread(id)
 	if from.ParentThread(id) == "" || before.ID == branch.ID {
 		return
 	}
@@ -52,10 +53,9 @@ func (t Tree) nearestOn(
 	branchID string,
 	id string,
 ) thread.ID {
-	rows := t.graph()
-	for _, above := range rows.Above(id) {
+	for _, above := range t.rows.Above(id) {
 		if above == branchID {
-			own, _ := rows.Thread(above)
+			own, _ := t.rows.Thread(above)
 			return own
 		}
 		placed, isThread := t.threads[thread.ID(above)]
@@ -174,7 +174,7 @@ func (t Tree) Rename(
 	stored.Rev++
 	renamed = t.clone()
 	renamed.folders[id] = stored
-	return renamed, nil
+	return renamed.linked(), nil
 }
 
 type Update struct {

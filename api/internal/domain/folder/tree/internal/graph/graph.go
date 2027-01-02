@@ -2,6 +2,7 @@ package graph
 
 import (
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/row"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
@@ -9,6 +10,8 @@ type Graph struct {
 	folders map[string]folder.Folder
 	threads map[thread.ID]folder.Placement
 	homes   map[thread.ID]string
+	above   map[string]thread.ID
+	levels  map[string][]row.Row
 }
 
 func New(
@@ -17,10 +20,21 @@ func New(
 ) (
 	built Graph,
 ) {
-	built = Graph{folders: folders, threads: threads, homes: map[thread.ID]string{}}
+	built = Graph{
+		folders: folders,
+		threads: threads,
+		homes:   make(map[thread.ID]string, len(folders)),
+		above:   make(map[string]thread.ID, len(threads)),
+		levels:  map[string][]row.Row{},
+	}
 	for _, stored := range folders {
 		built.house(stored)
 	}
+	for id, placed := range threads {
+		built.hang(id, placed.ParentThread)
+	}
+	built.cutCircles()
+	built.fillLevels()
 	return built
 }
 
@@ -38,6 +52,15 @@ func (g Graph) house(
 		return
 	}
 	g.homes[stored.ForThread()] = stored.ID
+}
+
+func (g Graph) hang(
+	id thread.ID,
+	above thread.ID,
+) {
+	if _, placed := g.threads[above]; placed {
+		g.above[g.Row(id.String())] = above
+	}
 }
 
 func (g Graph) Row(
@@ -69,18 +92,7 @@ func (g Graph) Thread(
 func (g Graph) ParentThread(
 	id string,
 ) thread.ID {
-	owner, found := g.Thread(id)
-	if !found {
-		return ""
-	}
-	above := g.threads[owner].ParentThread
-	_, placed := g.threads[above]
-	_, housed := g.homes[owner]
-	circles := housed && g.reaches(g.Row(above.String()), g.Row(id))
-	if !placed || circles {
-		return ""
-	}
-	return above
+	return g.above[g.Row(id)]
 }
 
 func (g Graph) Parent(
@@ -99,31 +111,6 @@ func (g Graph) filedIn(
 		return stored.Parent
 	}
 	return g.threads[thread.ID(id)].Folder
-}
-
-func (g Graph) reaches(
-	from string,
-	wanted string,
-) bool {
-	seen := map[string]bool{}
-	for at := from; at != "" && !seen[at]; at = g.storedParent(at) {
-		if at == wanted {
-			return true
-		}
-		seen[at] = true
-	}
-	return false
-}
-
-func (g Graph) storedParent(
-	id string,
-) string {
-	owner, _ := g.Thread(id)
-	above := g.threads[owner].ParentThread
-	if _, placed := g.threads[above]; placed {
-		return g.Row(above.String())
-	}
-	return g.filedIn(id)
 }
 
 func (g Graph) Above(

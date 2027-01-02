@@ -130,7 +130,7 @@ func (s *treeReader) ShownThread(
 	if err != nil || hidden {
 		return listing.Thread{}, false, wrapOne(space, id, err)
 	}
-	return listing.Thread{ID: id, Placement: placement}, true, nil
+	return threadView(layout, id, placement), true, nil
 }
 
 func wrapOne(
@@ -233,13 +233,12 @@ func (s *treeReader) folderViews(
 	if err != nil {
 		return nil, err
 	}
-	above := layout.ParentThreads()
 	for _, stored := range layout.Folders() {
 		if _, gone := hidden[stored.ID]; gone {
 			continue
 		}
 		owned, _ := layout.NearestOwned(stored.ID)
-		views = append(views, s.viewOf(stored, above[stored.ID], denies[owned.ID]))
+		views = append(views, s.viewOf(stored, layout.ParentThread(stored.ID), denies[owned.ID]))
 	}
 	return views, nil
 }
@@ -254,10 +253,19 @@ func threadViews(
 	for _, id := range ids {
 		placement, placed := layout.Placement(thread.ID(id))
 		if _, gone := hidden[id]; placed && !gone {
-			views = append(views, listing.Thread{ID: id, Placement: placement})
+			views = append(views, threadView(layout, id, placement))
 		}
 	}
 	return views
+}
+
+func threadView(
+	layout tree.Tree,
+	id string,
+	placement domainfolder.Placement,
+) listing.Thread {
+	placement.ParentThread = layout.ParentThread(id)
+	return listing.Thread{ID: id, Placement: placement}
 }
 
 func (s *treeReader) fileWrites(

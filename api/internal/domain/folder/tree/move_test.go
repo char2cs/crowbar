@@ -439,3 +439,36 @@ func TestTree_CompanionsLeaveOutWorktrees(t *testing.T) {
 
 	assert.Equal(t, []thread.ID{"beside"}, current.Companions("talk"))
 }
+
+func TestRegression_MoveThread_IntoItsOwnGitThreadIsACircleByEitherID(t *testing.T) {
+	tests := []struct {
+		name string
+		id   thread.ID
+		to   folder.Placement
+	}{
+		{"the folder's id", "talk", folder.Placement{Folder: "wt-git"}},
+		{"the thread's id", "talk", folder.Placement{Folder: "wt-git", ParentThread: "git"}},
+		{"a row inside", "talk", folder.Placement{Folder: "wt-git", ParentThread: "helper"}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			_, err := branches(t).MoveThread(tc.id, tc.to, 0, workingSet{})
+
+			requireCode(t, problem.TreeCycle, err)
+		})
+	}
+}
+
+func TestRegression_MoveThread_AStoredLoopCanBeTakenApart(t *testing.T) {
+	loop := storedLoops(t)[0].load()
+
+	_, err := loop.MoveFolder("wt", "talk", 0, workingSet{})
+	requireCode(t, problem.TreeCycle, err)
+	_, err = loop.MoveThread("git", folder.Placement{Folder: "wt", ParentThread: "talk"}, 0, workingSet{})
+	requireCode(t, problem.TreeCycle, err)
+	apart, err := loop.MoveThread("talk", folder.Placement{Folder: "repo"}, 0, workingSet{})
+
+	require.NoError(t, err)
+	assert.Equal(t, []string{"talk"}, ids(apart.Children("repo")))
+	assert.Equal(t, thread.ID("talk"), apart.ParentThread("wt"))
+}
