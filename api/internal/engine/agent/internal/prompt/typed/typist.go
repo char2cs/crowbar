@@ -90,7 +90,7 @@ func (s *typist) write(
 	written message,
 	err error,
 ) {
-	written.descriptor = sending.Target.Descriptor
+	written.descriptor, written.lead = sending.Target.Descriptor, sending.Lead
 	written.needsRestart, err = s.deps.Selection(ctx, sending.Record.ID, sending.Live, sending.Target.Descriptor)
 	if err != nil {
 		return message{}, fmt.Errorf("prompt: send: check selection restart: %w", err)
@@ -170,7 +170,7 @@ func (s *typist) pasteLocked(
 	}
 	entry := ledger.Entry{
 		ThreadID: threadID, RequestID: sending.ID, Text: sending.Text, Dispatch: words,
-		Delivery: prompt.DeliveryType, Carrier: sending.Live.ID,
+		Lead: written.lead, Delivery: prompt.DeliveryType, Carrier: sending.Live.ID,
 	}
 	entry.Admit = func(st ledger.State) (err error) {
 		words, err = s.wording(st, sending, written)

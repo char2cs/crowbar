@@ -19,6 +19,7 @@ var (
 	ErrUnsupported        = fmt.Errorf("%w", problem.New(problem.PromptSubmitUnsupported, "prompt: provider does not support prompt submission"))
 	ErrSessionUnavailable = fmt.Errorf("%w", problem.New(problem.LiveTUIRequired, "prompt: thread has no live provider TUI for prompt submission"))
 	ErrProviderUnknown    = fmt.Errorf("%w", problem.New(problem.NotFound, "prompt: this thread no longer records which provider it ran"))
+	ErrMentionGone        = problem.New(problem.Conflict, "The thread you mentioned was removed. Take it out of the message and send it again.")
 	ErrNotTypeable        = fmt.Errorf("%w", problem.New(problem.Conflict, "prompt: the thread is not idle for typing"))
 )
 

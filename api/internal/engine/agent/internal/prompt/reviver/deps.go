@@ -23,6 +23,7 @@ type Deps struct {
 		live model.Runner,
 		d *mapping.AliasDescriptor,
 	) (modeldelivery.Plan[*mapping.AliasDescriptor], error)
+	Lead   func(ctx context.Context, sending submission.Request[*mapping.AliasDescriptor]) (string, error)
 	Launch func(
 		ctx context.Context,
 		held lease.Hold,

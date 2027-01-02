@@ -41,7 +41,7 @@ func (c *carrying) Launch(
 	carrier := uuid.NewString()
 	defer c.deps.BeginLaunch(carrier)()
 	note, err := c.deps.Record(ctx, ledger.Entry{
-		ThreadID: threadID, RequestID: sending.ID, Text: sending.Text,
+		ThreadID: threadID, RequestID: sending.ID, Text: sending.Text, Lead: sending.Lead,
 		Delivery: prompt.DeliveryRestart, Carrier: carrier,
 	})
 	if err != nil {

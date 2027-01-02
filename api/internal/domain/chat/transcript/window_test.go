@@ -5,7 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/char2cs/crowbar/api/internal/app/access/mcp/internal/core/transcript"
+	"github.com/char2cs/crowbar/api/internal/domain/chat/transcript"
 )
 
 func TestRecent(t *testing.T) {

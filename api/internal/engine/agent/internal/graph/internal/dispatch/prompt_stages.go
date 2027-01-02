@@ -32,6 +32,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/registry"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/store"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/chatlog"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port/env"
 	ledgerport "github.com/char2cs/crowbar/api/internal/engine/agent/port/ledger"
@@ -74,6 +75,10 @@ func NewPromptStages(
 		SetSelection(ctx context.Context, id, model, effort string) error
 	},
 	providers supplier.Providers,
+	logs chatlog.Read,
+	files interface {
+		Keep(threadID, name string, data []byte) (path string, err error)
+	},
 	waiting termwait.Watcher,
 	lastActive func(ctx context.Context, threadID string) (string, error),
 	homes interface {
@@ -122,6 +127,8 @@ func NewPromptStages(
 		Handoffs:      handoffs,
 		Selections:    selections,
 		Providers:     providers,
+		Logs:          logs,
+		Files:         files,
 		Phases:        phases,
 		Replacements:  live,
 		Interrupts:    interrupts,

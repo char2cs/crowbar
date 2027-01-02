@@ -8,6 +8,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/graph/internal/watch"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lookup"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/relay"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/chatlog"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -34,7 +35,9 @@ func linkDelivery(
 		built.Records, built.Following, built.Live.Holds, built.Live.Parks, ports.Ledger, ports.LedgerSweep, ports.Terminal,
 		built.Live.Table, built.Live.Phases, built.Live.Conns, built.Live.Attached, built.Lookup, built.Agents, ports.Paths,
 		built.Runner.Ending, built.Runner.Displacing, built.Terminal.Screens, built.Desk, built.Sigils,
-		built.Injections, built.Feeds.Briefing, built.Thread, built.Provider.Choices, built.Termwait,
+		built.Injections, built.Feeds.Briefing, built.Thread, built.Provider.Choices,
+		chatlog.NewRead(lookup.NewPresence(built.Records.Get), built.Transcript.Turns),
+		deliver.NewPromptFiles(built.Spawn.Attachments, ports.Paths, ports.Home), built.Termwait,
 		built.Capabilities.Provider.LastActive, deliver.NewPromptHomes(ports.Home),
 		deliver.NewPromptSpawner(built.Lifecycle.Runner), deliver.NewPromptLosses(built.Runner.Losses),
 		deliver.NewPromptInterrupts(built.Stop.Interrupter), deliver.NewReviveCarrier,

@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
+	"github.com/char2cs/crowbar/api/internal/domain/prompt"
 	modelrecord "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
 )
 
@@ -42,6 +43,9 @@ func (o *starting) Start(
 	}
 	if ready.Prompt == "" {
 		return ready, nil
+	}
+	if ready.CreatedBy == "" {
+		ctx = prompt.WithPerson(ctx)
 	}
 	if err := o.prompts.Deliver(ctx, id, ready.Prompt); err != nil {
 		return o.failDelivery(ctx, id, err)

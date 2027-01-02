@@ -50,7 +50,7 @@ func (s *relaying) Send(
 		return submission.Submission{}, true, fmt.Errorf("prompt: send: materialize attachments: %w", err)
 	}
 	note, err := s.deps.Record(ctx, ledger.Entry{
-		ThreadID: threadID, RequestID: sending.ID, Text: sending.Text,
+		ThreadID: threadID, RequestID: sending.ID, Text: sending.Text, Lead: sending.Lead,
 		Delivery: prompt.DeliveryAPI, Carrier: sending.Live.ID,
 	})
 	if err != nil {

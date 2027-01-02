@@ -2,9 +2,12 @@ package prompt
 
 import (
 	"cmp"
+	"slices"
 	"strings"
 	"time"
 	"unicode"
+
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 const (
@@ -38,6 +41,15 @@ type Prompt struct {
 	Consumed                                              bool
 	Reason                                                string
 	At                                                    time.Time
+	Person                                                bool
+}
+
+func (p Prompt) Mentions(threadID string) bool {
+	unread := p.Status == StatusSettled && !p.Consumed
+	if !p.Person || unread {
+		return false
+	}
+	return slices.Contains(thread.Mentioned(p.Text), threadID)
 }
 
 func (p Prompt) Runs(command string) bool {

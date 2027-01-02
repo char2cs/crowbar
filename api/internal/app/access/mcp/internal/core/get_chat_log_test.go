@@ -78,6 +78,44 @@ func TestScope_Refused(t *testing.T) {
 	}
 }
 
+func TestRegression_OnlyTheMentionedThreadOpensToTheThreadItWasMentionedIn(t *testing.T) {
+	tests := []struct {
+		name     string
+		mentions map[string]string
+		chat     string
+		want     error
+	}{
+		{name: "a thread of another folder", mentions: map[string]string{"self": "outside"}, chat: "outside"},
+		{name: "a thread of another space", mentions: map[string]string{"self": "ghost"}, chat: "ghost"},
+		{name: "a thread of this chat", mentions: map[string]string{"self": "thread"}, chat: "thread"},
+		{name: "a thread below the mentioned one", mentions: map[string]string{"self": "thread"}, chat: "deep", want: scope.ErrOwnThread},
+		{name: "another thread of that folder", mentions: map[string]string{"self": "ghost"}, chat: "outside", want: scope.ErrOutOfScope},
+		{name: "what the chat above was told", mentions: map[string]string{"above": "outside"}, chat: "outside", want: scope.ErrOutOfScope},
+		{name: "what the mentioned one was told", mentions: map[string]string{"self": "other", "other": "outside"}, chat: "outside", want: scope.ErrOutOfScope},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			r := newCoreRig(nil)
+			r.logs.turns, r.logs.mentions = turns(1), tc.mentions
+
+			text, err := r.call("get_chat_log", fmt.Sprintf(`{"chatId":%q}`, tc.chat))
+
+			require.ErrorIs(t, err, tc.want)
+			require.Equal(t, tc.want == nil, strings.Contains(text, "turn-1"))
+		})
+	}
+}
+
+func TestGetChatLog_AnUnreadableRecordOpensNothing(t *testing.T) {
+	r := newCoreRig(nil)
+	r.logs.mentionErr = errors.New("ledger unreadable")
+
+	_, err := r.call("get_chat_log", `{"chatId":"outside"}`)
+
+	require.ErrorContains(t, err, "ledger unreadable")
+	require.Empty(t, r.logs.read)
+}
+
 func TestText_RendersTurnsIndentedAndCapped(t *testing.T) {
 	r := newCoreRig(nil)
 	body := strings.Repeat("x", 800) + strings.Repeat("y", 42)

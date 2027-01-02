@@ -10,6 +10,7 @@ import (
 type message struct {
 	descriptor   *mapping.AliasDescriptor
 	dispatch     string
+	lead         string
 	needsRestart bool
 }
 
@@ -19,7 +20,7 @@ func (m message) whileIdle(
 	words string,
 	err error,
 ) {
-	alone, noted := composer.CanType(m.descriptor, m.dispatch), composer.CanType(m.descriptor, st.MoveNote()+m.dispatch)
+	alone, noted := composer.CanType(m.descriptor, m.dispatch), composer.CanType(m.descriptor, m.note(st)+m.dispatch)
 	plain := alone && noted
 	if m.needsRestart || !plain {
 		return "", submission.ErrNotTypeable
@@ -34,11 +35,17 @@ func (m message) whileWorking(
 	err error,
 ) {
 	literal, ok := composer.Literal(m.descriptor, m.dispatch)
-	buried := st.MoveNote() != "" && !composer.CanType(m.descriptor, m.dispatch)
+	buried := m.note(st) != "" && !composer.CanType(m.descriptor, m.dispatch)
 	asked := len(st.OpenAsks()) > 0
 	refused := buried || asked
 	if !ok || refused {
 		return "", submission.ErrNotTypeable
 	}
 	return literal, nil
+}
+
+func (m message) note(
+	st ledger.State,
+) string {
+	return st.MoveNote() + m.lead
 }
