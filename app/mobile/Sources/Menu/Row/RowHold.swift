@@ -3,6 +3,7 @@ import UIKit
 @MainActor
 final class RowHold: NSObject, UIContextMenuInteractionDelegate {
   private weak var host: UIView?
+  private weak var list: RunningList?
   private let symbols: SymbolShelf
   private let pictures: RowPictures
   private let answers: Answers
@@ -24,8 +25,14 @@ final class RowHold: NSObject, UIContextMenuInteractionDelegate {
     host.addInteraction(UIContextMenuInteraction(delegate: self))
   }
 
+  func watch(_ list: RunningList) {
+    self.list = list
+    list.addInteraction(UIContextMenuInteraction(delegate: self))
+  }
+
   func clear() {
-    for case let menu as UIContextMenuInteraction in host?.interactions ?? [] {
+    let held = (host?.interactions ?? []) + (list?.interactions ?? [])
+    for case let menu as UIContextMenuInteraction in held {
       menu.dismissMenu()
     }
   }
@@ -34,7 +41,7 @@ final class RowHold: NSObject, UIContextMenuInteractionDelegate {
     _ interaction: UIContextMenuInteraction,
     configurationForMenuAtLocation location: CGPoint
   ) -> UIContextMenuConfiguration? {
-    guard let host, let found = RowReply.row(at: location, in: host, from: answers)
+    guard let host, let found = held(by: interaction, at: location, in: host)
     else { return nil }
     pictures.draw(found, in: host)
     guard !found.groups.isEmpty else { return nil }
@@ -66,6 +73,25 @@ final class RowHold: NSObject, UIContextMenuInteractionDelegate {
     guard let row else { return }
     self.row = nil
     say(.menuClosed(menu: row.id))
+  }
+
+  private func held(
+    by interaction: UIContextMenuInteraction,
+    at location: CGPoint,
+    in host: UIView
+  ) -> HeldRow? {
+    guard let list, interaction.view === list else {
+      return RowReply.row(at: location, in: host, from: answers)
+    }
+    guard let (row, view) = list.row(at: location) else { return nil }
+    let place = view.convert(view.bounds, to: host)
+    let frame = Frame(
+      left: place.minX,
+      top: place.minY,
+      width: place.width,
+      height: place.height
+    )
+    return answers.read(RowReply.self, to: .holdRunning(row: row, frame: frame))?.row
   }
 
   private var picture: UITargetedPreview? {
