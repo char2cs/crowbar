@@ -22,11 +22,19 @@ pub fn whole_row_menu(
     let mut actions: Vec<Action> = row.actions.iter().filter(in_menu).cloned().collect();
     for item in RowVerb::offered(row) {
         match item {
-            Hover::Action(action) => actions.push(action.in_menu()),
+            Hover::Action(action) => actions.extend(missing_action(*action, &actions)),
             Hover::Core(verb) => core.extend(missing_entry(row, verb, &core)),
         }
     }
     extension_items::compose(core, (&row.id, &actions))
+}
+
+fn missing_action(
+    action: Action,
+    listed: &[Action],
+) -> Option<Action> {
+    let is_listed = listed.iter().any(|known| known.opens_the_same_as(&action));
+    (!is_listed).then(|| action.in_menu())
 }
 
 fn missing_entry(
@@ -55,6 +63,12 @@ mod tests {
         {"id":"git.lock","placement":"menu","on":"always","label":"Lock"}
     ]"#;
 
+    const IMPORTING: &str = r#"[
+        {"id":"git.import","placement":"hover","on":"always","label":"Import","opens":{"newThread":{"mode":"import"}}},
+        {"id":"git.branches","placement":"menu","on":"always","label":"Import branches","opens":{"newThread":{"mode":"import"}}},
+        {"id":"git.remove","placement":"menu","on":"always","label":"Delete Repo","hold":true}
+    ]"#;
+
     fn user_chat() -> Row {
         let mut row = Row::new("w", RowKind::Chat, 1, "feat");
         row.actions = Action::read_all(DECLARED).unwrap_or_default();
@@ -71,6 +85,12 @@ mod tests {
     fn repository() -> Row {
         let mut row = worktree();
         (row.kind, row.owned_root) = (RowKind::Folder, true);
+        row
+    }
+
+    fn importing() -> Row {
+        let mut row = repository();
+        row.actions = Action::read_all(IMPORTING).unwrap_or_default();
         row
     }
 
@@ -151,6 +171,17 @@ mod tests {
                 "Lock",
                 "Import",
                 "Discard…",
+            ],
+        ),
+        (
+            "what the menu opens already does not come again from what hovers",
+            importing,
+            &[
+                "Rename",
+                "New folder",
+                "New thread",
+                "Import branches",
+                "Delete Repo",
             ],
         ),
         (

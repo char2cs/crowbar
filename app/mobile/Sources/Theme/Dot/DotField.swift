@@ -20,7 +20,7 @@ struct DotField: View {
         .onChange(of: isDown) { if !isDown { cancel() } }
     }
     .aspectRatio(Self.shape, contentMode: .fit)
-    .background(look.raised, in: .rect(cornerRadius: Self.corner))
+    .background(look.soft, in: .rect(cornerRadius: Self.corner))
     .clipShape(.rect(cornerRadius: Self.corner))
     .overlay(alignment: .top) { SchemeButtons(scheme: theme.scheme, say: say) }
     .overlay(alignment: .bottom) { steps }

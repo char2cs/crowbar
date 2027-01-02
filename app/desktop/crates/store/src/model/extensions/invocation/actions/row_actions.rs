@@ -42,6 +42,8 @@ fn action_of(
         "order": non_empty(&decl.order),
         "parent": non_empty(&decl.parent),
         "confirm": decl.confirm.as_ref().map(confirm_of),
+        "hold": decl.hold,
+        "opens": decl.opens,
     });
     let action: Action = serde_json::from_value(declared).ok()?;
     Some(action.of_extension(&entry.id, display_name(entry)))
@@ -77,7 +79,8 @@ mod tests {
             {"id":"git.detach","surface":"row","placement":"hover","on":"stated","label":"Detach","icon":"link-break",
              "confirm":{"title":"Detach to manage {branch}","confirmLabel":"Detach"}},
             {"id":"git.import","surface":"row","placement":"hover","on":"owned","label":"Import"},
-            {"id":"git.lock","surface":"row","placement":"menu","on":"stated","label":"Lock","parent":"more"},
+            {"id":"git.lock","surface":"row","placement":"menu","on":"stated","label":"Lock","parent":"more",
+             "hold":true,"opens":{"newThread":{"mode":"import"}}},
             {"id":"git.space","surface":"space","placement":"menu","on":"always","label":"Import a Repo"},
             {"id":"git.bad","surface":"row","placement":"toolbar","on":"always","label":"Bad"}
         ]},
@@ -113,7 +116,7 @@ mod tests {
     }
 
     #[test]
-    fn a_declared_item_keeps_its_icon_parent_and_confirm() {
+    fn a_declared_item_keeps_its_icon_parent_confirm_danger_and_what_it_opens() {
         let all = declared(&entries());
         let detach = all.iter().find(|action| action.id == "git.detach");
         let lock = all.iter().find(|action| action.id == "git.lock");
@@ -131,5 +134,9 @@ mod tests {
             lock.and_then(|action| action.parent.as_deref()),
             Some("more")
         );
+        assert_eq!(lock.map(Action::is_destructive), Some(true));
+        assert_eq!(detach.map(Action::is_destructive), Some(false));
+        assert!(lock.is_some_and(|action| action.opens.is_some()));
+        assert!(detach.is_some_and(|action| action.opens.is_none()));
     }
 }

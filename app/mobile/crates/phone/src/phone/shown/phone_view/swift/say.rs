@@ -1,11 +1,13 @@
-use gpui::{AnyElement, App, Context, IntoElement as _, Styled as _, Window, canvas};
+use gpui::{
+    AnyElement, App, Context, FontWeight, IntoElement as _, Styled as _, Window, canvas, px,
+};
 use sheet::Request;
 use ui::Theme;
 
 use crate::phone::shown::phone_view::PhoneView;
 use crate::phone::swift::heard::key_command::KeyCommand;
 use crate::phone::swift::said::look::look;
-use crate::phone::swift::said::new_thread::new_thread;
+use crate::phone::swift::said::new_thread::{TITLE, WORDS, button_width, new_thread};
 
 impl PhoneView {
     pub(crate) fn say_new_thread(
@@ -113,8 +115,25 @@ impl PhoneView {
         }
         let height = window.viewport_size().height.into();
         let below = (self.ports.safe_area)(window).bottom.into();
-        new_thread(&self.stage.read(cx).scene(window, cx), (height, below))
+        let scene = self.stage.read(cx).scene(window, cx);
+        let scale = Theme::app(cx).ui_scale();
+        let words = words_on_the_button(scale, window, cx);
+        new_thread(&scene, (height, below), button_width(words, scale))
     }
+}
+
+fn words_on_the_button(
+    scale: f32,
+    window: &Window,
+    cx: &App,
+) -> f32 {
+    let mut style = window.text_style();
+    style.font_family = Theme::app(cx).ui_family().into();
+    style.font_weight = FontWeight::SEMIBOLD;
+    let run = style.to_run(TITLE.len());
+    let text = window.text_system();
+    let line = text.shape_line(TITLE.into(), px(WORDS * scale), &[run], None);
+    line.width.into()
 }
 
 #[cfg(test)]
@@ -131,9 +150,9 @@ mod tests {
     #[gpui::test]
     fn the_new_thread_button_follows_the_list(cx: &mut TestAppContext) {
         let mut opened = open(cx, (Route::default(), px(402.0)));
-        assert_eq!(opened.button_at(), Some(328.0));
+        assert_eq!(opened.button_at(), Some(212.0));
         opened.open_the_hosts();
-        assert_eq!(opened.button_at(), Some(416.0), "it moves with its page");
+        assert_eq!(opened.button_at(), Some(300.0), "it moves with its page");
         opened.press("shut-strip");
         opened.hear_outcome("chat");
         opened.wait(Duration::from_secs(5));
