@@ -48,14 +48,9 @@ pub(crate) async fn end(
     outcome: &OutcomeSink,
 ) {
     let Begun { plan, ticket, .. } = &begun;
-    if let Some(id) = plan.dropping.as_deref() {
-        hub.edit(|state| state.drop_local(id));
-    }
+    hold::show_locally(hub, plan);
     if plan.calls.is_empty() && plan.dropping.is_some() {
         return;
-    }
-    if let Some(row) = plan.pending.clone() {
-        hub.edit(|state| state.add_local(row));
     }
     let answer = carry_out(hub, plan).await;
     if matches!(&answer, Err(error) if error.is_unanswered()) {

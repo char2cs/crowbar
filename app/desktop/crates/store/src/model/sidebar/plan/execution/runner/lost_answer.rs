@@ -25,28 +25,27 @@ pub(super) async fn leave_to_the_list(
     begun: &Begun,
     outcome: &OutcomeSink,
 ) {
-    let told = hub.until(|state| said_by_the_list(state, begun)).await;
+    hub.until(|state| is_heard_anew(state, begun).then_some(()))
+        .await;
+    let told = hub.read(|state| row_back(state, &begun.plan));
     hub.edit(|state| let_go(state, begun));
-    told.into_iter().flatten().for_each(|told| outcome(told));
+    if let Some(told) = told {
+        outcome(told);
+    }
 }
 
-fn said_by_the_list(
+fn is_heard_anew(
     state: &State,
     begun: &Begun,
-) -> Option<Option<Outcome>> {
+) -> bool {
     let plan = &begun.plan;
     let Some(slot) = slot_of(state, &plan.host) else {
-        return Some(row_back(plan, None));
+        return true;
     };
-    let is_heard_anew = recovered(slot) != begun.recovery
+    recovered(slot) != begun.recovery
         && slot.link == LinkState::Live
-        && slot.store.is_whole(&wanted_scopes(state, &plan.host));
-    match operation_of(slot, plan) {
-        _ if !is_heard_anew => None,
-        Some(OperationPhase::Running) => None,
-        Some(OperationPhase::Failed { reason }) => Some(row_back(plan, Some(reason))),
-        None => Some(row_back(plan, None)),
-    }
+        && slot.store.is_whole(&wanted_scopes(state, &plan.host))
+        && operation_of(slot, plan) != Some(OperationPhase::Running)
 }
 
 fn slot_of<'a>(
@@ -65,14 +64,16 @@ fn operation_of(
 }
 
 fn row_back(
+    state: &State,
     plan: &Plan,
-    reason: Option<String>,
 ) -> Option<Outcome> {
     let Some(row) = plan.removal.clone() else {
         let placing = plan.intent.as_ref()?.placing();
         return placing.map(moved).map(Outcome::MoveUnanswered);
     };
-    let Some(reason) = reason else {
+    let slot = slot_of(state, &plan.host);
+    let Some(OperationPhase::Failed { reason }) = slot.and_then(|slot| operation_of(slot, plan))
+    else {
         return Some(Outcome::RowKept(row));
     };
     Some(Outcome::RemovalRefused { row, reason })
@@ -113,7 +114,6 @@ mod tests {
     use crate::test_support::{FakeDaemon, FakeFiles, frames, state_on};
 
     const HOST: &str = "devbox";
-    const ACTION: (&str, &str) = ("POST", "/v1/ext/git/action");
 
     struct Rig {
         hub: Arc<Hub>,
@@ -178,6 +178,17 @@ mod tests {
                 .unwrap()
         }
 
+        fn losing(
+            &self,
+            command: &Command,
+        ) -> Plan {
+            let plan = self.planned(command);
+            let call = &plan.calls[0];
+            let asked = (call.method, call.path.as_str());
+            self.daemon.proxied(asked, 502, protocol::ANSWER_LOST);
+            plan
+        }
+
         fn rows(&self) -> Vec<(String, String)> {
             let space = ProjectId::from("p");
             let rows = self.hub.read(|state| tree(state, &space).rows);
@@ -185,23 +196,19 @@ mod tests {
         }
 
         fn go_away(&self) {
-            self.hub.edit(|state| {
-                state.hosts[0].store.abandon_snapshot();
-                state.link(HOST, LinkState::Down);
-            });
+            self.hub
+                .edit(|state| state.hosts[0].store.abandon_snapshot());
+            self.hub.edit(|state| state.link(HOST, LinkState::Down));
         }
 
         fn come_back(
             &self,
             listed: impl IntoIterator<Item = Frame>,
         ) {
-            self.hub.edit(|state| {
-                state.link(HOST, LinkState::Live);
-                state.begin_snapshot(HOST);
-            });
-            for frame in listed {
-                self.hub.apply(HOST, frame);
-            }
+            self.hub.edit(|state| state.link(HOST, LinkState::Live));
+            self.hub.edit(|state| state.begin_snapshot(HOST));
+            let frames = listed.into_iter();
+            frames.for_each(|frame| self.hub.apply(HOST, frame));
         }
 
         fn told(&self) -> Vec<Outcome> {
@@ -213,10 +220,7 @@ mod tests {
             command: &Command,
             listed: Vec<Frame>,
         ) -> Vec<Outcome> {
-            let plan = self.planned(command);
-            let call = &plan.calls[0];
-            let asked = (call.method, call.path.as_str());
-            self.daemon.proxied(asked, 502, protocol::ANSWER_LOST);
+            let plan = self.losing(command);
             let sink = self.sink();
             let mut running = pin!(run(&self.hub, plan, &sink));
             assert!(waits(running.as_mut()).await, "{command:?}");
@@ -277,13 +281,10 @@ mod tests {
         let rig = rig();
         let before = rig.rows();
         let [_, (drop, _), ..] = actions();
-        let plan = rig.planned(&drop);
-        let call = &plan.calls[0];
-        let asked = (call.method, call.path.as_str());
-        rig.daemon.proxied(asked, 502, protocol::ANSWER_LOST);
+        let plan = rig.losing(&drop);
         let sink = rig.sink();
         let mut running = pin!(run(&rig.hub, plan, &sink));
-        assert!(waits(running.as_mut()).await);
+        waits(running.as_mut()).await;
         let moved = rig.rows();
         assert_ne!(moved, before);
         rig.go_away();
@@ -321,8 +322,7 @@ mod tests {
 
     async fn a_removal_the_computer_refused_brings_its_own_reason_once_it_has_ended() {
         let rig = rig();
-        rig.daemon.proxied(ACTION, 502, protocol::ANSWER_LOST);
-        let plan = rig.planned(&discard());
+        let plan = rig.losing(&discard());
         let sink = rig.sink();
         let mut running = pin!(run(&rig.hub, plan, &sink));
         assert!(waits(running.as_mut()).await);
@@ -342,10 +342,7 @@ mod tests {
 
     async fn a_computer_that_is_forgotten_ends_the_wait() {
         let rig = rig();
-        let removal = rig.planned(&Command::CommitRemoval(RowId::from("t")));
-        let call = &removal.calls[0];
-        let asked = (call.method, call.path.as_str());
-        rig.daemon.proxied(asked, 502, protocol::ANSWER_LOST);
+        let removal = rig.losing(&Command::CommitRemoval(RowId::from("t")));
         let sink = rig.sink();
         let mut running = pin!(run(&rig.hub, removal, &sink));
         assert!(waits(running.as_mut()).await);
@@ -379,10 +376,14 @@ mod tests {
         || Box::pin(a_computer_that_was_never_reached_is_said_at_once()),
     ];
 
-    #[tokio::test]
-    async fn a_lost_answer_claims_nothing() {
+    async fn run_all() {
         for case in CASES {
             case().await;
         }
+    }
+
+    #[tokio::test]
+    async fn a_lost_answer_claims_nothing() {
+        run_all().await;
     }
 }

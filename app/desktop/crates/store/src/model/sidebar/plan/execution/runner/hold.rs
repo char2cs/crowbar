@@ -1,6 +1,6 @@
 use serde_json::Value;
 
-use crate::model::live::{Outcome, OutcomeSink, PlanError, State};
+use crate::model::live::{Hub, Outcome, OutcomeSink, PlanError, State};
 use crate::model::sidebar::plan::Plan;
 
 pub(super) fn holds(plan: &Plan) -> bool {
@@ -16,6 +16,18 @@ pub(super) fn hold(
     let slot = state.hosts.iter().find(|slot| slot.spec.id == plan.host)?;
     let intended = (plan.host.as_str(), plan.intent.clone()?);
     Some(state.intents.hold(intended, &slot.store))
+}
+
+pub(super) fn show_locally(
+    hub: &Hub,
+    plan: &Plan,
+) {
+    if let Some(id) = plan.dropping.as_deref() {
+        hub.edit(|state| state.drop_local(id));
+    }
+    if let Some(row) = plan.pending.clone() {
+        hub.edit(|state| state.add_local(row));
+    }
 }
 
 pub(super) fn answered(
@@ -69,7 +81,7 @@ mod tests {
     use tokio::task::JoinHandle;
 
     use super::*;
-    use crate::model::live::{ChangeSignal, HostSpec, Hub};
+    use crate::model::live::{ChangeSignal, HostSpec};
     use crate::model::sidebar::plan::execution::planner::plan;
     use crate::model::sidebar::plan::execution::runner::run;
     use crate::model::sidebar::reads::{projects, space_theme, tree};
