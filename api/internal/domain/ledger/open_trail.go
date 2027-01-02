@@ -29,8 +29,9 @@ func (s State) OpenTrail() *conversation.Trail {
 	for _, queued := range s.Queue().Waiting() {
 		open("", conversation.PromptKey(queued.RequestID))
 	}
-	if _, held := s.Queue().Held(); held {
+	if hold, held := s.Queue().Held(); held {
 		open("", conversation.QueueKey())
+		open("", conversation.PromptKey(hold.RequestID))
 	}
 	for _, id := range s.LiveShells() {
 		shell, _ := s.ShellOf(id)

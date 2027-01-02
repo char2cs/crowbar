@@ -38,6 +38,18 @@ func TestOpenTrail_AChatAtRestHangsOnNothing(t *testing.T) {
 	assert.True(t, ledger.State{}.OpenTrail().Complete())
 }
 
+func TestOpenTrail_WantsTheFailureThatStoppedTheQueue(t *testing.T) {
+	rows := sequenced(t,
+		crowbarPrompt(t, "failed", "a", "T1"),
+		queuedPrompt(t, "q1"),
+		row(t, ledgerrow.KindPromptSettled, "", prompt.Settled{RequestID: "failed", Reason: prompt.ReasonNotStarted}),
+	)
+
+	trail := ledger.Fold("c1", rows).OpenTrail()
+
+	assert.True(t, trail.Wants(rows[2]))
+}
+
 func TestOpenTrail_WantsTheQueueAndWhyItIsHeld(t *testing.T) {
 	rows := sequenced(t,
 		queuedPrompt(t, "gone"),
