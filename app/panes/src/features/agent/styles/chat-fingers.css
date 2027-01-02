@@ -263,7 +263,8 @@
   }
   :where(:root[data-platform='ios']) .new-thread .thread-bar {
     --touch-row: calc(var(--touch-inset) - (44px - var(--touch-circle)) / 2);
-    margin: 4px 12px 8px;
+    margin: 4px 12px calc(8px + var(--pane-foot, 0px));
+    transition: margin-bottom var(--visible-duration, 0s) var(--visible-curve);
     min-height: 54px;
     padding: var(--touch-row) var(--touch-inset) var(--touch-row) var(--touch-row);
     border: 1px solid var(--border);

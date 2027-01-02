@@ -1,6 +1,9 @@
 .agent-chat .docframe {
   display: contents;
 }
+.agent-chat.chat:has(> .docframe) {
+  padding-bottom: var(--pane-foot, 0px);
+}
 .agent-chat .docwrap {
   position: relative;
   flex: 1;

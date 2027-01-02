@@ -327,7 +327,7 @@
   bottom: calc(100% + var(--touch-gap));
 }
 .agent-chat .dock:has(.pill[data-touch]) {
-  padding-bottom: 7px;
+  padding-bottom: calc(7px + var(--pane-foot, 0px));
 }
 .agent-chat .pill.halted[data-touch] {
   padding-inline-end: var(--touch-inset);
