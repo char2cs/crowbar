@@ -151,7 +151,9 @@ func TestMap_AnIdleThatEndsTheTurnKeepsWhatItSaid(
 ) {
 	c := LiveChatRows(t)
 	turnID := c.Typed("go")
-	c.Mapped(Permission(choice.Prompt{Kind: "tool_permission", ToolName: "Bash"}), HooksSource())
+	elsewhere := HooksSource()
+	elsewhere.Answerable = false
+	c.Mapped(Permission(choice.Prompt{Kind: "tool_permission", ToolName: "Bash"}), elsewhere)
 	s := HooksSource()
 	s.Live = ingest.Unrecorded{Answers: []delta.RowDraftText{{TurnID: turnID, ID: "a1", Text: "streamed"}}}
 
@@ -161,6 +163,23 @@ func TestMap_AnIdleThatEndsTheTurnKeepsWhatItSaid(
 	assert.Equal(t, "streamed", BodyOf[ledgermessage.AssistantText](t, rows[0]).Text)
 	assert.Equal(t, turnID, fx.Ended)
 	assert.Empty(t, c.St.PendingAsks())
+}
+
+func TestRegression_AnIdleNoticeKeepsTheAskTheAgentStillWaitsOn(
+	t *testing.T,
+) {
+	c := LiveChatRows(t)
+	turnID := c.Typed("go")
+	c.Mapped(Permission(choice.Prompt{Kind: "tool_permission", ToolName: "Bash"}), HooksSource())
+	require.Len(t, c.St.OpenAsks(), 1)
+
+	rows, fx := c.Mapped(canonical.Event{Kind: canonical.HookIdle}, HooksSource())
+
+	assert.Empty(t, rows)
+	assert.Empty(t, fx.Ended)
+	assert.Len(t, c.St.OpenAsks(), 1, "nobody has answered it")
+	running, _ := c.St.RunningTurn()
+	assert.Equal(t, turnID, running.ID)
 }
 
 func TestMap_AnIdleWithNothingRunningEndsNoTurn(
