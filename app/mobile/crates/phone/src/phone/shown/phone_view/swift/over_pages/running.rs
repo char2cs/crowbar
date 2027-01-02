@@ -87,7 +87,7 @@ impl PhoneView {
 mod tests {
     use gpui::{TestAppContext, px};
     use sheet::HeldRow;
-    use sidebar::DemoShell;
+    use sidebar::{Command, DemoShell, ProjectId};
     use ui::Vibrancy;
 
     use super::*;
@@ -189,11 +189,16 @@ mod tests {
     }
 
     #[gpui::test]
-    fn without_a_space_or_offline_there_is_no_card(cx: &mut TestAppContext) {
-        for shell in [DemoShell::on_empty_host(), DemoShell::on_down_host()] {
-            let opened = open_with(cx, (Route::default(), PHONE), shell);
-            assert_eq!(opened.card(), None);
-        }
+    fn without_a_space_there_is_no_card_and_offline_it_still_starts_a_thread(
+        cx: &mut TestAppContext
+    ) {
+        let opened = open_with(cx, (Route::default(), PHONE), DemoShell::on_empty_host());
+        assert_eq!(opened.card(), None);
+        let mut opened = open_with(cx, (Route::default(), PHONE), DemoShell::on_down_host());
+        assert!(opened.card().is_some());
+        opened.tell(r#"{"kind":"newThread"}"#);
+        opened.settle();
+        assert!(opened.asked(&Command::NewThread(ProjectId::from("inv"))));
     }
 
     #[gpui::test]
