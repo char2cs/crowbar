@@ -22,6 +22,8 @@ const ARROWS = [
   { Icon: ArrowRightIcon, name: 'Arrow right', bytes: '\x1b[C' },
 ] as const
 
+const KEY_CLASS = 'pointer-coarse:h-auto pointer-coarse:min-h-8 sm:pointer-coarse:min-h-7'
+
 interface KeyRowProps {
   ctrl: boolean
   onToggleCtrl: () => void
@@ -36,6 +38,7 @@ function KeyRow({ ctrl, onToggleCtrl, onSend }: KeyRowProps) {
           key={name}
           variant="outline"
           size="sm"
+          className={KEY_CLASS}
           aria-label={name}
           onClick={() => onSend(bytes)}
         >
@@ -45,6 +48,7 @@ function KeyRow({ ctrl, onToggleCtrl, onSend }: KeyRowProps) {
       <Button
         variant={ctrl ? 'default' : 'outline'}
         size="sm"
+        className={KEY_CLASS}
         aria-label="Control"
         aria-pressed={ctrl}
         onClick={onToggleCtrl}
@@ -101,19 +105,21 @@ export function TerminalKeyBar({ onSend }: { onSend: (bytes: string) => void }) 
   const typed = useTypedLine(onSend)
 
   return (
-    <div className="flex shrink-0 flex-col gap-2 border-t bg-background px-2 pt-2 pb-[calc(env(safe-area-inset-bottom)+0.5rem)]">
+    <div className="flex shrink-0 flex-col gap-2 pointer-coarse:gap-3 border-t bg-background px-2 pt-2 pb-[calc(env(safe-area-inset-bottom)+0.5rem)]">
       <KeyRow ctrl={typed.ctrl} onToggleCtrl={typed.toggleCtrl} onSend={onSend} />
       <form className="flex items-center gap-2" onSubmit={typed.submit}>
-        <Input
-          aria-label="Terminal input"
-          value={typed.line}
-          onChange={(e) => typed.change(e.target.value)}
-          onKeyDown={typed.press}
-          autoCapitalize="off"
-          autoCorrect="off"
-          spellCheck={false}
-          className="font-mono"
-        />
+        <label className="flex min-w-0 flex-1 pointer-coarse:-my-1.25 pointer-coarse:py-1.25">
+          <Input
+            aria-label="Terminal input"
+            value={typed.line}
+            onChange={(e) => typed.change(e.target.value)}
+            onKeyDown={typed.press}
+            autoCapitalize="off"
+            autoCorrect="off"
+            spellCheck={false}
+            className="font-mono"
+          />
+        </label>
         <Button type="submit" size="icon" aria-label="Send line">
           <PaperPlaneRightIcon />
         </Button>
