@@ -53,7 +53,7 @@ mod tests {
     const SHORT: (f32, f32) = (402.0, 180.0);
 
     fn asks_a_page(opened: &Opened) -> bool {
-        opened.web.heard("scrollTo({ top: 0")
+        opened.web.heard("key: 'Home'")
     }
 
     fn offset(opened: &Opened) -> f32 {
