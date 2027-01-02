@@ -55,7 +55,7 @@ func TestInjections_TheSpawnAndRuntimeArgvsAreCheckedByIndex(t *testing.T) {
 }
 
 func TestInjections_StepsOfEveryInjectionAreVisitedInANameOrder(t *testing.T) {
-	doc := minimal("mcp_injection:\n  - pass_arg: { arg: a, value: \"{one}\" }\ncontext_inject:\n  - pass_arg: { arg: b, value: \"{two}\" }\n")
+	doc := minimal("config_injection:\n  - pass_arg: { arg: a, value: \"{one}\" }\ncontext_inject:\n  - pass_arg: { arg: b, value: \"{two}\" }\n")
 
 	paths := []string{}
 	for _, finding := range validate(doc).Findings {
@@ -64,7 +64,7 @@ func TestInjections_StepsOfEveryInjectionAreVisitedInANameOrder(t *testing.T) {
 		}
 	}
 
-	assert.ElementsMatch(t, []string{"mcp_injection[0].pass_arg.value", "context_inject[0].pass_arg.value"}, paths)
+	assert.ElementsMatch(t, []string{"config_injection[0].pass_arg.value", "context_inject[0].pass_arg.value"}, paths)
 }
 
 func TestInjections_ANonTextArgumentIsNotAnArgvField(t *testing.T) {

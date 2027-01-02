@@ -7,6 +7,8 @@ import (
 	"maps"
 	"strings"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mcpinject"
+
 	modelspawn "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runnerexit"
@@ -36,8 +38,9 @@ const levelNarrowedNote = "This chat now writes only inside its new folder: " +
 type assembling struct {
 	plan       step.SelectionPlan
 	render     func(in environment.Context) (template.Values, bool)
-	buildPlan  func(ctx context.Context, d *spawn.AliasDescriptor, tctx template.Values, steps []spawn.Step, attachArgv []string) (*modelspawn.Plan, error)
+	buildPlan  func(d *spawn.AliasDescriptor, tctx template.Values, steps []spawn.Step, attachArgv []string) (*modelspawn.Plan, error)
 	transport  Transport
+	inject     func(ctx context.Context, req mcpinject.Request) (mcpinject.Injection, error)
 	injections supplier.Injections
 	live       table.Table[runnerexit.Exit]
 	require    func(ctx context.Context, providerID string) error
@@ -50,7 +53,7 @@ func NewAssemble(
 	deps Deps,
 ) Assemble {
 	return &assembling{
-		plan: deps.Plan, render: deps.Render, buildPlan: deps.BuildPlan, transport: deps.Transport, injections: deps.Injections,
+		plan: deps.Plan, render: deps.Render, buildPlan: deps.BuildPlan, transport: deps.Transport, inject: deps.Inject, injections: deps.Injections,
 		live: deps.Live, require: deps.Require, surfaces: deps.Surfaces, divide: deps.Divide, abandon: deps.Abandon,
 	}
 }
@@ -86,6 +89,11 @@ func (a *assembling) Run(
 		return flow.Assembled{}, err
 	}
 	a.surfaces.Set(prepared.RunnerID, step.ForSpawn(d, prepared.Pre.Record.Surface))
+	tctx.Tools, err = a.inject(ctx, toolsRequest(tctx))
+	if err != nil {
+		a.abandon(ctx, prepared.RunnerID, prepared.Site)
+		return flow.Assembled{}, fmt.Errorf("lifecycle: spawn runner: inject mcp: %w", err)
+	}
 	attachArgv, err := a.transport.ForSurface(
 		ctx, prepared.RunnerID, d, tctx, resumeContext, prepared.Pre.Record.Surface,
 	)
@@ -93,7 +101,7 @@ func (a *assembling) Run(
 		a.abandon(ctx, prepared.RunnerID, prepared.Site)
 		return flow.Assembled{}, refusal(err)
 	}
-	plan, err := a.buildPlan(ctx, d, tctx, steps, attachArgv)
+	plan, err := a.buildPlan(d, tctx, steps, attachArgv)
 	if err != nil {
 		a.abandon(ctx, prepared.RunnerID, prepared.Site)
 		return flow.Assembled{}, err
@@ -102,6 +110,21 @@ func (a *assembling) Run(
 		Selection: selection, Staged: stagedSelection(prepared.Pre.Staged, selection), Template: tctx,
 		AttachArgv: attachArgv, Plan: plan,
 	}, nil
+}
+
+func toolsRequest(
+	tctx template.Values,
+) mcpinject.Request {
+	return mcpinject.Request{
+		RunnerID:    tctx.Segid,
+		ProviderID:  tctx.Provider,
+		TmpDir:      tctx.Tmp,
+		RelayID:     tctx.RelayID,
+		RelayDir:    tctx.RelayDir,
+		CrowbarBin:  tctx.CrowbarBin,
+		CrowbarHome: tctx.CrowbarHome,
+		DaemonHost:  tctx.DaemonHost,
+	}
 }
 
 func (a *assembling) contextOf(

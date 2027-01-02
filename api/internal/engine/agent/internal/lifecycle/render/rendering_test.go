@@ -17,14 +17,12 @@ func TestSpawnRenderRender(t *testing.T) {
 		name       string
 		in         environment.Context
 		wantInject bool
-		wantRelay  string
 		want       string
 	}{
 		{
 			name:       "fresh spawn tells of the tools and of the chats they read",
 			in:         environment.Context{RunnerID: "r1", RelayID: "rl", Tools: true, Threads: "threads"},
 			wantInject: true,
-			wantRelay:  "relay-rl",
 			want:       "capabilities\n\nthreads",
 		},
 		{name: "fresh spawn without tools has nothing to say", in: environment.Context{RunnerID: "r1", Threads: "threads"}},
@@ -50,7 +48,6 @@ func TestSpawnRenderRender(t *testing.T) {
 			require.Equal(t, tc.wantInject, inject)
 			require.Equal(t, tc.want, tctx.Context)
 			require.Equal(t, "run-r1", tctx.RunnerToken)
-			require.Equal(t, tc.wantRelay, tctx.RelayToken)
 			require.Equal(t, "t1", tctx.ChatID)
 		})
 	}

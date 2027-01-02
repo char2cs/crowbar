@@ -85,9 +85,6 @@ func (p *preparing) resolve(
 	if err != nil {
 		return err
 	}
-	if !prepared.Pre.MCPOn {
-		d = withoutTools(d)
-	}
 	prepared.Descriptor, prepared.Launch, prepared.SessionSteps = d, launch, steps
 	return nil
 }
@@ -132,12 +129,4 @@ func leadingSigils(
 		return nil, ""
 	}
 	return slices.Clone(submit.LeadingSigils.Chars), submit.LeadingSigils.Escape
-}
-
-func withoutTools(
-	d *spawn.AliasDescriptor,
-) *spawn.AliasDescriptor {
-	stripped := *d
-	stripped.MCPInject = nil
-	return &stripped
 }

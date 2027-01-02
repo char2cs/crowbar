@@ -10,7 +10,7 @@ import (
 )
 
 func TestOwnProcessGroupIsolatesServe(t *testing.T) {
-	kill, _, err := apiproc.ForkApiserve(apiproc.FakeBinPath{}, []string{"cat"})
+	kill, _, err := apiproc.ForkApiserve(apiproc.FakeBinPath{}, []string{"cat"}, nil)
 	require.NoError(t, err)
 	kill()
 	_, lookErr := exec.LookPath("cat")

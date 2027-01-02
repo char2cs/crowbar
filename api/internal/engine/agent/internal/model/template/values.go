@@ -1,5 +1,7 @@
 package template
 
+import "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/mcpspec"
+
 type Values struct {
 	Tmp string
 	ID  string
@@ -23,9 +25,8 @@ type Values struct {
 
 	RunnerToken string
 
-	RelayID    string
-	RelayDir   string
-	RelayToken string
+	RelayID  string
+	RelayDir string
 
 	HookBase string
 
@@ -43,4 +44,6 @@ type Values struct {
 	PermissionVars  map[string]string
 	ModelParts      map[string]string
 	PermissionLevel string
+
+	Tools mcpspec.Injection
 }

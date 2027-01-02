@@ -13,3 +13,5 @@ type Injector = inject.Service
 type RelayServers = relay.Servers
 
 type Request = mcpspec.Request
+
+type Shim = mcpspec.Shim

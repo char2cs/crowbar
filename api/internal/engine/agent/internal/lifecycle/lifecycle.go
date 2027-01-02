@@ -49,15 +49,16 @@ func newTransport(
 
 func forkApiserve(
 	bin env.BinPath,
-) func([]string) (func(), protocol.JSONRPCStdio, error) {
+) func(argv, environ []string) (func(), protocol.JSONRPCStdio, error) {
 	return func(
 		argv []string,
+		environ []string,
 	) (
 		func(),
 		protocol.JSONRPCStdio,
 		error,
 	) {
-		return apiproc.ForkApiserve(bin, argv)
+		return apiproc.ForkApiserve(bin, argv, environ)
 	}
 }
 
@@ -81,7 +82,8 @@ func newRunner(
 	assembled := assemble.NewAssemble(assemble.Deps{
 		Plan:       deps.Plan,
 		Render:     render.NewRender(deps.Config, deps.Tokens, deps.Paths, deps.HookURL, deps.PromptTexts).Render,
-		BuildPlan:  render.NewPlanner(deps.Inject, deps.BinPath).Build,
+		BuildPlan:  render.NewPlanner(deps.BinPath).Build,
+		Inject:     deps.Inject,
 		Transport:  transport,
 		Injections: deps.Injections,
 		Live:       deps.Live,

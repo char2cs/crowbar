@@ -51,6 +51,7 @@ func TestPlan_Argv(t *testing.T) {
 		name  string
 		extra string
 		steps []spawn.Step
+		tools []string
 		want  []string
 	}{
 		{
@@ -59,11 +60,11 @@ func TestPlan_Argv(t *testing.T) {
 			want:  []string{"--sandbox", "workspace-write"},
 		},
 		{
-			name: "mcp steps precede config steps precede extras",
-			extra: "mcp_injection:\n  - pass_arg: { arg: --mcp-config, value: '{}' }\n" +
-				"config_injection:\n  - pass_arg: { arg: --settings, value: s.json }\n",
+			name:  "the tools follow config steps and precede extras",
+			extra: "config_injection:\n  - pass_arg: { arg: --settings, value: s.json }\n",
+			tools: []string{"--mcp-config", "mcp.json"},
 			steps: []spawn.Step{{Verb: "pass_arg", Args: map[string]any{"positional": "--"}}},
-			want:  []string{"--mcp-config", "{}", "--settings", "s.json", "--"},
+			want:  []string{"--settings", "s.json", "--mcp-config", "mcp.json", "--"},
 		},
 		{
 			name: "hooks and add_dirs follow config",
@@ -100,8 +101,9 @@ func TestPlan_Argv(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			ctx := scratch(t)
 			ctx.Segid, ctx.Message = "SEG", "hello world"
+			ctx.Tools.Args = tc.tools
 
-			plan, err := spawnplan.Plan(probe(t, tc.extra), ctx, nil, nil, tc.steps)
+			plan, err := spawnplan.Plan(probe(t, tc.extra), ctx, nil, tc.steps)
 
 			require.NoError(t, err)
 			assert.Equal(t, tc.want, plan.Argv)
@@ -137,7 +139,7 @@ func TestPlan_Env(t *testing.T) {
 			ctx := scratch(t)
 			ctx.Segid = "SEG"
 
-			plan, err := spawnplan.Plan(probe(t, tc.extra), ctx, tc.base, nil, nil)
+			plan, err := spawnplan.Plan(probe(t, tc.extra), ctx, tc.base, nil)
 
 			require.NoError(t, err)
 			assert.Equal(t, tc.want, plan.Env)
@@ -162,7 +164,7 @@ func TestPlan_Refusals(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			ctx := scratch(t)
 
-			_, err := spawnplan.Plan(probe(t, tc.extra), ctx, nil, nil, nil)
+			_, err := spawnplan.Plan(probe(t, tc.extra), ctx, nil, nil)
 
 			require.ErrorIs(t, err, tc.is)
 			assert.NoDirExists(t, ctx.Tmp, "a refused plan must not leave its spawn dir behind")
@@ -176,7 +178,7 @@ func TestPlan_WriteFileFailureCleansUpAndReports(t *testing.T) {
 	require.NoError(t, os.WriteFile(blocker, nil, 0o600))
 	extra := "config_injection:\n  - write_file: { path: " + filepath.Join(blocker, "x.json") + ", content: '{}' }\n"
 
-	_, err := spawnplan.Plan(probe(t, extra), ctx, nil, nil, nil)
+	_, err := spawnplan.Plan(probe(t, extra), ctx, nil, nil)
 
 	require.Error(t, err)
 	assert.NoDirExists(t, ctx.Tmp)
@@ -196,7 +198,7 @@ func TestPlan_ShippedProviders(t *testing.T) {
 			ctx := scratch(t)
 			ctx.Segid, ctx.CrowbarBin, ctx.RelayID, ctx.RelayDir = "seg", "crowbar", "relay", ctx.Tmp
 
-			plan, err := spawnplan.Plan(shipped(t, tc.id), ctx, []string{"A=1"}, nil, tc.steps)
+			plan, err := spawnplan.Plan(shipped(t, tc.id), ctx, []string{"A=1"}, tc.steps)
 
 			require.NoError(t, err)
 			assert.NotEmpty(t, plan.Executable)

@@ -40,24 +40,11 @@ func TestScopeFlags_QuotesADaemonSocketWithASpace(t *testing.T) {
 	}
 }
 
-func TestRelayVars_RenderTheBindingsIdentityAndTokenFile(t *testing.T) {
-	c := template.Values{
-		RelayID: "R1", RelayDir: "/crow/chats/c1/relay", RelayToken: "TOK",
-		Segid: "runner-1", Tmp: "/crow/runners/runner-1", ProjectID: "p1",
-	}
-	r := c.Replacer()
+func TestRelayVars_RenderTheBindingsIdentity(t *testing.T) {
+	c := template.Values{RelayID: "R1"}
 
-	if got := r.Replace("{relay_id}"); got != "R1" {
+	if got := c.Replacer().Replace("{relay_id}"); got != "R1" {
 		t.Fatalf("{relay_id} = %q", got)
-	}
-	if got := r.Replace("{relay_token_file}"); got != "/crow/chats/c1/relay/R1.token" {
-		t.Fatalf("{relay_token_file} = %q", got)
-	}
-	if got := r.Replace("{relay_token}"); got != "TOK" {
-		t.Fatalf("{relay_token} = %q", got)
-	}
-	if got := (template.Values{RelayDir: "/d"}).RelayTokenFile(); got != "" {
-		t.Fatalf("a spawn with no relay id names no token file, got %q", got)
 	}
 }
 

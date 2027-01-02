@@ -262,9 +262,6 @@ mcp_wire:
   max_servers: 16
   tool_wait_sec: 25
 
-mcp_injection:
-  - write_file: { path: "{relay_token_file}", content: "{relay_token}" }
-
 session:
   refused: { rpc_code: 4001, needles: [acp_mcp_policy_conflict] }
 

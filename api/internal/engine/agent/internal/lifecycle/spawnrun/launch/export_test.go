@@ -160,7 +160,8 @@ func (h *spawnHarness) Wire(
 	h.Assemble = assemble.NewAssemble(assemble.Deps{
 		Plan:       FakePlan{},
 		Render:     render.NewRender(cfg, FakeTokens{}, FakePaths{}, FakeHookURL{}, FakePromptTexts{}).Render,
-		BuildPlan:  render.NewPlanner((&FakeInjector{Injection: mcpinject.Injection{}}).Inject, FakeBinPath{}).Build,
+		BuildPlan:  render.NewPlanner(FakeBinPath{}).Build,
+		Inject:     (&FakeInjector{Injection: mcpinject.Injection{}}).Inject,
 		Transport:  transport,
 		Injections: h.Injection,
 		Live:       h.Live,
@@ -197,6 +198,7 @@ func (h *spawnHarness) Wire(
 
 func (h *spawnHarness) serveFork() func(
 	argv []string,
+	env []string,
 ) (
 	func(),
 	protocol.JSONRPCStdio,
@@ -208,12 +210,13 @@ func (h *spawnHarness) serveFork() func(
 	}
 	return func(
 		argv []string,
+		environ []string,
 	) (
 		func(),
 		protocol.JSONRPCStdio,
 		error,
 	) {
-		return apiproc.ForkApiserve(bin, argv)
+		return apiproc.ForkApiserve(bin, argv, environ)
 	}
 }
 
@@ -416,13 +419,6 @@ func (FakeTokens) MintRunner(
 	runnerID string,
 ) string {
 	return "run-" + runnerID
-}
-
-func (FakeTokens) MintRelay(
-	relayID string,
-	_ string,
-) string {
-	return "relay-" + relayID
 }
 
 type FakeThreadContexts struct {

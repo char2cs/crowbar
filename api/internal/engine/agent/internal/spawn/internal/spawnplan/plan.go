@@ -25,7 +25,6 @@ func Plan(
 	d *descriptor.Descriptor,
 	ctx template.Values,
 	baseEnv []string,
-	injected []string,
 	extra []spawn.Step,
 ) (
 	plan *spawn.Plan,
@@ -39,8 +38,9 @@ func Plan(
 		Cleanup:    func() { removeScratch(ctx.Tmp) },
 	}
 	PrependArgs(d, ctx, plan)
+	plan.Env = append(plan.Env, ctx.Tools.Env...)
 
-	if err := injectWith(d, ctx, plan, injected, extra); err != nil {
+	if err := injectWithTools(d, ctx, plan, extra); err != nil {
 		plan.Cleanup()
 		return nil, err
 	}

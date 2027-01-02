@@ -15,7 +15,7 @@ import (
 func TestApplyStep_RefusesAnUnknownVerb(t *testing.T) {
 	ctx := scratch(t)
 
-	_, err := spawnplan.Plan(probe(t, "config_injection:\n  - telepathy: {}\n"), ctx, nil, nil, nil)
+	_, err := spawnplan.Plan(probe(t, "config_injection:\n  - telepathy: {}\n"), ctx, nil, nil)
 
 	require.ErrorIs(t, err, stepverb.ErrUnknownVerb)
 	assert.NoDirExists(t, ctx.Tmp, "a refused plan must not leave its spawn dir behind")

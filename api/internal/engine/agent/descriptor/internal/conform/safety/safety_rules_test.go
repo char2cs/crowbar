@@ -39,18 +39,18 @@ func TestSafetyRules_AShellWithAFixedScriptIsOnlyAWarning(t *testing.T) {
 
 func TestSafetyRules_AUserValueInACurlHookCommandIsAnError(t *testing.T) {
 	summary := validate(complete(
-		"mcp_injection:\n  - pass_arg: { arg: -c, value: 'x=\"{hook_curl} {hook_url}/a?cwd={cwd}\"' }\n",
+		"context_inject:\n  - pass_arg: { arg: -c, value: 'x=\"{hook_curl} {hook_url}/a?cwd={cwd}\"' }\n",
 	))
 
 	finding := findingFor(t, summary, "hooks.unsafe_placeholder")
 
-	assert.Equal(t, "mcp_injection[0].pass_arg.value", finding.Path)
+	assert.Equal(t, "context_inject[0].pass_arg.value", finding.Path)
 	assert.Contains(t, finding.Message, "{cwd}")
 }
 
 func TestSafetyRules_TheCurlHookPlaceholdersAreAccepted(t *testing.T) {
 	summary := validate(complete(
-		"mcp_injection:\n  - pass_arg: { arg: -c, value: 'x=\"{hook_curl} {hook_url}/a -H s:{segid}:{provider} {scope_flags}\" y={cwd_json}' }\n",
+		"context_inject:\n  - pass_arg: { arg: -c, value: 'x=\"{hook_curl} {hook_url}/a -H s:{segid}:{provider} {scope_flags}\" y={cwd_json}' }\n",
 	))
 
 	assert.True(t, summary.OK(), "%+v", summary.Findings)
@@ -58,13 +58,13 @@ func TestSafetyRules_TheCurlHookPlaceholdersAreAccepted(t *testing.T) {
 
 func TestSafetyRules_TheRelayHookWiringIsRefusedWithTheReplacement(t *testing.T) {
 	reportValue := validate(complete(
-		"mcp_injection:\n  - pass_arg: { arg: -c, value: 'x=\"{crowbar_hook} hook tool_pre --segment {segid}\"' }\n",
+		"context_inject:\n  - pass_arg: { arg: -c, value: 'x=\"{crowbar_hook} hook tool_pre --segment {segid}\"' }\n",
 	))
 
 	finding := findingFor(t, reportValue, "hooks.relay_retired")
 
 	assert.Equal(t, report.SeverityError, finding.Severity)
-	assert.Equal(t, "mcp_injection[0].pass_arg.value", finding.Path)
+	assert.Equal(t, "context_inject[0].pass_arg.value", finding.Path)
 	assert.Equal(t, "post hooks to {hook_url}/<event> (HTTP) or through {hook_curl}", finding.Hint)
 	assert.NotContains(t, rulesOf(reportValue), "template.unknown_var", "one cause, one finding")
 }
