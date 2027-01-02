@@ -71,9 +71,9 @@ mod tests {
     fn the_shadow_of_the_raised_ground_runs_out(cx: &mut TestAppContext) {
         let mut screen = Screen::with_panel(cx);
         screen.turn_to_files();
-        let cuts = screen.cx.update(|window, _| shadow_cuts(window));
-        assert!(!cuts.is_empty());
-        assert!(cuts.iter().all(|cut| *cut == px(0.0)), "{cuts:?}");
+        let mut cuts = screen.cx.update(|window, _| shadow_cuts(window));
+        cuts.dedup();
+        assert_eq!(cuts, [px(0.0)]);
     }
 
     #[gpui::test]

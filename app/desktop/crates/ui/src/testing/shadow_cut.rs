@@ -1,4 +1,4 @@
-use gpui::{Bounds, Pixels, ScaledPixels, Size, Window, px};
+use gpui::{Bounds, Pixels, Point, ScaledPixels, Size, Window, px};
 
 #[must_use]
 pub fn shadow_cuts(window: &Window) -> Vec<Pixels> {
@@ -15,7 +15,7 @@ fn cut(
     (reach, mask): (Bounds<ScaledPixels>, Bounds<ScaledPixels>),
     screen: Size<ScaledPixels>,
 ) -> ScaledPixels {
-    let reach = reach.intersect(&Bounds::new(Default::default(), screen));
+    let reach = reach.intersect(&Bounds::new(Point::default(), screen));
     let above = mask.top() - reach.top();
     let below = reach.bottom() - mask.bottom();
     above.max(below).max(ScaledPixels::default())

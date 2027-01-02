@@ -137,11 +137,9 @@ mod tests {
         let spaces = ["home", "work", "play"].map(|name| (project("here", name), Vec::new()));
         let mut screen = Screen::open(cx, Shell::new(spaces.to_vec()));
         let cuts = |screen: &mut Screen<'_>| {
-            screen.cx.update(|window, _| {
-                let mut cuts = shadow_cuts(window);
-                cuts.dedup();
-                cuts
-            })
+            let mut cuts = screen.cx.update(|window, _| shadow_cuts(window));
+            cuts.dedup();
+            cuts
         };
         assert_eq!(cuts(&mut screen), [px(0.0)], "the chosen space");
         on_the_way(&mut screen, 0.4);

@@ -55,7 +55,8 @@ const many: SlotChoice[] = Array.from({ length: 8 }, (_, at) => ({
   label: at === 1 ? 'Beta' : `Choice ${at}`,
   enabled: true,
 }))
-const trigger = () => screen.getByRole('button', { name: /^Branch(: |$)/ })
+const trigger = () =>
+  screen.getByRole('button', { name: (said) => said.split(':')[0] === 'Branch' })
 const open = () => userEvent.click(trigger())
 const search = () => screen.queryByRole('textbox', { name: 'Search Branch' })
 const listbox = () => screen.getByRole('listbox', { name: 'Options' })
