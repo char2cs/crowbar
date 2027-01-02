@@ -125,6 +125,17 @@ func (f *fakeEngine) RemoveDescriptor(
 	return f.err
 }
 
+func (f *fakeEngine) PlaceSlashCatalog(
+	_ context.Context,
+	_ string,
+	_ string,
+) (
+	catalog agent.SlashCatalog,
+	err error,
+) {
+	return agent.SlashCatalog{}, f.err
+}
+
 func (f *fakeEngine) SlashCatalog(
 	_ context.Context,
 	_ string,
@@ -162,5 +173,5 @@ func TestNewServesTheEngineProviders(t *testing.T) {
 func newUsecase(
 	engine *fakeEngine,
 ) provider.Usecase {
-	return provider.New(engine, engine, engine, engine, engine, engine)
+	return provider.New(engine, engine, engine, engine, engine, engine, nil)
 }

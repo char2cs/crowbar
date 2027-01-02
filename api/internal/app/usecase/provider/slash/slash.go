@@ -14,4 +14,20 @@ type Slash interface {
 		view providerview.SlashCatalogView,
 		err error,
 	)
+	SpaceCatalog(
+		ctx context.Context,
+		spaceID string,
+		providerID string,
+	) (
+		view providerview.SlashCatalogView,
+		err error,
+	)
+	CheckoutCatalog(
+		ctx context.Context,
+		threadID string,
+		providerID string,
+	) (
+		view providerview.SlashCatalogView,
+		err error,
+	)
 }

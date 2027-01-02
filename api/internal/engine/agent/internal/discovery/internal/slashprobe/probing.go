@@ -17,7 +17,10 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port/process"
 )
 
-const catalogUnavailablePrefix = "Plugin skills could not be listed: "
+const (
+	catalogUnavailablePrefix = "Plugin skills could not be listed: "
+	completenessDeclared     = "declared"
+)
 
 type probing struct {
 	exec  Executor
@@ -54,6 +57,20 @@ func (p *probing) Probe(
 	}
 	probed.Items = append(static, probed.Items...)
 	return probed, nil
+}
+
+func (p *probing) Declared(
+	d *descriptor.Descriptor,
+	cwd string,
+) slash.Catalog {
+	if d == nil || d.Presentation.SlashCatalog == nil {
+		return slash.Catalog{Completeness: string(descriptor.CatalogCompletenessComplete)}
+	}
+	return slash.Catalog{
+		ProviderID:   d.ID,
+		Completeness: completenessDeclared,
+		Items:        slashtext.StaticItems(d.Presentation.SlashCatalog, cwd),
+	}
 }
 
 func (p *probing) probeWith(
