@@ -21,6 +21,7 @@ const PAGES = {
   'active-sessions': 'Active sessions',
   extensions: 'All extensions',
 }
+const FINGER = 44
 const GROUPS = ['Client', 'Engine', 'Extensions']
 const MOVED = [id('root:host'), id('root:mode'), id('root:theme')]
 
@@ -32,6 +33,7 @@ export default {
     await openHosts(phone)
     await phone.tap(id('rail-settings'))
     await phone.see(id('root:terminal'))
+    await closesUnderAFinger(phone)
     await listsItsPages(phone)
     await shareTheLevel(scene)
     await returnToTheRoot(phone)
@@ -93,6 +95,7 @@ async function returnToTheRoot(phone) {
 async function changeTheTheme(phone) {
   phone.step(`change the theme of ${SPACES[0]}`)
   await openTheme(phone)
+  await closesUnderAFinger(phone)
   await chooseTheMode(phone)
   const { value: before } = await phone.read(id('strength'))
   assert(before, 'the strength says how much it is')
@@ -110,6 +113,12 @@ async function changeTheTheme(phone) {
   await openTheme(phone)
   await phone.see(SECOND_COLOUR)
   await phone.see(says('Colour strength'))
+}
+
+async function closesUnderAFinger(phone) {
+  const { area } = await phone.read(id('close'))
+  const isRoomy = Math.min(area.width, area.height) >= FINGER
+  assert(isRoomy, `a finger needs ${FINGER} x ${FINGER}, Close has ${area.width} x ${area.height}`)
 }
 
 async function openTheme(phone) {
