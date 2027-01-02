@@ -107,6 +107,20 @@ mod tests {
     }
 
     #[test]
+    fn a_page_that_asked_before_it_registered_hears_it_too() {
+        let mut f = fixture();
+        show(&mut f);
+        let follow = PaneFrame::Subscribe {
+            id: RequestId::new(1),
+            event: EventName::new(BACK).unwrap(),
+        };
+        f.post("r", &protocol::encode(&follow).unwrap());
+        register(&mut f, "r", REVIEW);
+        come_back(&mut f, "local");
+        assert_eq!((loads(&f), told(&f)), (1, 1));
+    }
+
+    #[test]
     fn a_page_that_is_there_stays_and_hears_it_when_it_asked_to() {
         let mut f = fixture();
         show(&mut f);
