@@ -36,9 +36,13 @@ func Page(
 	if err != nil {
 		return scan.Page{}, err
 	}
+	lines, err := linesIn(git, dir, paths)
+	if err != nil {
+		return scan.Page{}, err
+	}
 	page.Files = make([]scan.ChangedFile, 0, len(paths))
 	for _, path := range paths {
-		page.Files = append(page.Files, newFile(path, binaries))
+		page.Files = append(page.Files, newFile(path, binaries, lines[path]))
 	}
 	return page, nil
 }
@@ -46,10 +50,11 @@ func Page(
 func newFile(
 	path string,
 	binaries map[string]struct{},
+	lines int,
 ) (
 	file scan.ChangedFile,
 ) {
-	file = scan.ChangedFile{Path: path, Status: scan.StatusUntracked, Hunks: []scan.HunkShape{}}
+	file = scan.ChangedFile{Path: path, Status: scan.StatusUntracked, Additions: lines, Hunks: []scan.HunkShape{}}
 	if _, file.IsBinary = binaries[path]; file.IsBinary {
 		file.Additions, file.Deletions = uncounted, uncounted
 	}

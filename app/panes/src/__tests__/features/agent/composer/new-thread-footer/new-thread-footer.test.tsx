@@ -150,6 +150,32 @@ describe('NewThreadFooter', () => {
     expect(loads.loadChoices).toHaveBeenCalledOnce()
   })
 
+  it('opens it again when the import is chosen again, also for a card that stayed', async () => {
+    drafting('import')
+    render(<NewThreadFooter {...SHOWN} />)
+    feed([importing])
+    await screen.findByRole('option', { name: 'main' })
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(listed()).toBeNull())
+
+    act(() => forgetFooterValues(SHOWN.draftId))
+
+    expect(await screen.findByRole('option', { name: 'main' })).toBeTruthy()
+  })
+
+  it('opens it again when the answers went away under the open list', async () => {
+    drafting('import')
+    render(<NewThreadFooter {...SHOWN} />)
+    feed([importing])
+    await screen.findByRole('option', { name: 'main' })
+
+    feed([], { waiting: ['git'], didNotAnswer: [] })
+    expect(listed()).toBeNull()
+    feed([importing])
+
+    expect(await screen.findByRole('option', { name: 'main' })).toBeTruthy()
+  })
+
   it.each([
     ['a new thread', 'new', {}, true],
     ['a card out of sight', 'import', {}, false],

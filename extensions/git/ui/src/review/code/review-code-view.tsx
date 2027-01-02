@@ -14,10 +14,10 @@ function markScroller(node: HTMLDivElement | null): void {
 function ReviewCodeViewSurface(props: ReviewCodeViewProps) {
   const { wsId, commit } = props
   const surface = useReviewSurface(props)
-  const { binaries, annotations, patchWindow, options, headerHeight, renderHeader } = surface
-  const style = { '--rv-file-header': `${headerHeight}px` } as CSSProperties
+  const { binaries, annotations, patchWindow, options, header, renderHeader } = surface
+  const style = { '--rv-file-header': `${header.height}px` } as CSSProperties
   return (
-    <div className="rv-code-view" style={style}>
+    <div className="rv-code-view" data-header-rows={header.rows} style={style}>
       {binaries.length > 0 && <ReviewBinaryFiles files={binaries} scope={{ wsId, commit }} />}
       <DiffCodeView<ReviewThread>
         ref={patchWindow.handleRef}

@@ -20,6 +20,10 @@ export const useHeldFooterValues = values.useValue
 
 const useAutoOpened = create<Record<string, true | undefined>>()(() => ({}))
 
+export function useHasAutoOpened(draftId: string): boolean {
+  return useAutoOpened((opened) => opened[draftId] === true)
+}
+
 export function claimAutoOpen(draftId: string): boolean {
   if (useAutoOpened.getState()[draftId]) return false
   useAutoOpened.setState({ [draftId]: true })

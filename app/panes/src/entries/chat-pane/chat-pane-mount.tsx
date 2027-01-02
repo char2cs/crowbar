@@ -20,11 +20,13 @@ import { closeModelPickers } from '@/features/agent/controls/model/model-picker-
 import { draftOf } from '../document/draft-target'
 import { announced } from './draft/announced'
 import { followSlotFeed } from '@/features/agent/composer/slot/slot-feed'
+import { forgetFooterValues } from '@/features/agent/composer/new-thread-footer/feed/footer-values'
 import { followFooterFeed } from '@/features/agent/composer/new-thread-footer/feed/footer-feed'
 import { FontStyleInjector } from '@/features/settings/components/font-style-injector'
 
 export class ChatPaneMount {
   private root: Root | null = null
+  private asked?: string
   private stopFooter: (() => void) | null = null
   private stopSlots: (() => void) | null = null
 
@@ -67,10 +69,18 @@ export class ChatPaneMount {
     if (!next) return
     if (next !== chatSession.getState().chatId) return this.seat(next, params)
     holdTarget(next, params)
+    this.startAnew(next, params.asked)
+  }
+
+  private startAnew(chatId: string, asked: string | undefined): void {
+    if (!asked || asked === this.asked) return
+    this.asked = asked
+    forgetFooterValues(chatId)
   }
 
   private seat(chatId: string, params: PaneParams): void {
     const seat = chatSession.getState().seat + 1
+    this.asked = params.asked
     chatSession.setState({ chatId, seat, active: false, ...composerOf(params) })
     closeModelPickers()
     seedPane(chatId, params.spaceId)
