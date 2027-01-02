@@ -30,7 +30,8 @@ final class CardDragTests: XCTestCase {
     let stage = Stage.lit()
     stage.window.isHidden = false
     let card = RunningCard(over: stage.view, symbols: SymbolShelf(.main), say: { _ in })
-    card.show(try Contract.read("requests", "newThread"))
+    let asked: NewThreadRequest = try Contract.read("requests", "newThread")
+    card.show(asked)
     let pan = SlideTests.HeldPan(.began, speed: CGPoint(x: 0, y: -100))
     let drag = CardDrag(on: card, pan: pan)
     drag.drag()

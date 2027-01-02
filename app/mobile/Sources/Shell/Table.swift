@@ -62,7 +62,10 @@ struct Table {
       "menu": each(MenuRequest.self) { menu.show($0) },
       "screenChanged": only { screen.announce() },
       "newThread": each(NewThreadRequest.self) { card.show($0) },
-      "hideNewThread": only { card.hide() },
+      "hideNewThread": only { card.isHidden = true },
+      "running": each(RunningContent.self) { card.show($0) },
+      "placeRunning": each(RunningPlace.self) { card.move($0) },
+      "hideRunning": only { card.isHidden = true },
       "headerButtons": each(HeaderRequest.self) { header.follow($0.buttons) },
       "notes": each(NotesRequest.self) { notes.follow($0.notes) },
     ]

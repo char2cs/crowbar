@@ -1,20 +1,33 @@
 import UIKit
 
 final class RunningCard: GlassLayer {
-  private static let response: TimeInterval = 0.34
   private static let dimmed: CGFloat = 0.22
-  private static let faded: TimeInterval = 0.25
+  private static let searchTop: CGFloat = 6
+  private static let searchSide: CGFloat = 14
+  private static let listTop: CGFloat = 60
 
   let surface = CardSurface(frame: .zero)
   let controls: CardControls
+  let list: RunningList
+  let search: CardSearch
   let dim = UIControl()
   private(set) var progress: CGFloat = 0
   private(set) var rest = CardPull.Rest.closed
+  private let say: Message.Say
+  private var spot: RunningPlace?
+  private var computer: String?
+  private var told: Message?
   private var motion: UIViewPropertyAnimator?
   private var drag: CardDrag?
 
+  private var page: CGRect { spot?.page.rect ?? bounds }
+
   private var shape: CardShape {
-    CardShape(screen: bounds.size, control: CardControls.height(for: traitCollection))
+    CardShape(
+      screen: page.size,
+      control: CardControls.height(for: traitCollection),
+      rows: list.plan.closedHeight
+    )
   }
 
   init(
@@ -22,7 +35,10 @@ final class RunningCard: GlassLayer {
     symbols: SymbolShelf,
     say: @escaping Message.Say
   ) {
+    self.say = say
     controls = CardControls(symbols: symbols, say: say)
+    list = RunningList(symbols: symbols, say: say)
+    search = CardSearch(say: say)
     super.init(over: host)
     layer.zPosition = 0
     host.insertSubview(self, at: 0)
@@ -36,11 +52,12 @@ final class RunningCard: GlassLayer {
       UIAction { [weak self] _ in self?.settle(to: self?.rest == .closed ? .raised : .closed) },
       for: .primaryActionTriggered
     )
+    controls.chevron.accessibilityLabel = "Show every working thread"
+    list.pull = { [weak self] in self?.settle(to: .raised) }
     addSubview(dim)
     addSubview(surface)
-    surface.glass.contentView.addSubview(controls)
+    for part in [list, search, controls] { surface.glass.contentView.addSubview(part) }
     drag = CardDrag(on: self)
-    announce()
     registerForTraitChanges(GlassText.traits, action: #selector(setNeedsLayout))
   }
 
@@ -49,7 +66,7 @@ final class RunningCard: GlassLayer {
 
   override func layoutSubviews() {
     super.layoutSubviews()
-    dim.frame = bounds
+    dim.frame = page
     guard motion?.state != .active else { return }
     stand(at: rest.rawValue)
   }
@@ -63,13 +80,34 @@ final class RunningCard: GlassLayer {
     }
   }
 
-  func hide() {
-    isHidden = true
+  func show(_ content: RunningContent) {
+    let isElsewhere = computer.map { $0 != content.computer } ?? false
+    computer = content.computer
+    let isStanding = !isHidden
+    controls.show(content.newThread)
+    search.show(content.search)
+    list.show(content)
+    isHidden = false
+    setNeedsLayout()
+    guard isStanding else { return layoutIfNeeded() }
+    settle(to: isElsewhere ? .closed : rest)
+  }
+
+  func move(_ next: RunningPlace) {
+    spot = next
+    alpha = next.opacity
+    let cut = CALayer()
+    cut.backgroundColor = UIColor.black.cgColor
+    cut.frame = next.clip.rect
+    layer.mask = next.clip == next.page ? nil : cut
+    setNeedsLayout()
+    layoutIfNeeded()
   }
 
   func follow(_ colors: Palette) {
     surface.ground.backgroundColor = colors.surface.ink
     controls.follow(colors.onAccent.ink)
+    list.follow(colors)
   }
 
   func grab() -> CardPull {
@@ -93,25 +131,15 @@ final class RunningCard: GlassLayer {
     motion?.stopAnimation(true)
     let from = progress
     rest = next
-    announce()
-    guard !UIAccessibility.isReduceMotionEnabled else { return crossFade(to: next) }
-    let spring = UISpringTimingParameters(
-      duration: Self.response,
-      bounce: 0,
-      initialVelocity: CGVector(dx: 0, dy: push)
-    )
-    let settling = UIViewPropertyAnimator(duration: Self.response, timingParameters: spring)
-    settling.addAnimations { [self] in
-      place(next.rawValue)
-      controls.fade(from: from, to: next.rawValue)
-    }
-    motion = settling
-    settling.startAnimation()
-  }
-
-  private func crossFade(to next: CardPull.Rest) {
-    UIView.transition(with: self, duration: Self.faded, options: .transitionCrossDissolve) {
-      [weak self] in self?.stand(at: next.rawValue)
+    dim.isUserInteractionEnabled = next == .raised
+    accessibilityViewIsModal = next == .raised
+    controls.chevron.accessibilityLabel =
+      next == .raised ? "Show less" : "Show every working thread"
+    if next == .closed { search.rest() }
+    tell()
+    motion = CardSpring.run(on: self, push: push) { [weak self] in
+      self?.place(next.rawValue)
+      self?.controls.fade(from: from, to: next.rawValue)
     }
   }
 
@@ -124,24 +152,38 @@ final class RunningCard: GlassLayer {
   private func place(_ value: CGFloat) {
     progress = value
     let shape = shape
-    surface.frame = shape.frame(at: value)
+    surface.frame = shape.frame(at: value).offsetBy(dx: page.minX, dy: page.minY)
     surface.layoutIfNeeded()
+    let raised = min(max(value, 0), 1)
+    let (width, height) = (surface.bounds.width, surface.bounds.height)
+    let top = CardShape.above + (Self.listTop - CardShape.above) * raised
+    let bottom = height - shape.control - CardShape.below
+    list.frame = CGRect(x: 0, y: top, width: width, height: max(0, bottom - top))
+    list.lay(at: value)
+    search.frame = CGRect(
+      x: Self.searchSide,
+      y: Self.searchTop,
+      width: width - Self.searchSide - Self.searchSide,
+      height: shape.control
+    )
+    search.alpha = raised
     controls.frame = CGRect(
       x: CardShape.inset,
-      y: surface.bounds.height - CardShape.inset - shape.control,
-      width: surface.bounds.width - CardShape.inset - CardShape.inset,
+      y: height - CardShape.inset - shape.control,
+      width: width - CardShape.inset - CardShape.inset,
       height: shape.control
     )
     controls.layoutIfNeeded()
     controls.turn(value)
     surface.fill(value)
-    dim.alpha = min(max(value, 0), 1) * Self.dimmed
+    dim.alpha = raised * Self.dimmed
+    tell()
   }
 
-  private func announce() {
-    let isRaised = rest == .raised
-    dim.isUserInteractionEnabled = isRaised
-    accessibilityViewIsModal = isRaised
-    controls.chevron.accessibilityLabel = isRaised ? "Show less" : "Show every working thread"
+  private func tell() {
+    let next = Message.runningStands(height: Double(shape.closed), raised: rest == .raised)
+    guard told != next, !isHidden else { return }
+    told = next
+    say(next)
   }
 }

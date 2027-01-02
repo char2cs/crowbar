@@ -10,7 +10,8 @@ final class RunningCardTests: XCTestCase {
     stage.window.isHidden = false
     let card = RunningCard(over: stage.view, symbols: SymbolShelf(.main), say: { _ in })
     XCTAssertTrue(card.isHidden)
-    card.show(try Contract.read("requests", "newThread"))
+    let asked: NewThreadRequest = try Contract.read("requests", "newThread")
+    card.show(asked)
     XCTAssertFalse(card.isHidden)
     XCTAssertEqual(card.surface.frame, CGRect(x: 10, y: 706, width: 380, height: 84))
     XCTAssertEqual(card.controls.frame, CGRect(x: 17, y: 17, width: 346, height: 50))
@@ -19,7 +20,7 @@ final class RunningCardTests: XCTestCase {
       let touched = stage.view.hitTest(point, with: nil)
       XCTAssertEqual(touched !== stage.view, isTaken, "\(point)")
     }
-    card.hide()
+    card.isHidden = true
     XCTAssertTrue(card.isHidden)
   }
 
@@ -28,7 +29,8 @@ final class RunningCardTests: XCTestCase {
     let stage = Stage.lit()
     stage.window.isHidden = false
     let card = RunningCard(over: stage.view, symbols: SymbolShelf(.main), say: { _ in })
-    card.show(try Contract.read("requests", "newThread"))
+    let asked: NewThreadRequest = try Contract.read("requests", "newThread")
+    card.show(asked)
     XCTAssertFalse(card.accessibilityPerformEscape())
     card.controls.chevron.sendActions(for: .primaryActionTriggered)
     XCTAssertEqual(card.rest, .raised)
@@ -54,7 +56,7 @@ final class RunningCardTests: XCTestCase {
     let look: LookRequest = try Contract.read("requests", "look")
     card.show(request)
     card.settle(to: .raised)
-    card.hide()
+    card.isHidden = true
     card.show(request)
     XCTAssertEqual(card.rest, .raised)
     card.follow(look.colors)

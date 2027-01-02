@@ -6,11 +6,16 @@ struct CardShape: Equatable {
   private static let edge: CGFloat = 10
   private static let top: CGFloat = 58
   private static let sides: CGFloat = 2
+  static let above: CGFloat = 14
+  static let below: CGFloat = 25
 
   let screen: CGSize
   let control: CGFloat
+  var rows: CGFloat = 0
 
-  var closed: CGFloat { control + Self.inset * Self.sides }
+  var closed: CGFloat {
+    rows == 0 ? control + Self.inset * Self.sides : Self.above + rows + control + Self.below
+  }
   var travel: CGFloat { screen.height - Self.top - Self.edge - closed }
 
   func frame(at progress: CGFloat) -> CGRect {
