@@ -88,3 +88,26 @@
 .agent-chat .work-group-fold .tool-call-subject {
   font-size: calc(11.5px * var(--app-ui-scale));
 }
+
+.agent-chat .step-lines {
+  display: flex;
+  flex-direction: column;
+}
+
+.agent-chat .step-lines-earlier {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted-foreground);
+  font-size: calc(13px * var(--app-ui-scale));
+  cursor: pointer;
+}
+
+.agent-chat .step-lines .tool-glyph {
+  display: none;
+}

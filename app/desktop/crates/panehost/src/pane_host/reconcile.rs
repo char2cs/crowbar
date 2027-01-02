@@ -10,6 +10,7 @@ pub use focus::keyboard::Keyboard;
 pub use focus::overlays::Overlays;
 pub use layout_snapshot::LayoutSnapshot;
 pub use pane_window::PaneWindow;
+pub use pane_window::ground::Ground;
 pub use pane_window::window_look::WindowLook;
 pub(crate) use report::failures::Failures;
 pub use report::pane_display::PaneDisplay;

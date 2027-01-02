@@ -3,8 +3,10 @@ use std::rc::Rc;
 use gpui::{App, Window};
 use sheet::{Frame, Request, Running, RunningPlace};
 use stage::Page;
+use ui::{Surface, Theme};
 
 use crate::phone::shown::phone_view::PhoneView;
+use crate::phone::swift::said::look::color;
 
 impl PhoneView {
     pub(crate) fn say_running(
@@ -18,6 +20,7 @@ impl PhoneView {
             return self.place_the_card(Request::HideRunning);
         };
         self.say_what_runs(running);
+        self.say_the_ground_of_the_card(place.page, window, cx);
         self.place_the_card(Request::PlaceRunning(place));
     }
 
@@ -67,6 +70,12 @@ impl PhoneView {
             page,
             clip: column.seen,
             opacity: self.threads.read(cx).share_of_the_lists() * (1.0 - list.shade),
+            come: stage.come(),
+            veil: color(
+                Theme::of(window, cx)
+                    .palette(Surface::Ground)
+                    .pane_chrome_bg(),
+            ),
         })
     }
 }
@@ -76,12 +85,24 @@ mod tests {
     use gpui::{TestAppContext, px};
     use sheet::HeldRow;
     use sidebar::DemoShell;
+    use ui::Vibrancy;
 
     use super::*;
     use crate::phone::route::Route;
     use crate::phone::shown::test_support::opened::{Opened, open, open_with};
 
     const PHONE: gpui::Pixels = px(402.0);
+
+    #[gpui::test]
+    fn the_card_has_the_veil_of_the_page_it_lies_on(cx: &mut TestAppContext) {
+        let mut opened = open(cx, (Route::default(), PHONE));
+        let veiled = |cx: &mut App| Theme::app(cx).with_vibrancy(Vibrancy::Veiled).install(cx);
+        opened.window.update(|_, cx| veiled(cx));
+        opened.paint("inv");
+        opened.settle();
+        let place = opened.card().expect("a card");
+        assert!(place.veil.alpha < 1.0, "{place:?}");
+    }
 
     #[gpui::test]
     fn the_card_moves_with_the_list_and_is_cut_where_a_thread_lies(cx: &mut TestAppContext) {
@@ -113,6 +134,35 @@ mod tests {
         opened.tell(r#"{"kind":"seekRunning","text":"no such thread"}"#);
         opened.settle();
         assert_eq!(opened.times_running_was_said(), said + 1);
+    }
+
+    #[gpui::test]
+    fn the_card_is_handed_the_ground_of_the_page_and_again_when_it_changes(
+        cx: &mut TestAppContext
+    ) {
+        let mut opened = open(cx, (Route::default(), PHONE));
+        let grounds = |opened: &Opened| {
+            opened.spoken.all(|said| match said {
+                Request::RunningGround(ground) => Some(ground.clone()),
+                _ => None,
+            })
+        };
+        let plain = grounds(&opened);
+        assert_eq!(plain.len(), 1);
+        opened.change();
+        opened.settle();
+        assert_eq!(
+            grounds(&opened).len(),
+            1,
+            "the same ground is not sent again"
+        );
+        opened.paint("inv");
+        opened.settle();
+        let painted = grounds(&opened);
+        assert_eq!(painted.len(), 2);
+        assert_ne!(painted.last(), plain.last());
+        let place = opened.card().expect("a card");
+        assert!(place.come <= 0.0 && place.veil.alpha > 0.0, "{place:?}");
     }
 
     #[gpui::test]

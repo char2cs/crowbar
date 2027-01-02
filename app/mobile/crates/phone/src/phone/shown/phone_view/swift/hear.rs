@@ -21,9 +21,19 @@ impl PhoneView {
         if let Some(wish) = self.wish_of(answer) {
             return self.answer_wish(&wish, answer, cx);
         }
+        self.hear_on_the_pages(answer, window, cx);
+    }
+
+    fn hear_on_the_pages(
+        &mut self,
+        answer: &Answer,
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) {
         match answer {
             Answer::Slide { .. } => self.slide(answer, window, cx),
             Answer::Keyboard { .. } => self.follow_the_keyboard(answer, window, cx),
+            Answer::KeyboardPutAway => self.take_the_keyboard_from_the_pages(cx),
             Answer::Surroundings { .. } => self.follow_the_device(answer, window, cx),
             Answer::NewThread
             | Answer::OpenRunning { .. }
@@ -38,8 +48,8 @@ impl PhoneView {
             | Answer::PressButton { .. }
             | Answer::PickPlace { .. }
             | Answer::Closed { .. }
-            | Answer::Carry { .. }
             | Answer::Landed => self.tell_both(answer, window, cx),
+            Answer::Carry { row, at, phase } => drop(self.carry(row, (*at, *phase), cx)),
             Answer::MenuClosed { .. }
             | Answer::Press { .. }
             | Answer::AddFiles { .. }

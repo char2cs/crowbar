@@ -23,16 +23,15 @@ final class RunningHeading: UIView {
 
   func show(
     _ space: RunningSpace,
-    colors: Palette?,
+    in style: RunningStyle,
     symbols: SymbolShelf
   ) {
-    let plain = CrowbarFont.uiFont(size: Self.words, weight: .semibold)
-    name.font = UIFontMetrics(forTextStyle: .subheadline)
-      .scaledFont(for: plain, compatibleWith: traitCollection)
-    name.textColor = RunningRowView.ink(.muted, in: colors)
+    let size = Self.words * CGFloat(style.text.scale)
+    name.font = CrowbarFont.uiFont(size: size, weight: .semibold)
+    name.textColor = RunningRowView.ink(.muted, in: style.colors)
     name.text = space.name
     tile?.removeFromSuperview()
-    let drawn = RunningTileView(space.tile, colors: colors, symbols: symbols)
+    let drawn = RunningTileView(space.tile, colors: style.colors, symbols: symbols)
     drawn.transform = CGAffineTransform(
       scaleX: Self.mark / RunningTileView.side,
       y: Self.mark / RunningTileView.side

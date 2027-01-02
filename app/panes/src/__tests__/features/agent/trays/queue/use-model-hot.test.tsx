@@ -9,7 +9,7 @@ import { ledger } from '@/__tests__/__fixtures__/transcript/ledger-rows'
 const push = (row: LedgerRow) => act(() => void applyFeedFrame('chat-1', { type: 'row', row }))
 
 beforeEach(() => {
-  chatStore.setState({ feeds: {}, outbox: {} })
+  chatStore.setState({ feeds: {}, sending: {}, refused: {} })
   openFeed('chat-1')
   applyFeedFrame('chat-1', { type: 'ready', epoch: 'e1' })
 })

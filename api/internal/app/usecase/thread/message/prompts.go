@@ -14,6 +14,10 @@ type Prompts interface {
 		submission promptview.SubmissionView,
 		err error,
 	)
+	SendQueued(
+		ctx context.Context,
+		id string,
+	) error
 	Retract(
 		ctx context.Context,
 		id string,

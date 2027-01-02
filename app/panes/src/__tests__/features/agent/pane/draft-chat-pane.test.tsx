@@ -1,5 +1,6 @@
 import { act, createEvent, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { dockRoomsDuring } from '@/__tests__/__fixtures__/shell/dock-frames'
+import { enterSheetShell, leaveSheetShell } from '@/__tests__/__fixtures__/shell/sheet-shell'
 import { setDevice } from '@/__tests__/__fixtures__/shell/set-device'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -13,7 +14,7 @@ import { seedChatPaneRecord } from '@/__tests__/__fixtures__/panes/view-state'
 import { observeResizes, rect } from '@/__tests__/__fixtures__/transcript/transcript-layout'
 import { resetWindowPaneStoreForTests } from '@/__tests__/__fixtures__/panes/window-pane-store'
 import { readDraft } from '@/features/agent/composer/draft/persist/draft-persistence'
-import * as outbox from '@/features/agent/stores/outbox/chat-outbox'
+import * as sender from '@/features/agent/stores/sending/prompt-sender'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { provider } from '@/__tests__/__fixtures__/chat/agent-chat'
 import { forgetDraftFiles } from '@/features/agent/composer/draft/persist/draft-file'
@@ -26,6 +27,7 @@ import {
   grabbed,
   listed,
   notes,
+  offerTrees,
   pane,
   pasteEvent,
   pipKeys,
@@ -102,26 +104,8 @@ describe('DraftChatPane', () => {
     const chip = screen.getByRole('textbox', { name: 'Branch name' })
     const follows = (node: HTMLElement) =>
       Boolean(chip.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING)
-    expect(follows(screen.getByRole('button', { name: 'Attach' }))).toBe(true)
+    expect(follows(screen.getByRole('button', { name: 'Add to this message' }))).toBe(true)
     expect(follows(start())).toBe(true)
-    useFooterFeed.setState({ footers: [] })
-  })
-
-  it('hands the keyboard to the message box after a footer choice', async () => {
-    const value = [{ value: 'tree', label: 'this worktree', enabled: true }]
-    const field = {
-      id: 'where',
-      label: 'Where',
-      kind: { kind: 'select' as const, value: { kind: 'fixed' as const, value } },
-      required: false,
-    }
-    useFooterFeed.setState({ footers: [{ extensionId: 'git', fields: [field], submit: 'git.go' }] })
-    render(pane())
-
-    await userEvent.click(screen.getByRole('button', { name: 'Where' }))
-    await userEvent.click(screen.getByRole('option', { name: 'this worktree' }))
-
-    expect(screen.getByRole('textbox', { name: 'New thread' })).toHaveFocus()
     useFooterFeed.setState({ footers: [] })
   })
 
@@ -329,6 +313,25 @@ describe('DraftChatPane', () => {
     expect(document.activeElement === box()).toBe(focused)
   })
 
+  it.each([
+    ['hands the keyboard to the message box', 'computer', false, true],
+    ['leaves a keyboard down that was put away', 'phone', false, false],
+    ['keeps the keyboard that was up', 'phone', true, true],
+  ] as const)('%s after a footer choice', async (_name, device, isWrittenIn, comesBack) => {
+    setDevice(device)
+    const shell = device === 'phone' ? enterSheetShell('places') : undefined
+    offerTrees()
+    render(pane())
+    act(() => (isWrittenIn ? grabbed.editor!.tf.focus() : box().blur()))
+
+    await userEvent.click(screen.getByRole('button', { name: 'Where' }))
+    const pick = () => userEvent.click(screen.getByRole('option', { name: 'this worktree' }))
+    await (shell ? shell.answer({ kind: 'pickPlace', place: 'tree' }) : pick())
+    expect(document.activeElement === box()).toBe(comesBack)
+    useFooterFeed.setState({ footers: [] })
+    leaveSheetShell()
+  })
+
   it('keeps the prompt on screen while it is sending and after a refusal', async () => {
     let refuse = () => {}
     vi.spyOn(promote, 'promoteDraftThread').mockImplementation(
@@ -357,12 +360,12 @@ describe('DraftChatPane', () => {
     expect(screen.getByText('b.txt')).toBeInTheDocument()
   })
 
-  it('opens the file picker from the Attach button', () => {
+  it('opens the file picker from the plus', async () => {
     render(pane())
     const opened = vi.spyOn(screen.getByLabelText('Attach files') as HTMLInputElement, 'click')
 
-    fireEvent.click(screen.getByRole('button', { name: 'Attach' }))
-
+    await userEvent.click(screen.getByRole('button', { name: 'Add to this message' }))
+    await userEvent.click(await screen.findByRole('menuitem', { name: /attach files/i }))
     expect(opened).toHaveBeenCalledOnce()
   })
 
@@ -380,7 +383,7 @@ describe('DraftChatPane', () => {
 
     expect(spy.mock.calls[0]![1].files).toMatchObject([{ name: 'a.txt' }])
     expect(screen.getByText('a.txt')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Attach' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Add to this message' })).toBeDisabled()
     fireEvent.click(screen.getByRole('button', { name: 'Remove a.txt' }))
     expect(screen.getByText('a.txt')).toBeInTheDocument()
     await pasteEvent(png())
@@ -392,7 +395,7 @@ describe('DraftChatPane', () => {
     const upload = vi
       .spyOn(uploads, 'uploadChatAttachment')
       .mockResolvedValue({ ref, filename: 'image.png', size: 1, contentType: 'image/png' })
-    const sent = vi.spyOn(outbox, 'sendPrompt').mockReturnValue({ ok: true })
+    const sent = vi.spyOn(sender, 'sendPrompt').mockReturnValue({ ok: true })
     const create = holdCreate()
     render(pane())
     const images = [png(), png()]
@@ -457,7 +460,7 @@ describe('DraftChatPane', () => {
     first.unmount()
     render(pane())
     expect(screen.getByRole('button', { name: 'Sending' })).toBeDisabled()
-    expect(screen.getByRole('button', { name: 'Attach' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Add to this message' })).toBeDisabled()
     await type('and again')
     await pressSend()
     await pressSend(pipKeys)
@@ -466,7 +469,7 @@ describe('DraftChatPane', () => {
     expect(box().getAttribute('contenteditable')).toBe('false')
     expect(boxText()).toBe('# fix the bug\n\nand again')
     await create.finish()
-    expect(screen.getByRole('button', { name: 'Attach' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Add to this message' })).toBeEnabled()
   })
 
   it('keeps the prompt of a create refused after a remount, with what was typed there', async () => {
@@ -526,7 +529,7 @@ describe('DraftChatPane', () => {
 
   it('carries the words typed after a remount to the new chat', async () => {
     seedChatPaneRecord(windowPaneStore, 'p1', 'draft-1', null)
-    vi.spyOn(outbox, 'sendPrompt').mockReturnValue({ ok: true })
+    vi.spyOn(sender, 'sendPrompt').mockReturnValue({ ok: true })
     const create = await sendThenPark()
     render(pane())
     await type('and add a test')

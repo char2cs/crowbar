@@ -11,9 +11,9 @@ final class CardSurfaceTests: XCTestCase {
     surface.layoutIfNeeded()
     XCTAssertTrue(surface.glass.effect is UIGlassEffect)
     XCTAssertEqual(surface.glass.frame, surface.bounds)
-    XCTAssertEqual(surface.ground.frame, surface.bounds)
     XCTAssertTrue(surface.shadow.frame.contains(surface.bounds))
     XCTAssertEqual(surface.accessibilityLabel, "Working")
+    XCTAssertEqual(surface.accessibilityIdentifier, "running")
     let cases: [(CGFloat, CGFloat)] = [(0, 0.92), (0.5, 0.96), (1, 1), (1.04, 1), (-0.01, 0.92)]
     for (progress, alpha) in cases {
       surface.fill(progress)

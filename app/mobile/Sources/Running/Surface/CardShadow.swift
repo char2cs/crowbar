@@ -10,8 +10,14 @@ enum CardShadow {
   }
 
   static let reach: CGFloat = 48
-  private static let far = Cast(drop: 12, blur: 36, spread: -14, share: 0.4)
-  private static let near = Cast(drop: 1, blur: 3, spread: 0, share: 0.12)
+  private static let farDrop: CGFloat = 12
+  private static let farBlur: CGFloat = 36
+  private static let farSpread: CGFloat = -14
+  private static let farShare: CGFloat = 0.4
+  private static let nearBlur: CGFloat = 3
+  private static let nearShare: CGFloat = 0.12
+  private static let far = Cast(drop: farDrop, blur: farBlur, spread: farSpread, share: farShare)
+  private static let near = Cast(drop: 1, blur: nearBlur, spread: 0, share: nearShare)
   private static let sides: CGFloat = 2
 
   static func picture() -> UIImage {

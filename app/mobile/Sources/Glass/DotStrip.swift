@@ -31,9 +31,12 @@ struct DotStrip {
     dots = circles.compactMap(Self.dot)
   }
 
-  init?(in bundle: Bundle) {
+  init?(
+    in bundle: Bundle,
+    named name: String = "syncing"
+  ) {
     guard
-      let place = bundle.url(forResource: "syncing", withExtension: "svg"),
+      let place = bundle.url(forResource: name, withExtension: "svg"),
       let text = try? String(contentsOf: place, encoding: .utf8)
     else { return nil }
     self.init(text)

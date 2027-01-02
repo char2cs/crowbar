@@ -46,8 +46,8 @@ fn install(cx: &mut App) {
 fn style_of(theme: &Theme) -> Result<HighlightThemeStyle, serde_json::Error> {
     let palette = theme.palette(Surface::Window);
     let mut style = highlight_style(&palette)?;
-    style.editor_background = Some(theme.behind_code());
-    style.editor_gutter_background = Some(theme.page_color());
+    style.editor_background = Some(palette.pane_background());
+    style.editor_gutter_background = Some(palette.pane_background());
     Ok(style)
 }
 
@@ -196,21 +196,17 @@ mod tests {
     }
 
     #[gpui::test]
-    fn code_lies_on_the_space_of_a_veiled_page_and_slides_under_its_numbers(
-        cx: &mut TestAppContext
-    ) {
+    fn code_and_its_numbers_lie_on_the_same_ground_under_a_veil_too(cx: &mut TestAppContext) {
         cx.update(|cx| {
             Theme::default().install(cx);
             crate::init(cx);
         });
         let paper = cx.read(|cx| Theme::app(cx).palette(Surface::Window).pane_background());
-        let clear = paper.opacity(0.0).a;
-        for (vibrancy, alpha) in [(Vibrancy::Veiled, clear), (Vibrancy::None, 1.0)] {
+        for vibrancy in [Vibrancy::Veiled, Vibrancy::None] {
             cx.update(|cx| Theme::app(cx).with_vibrancy(vibrancy).install(cx));
             let style = cx.read(|cx| KitTheme::global(cx).highlight_theme.style.clone());
-            let ground = style.editor_background.map(|ground| ground.a);
-            assert_eq!(ground, Some(alpha), "{vibrancy:?}");
-            assert_eq!(style.editor_gutter_background, Some(paper), "{vibrancy:?}");
+            let grounds = [style.editor_background, style.editor_gutter_background];
+            assert_eq!(grounds, [Some(paper); 2], "{vibrancy:?}");
         }
     }
 }

@@ -10,6 +10,7 @@ import {
   LinkWorkspaceContext,
   reportLinkFailure,
 } from '@/lib/markdown/markdown-link'
+import { isPhone } from '@/lib/shell/platform'
 import { openWorkspaceLink } from '@/lib/workspace/workspace-link'
 import { useSettingsStore } from '@/features/settings/stores/settings-store'
 import { logger } from '../lib/logger'
@@ -17,6 +18,7 @@ import { MarkdownMessageStatic } from '@/features/agent/transcript/plate/message
 import { splitFrontmatter } from './source/markdown-frontmatter'
 
 const LOG_SCOPE = 'MarkdownPreview'
+const MARKDOWN_SIZE = 'var(--md-base-font-size)'
 
 async function openLinkedDocument(source: DocumentRef, href: string): Promise<void> {
   const target = siblingRef(source, href)
@@ -110,7 +112,8 @@ export function MarkdownPreviewView({
   usePreservedScroll(containerRef, { key: scrollKey, isContentReady: body !== '' })
 
   const linkContext = { container: containerRef, sourceDoc, workspaceId: sourceWorkspaceId }
-  const style = { fontSize: `${fontSize}px`, fontFamily: `${uiFontFamily}, sans-serif` }
+  const textSize = isPhone() ? MARKDOWN_SIZE : `${fontSize}px`
+  const style = { fontSize: textSize, fontFamily: `${uiFontFamily}, sans-serif` }
 
   return (
     <div

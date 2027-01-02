@@ -4,25 +4,35 @@ import XCTest
 @testable import Crowbar
 
 final class RunningPlanTests: XCTestCase {
+  private struct Case {
+    let progress: CGFloat
+    let items: [RunningPlan.Item]
+    let tops: [CGFloat]
+  }
+
   func testClosedItHoldsTheRowsRustPicksAndRaisedEverySpace() throws {
     let content: RunningContent = try Contract.read("requests", "running")
     let plan = RunningPlan(content: content, row: 52, heading: 34)
     XCTAssertEqual(plan.closedHeight, 156)
-    let cases: [(CGFloat, [RunningPlan.Item], [CGFloat])] = [
-      (0, [.row("row home drafts"), .row("row home tide"), .more], [0, 52, 104]),
-      (
-        1,
-        [
+    let cases = [
+      Case(
+        progress: 0,
+        items: [.row("row home drafts"), .row("row home tide"), .more],
+        tops: [0, 52, 104]
+      ),
+      Case(
+        progress: 1,
+        items: [
           .heading("home"), .row("row home drafts"), .row("row home tide"), .heading("quiver"),
           .row("row quiver map"),
         ],
-        [0, 34, 86, 146, 180]
+        tops: [0, 34, 86, 146, 180]
       ),
     ]
-    for (progress, items, tops) in cases {
-      let seen = plan.lines(at: progress).filter { $0.height > 0 }
-      XCTAssertEqual(seen.map(\.item), items, "\(progress)")
-      XCTAssertEqual(seen.map(\.top), tops, "\(progress)")
+    for item in cases {
+      let seen = plan.lines(at: item.progress).filter { $0.height > 0 }
+      XCTAssertEqual(seen.map(\.item), item.items, "\(item.progress)")
+      XCTAssertEqual(seen.map(\.top), item.tops, "\(item.progress)")
     }
   }
 
@@ -35,12 +45,20 @@ final class RunningPlanTests: XCTestCase {
       spaces: [],
       empty: nil,
       search: "",
-      newThread: "New thread"
+      newThread: "New thread",
+      text: .usual
     )
     let plan = RunningPlan(content: content, row: 52, heading: 34)
     XCTAssertEqual(plan.closedHeight, 52)
     XCTAssertEqual(plan.lines(at: 0).map(\.item), [.more])
     XCTAssertEqual(plan.lines(at: 1).map(\.height), [0])
+  }
+
+  func testARowThatNeedsMoreRoomHasIt() throws {
+    let content: RunningContent = try Contract.read("requests", "running")
+    let plan = RunningPlan(content: content, row: 52, heading: 34, tall: ["row home drafts": 120])
+    XCTAssertEqual(plan.closedHeight, 224)
+    XCTAssertEqual(plan.lines(at: 0).first { $0.item == .row("row home tide") }?.top, 120)
   }
 
   func testWithNothingToShowItIsEmpty() {

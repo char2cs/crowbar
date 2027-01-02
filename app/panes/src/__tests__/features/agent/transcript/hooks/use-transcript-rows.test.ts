@@ -3,19 +3,18 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { ledger, seedFeed } from '@/__tests__/__fixtures__/transcript/ledger-rows'
 import { chatStore } from '@/features/agent/stores/chat-store'
 import type { PromptMoment } from '@/features/agent/api/prompt/prompt-moment'
-import type { OutboxItem } from '@/features/agent/stores/item/work/outbox-item'
+import type { SendingItem } from '@/features/agent/stores/item/work/sending-item'
 import { setDevice } from '@/__tests__/__fixtures__/shell/set-device'
 import { useTranscriptRows } from '@/features/agent/transcript/hooks/use-transcript-rows'
 import { provider, setProviders, writeChat } from '@/__tests__/__fixtures__/chat/agent-chat'
 
-const sending = (requestId: string): OutboxItem => ({
+const sending = (requestId: string): SendingItem => ({
   requestId,
   wsId: 'ws-1',
   text: `prompt ${requestId}`,
-  state: 'sending',
 })
 
-beforeEach(() => chatStore.setState({ feeds: {}, outbox: {}, expanded: {} }))
+beforeEach(() => chatStore.setState({ feeds: {}, sending: {}, refused: {}, expanded: {} }))
 
 describe('useTranscriptRows', () => {
   it('lists the rows of the feed with the place of each', () => {
@@ -56,24 +55,23 @@ describe('useTranscriptRows', () => {
     const l = ledger()
     seedFeed('chat-1', [l.prompt('r1', 'look'), l.start('turn-1', 'r1'), l.end('turn-1')])
     const { result } = renderHook(() => useTranscriptRows({ chatId: 'chat-1', working: false }))
-    act(() => chatStore.setState({ outbox: { 'chat-1': [sending('r2')] } }))
+    act(() => chatStore.setState({ sending: { 'chat-1': [sending('r2')] } }))
     expect(result.current.rows.at(-1)).toBe('p:r2')
     expect(result.current.itemOf('p:r2')).toMatchObject({ kind: 'user', text: 'prompt r2' })
   })
 
   it.each<{ name: string; moments: PromptMoment[]; tail: string[] }>([
     { name: 'shows a follow-up behind a POST', moments: ['turn'], tail: ['p:r2', 'p:r3'] },
-    { name: 'leaves a follow-up to the tray', moments: [], tail: ['p:r1', 'p:r2'] },
+    { name: 'leaves a follow-up to the tray', moments: [], tail: ['p:r1'] },
   ])('$name', ({ moments, tail }) => {
     writeChat({ id: 'chat-1', activeProviderId: 'agent' })
     setProviders([provider('agent', 'Agent', { promptAcceptsDuring: moments })])
     const l = ledger()
     seedFeed('chat-1', [l.prompt('r1', 'look'), l.start('turn-1', 'r1')])
     const { result } = renderHook(() => useTranscriptRows({ chatId: 'chat-1', working: true }))
-    const next: OutboxItem = { ...sending('r3'), state: 'queued' }
 
-    act(() => chatStore.setState({ outbox: { 'chat-1': [sending('r2'), next] } }))
+    act(() => chatStore.setState({ sending: { 'chat-1': [sending('r2'), sending('r3')] } }))
 
-    expect(result.current.rows.slice(-2)).toEqual(tail)
+    expect(result.current.rows.slice(-tail.length)).toEqual(tail)
   })
 })

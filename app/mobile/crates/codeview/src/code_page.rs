@@ -8,7 +8,7 @@ mod tab_bar;
 
 use gpui::{
     AnyView, Bounds, Context, Div, Entity, IntoElement, ParentElement as _, Pixels, Point, Render,
-    Styled as _, Subscription, Window, div, point, px,
+    Styled as _, Subscription, Window, div,
 };
 use layout::{Reach as Scrolls, ScrollFacts};
 use panehost::IdeTab;
@@ -55,10 +55,6 @@ impl CodePage {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
-        if let Answer::Carry { row, at, phase } = answer {
-            self.carry(row, (point(px(at.x), px(at.y)), *phase), cx);
-            return;
-        }
         if matches!(answer, Answer::Landed) {
             self.bar.landed();
             return cx.notify();

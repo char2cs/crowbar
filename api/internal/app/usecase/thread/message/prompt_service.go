@@ -32,6 +32,19 @@ func (s *promptService) Send(
 	return promptview.SubmissionView{RunnerID: sent.RunnerID, TerminalSessionID: sent.TerminalSessionID}, nil
 }
 
+func (s *promptService) SendQueued(
+	ctx context.Context,
+	id string,
+) error {
+	if err := threadargument.RequireThread(id); err != nil {
+		return fmt.Errorf("thread: send queued: %w", err)
+	}
+	if err := s.prompter.ReleaseQueue(ctx, id); err != nil {
+		return fmt.Errorf("thread: send queued %s: %w", id, err)
+	}
+	return nil
+}
+
 func (s *promptService) Retract(
 	ctx context.Context,
 	id string,

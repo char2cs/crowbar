@@ -1,23 +1,7 @@
-import {
-  Fragment,
-  useMemo,
-  useRef,
-  useState,
-  type ChangeEvent,
-  type ComponentProps,
-  type RefObject,
-  type MouseEvent,
-} from 'react'
-import type { BaseUIEvent } from '@base-ui/react/types'
+import { useMemo, useRef, type ChangeEvent, type RefObject } from 'react'
 import { CameraIcon, ClipboardTextIcon, ImagesIcon, PaperclipIcon } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/button/button'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown/dropdown-menu'
+import { MenuPlus, PLUS_TRIGGER } from '@/features/agent/composer/attach/add/menu-plus'
 import { PlusIcon } from '@/features/agent/agent-icons'
 import {
   ATTACH_SHORTCUT_LABEL,
@@ -45,8 +29,6 @@ interface PhotoRefs {
   camera: RefObject<HTMLInputElement | null>
 }
 
-const MENU_OFFSET_PX = 8
-const MENU_LABEL = 'Add to this message'
 const UNREADABLE_CLIPBOARD = 'Could not read the clipboard'
 
 function deliverImages(files: File[], onFiles: (files: File[]) => void): void {
@@ -147,79 +129,6 @@ function PhotoInputs({ refs, onFiles }: { refs: PhotoRefs; onFiles: (files: File
   )
 }
 
-interface PlusMenuItemProps {
-  item: PlusItem
-  onPick: (item: PlusItem, event: BaseUIEvent<MouseEvent>) => void
-}
-
-function PlusMenuItem({ item, onPick }: PlusMenuItemProps) {
-  return (
-    <Fragment>
-      {item.divider && <DropdownMenuSeparator className="plus-rule" />}
-      <DropdownMenuItem
-        className="plus-item"
-        disabled={item.disabled}
-        onClick={(event) => onPick(item, event)}
-      >
-        {item.icon}
-        <span className="plus-label">{item.label}</span>
-        {item.hint && <span className="plus-hint">{item.hint}</span>}
-      </DropdownMenuItem>
-    </Fragment>
-  )
-}
-
-const TRIGGER = {
-  className: 'plusbtn rounded-full',
-  'aria-label': MENU_LABEL,
-  title: MENU_LABEL,
-}
-
-function keepKeyboard(
-  event: BaseUIEvent<MouseEvent>,
-  took: RefObject<boolean>,
-  close: () => void,
-): void {
-  took.current = true
-  event.preventBaseUIHandler()
-  close()
-}
-
-function MenuPlus({ items }: { items: PlusItem[] }) {
-  const [open, setOpen] = useState(false)
-  const took = useRef(false)
-  const onOpenChange: ComponentProps<typeof DropdownMenu>['onOpenChange'] = (next) => {
-    took.current &&= !next
-    setOpen(next)
-  }
-  const onPick = (item: PlusItem, event: BaseUIEvent<MouseEvent>) => {
-    if (item.takesKeyboard) keepKeyboard(event, took, () => setOpen(false))
-    item.run()
-  }
-  return (
-    <DropdownMenu open={open} onOpenChange={onOpenChange}>
-      <DropdownMenuTrigger
-        render={<Button variant="ghost" size="icon-xs" />}
-        {...TRIGGER}
-        data-open={open || undefined}
-      >
-        <PlusIcon size={ITEM_ICON_PX} />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent
-        align="end"
-        side="top"
-        sideOffset={MENU_OFFSET_PX}
-        className="plus-menu"
-        finalFocus={() => !took.current}
-      >
-        {items.map((item) => (
-          <PlusMenuItem key={item.id} item={item} onPick={onPick} />
-        ))}
-      </DropdownMenuContent>
-    </DropdownMenu>
-  )
-}
-
 function PagePlus(props: ComposerPlusButtonProps) {
   const touch = isPhone()
   const photos = useRef<HTMLInputElement>(null)
@@ -238,7 +147,7 @@ function PagePlus(props: ComposerPlusButtonProps) {
 
 function ShellPlus({ onOpen }: { onOpen: () => void }) {
   return (
-    <Button variant="ghost" size="icon-xs" {...TRIGGER} onClick={onOpen}>
+    <Button variant="ghost" size="icon-xs" {...PLUS_TRIGGER} onClick={onOpen}>
       <PlusIcon size={ITEM_ICON_PX} />
     </Button>
   )

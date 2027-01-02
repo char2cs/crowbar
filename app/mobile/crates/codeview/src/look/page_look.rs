@@ -4,13 +4,16 @@ use ui::Theme;
 
 use crate::workspace::part::trouble::Trouble as _;
 
+const TELLING: &str = "telling the pages the colors";
+
 pub(crate) fn look_of(
     window: WindowId,
     cx: &App,
 ) -> WindowLook {
     let theme = Theme::in_window(window, cx).settled();
     WindowLook {
-        theme: ideshell::tokens_of(theme).or_tell("telling the pages the colors"),
+        theme: ideshell::ground_tokens_of(theme).or_tell(TELLING),
+        tab_theme: ideshell::tokens_of(theme).or_tell(TELLING),
         ..WindowLook::default()
     }
 }
@@ -38,7 +41,7 @@ mod tests {
         cx.update(|cx| ui::init(cx).expect("ui installs"));
         let (_, cx) = cx.add_window_view(|_, _| Blank);
         let look = cx.update(|window, cx| look_of(window.window_handle().window_id(), cx));
-        assert!(look.theme.is_some());
+        assert!(look.theme.is_some() && look.tab_theme.is_some());
         assert_eq!(look.background, None);
     }
 }

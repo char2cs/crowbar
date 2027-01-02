@@ -5,6 +5,24 @@ import XCTest
 
 final class RunningListTests: XCTestCase {
   @MainActor
+  func testWithReducedMotionARowThatIsDoneFadesAndNoneSlides() throws {
+    let stage = Stage.lit()
+    stage.window.isHidden = false
+    let list = RunningList(symbols: SymbolShelf(.main), say: { _ in })
+    list.isStill = { true }
+    list.frame = CGRect(x: 0, y: 0, width: 380, height: 156)
+    stage.view.addSubview(list)
+    let content: RunningContent = try Contract.read("requests", "running")
+    list.show(content)
+    let done = try XCTUnwrap(list.rows[.row("row home drafts")])
+    let stays = try XCTUnwrap(list.rows[.row("row home tide")])
+    list.show(content.without("row home drafts"))
+    XCTAssertNil(done.superview)
+    XCTAssertEqual(stays.frame.minY, 0)
+    XCTAssertFalse(stays.layer.animationKeys()?.contains("position") ?? false)
+  }
+
+  @MainActor
   func testATapOpensTheThreadAndOneOnTheRestPullsTheCardUp() throws {
     let rust = Rust()
     let list = RunningList(symbols: SymbolShelf(.main), say: rust.say)
@@ -15,6 +33,7 @@ final class RunningListTests: XCTestCase {
     let row = try XCTUnwrap(list.rows[.row("row home tide")] as? RunningRowView)
     XCTAssertEqual(row.frame, CGRect(x: 0, y: 52, width: 380, height: 52))
     XCTAssertFalse(list.isScrollEnabled)
+    XCTAssertFalse(list.scrollsToTop, "the tap on the status bar is for the page in front")
     row.sendActions(for: .touchUpInside)
     XCTAssertEqual(rust.told, [.openRunning(row: "row home tide")])
     let more = try XCTUnwrap(list.rows[.more] as? RunningRowView)

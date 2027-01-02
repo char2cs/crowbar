@@ -18,6 +18,14 @@ const threadID = "t1"
 
 type memory struct {
 	rows map[string]record.Record
+	back []string
+}
+
+func (m *memory) inChat(
+	_ context.Context,
+	threadID string,
+) {
+	m.back = append(m.back, threadID)
 }
 
 func newMemory(
@@ -82,7 +90,7 @@ func newSetter() (
 	*memory,
 ) {
 	records := newMemory(record.Record{ID: threadID, ProviderID: "claude", State: record.StatePending})
-	return setter.New(setter.Deps{Records: records, Permissions: levels{"default", "plan"}}), records
+	return setter.New(setter.Deps{Records: records, Permissions: levels{"default", "plan"}, InChat: records.inChat}), records
 }
 
 func TestSetterSetPermissionLevel_StoresADeclaredLevelAsExplicit(t *testing.T) {
@@ -127,14 +135,19 @@ func TestSetterSetSelection(t *testing.T) {
 	require.ErrorIs(t, setting.SetSelection(t.Context(), "missing", "m", "e"), record.ErrNotFound)
 }
 
-func TestSetterSetSurface_StoresAKnownSurface(t *testing.T) {
-	setting, records := newSetter()
+func TestSetterSetSurface_StoresAKnownSurfaceAndSaysWhenTheThreadIsBackInTheChat(t *testing.T) {
+	for surface, back := range map[string][]string{model.SurfaceTerminal: nil, model.SurfaceChat: {threadID}} {
+		t.Run(surface, func(t *testing.T) {
+			setting, records := newSetter()
 
-	require.NoError(t, setting.SetSurface(t.Context(), threadID, model.SurfaceTerminal))
+			require.NoError(t, setting.SetSurface(t.Context(), threadID, surface))
 
-	got, err := records.Get(t.Context(), threadID)
-	require.NoError(t, err)
-	assert.Equal(t, model.SurfaceTerminal, got.Surface)
+			got, err := records.Get(t.Context(), threadID)
+			require.NoError(t, err)
+			assert.Equal(t, surface, got.Surface)
+			assert.Equal(t, back, records.back)
+		})
+	}
 }
 
 func TestSetterSetSurface_Refusals(t *testing.T) {

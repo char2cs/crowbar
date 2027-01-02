@@ -12,9 +12,6 @@ final class CardSearch: UIVisualEffectView {
     self.say = say
     super.init(effect: UIGlassEffect())
     cornerConfiguration = .capsule(maximumRadius: Self.corner)
-    let plain = CrowbarFont.uiFont(size: Self.words, weight: .medium)
-    field.font = UIFontMetrics(forTextStyle: .body).scaledFont(for: plain)
-    field.adjustsFontForContentSizeCategory = true
     field.clearButtonMode = .always
     field.autocorrectionType = .no
     field.returnKeyType = .search
@@ -30,7 +27,11 @@ final class CardSearch: UIVisualEffectView {
     field.frame = bounds.insetBy(dx: Self.inside, dy: 0)
   }
 
-  func show(_ placeholder: String) {
+  func show(
+    _ placeholder: String,
+    at scale: CGFloat
+  ) {
+    field.font = CrowbarFont.uiFont(size: Self.words * scale, weight: .medium)
     field.placeholder = placeholder
     field.accessibilityLabel = placeholder
   }

@@ -5,7 +5,7 @@ final class CardSurface: UIView {
 
   let shadow = UIImageView(image: CardShadow.picture())
   let glass = UIVisualEffectView(effect: UIGlassEffect())
-  let ground = UIView()
+  let ground = CardGround(frame: .zero)
 
   override init(frame: CGRect) {
     super.init(frame: frame)
@@ -14,6 +14,7 @@ final class CardSurface: UIView {
     ground.alpha = Self.thinnest
     accessibilityContainerType = .semanticGroup
     accessibilityLabel = "Working"
+    accessibilityIdentifier = "running"
     addSubview(shadow)
     addSubview(glass)
     glass.contentView.addSubview(ground)
@@ -26,7 +27,6 @@ final class CardSurface: UIView {
     super.layoutSubviews()
     shadow.frame = bounds.insetBy(dx: -CardShadow.reach, dy: -CardShadow.reach)
     glass.frame = bounds
-    ground.frame = bounds
   }
 
   func fill(_ progress: CGFloat) {

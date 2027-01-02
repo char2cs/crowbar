@@ -299,12 +299,12 @@
   :is(.pill, .dochandle, .thread-bar)[data-touch]
   :is(.send, .plusbtn)
   svg:not([class*='size-']) {
-  width: 18px;
-  height: 18px;
+  width: calc(18px * min(var(--app-ui-scale, 1), 1.6));
+  height: calc(18px * min(var(--app-ui-scale, 1), 1.6));
 }
 .agent-chat :is(.pill, .dochandle, .thread-bar)[data-touch] .send.queue svg:not([class*='size-']) {
-  width: 19px;
-  height: 19px;
+  width: calc(19px * min(var(--app-ui-scale, 1), 1.6));
+  height: calc(19px * min(var(--app-ui-scale, 1), 1.6));
 }
 .agent-chat .pill[data-touch][data-multi] .handle {
   top: auto;
@@ -391,4 +391,12 @@
 .agent-chat :is(.bubble, .queued.sent) .agent-prose .thread-ref {
   background: color-mix(in oklch, currentColor 16%, transparent);
   color: inherit;
+}
+.agent-chat .field .thread-ref {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
 }

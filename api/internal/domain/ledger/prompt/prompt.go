@@ -52,6 +52,17 @@ func (p Prompt) Mentions(threadID string) bool {
 	return slices.Contains(thread.Mentioned(p.Text), threadID)
 }
 
+func (p Prompt) Failed() bool {
+	if p.Status != StatusSettled || p.Consumed {
+		return false
+	}
+	switch p.Reason {
+	case ReasonNotAcknowledged, ReasonRunnerExited, ReasonDaemonRestart, ReasonDeliveryFailed, ReasonSessionLost, ReasonNotStarted:
+		return true
+	}
+	return false
+}
+
 func (p Prompt) Runs(command string) bool {
 	rest, found := strings.CutPrefix(strings.TrimSpace(cmp.Or(p.Dispatch, p.Text)), command)
 	return found && command != "" && (rest == "" || rest != strings.TrimLeftFunc(rest, unicode.IsSpace))

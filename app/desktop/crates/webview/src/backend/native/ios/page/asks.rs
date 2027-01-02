@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use platform::{OnPress, OnWindow, PageAsks, PageFrame};
+use platform::{OnLoad, OnPress, OnWindow, PageAsks, PageFrame, PageLoad};
 
 use crate::hosted_page::view::{Config, Kind, PageEvent, PageHandler};
 
@@ -9,14 +9,25 @@ pub(crate) fn hearing_asks(
     frame: &PageFrame,
 ) -> Option<PageAsks> {
     let handler = asker(config)?;
-    let (pressed, asked) = (Arc::clone(handler), Arc::clone(handler));
+    let [pressed, asked, loads] = std::array::from_fn(|_| Arc::clone(handler));
     let on_press = OnPress::new(move || {
         pressed(PageEvent::Pressed);
     });
     let on_window = OnWindow::new(move |url| {
         asked(PageEvent::NewWindow(url));
     });
-    PageAsks::of(frame, on_press, on_window)
+    let on_load = OnLoad::new(move |load| {
+        loads(event_of(load));
+    });
+    PageAsks::of(frame, on_press, on_window, on_load)
+}
+
+fn event_of(load: PageLoad) -> PageEvent {
+    match load {
+        PageLoad::Begun(url) => PageEvent::Loading(url),
+        PageLoad::Over(url) => PageEvent::Loaded(url),
+        PageLoad::Failed(reason) => PageEvent::Unreached(reason),
+    }
 }
 
 fn asker(config: &Config) -> Option<&PageHandler> {

@@ -5,6 +5,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger/move"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger/plan"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger/queue"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger/row"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger/shell"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger/subagent"
@@ -51,6 +52,8 @@ func namers() map[row.Kind]func(row.Row, identity) links {
 		row.KindPlan:          planned,
 		row.KindShell:         shelled,
 		row.KindMove:          moved,
+		row.KindPromptQueued:  promptOpened,
+		row.KindQueue:         queueHeld,
 	}
 }
 
@@ -172,6 +175,16 @@ func moved(
 	id identity,
 ) links {
 	return opensAt(move.Requested, id, MoveKey(id.RequestID))
+}
+
+func queueHeld(
+	_ row.Row,
+	id identity,
+) links {
+	if id.Phase != queue.Held {
+		return links{}
+	}
+	return opened(QueueKey())
 }
 
 func opened(

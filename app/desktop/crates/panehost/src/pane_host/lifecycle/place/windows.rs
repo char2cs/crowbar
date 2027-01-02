@@ -3,6 +3,7 @@ use webview::{Color, ParentWindow};
 
 use crate::error::Result;
 use crate::pane_host::PaneHost;
+use crate::pane_host::lifecycle::pane_runtime::PaneRuntime;
 use crate::pane_host::reconcile::{Failures, LayoutSnapshot, WindowLook};
 
 impl PaneHost {
@@ -18,8 +19,9 @@ impl PaneHost {
         &self,
         pane: &PaneId,
     ) -> WindowLook {
-        self.window_of(pane)
-            .map_or_else(WindowLook::default, |window| self.looks.of(window))
+        let look = self.window_of(pane).map(|window| self.looks.of(window));
+        let ground = self.panes.get(pane).map_or_default(PaneRuntime::ground);
+        look.unwrap_or_default().on(ground)
     }
 
     pub fn paint_sidebar(
@@ -134,8 +136,10 @@ impl PaneHost {
         if !runtime.is_mounted() {
             return Ok(());
         }
+        let ground = runtime.ground();
+        let (before, after) = (before.clone().on(ground), after.clone().on(ground));
         after
-            .frames_since(before)
+            .frames_since(&before)
             .iter()
             .try_for_each(|frame| self.send(pane, frame))
     }
@@ -163,7 +167,7 @@ mod tests {
 
     use crate::pane_host::SidebarPanel;
     use crate::pane_host::reconcile::{
-        Covered, Keyboard, LayoutSnapshot, Overlays, PaneDisplay, PaneWindow, VisiblePane,
+        Covered, Ground, Keyboard, LayoutSnapshot, Overlays, PaneDisplay, PaneWindow, VisiblePane,
         WindowLook,
     };
     use crate::test_support::{
@@ -218,6 +222,7 @@ mod tests {
             ThemeTokens::default().with("surface", format!("#{shade:02x}{shade:02x}{shade:02x}"));
         WindowLook {
             theme: Some(tokens.unwrap()),
+            tab_theme: None,
             background: Some(colour(shade)),
             sidebar_background: None,
             breakpoints: Some(vec![Breakpoint::Sm]),
@@ -368,6 +373,30 @@ mod tests {
             frames_to(&f, a, before).is_empty(),
             "a's look never changed"
         );
+    }
+
+    fn with_a_tab(shade: u8) -> PaneWindow {
+        let mut window = window(WINDOW, &["a", "b"]).with_look(WindowLook {
+            tab_theme: look(shade + 1).theme,
+            ..look(shade)
+        });
+        window.visible[1].ground = Ground::Tabs;
+        window
+    }
+
+    fn a_page_in_a_tab_wears_the_theme_of_the_tabs_and_follows_it() {
+        let mut f = fixture();
+        let panes = [instance("a", "core.chat"), instance("b", "core.chat")];
+        f.sync_windows(&panes, vec![with_a_tab(20)], PANE);
+        register(&mut f, "a", "core.chat");
+        register(&mut f, "b", "core.chat");
+        let (a, b) = (f.view_of("a"), f.view_of("b"));
+        assert_eq!(frames_to(&f, a, 0)[0], worn(&look(20))[0]);
+        assert_eq!(frames_to(&f, b, 0)[0], worn(&look(21))[0]);
+        let before = f.mock.calls().len();
+        f.sync_windows(&panes, vec![with_a_tab(40)], PANE);
+        assert_eq!(frames_to(&f, a, before), worn(&look(40))[..1]);
+        assert_eq!(frames_to(&f, b, before), worn(&look(41))[..1]);
     }
 
     fn a_window_s_new_look_reaches_only_its_own_pages_once() {
@@ -536,6 +565,7 @@ mod tests {
     }
 
     const CASES: &[fn()] = &[
+        a_page_in_a_tab_wears_the_theme_of_the_tabs_and_follows_it,
         a_sidebar_panel_s_view_stands_in_the_colour_of_the_column,
         each_window_shows_its_own_panes_and_neither_hides_the_other_s,
         a_view_that_cannot_leave_a_window_the_shell_stops_listing_is_let_go,

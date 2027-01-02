@@ -304,7 +304,7 @@ mod tests {
         assert_eq!((&held.id, held.movable), (row, true));
         for (phase, is_free) in [("began", false), ("cancelled", true)] {
             let told = format!(r#"{{"kind":"carry","row":"{other}",{at},"phase":"{phase}"}}"#);
-            assert!(opened.ear.asked(&told).is_some());
+            opened.tell(&told);
             let found = opened.ear.asked(&find);
             let is_found = matches!(found, Some(Request::Row { row: Some(_) }));
             assert_eq!(is_found, is_free, "{phase}");

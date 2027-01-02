@@ -6,9 +6,9 @@ use crate::phone::panel::mode::scheme_of;
 
 #[must_use]
 pub fn look(theme: &Theme) -> Request {
-    let palette = theme.palette(Surface::Window);
+    let palette = theme.palette(Surface::Ground);
     let colors = Palette {
-        surface: color(theme.page_color()),
+        surface: color(theme.ground_color()),
         raised: color(palette.card()),
         text: color(palette.foreground()),
         quiet: color(palette.muted_foreground()),
@@ -62,6 +62,7 @@ mod tests {
         let presets = gradient::pages().iter().flatten();
         for (preset, mode) in presets.flat_map(|it| modes.map(|mode| (it, mode))) {
             let plain = Theme::default().with_mode(mode);
+            let plain = plain.with_vibrancy(Vibrancy::Veiled);
             let mut space = SpaceTheme::default();
             space.field_mut().apply(preset);
             let own = plain.with_tint(solved(&space, conditions_of(&plain)));

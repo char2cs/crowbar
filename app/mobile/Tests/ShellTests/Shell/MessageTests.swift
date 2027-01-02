@@ -61,6 +61,7 @@ final class MessageTests: XCTestCase {
     .scrollToTop,
     .pressHeaderButton(id: "back-thread"),
     .dismissNote(id: "7"),
+    .keyboardPutAway,
     .leave,
     .return,
     .shortcut(id: "new-thread"),
