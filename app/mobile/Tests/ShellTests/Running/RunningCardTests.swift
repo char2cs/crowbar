@@ -67,7 +67,7 @@ final class RunningCardTests: XCTestCase {
     card.layoutIfNeeded()
     XCTAssertGreaterThan(card.surface.frame.height, plain)
     XCTAssertEqual(card.controls.frame.height, 50 * 23 / 17, accuracy: 0.5)
-    XCTAssertEqual(card.search.frame.height, 50 * 3, accuracy: 0.5)
+    XCTAssertEqual(card.search.frame.height, 50 * 23 / 17, accuracy: 0.5)
     XCTAssertLessThanOrEqual(card.controls.offer.frame.maxX, card.controls.bounds.width)
     XCTAssertGreaterThanOrEqual(
       card.controls.words.frame.width,
@@ -164,6 +164,48 @@ final class RunningCardTests: XCTestCase {
     XCTAssertTrue(card.search.field.becomeFirstResponder())
     card.withdraw()
     XCTAssertFalse(card.search.field.isFirstResponder)
+  }
+
+  @MainActor
+  func testClosedItsSearchIsNeitherSeenNorFound() {
+    let stage = Stage.lit()
+    stage.window.isHidden = false
+    let card = RunningCard(over: stage.view, symbols: SymbolShelf(.main), say: { _ in })
+    card.show(.idle)
+    let cases: [(CGFloat, CGFloat)] = [(0, 0), (0.5, 0), (0.75, 0.5), (1, 1), (0, 0)]
+    for (progress, alpha) in cases {
+      card.stand(at: progress)
+      XCTAssertEqual(card.search.alpha, alpha, accuracy: 0.001, "\(progress)")
+      XCTAssertEqual(card.search.accessibilityElementsHidden, alpha == 0, "\(progress)")
+    }
+    card.stand(at: 1)
+    XCTAssertEqual(card.search.frame.minY, 20)
+  }
+
+  @MainActor
+  func testWithReducedMotionNothingOfItTravels() throws {
+    let stage = Stage.lit()
+    stage.window.isHidden = false
+    let card = RunningCard(over: stage.view, symbols: SymbolShelf(.main), say: { _ in })
+    card.moves = { .fade }
+    card.show(try Contract.read("requests", "running"))
+    for rest in [CardPull.Rest.raised, .closed] {
+      card.settle(to: rest)
+      requireStill(card.layer, "\(rest)")
+    }
+  }
+
+  @MainActor
+  private func requireStill(
+    _ layer: CALayer,
+    _ when: String
+  ) {
+    let travels = (layer.animationKeys() ?? [])
+      .filter {
+        $0.hasPrefix("position") || $0.hasPrefix("bounds")
+      }
+    XCTAssertEqual(travels, [], "\(when) \(layer)")
+    for sublayer in layer.sublayers ?? [] { requireStill(sublayer, when) }
   }
 
   @MainActor

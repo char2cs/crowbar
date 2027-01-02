@@ -11,7 +11,7 @@ const push = (row: LedgerRow) => act(() => void applyFeedFrame('chat-1', { type:
 const item = (requestId: string): SendingItem => ({ requestId, wsId: 'ws', text: requestId })
 
 beforeEach(() => {
-  chatStore.setState({ feeds: {}, sending: {}, refused: {} })
+  chatStore.setState({ feeds: {}, sending: {}, refused: {}, unanswered: {} })
   openFeed('chat-1')
   applyFeedFrame('chat-1', { type: 'ready', epoch: 'e1' })
 })
@@ -21,7 +21,7 @@ describe('useTopTray', () => {
     const { result } = renderHook(() => useTopTray('chat-1', undefined))
     expect(result.current).toEqual({
       ...{ steps: null, queued: [], arriving: [], hold: null },
-      ...{ isRefused: false, resolved: [] },
+      ...{ isRefused: false, unanswered: [], resolved: [] },
     })
   })
 

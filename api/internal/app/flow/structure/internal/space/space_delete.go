@@ -54,7 +54,10 @@ func (s *space) abandon(
 	id string,
 	cause error,
 ) error {
-	if _, err := s.settler.Fail(ctx, id, cause); err != nil {
+	if ctx.Err() != nil {
+		return cause
+	}
+	if _, err := s.settler.Refuse(ctx, id, cause); err != nil {
 		return errors.Join(cause, fmt.Errorf("structure: delete space: record refusal: %w", err))
 	}
 	return cause

@@ -10,6 +10,7 @@ use crate::stage_view::draw::seen::Seen;
 pub struct Column {
     pub room: Frame,
     pub seen: Frame,
+    pub round: (f32, f32),
 }
 
 impl Column {
@@ -44,6 +45,7 @@ impl StageView {
         let seen = Seen::from_bottom_to_top(&self.scene(window, cx), width);
         let seen = seen.into_iter().find(|seen| seen.page == page)?;
         let (from, to) = seen.body;
+        let round = seen.round;
         let under = f32::from(self.top(window)) + end_of_the_bar(window, cx);
         let room = Frame {
             x: seen.x + seen.sides.left,
@@ -57,7 +59,7 @@ impl StageView {
             width: to - from,
             height,
         };
-        (seen.width > 0.0).then_some(Column { room, seen })
+        (seen.width > 0.0).then_some(Column { room, seen, round })
     }
 }
 

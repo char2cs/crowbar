@@ -81,6 +81,7 @@ type Deps struct {
 	Unfinished       lookup.StoredOperations
 	Attempts         lookup.StoredAttempts
 	Settler          settlement.BootOpSettler
+	Concluder        step.StoredSettler
 	Deletions        settlement.BootOpDeletions
 	Owners           survey.BootOpOwners
 	Starter          step.StoredStarter

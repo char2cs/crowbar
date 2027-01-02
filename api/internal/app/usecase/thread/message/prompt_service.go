@@ -63,6 +63,24 @@ func (s *promptService) Retract(
 	return promptview.RetractView{State: retracted.State, Text: retracted.Text}, nil
 }
 
+func (s *promptService) Unqueue(
+	ctx context.Context,
+	id string,
+	requestID string,
+) (
+	result promptview.RetractView,
+	err error,
+) {
+	if err = threadargument.RequireThread(id); err != nil {
+		return promptview.RetractView{}, fmt.Errorf("thread: unqueue: %w", err)
+	}
+	retracted, err := s.prompter.Unqueue(ctx, id, requestID)
+	if err != nil {
+		return promptview.RetractView{}, fmt.Errorf("thread: unqueue %s: %w", id, err)
+	}
+	return promptview.RetractView{State: retracted.State, Text: retracted.Text}, nil
+}
+
 func engineSelection(
 	selection *SendSelection,
 ) *agent.ChatSelection {

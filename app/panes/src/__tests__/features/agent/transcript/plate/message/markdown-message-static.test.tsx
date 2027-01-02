@@ -243,7 +243,7 @@ describe('MarkdownMessageStatic vs. MarkdownMessage parity', () => {
 
 describe('a settled message in a transcript', () => {
   it('is parsed once however often it is mounted there', () => {
-    chatStore.setState({ feeds: {}, sending: {}, refused: {}, expanded: {} })
+    chatStore.setState({ feeds: {}, sending: {}, refused: {}, unanswered: {}, expanded: {} })
     const l = ledger()
     seedFeed('chat-1', [l.prompt('r1', 'say it again'), l.prompt('r2', 'say it again')])
     const parse = vi.spyOn(serialization, 'chatMarkdownToReading')

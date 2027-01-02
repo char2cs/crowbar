@@ -10,8 +10,10 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/prompt"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/queue"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/problem"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/submission"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/retractor"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/lease"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
@@ -240,4 +242,31 @@ func TestRetractorRetract_OfAnAlreadyRetractedPromptConflicts(t *testing.T) {
 	_, err = w.retractor.Retract(t.Context(), threadID, requestID)
 
 	require.ErrorIs(t, err, problem.ErrConflict)
+}
+
+func TestRegression_UnqueueNeverInterruptsAMessageThatLeftTheQueue(t *testing.T) {
+	w := newWorld()
+	w.queued(t, prompt.DeliveryType)
+	w.took(t)
+
+	_, err := w.retractor.Unqueue(t.Context(), threadID, requestID)
+
+	require.ErrorIs(t, err, submission.ErrWithProvider)
+	_, running := w.state(t).RunningTurn()
+	assert.True(t, running)
+}
+
+func TestRetractorUnqueue_TakesOutWhatWaits(t *testing.T) {
+	w := newWorld()
+	rows, err := queue.Add(queue.Message{RequestID: requestID, Text: "rename it"})
+	require.NoError(t, err)
+	_, _, err = w.ledger.Append(t.Context(), threadID, rows...)
+	require.NoError(t, err)
+
+	taken, err := w.retractor.Unqueue(t.Context(), threadID, requestID)
+	require.NoError(t, err)
+	_, again := w.retractor.Unqueue(t.Context(), threadID, requestID)
+
+	assert.Equal(t, retractor.Result{State: retractor.OutcomeRetracted, Text: "rename it"}, taken)
+	require.ErrorIs(t, again, problem.ErrNotFound)
 }

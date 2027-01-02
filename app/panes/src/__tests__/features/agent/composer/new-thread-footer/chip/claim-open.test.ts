@@ -15,7 +15,10 @@ describe('claimOpenOf', () => {
   ])('grants a card its one opening, with %s', (_name, message, typed) => {
     writeDraft('d1', message)
 
-    expect(claimOpenOf('d1')()).toEqual({ typed })
+    const claim = claimOpenOf('d1')()
+    expect(claim).toMatchObject({ typed })
     expect(claimOpenOf('d1')()).toBe(false)
+    if (claim) claim.giveBack()
+    expect(claimOpenOf('d1')()).toMatchObject({ typed })
   })
 })

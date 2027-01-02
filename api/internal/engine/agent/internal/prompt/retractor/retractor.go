@@ -13,4 +13,12 @@ type Retractor interface {
 		Result,
 		error,
 	)
+	Unqueue(
+		ctx context.Context,
+		threadID string,
+		requestID string,
+	) (
+		Result,
+		error,
+	)
 }

@@ -54,12 +54,14 @@ export function FileHeader({ piece, diff, threads, state, actions }: FileHeaderP
         {statusLetter(file.status)}
       </span>
       <FileName path={path} oldPath={oldPath} />
-      <PartNote {...piece} />
-      <LineCounts file={file} hunks={diff.hunks} />
-      <FileModeNote prevMode={oldMode} mode={newMode} />
-      <ViewedToggle viewed={viewed} onToggle={() => actions.toggleViewed(piece)} />
-      <FileThreadCount count={threads.length} onReveal={revealFirst} />
-      <PatchStateNotice state={state} onRetry={() => actions.retry(id)} />
+      <div className="rv-file-facts">
+        <PartNote {...piece} />
+        <LineCounts file={file} hunks={diff.hunks} />
+        <FileModeNote prevMode={oldMode} mode={newMode} />
+        <ViewedToggle viewed={viewed} onToggle={() => actions.toggleViewed(piece)} />
+        <FileThreadCount count={threads.length} onReveal={revealFirst} />
+        <PatchStateNotice state={state} onRetry={() => actions.retry(id)} />
+      </div>
     </div>
   )
 }

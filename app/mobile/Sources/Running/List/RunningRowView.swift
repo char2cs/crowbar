@@ -13,6 +13,7 @@ final class RunningRowView: UIControl {
   private static let drawn: CGFloat = 17
   private static let lines = 2
   private static let half: CGFloat = 0.5
+  private static let apart: CGFloat = 2
 
   let name = UILabel()
   let detail = UILabel()
@@ -65,7 +66,7 @@ final class RunningRowView: UIControl {
     let tall =
       measured(name, in: room, line: text.nameLine)
       + measured(detail, in: room, line: text.detailLine)
-    return max(least, tall + breath * CGFloat(text.scale))
+    return max(least, tall + apart + breath * CGFloat(text.scale))
   }
 
   func show(
@@ -156,9 +157,10 @@ final class RunningRowView: UIControl {
     let room = CGSize(width: width, height: bounds.height)
     let first = name.sizeThatFits(room).height
     let second = (detail.text ?? "").isEmpty ? 0 : detail.sizeThatFits(room).height
-    let top = bounds.midY - (first + second) * Self.half
+    let between = second > 0 ? Self.apart : 0
+    let top = bounds.midY - (first + between + second) * Self.half
     name.frame = CGRect(x: left, y: top, width: width, height: first)
-    detail.frame = CGRect(x: left, y: top + first, width: width, height: second)
+    detail.frame = CGRect(x: left, y: top + first + between, width: width, height: second)
   }
 
   private static func written(

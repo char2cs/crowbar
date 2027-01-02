@@ -14,7 +14,9 @@ const sending = (requestId: string): SendingItem => ({
   text: `prompt ${requestId}`,
 })
 
-beforeEach(() => chatStore.setState({ feeds: {}, sending: {}, refused: {}, expanded: {} }))
+beforeEach(() =>
+  chatStore.setState({ feeds: {}, sending: {}, refused: {}, unanswered: {}, expanded: {} }),
+)
 
 describe('useTranscriptRows', () => {
   it('lists the rows of the feed with the place of each', () => {

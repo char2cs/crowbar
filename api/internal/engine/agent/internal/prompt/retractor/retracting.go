@@ -9,6 +9,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	modelprompt "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/prompt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/queue"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/problem"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/submission"
 )
 
 type retracting struct {
@@ -57,6 +59,28 @@ func (r *retracting) Retract(
 		return Result{}, fmt.Errorf("prompt: retract: %w", err)
 	}
 	return plan.result, nil
+}
+
+func (r *retracting) Unqueue(
+	ctx context.Context,
+	threadID string,
+	requestID string,
+) (
+	Result,
+	error,
+) {
+	taken, out, err := r.takeOut(ctx, threadID, requestID)
+	if out || err != nil {
+		return taken, err
+	}
+	st, err := r.deps.Ledger.State(ctx, threadID)
+	if err != nil {
+		return Result{}, fmt.Errorf("prompt: unqueue: %w", err)
+	}
+	if _, sent := st.Receipt(requestID); sent {
+		return Result{}, fmt.Errorf("prompt: unqueue %s: %w", requestID, submission.ErrWithProvider)
+	}
+	return Result{}, fmt.Errorf("prompt: unqueue %s: %w", requestID, problem.ErrNotFound)
 }
 
 func (r *retracting) takeOut(

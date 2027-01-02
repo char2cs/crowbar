@@ -83,16 +83,28 @@ func newFlows(
 	t *testing.T,
 ) *flowset.Flows {
 	t.Helper()
+	flows, _ := newFlowsWith(t, extension.Extension{Display: localDisplay{}, Process: idleProcess{}})
+	return flows
+}
+
+func newFlowsWith(
+	t *testing.T,
+	host extension.Extension,
+) (
+	flows *flowset.Flows,
+	repos *dependency.Repositories,
+) {
+	t.Helper()
 	adapters, err := adapter.New(adapter.WithHomeDir(t.TempDir()))
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = adapters.Close() })
-	repos, err := dependency.NewRepositories(t.Context(), adapters, wallClock{})
+	repos, err = dependency.NewRepositories(t.Context(), adapters, wallClock{})
 	require.NoError(t, err)
 	t.Cleanup(repos.Close)
 	reg := registry.New(nil, nil, nil)
 	return flowset.New(dependency.Inputs{
 		Repositories: repos,
-		Engines:      &engine.Container{Agents: &agent.Agent{}, Extensions: extension.Extension{Display: localDisplay{}, Process: idleProcess{}}, MCP: mcp.New("test")},
+		Engines:      &engine.Container{Agents: &agent.Agent{}, Extensions: host, MCP: mcp.New("test")},
 		Registry:     reg,
 		Toolset:      toolset.New(registry.NewToolServers(reg)),
 		Clock:        wallClock{},
@@ -100,7 +112,7 @@ func newFlows(
 		Files:        system.NewPaths(),
 		Home:         t.TempDir(),
 		StateRoot:    t.TempDir(),
-	})
+	}), repos
 }
 
 func reflectOf(
