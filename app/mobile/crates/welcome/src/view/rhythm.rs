@@ -38,7 +38,7 @@ impl View {
         let (now, _) = clock;
         if self.born.is_none() {
             self.born = Some(now);
-            self.come_in(clock, cx);
+            self.come_in(clock);
         }
         self.journey.settle(now);
         self.follow_camera(now, self.layout(window, now, cx), cx);
@@ -56,12 +56,10 @@ impl View {
     fn come_in(
         &mut self,
         (now, motion): Clock,
-        cx: &mut Context<'_, Self>,
     ) {
-        if let Start::Link { link } = &self.parts.start {
-            return self.ask_about(link.clone(), cx);
+        if !matches!(self.parts.start, Start::Link) {
+            self.journey.open.go(OPEN, now, motion);
         }
-        self.journey.open.go(1.0, now, motion);
     }
 
     pub(in crate::view) fn layout(

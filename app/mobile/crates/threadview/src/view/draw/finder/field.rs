@@ -45,7 +45,7 @@ impl View {
             Thing::Other("search".to_owned()),
         )
         .valued(Some(text).filter(|text| !text.is_empty()));
-        let high = FIELD.max(FIELD_LINE.mul_add(look.scale, FIELD_ROOM));
+        let high = height(look.scale);
         let wide = self.width() - 2.0 * SIDE;
         let glass = Icon::new(IconName::MagnifyingGlass)
             .size(px(GLASS * size))
@@ -90,6 +90,10 @@ impl View {
         let sight = Sight::button(label, Thing::Other("search-end".to_owned()));
         self.sights.note(cross, sight).into_any_element()
     }
+}
+
+pub(super) fn height(scale: f32) -> f32 {
+    FIELD.max(FIELD_LINE.mul_add(scale, FIELD_ROOM))
 }
 
 fn swelling(

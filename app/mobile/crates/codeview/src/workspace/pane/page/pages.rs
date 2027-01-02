@@ -7,9 +7,9 @@ use protocol::{PaneId, WishAnchor};
 use sheet::Frame;
 use stage::Page;
 use stageview::WebPlace;
-use webview::{Corners, ParentWindow, Touches};
+use webview::{CardSide, Corners, ParentWindow, Touches};
 
-pub(crate) type Cover = (f32, Touches);
+pub(crate) type Cover = (f32, Touches, Option<CardSide>);
 
 pub(crate) struct Pages {
     pub(crate) host: PaneHost,
@@ -65,7 +65,9 @@ impl Pages {
         &mut self,
         page: Page,
     ) -> &mut Cover {
-        self.covers.entry(page).or_insert((0.0, Touches::Taken))
+        self.covers
+            .entry(page)
+            .or_insert((0.0, Touches::Taken, None))
     }
 
     pub(crate) fn frame_in(

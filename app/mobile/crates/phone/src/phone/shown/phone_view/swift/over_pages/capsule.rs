@@ -41,8 +41,8 @@ impl PhoneView {
         let Some(list) = stage.column(Page::Threads, window, cx) else {
             return self.beside_no_list(window, cx);
         };
-        let is_searched = self.threads.read(cx).is_searched();
-        (!is_searched).then_some(list)
+        let field = self.threads.read(cx).search_ends_at(window);
+        Some(field.map_or(list, |end| list.under(end)))
     }
 
     fn beside_no_list(
@@ -72,6 +72,11 @@ mod tests {
     use crate::phone::route::Route;
     use crate::phone::shown::test_support::opened::{Opened, open_with};
 
+    const SIZES: [&str; 2] = [
+        r#"{"kind":"surroundings","safeArea":{"top":0,"left":0,"bottom":0,"right":0},"dark":false,"textScale":1,"traits":[]}"#,
+        r#"{"kind":"surroundings","safeArea":{"top":0,"left":0,"bottom":0,"right":0},"dark":false,"textScale":3,"traits":[]}"#,
+    ];
+
     fn on_a_lost_computer(
         cx: &mut TestAppContext,
         (route, width): (Route, f32),
@@ -95,6 +100,28 @@ mod tests {
         assert_eq!(left_and_seen(&opened), Some((109.0, 402.0)));
         opened.press("shut-strip");
         assert_eq!(left_and_seen(&opened), Some((21.0, 402.0)));
+    }
+
+    #[gpui::test]
+    fn the_capsule_stands_under_the_header_of_every_size(cx: &mut TestAppContext) {
+        let mut opened = on_a_lost_computer(cx, (Route::default(), 402.0));
+        for (size, header) in SIZES.into_iter().zip([56.0, 168.0]) {
+            opened.tell(size);
+            opened.settle();
+            let space = opened.window.debug_bounds("page-threads").unwrap();
+            let top = px(opened.capsule().expect("it is seen").frame.y) - space.top();
+            assert!(top >= px(header) && top < px(header + 10.0), "{top}");
+        }
+    }
+
+    #[gpui::test]
+    fn the_capsule_stays_while_a_link_asks(cx: &mut TestAppContext) {
+        let mut opened = on_a_lost_computer(cx, (Route::default(), 402.0));
+        let before = opened.capsule();
+        opened.open_link("crowbar://pair?a=127.0.0.1:1&c=482913&f=abababababababababababababababababababababababababababababababab&n=Mac");
+        opened.settle();
+        assert!(before.is_some() && opened.alert().is_some());
+        assert_eq!(opened.capsule(), before);
     }
 
     fn in_a_thread() -> Route {
@@ -129,11 +156,16 @@ mod tests {
     }
 
     #[gpui::test]
-    fn the_capsule_makes_way_for_the_search(cx: &mut TestAppContext) {
+    fn the_capsule_stands_under_the_search_field_of_every_size(cx: &mut TestAppContext) {
         let mut opened = on_a_lost_computer(cx, (Route::default(), 402.0));
         opened.tell(r#"{"kind":"shortcut","id":"search"}"#);
-        opened.settle();
-        assert_eq!(opened.capsule(), None);
+        for size in SIZES {
+            opened.tell(size);
+            opened.settle();
+            let field = opened.part("search-end").bottom();
+            let top = px(opened.capsule().expect("it is seen").frame.y);
+            assert!(top >= field && top < field + px(40.0), "{size}: {top}");
+        }
         opened.press_part("search-end");
         opened.settle();
         assert!(opened.capsule().is_some());

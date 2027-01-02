@@ -11,7 +11,6 @@ pub(crate) fn look_of(
     let theme = Theme::in_window(window, cx).settled();
     WindowLook {
         theme: ideshell::tokens_of(theme).or_tell("telling the pages the colors"),
-        background: Some(ideshell::surface_color(theme)),
         ..WindowLook::default()
     }
 }
@@ -35,11 +34,11 @@ mod tests {
     }
 
     #[gpui::test]
-    fn a_page_is_told_the_colors_and_what_is_behind_it(cx: &mut TestAppContext) {
+    fn a_page_is_told_the_colors_and_lets_the_space_behind_it_through(cx: &mut TestAppContext) {
         cx.update(|cx| ui::init(cx).expect("ui installs"));
         let (_, cx) = cx.add_window_view(|_, _| Blank);
         let look = cx.update(|window, cx| look_of(window.window_handle().window_id(), cx));
         assert!(look.theme.is_some());
-        assert!(look.background.is_some());
+        assert_eq!(look.background, None);
     }
 }

@@ -12,7 +12,7 @@ pub fn conditions_of(theme: &Theme) -> Conditions {
         Appearance::Dark => Scheme::Dark,
     };
     let backing = match theme.vibrancy() {
-        Vibrancy::None => Backing::Opaque,
+        Vibrancy::None | Vibrancy::Veiled => Backing::Opaque,
         Vibrancy::Translucent => Backing::Translucent,
     };
     Conditions::new(scheme, backing)
@@ -22,7 +22,15 @@ pub fn solved(
     theme: &SpaceTheme,
     conditions: Conditions,
 ) -> SpaceTint {
-    tint_of(&Tint::of(theme, conditions))
+    let tint = tint_of(&Tint::of(theme, conditions));
+    if is_bare(theme) && conditions.backing() == Backing::Opaque {
+        return tint.with_pane_alpha(1.0);
+    }
+    tint
+}
+
+fn is_bare(theme: &SpaceTheme) -> bool {
+    theme.color_count() == 0 && theme.texture().step() == 0
 }
 
 pub fn ground_of(
@@ -97,6 +105,12 @@ mod tests {
             Scheme::Dark,
             Backing::Translucent,
         ),
+        (
+            Appearance::Light,
+            Vibrancy::Veiled,
+            Scheme::Light,
+            Backing::Opaque,
+        ),
     ];
 
     #[test]
@@ -161,5 +175,31 @@ mod tests {
         assert!((faded - muted.alpha()).abs() < 1e-6, "muted");
         let alpha = f64::from(window.pane_chrome_bg().a);
         assert!((alpha - space.pane_alpha()).abs() < 1e-6, "pane alpha");
+    }
+
+    fn veil(theme: &SpaceTheme) -> f32 {
+        let light = Theme::default().with_mode(ui::ThemeMode::Light);
+        let installed = light.with_vibrancy(Vibrancy::Veiled);
+        let worn = installed.with_tint(solved(theme, conditions_of(&installed)));
+        worn.palette(Surface::Window).pane_chrome_bg().a
+    }
+
+    #[test]
+    fn a_space_without_colors_or_texture_has_no_veil_to_look_through() {
+        let plain = SpaceTheme::default();
+        let mut strong = plain.clone();
+        strong.set_opacity(0.8);
+        let mut grainy = plain.clone();
+        grainy.texture_mut().turn_to(1.0, 0.0);
+        let cases = [
+            (plain, 1.0),
+            (strong, 1.0),
+            (grainy, 0.757),
+            (preset_theme(0), 0.757),
+        ];
+        for (theme, alpha) in cases {
+            let found = veil(&theme);
+            assert!((found - alpha).abs() < 0.001, "{theme:?}: {found}");
+        }
     }
 }

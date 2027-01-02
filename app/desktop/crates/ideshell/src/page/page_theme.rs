@@ -40,7 +40,7 @@ pub fn tokens_of(theme: Theme) -> protocol::Result<ThemeTokens> {
         ("primary-foreground", window.primary_foreground()),
         ("secondary-foreground", window.secondary_foreground()),
         ("pane-background", window.pane_chrome_bg()),
-        ("surface", window.pane_background()),
+        ("surface", theme.page_color()),
         ("border", window.border()),
         ("positive", window.success()),
         ("negative", window.destructive()),
@@ -166,5 +166,25 @@ mod tests {
             (tokens.get("pane-background"), tokens.get("primary")),
             (Some("#fcfcfa99"), Some("#336699"))
         );
+    }
+
+    #[test]
+    fn a_page_s_solid_surface_has_the_color_of_the_space_only_under_a_veil() {
+        const CASES: [(ui::Vibrancy, f32, &str); 4] = [
+            (ui::Vibrancy::None, 0.6, "#fcfcfa"),
+            (ui::Vibrancy::Translucent, 0.6, "#fcfcfa"),
+            (ui::Vibrancy::Veiled, 0.6, "#acc0d3"),
+            (ui::Vibrancy::Veiled, 1.0, "#fcfcfa"),
+        ];
+        for (vibrancy, alpha, want) in CASES {
+            let ground = gpui::rgb(0x0033_6699);
+            let tint = ui::SpaceTint::of(ground, Appearance::Light);
+            let theme = Theme::default()
+                .with_mode(ThemeMode::Light)
+                .with_vibrancy(vibrancy)
+                .with_tint(tint.with_solid(ground).with_pane_alpha(alpha));
+            let tokens = tokens_of(theme).unwrap();
+            assert_eq!(tokens.get("surface"), Some(want), "{vibrancy:?} {alpha}");
+        }
     }
 }

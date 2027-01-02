@@ -35,6 +35,7 @@ impl PhoneView {
                 self.follow(window, cx);
             },
             Event::Open { host, space } => self.land((host, space), window, cx),
+            Event::Entered => self.lay_the_arrival(window, cx),
             Event::Closed => self.close_the_arrival(window, cx),
         }
     }

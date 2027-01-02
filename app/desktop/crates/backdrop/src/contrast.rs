@@ -166,4 +166,78 @@ mod tests {
         theme.set_opacity(opacity);
         theme
     }
+
+    const PHONE: [f64; 2] = [402.0, 874.0];
+    const STRIP: f64 = 88.0;
+    const GRAIN_SHADE: f64 = 0.268;
+    const STEPS: u8 = 6;
+
+    fn seen(
+        theme: &SpaceTheme,
+        conditions: Conditions,
+        wide: f64,
+    ) -> Vec<Rgb> {
+        let fill = gradient::fill(theme, conditions);
+        let lit = 1.0 - theme.texture().opacity() * GRAIN_SHADE;
+        let share = |step: u8| f64::from(step) / f64::from(STEPS);
+        let across = (0..=STEPS).flat_map(|x| (0..=STEPS).map(move |y| (x, y)));
+        let points = across.map(|(x, y)| [wide * share(x), PHONE[1] * share(y)]);
+        let drawn = points.map(|at| fill.sample(at, PHONE).channels());
+        let shaded = drawn.map(|color| color.map(|channel| channel * lit / 255.0));
+        let exact = |[r, g, b]: [f64; 3]| {
+            let [r, g, b] = [r, g, b].map(ui::single_precision);
+            rgb_of_hsla(Hsla::from(Rgba { r, g, b, a: 1.0 }))
+        };
+        shaded.map(exact).collect()
+    }
+
+    fn least(
+        grounds: &[Rgb],
+        ratio: impl Fn(Rgb) -> f64,
+    ) -> f64 {
+        grounds.iter().copied().map(ratio).fold(f64::MAX, f64::min)
+    }
+
+    fn assert_a_phone_reads(
+        theme: &SpaceTheme,
+        conditions: Conditions,
+    ) {
+        let space = crate::solved(theme, conditions);
+        let phone = installed(conditions).with_vibrancy(Vibrancy::Veiled);
+        let phone = phone.with_tint(space);
+        let page = phone.palette(Surface::Window);
+        let veiled = |ground| over(page.pane_chrome_bg(), ground);
+        let pages = seen(theme, conditions, PHONE[0]).into_iter().map(veiled);
+        let pages: Vec<Rgb> = pages.collect();
+        let edge = seen(theme, conditions, STRIP);
+        let accent = [rgb_of_hsla(page.primary())];
+        let on = |ink: Hsla, grounds: &[Rgb]| least(grounds, |ground| ratio(ink, ground));
+        let best = on(gpui::black(), &edge).max(on(gpui::white(), &edge));
+        let strip = phone.palette(Surface::Chrome).foreground();
+        let found = [
+            ("body", on(page.foreground(), &pages), 7.0),
+            ("quiet", on(page.muted_foreground(), &pages), 4.5),
+            ("on the accent", on(page.primary_foreground(), &accent), 4.5),
+            ("accent", on(page.pane_accent(), &pages), 3.0),
+            ("strip", on(strip, &edge), best.min(4.5) - 0.2),
+        ];
+        let low = found.iter().find(|&&(_, ratio, floor)| ratio < floor);
+        assert_eq!(low, None, "{theme:?} {conditions:?}: {found:?}");
+    }
+
+    #[test]
+    fn what_is_written_on_a_phone_reads_on_every_preset() {
+        let presets = gradient::pages().iter().flatten();
+        let smooth = presets.flat_map(|preset| [0.25, 0.5, 0.8].map(|at| worn(preset, at)));
+        let themes = smooth.flat_map(|theme| {
+            let mut grainy = theme.clone();
+            grainy.texture_mut().turn_to(-1.0, 0.0);
+            [theme, grainy]
+        });
+        let opaque = [FOUR[2], FOUR[3]];
+        let cases = themes.flat_map(|theme| opaque.map(|look| (theme.clone(), look)));
+        for (theme, conditions) in cases.chain(opaque.map(|look| (SpaceTheme::default(), look))) {
+            assert_a_phone_reads(&theme, conditions);
+        }
+    }
 }
