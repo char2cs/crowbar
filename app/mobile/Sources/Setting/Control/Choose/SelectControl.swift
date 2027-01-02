@@ -4,6 +4,7 @@ struct SelectControl: View {
   let setting: ChoiceSetting
   let say: Message.Say
   @Environment(Look.self) private var look
+  @Environment(\.dynamicTypeSize) private var textSize
 
   var body: some View {
     Menu {
@@ -23,7 +24,7 @@ struct SelectControl: View {
 
   private var label: some View {
     HStack(spacing: Spacing.small) {
-      Text(setting.title).crowbarUI(.subheadline).lineLimit(1)
+      Text(setting.title).crowbarUI(.subheadline).lineLimit(textSize.isAccessibilitySize ? nil : 1)
       SymbolView(.own(.caretDown), side: SymbolSize.small)
     }
     .padding(.horizontal, Spacing.medium)

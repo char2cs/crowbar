@@ -490,12 +490,17 @@ mod tests {
             .collect()
     }
 
-    fn topmost_at(
-        x: f32,
+    fn has_only_its_ground(
+        (page, pulled): (&'static str, f32),
         opened: &mut Opened,
-    ) -> Option<gpui::Hsla> {
-        let quads = quads_at((x, 400.0), opened);
-        quads.last().and_then(|quad| quad.background.as_solid())
+    ) -> bool {
+        opened.change(|view, window, cx| view.follow(pulled, window, cx));
+        let left = f32::from(opened.bounds(page).left());
+        let [edge, inside] = [0.5, 40.0].map(|from| {
+            let quads = quads_at((left + from, 400.0), opened);
+            quads.last().and_then(|quad| quad.background.as_solid())
+        });
+        edge.is_some() && edge == inside
     }
 
     #[gpui::test]
@@ -515,13 +520,8 @@ mod tests {
             .flat_map(|mode| CASES.map(|case| (mode, case)))
         {
             let mut opened = opening((from, slide), mode, cx);
-            let edges = pulls.map(|by| {
-                opened.change(|view, window, cx| view.follow(by, window, cx));
-                let left = f32::from(opened.bounds(moved).left());
-                [0.5, 40.0].map(|inside| topmost_at(left + inside, &mut opened))
-            });
-            let same = edges.map(|[edge, inside]| edge.is_some() && edge == inside);
-            assert_eq!(same, [true; 2], "{moved} {mode:?}: {edges:?}");
+            let plain = pulls.map(|by| has_only_its_ground((moved, by), &mut opened));
+            assert_eq!(plain, [true; 2], "{moved} {mode:?}");
         }
     }
 

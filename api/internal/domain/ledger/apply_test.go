@@ -14,6 +14,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/ledger/move"
 	ledgerplan "github.com/char2cs/crowbar/api/internal/domain/ledger/plan"
 	ledgerprompt "github.com/char2cs/crowbar/api/internal/domain/ledger/prompt"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger/queue"
 	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger/runner"
 	ledgersession "github.com/char2cs/crowbar/api/internal/domain/ledger/session"
@@ -455,6 +456,16 @@ func TestCheck_RoutesEveryKindToItsOwnRules(t *testing.T) {
 			"shell",
 			checkRow(t, ledgerrow.KindShell, "T1", "", ledgershell.Body{Phase: ledgershell.Stopping, ShellID: "s"}),
 			checkRow(t, ledgerrow.KindShell, "T1", "", ledgershell.Body{Phase: ledgershell.Stopping}),
+		},
+		{
+			"prompt_queued",
+			checkRow(t, ledgerrow.KindPromptQueued, "", "", queue.Message{RequestID: "r1", Text: "a"}),
+			checkRow(t, ledgerrow.KindPromptQueued, "", "", queue.Message{Text: "a"}),
+		},
+		{
+			"queue",
+			checkRow(t, ledgerrow.KindQueue, "", "", queue.Hold{Phase: queue.Released}),
+			checkRow(t, ledgerrow.KindQueue, "", "", queue.Hold{}),
 		},
 	}
 	for _, tc := range cases {

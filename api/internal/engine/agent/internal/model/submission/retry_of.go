@@ -11,3 +11,10 @@ func RetryOf(
 ) string {
 	return prompt.RetryOf(ctx)
 }
+
+func WithRetryOf(
+	ctx context.Context,
+	requestID string,
+) context.Context {
+	return prompt.WithRetryOf(ctx, requestID)
+}

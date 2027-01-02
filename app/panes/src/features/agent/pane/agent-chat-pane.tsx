@@ -55,7 +55,7 @@ export function AgentChatPane(props: AgentChatPaneBodyProps) {
           signpost={signpost}
           threadBlocked={!!thread}
         />
-        <PaneTerminalNotices state={state} actions={actions} />
+        <PaneTerminalNotices wsId={props.wsId} state={state} actions={actions} />
       </div>
     </div>
   )

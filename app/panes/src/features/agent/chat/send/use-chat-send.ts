@@ -1,24 +1,14 @@
 import { useMemo, useState } from 'react'
-import {
-  discardPrompt,
-  retractNewest,
-  retryPrompt,
-  sendPrompt,
-  stopTurn,
-} from '@/features/agent/stores/outbox/chat-outbox'
+import { retryPrompt, sendPrompt } from '@/features/agent/stores/sending/prompt-sender'
+import { retractNewest, stopTurn } from '@/features/agent/stores/sending/take-back/take-back'
 import type { PromptInput } from '@/features/agent/stores/prompt/prompt-input'
 import { useChatStore } from '@/features/agent/stores/chat-store'
-import { deliveryPending, pendingPromptMemo } from '@/features/agent/stores/outbox/outbox'
-import type { OutboxItem } from '@/features/agent/stores/item/work/outbox-item'
+import {
+  deliveryPending,
+  hasUnsettled,
+  pendingPromptMemo,
+} from '@/features/agent/stores/sending/sending'
 import type { PromptActions } from '@/features/agent/transcript/rows/message/prompt-actions'
-
-const NO_ITEMS: OutboxItem[] = []
-
-const editAction =
-  (chatId: string, onEdit: (text: string) => void) => (requestId: string, text: string) => {
-    discardPrompt(chatId, requestId)
-    onEdit(text)
-  }
 
 async function withdrawNewest(wsId: string, chatId: string): Promise<string | null> {
   const text = await (retractNewest(wsId, chatId) ?? null)
@@ -27,27 +17,29 @@ async function withdrawNewest(wsId: string, chatId: string): Promise<string | nu
 }
 
 export function useChatSend(wsId: string, chatId: string, onEdit: (text: string) => void) {
-  const outbox = useChatStore((s) => s.outbox[chatId] ?? NO_ITEMS)
+  const isUnsettled = useChatStore((s) => hasUnsettled(s, chatId))
   const [promptPending] = useState(pendingPromptMemo)
   const sending = useChatStore((s) =>
     deliveryPending(
-      s.outbox[chatId]?.filter((item) => !item.carried),
+      s.sending[chatId]?.filter((item) => !item.carried),
       s.feeds[chatId]?.facts,
       promptPending,
     ),
   )
+  const unsupported = useChatStore(
+    (s) => s.refused[chatId]?.failure.code === 'prompt_submit_unsupported',
+  )
   const actions = useMemo<PromptActions>(
     () => ({
       retry: (requestId) => retryPrompt(wsId, chatId, requestId),
-      edit: editAction(chatId, onEdit),
+      edit: (_requestId, text) => onEdit(text),
     }),
     [wsId, chatId, onEdit],
   )
   return {
-    queued: outbox.length,
-    waiting: outbox.filter((item) => item.state === 'queued').length,
+    isUnsettled,
     sending,
-    unsupported: outbox.some((item) => item.code === 'prompt_submit_unsupported'),
+    unsupported,
     actions,
     send: (input: PromptInput) => sendPrompt(wsId, chatId, input),
     retract: () => retractNewest(wsId, chatId),

@@ -564,6 +564,7 @@ func newPrompt(
 		API:           s,
 		Losses:        s,
 		Screens:       s,
+		AtTerminal:    func(string) bool { return true },
 		Dialogs:       s,
 		Commands:      s,
 		Attached:      s,
