@@ -47,6 +47,39 @@ func (missingFolderProber) Probe(
 	return slash.Catalog{}, discovery.ErrProbeCommandUnavailable
 }
 
+func (missingFolderProber) Declared(
+	_ *descriptor.Descriptor,
+	cwd string,
+) slash.Catalog {
+	return slash.Catalog{Completeness: "declared", Warnings: []string{cwd}}
+}
+
+type refusingDescriptor struct {
+	supplier.Descriptors
+}
+
+func (refusingDescriptor) Get(
+	context.Context,
+	string,
+) (
+	*descriptor.Descriptor,
+	error,
+) {
+	return nil, errors.New("no such provider")
+}
+
+func TestProvidersPlaceSlashCatalog_AnswersForAFolderWithoutAThread(t *testing.T) {
+	known := provider.New(provider.Deps{Descriptors: anyDescriptor{}, Slash: missingFolderProber{}})
+	unknown := provider.New(provider.Deps{Descriptors: refusingDescriptor{}, Slash: missingFolderProber{}})
+
+	catalog, err := known.PlaceSlashCatalog(t.Context(), claudeID, "/repo")
+
+	require.NoError(t, err)
+	assert.Equal(t, []string{"/repo"}, catalog.Warnings)
+	_, err = unknown.PlaceSlashCatalog(t.Context(), "nope", "/repo")
+	assert.Error(t, err)
+}
+
 type anyDescriptor struct {
 	supplier.Descriptors
 }

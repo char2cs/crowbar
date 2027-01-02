@@ -17,4 +17,8 @@ type Prober interface {
 		slash.Catalog,
 		error,
 	)
+	Declared(
+		d *descriptor.Descriptor,
+		cwd string,
+	) slash.Catalog
 }

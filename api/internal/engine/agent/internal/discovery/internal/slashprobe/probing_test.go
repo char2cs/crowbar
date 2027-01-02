@@ -492,3 +492,42 @@ func writeWorkspaceFiles(
 		require.NoError(t, os.WriteFile(path, []byte(body), 0o600))
 	}
 }
+
+func TestSlashProber_Declared_ListsWhatIsWrittenAndRunsNothing(t *testing.T) {
+	place := t.TempDir()
+	require.NoError(t, os.MkdirAll(filepath.Join(place, "commands"), 0o750))
+	require.NoError(t, os.WriteFile(filepath.Join(place, "commands", "ship.md"), []byte("Ship it\n"), 0o600))
+	written := &descriptor.SlashCatalogSpec{
+		Builtins:  []descriptor.CatalogBuiltin{{Name: "compact", Description: "Free up context"}},
+		Workspace: []descriptor.CatalogWorkspaceDir{{Dir: "commands", Source: "project"}},
+		Pipeline:  descriptor.CatalogPipelineSpec{Command: []string{"plugin", "list"}},
+	}
+	tests := []struct {
+		name         string
+		d            *descriptor.Descriptor
+		cwd          string
+		completeness string
+		labels       []string
+	}{
+		{"declared commands and those of the place", descriptorWith(written), place, "declared", []string{"/compact", "/ship"}},
+		{"no place to read", descriptorWith(written), "", "declared", []string{"/compact"}},
+		{"only a command that would have to run", descriptorWith(inventorySpec()), place, "declared", []string{}},
+		{"a provider with no commands at all", &descriptor.Descriptor{ID: "x"}, place, "complete", []string{}},
+		{"no provider", nil, place, "complete", []string{}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			exec := &scriptedExecutor{}
+
+			catalog := slashprobe.NewProber(exec, realPaths()).Declared(tc.d, tc.cwd)
+
+			labels := []string{}
+			for _, item := range catalog.Items {
+				labels = append(labels, item.Label)
+			}
+			assert.Equal(t, tc.labels, labels)
+			assert.Equal(t, tc.completeness, catalog.Completeness)
+			assert.Empty(t, exec.calls)
+		})
+	}
+}
