@@ -41,14 +41,16 @@ impl StageView {
         }
         let screen = window.viewport_size();
         let (width, height) = (screen.width.into(), screen.height.into());
-        let seen = Seen::from_bottom_to_top(&self.scene(window, cx), width);
+        let scene = self.scene(window, cx);
+        let seen = Seen::from_bottom_to_top(&scene, width);
         let seen = seen.into_iter().find(|seen| seen.page == page)?;
         let (from, to) = seen.body;
         let under = f32::from(self.top(window)) + end_of_the_bar(window, cx);
+        let pushed_out = (seen.x + seen.width - width).clamp(0.0, scene.push.max(0.0));
         let room = Frame {
             x: seen.x + seen.sides.left,
             y: under,
-            width: seen.width - seen.sides.left - seen.sides.right,
+            width: seen.width - pushed_out - seen.sides.left - seen.sides.right,
             height: height - under,
         };
         let seen = Frame {
