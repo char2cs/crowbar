@@ -4,7 +4,7 @@ import { createParsedMessages } from '@/features/agent/transcript/plate/parsed-m
 
 describe('createParsedMessages', () => {
   it('parses a text once per set of ready grammars and hands out copies', () => {
-    const parse = vi.spyOn(serialization, 'chatMarkdownToValue')
+    const parse = vi.spyOn(serialization, 'chatMarkdownToReading')
     const messages = createParsedMessages()
 
     const first = messages.read('hello', 0)

@@ -1,11 +1,13 @@
 import SwiftUI
 
 struct DotMark: View {
-  private static let first: CGFloat = 44
+  nonisolated private static let firstRadius: CGFloat = 22
+  private static let first = firstRadius + firstRadius
   private static let other: CGFloat = 30
   private static let firstRing: CGFloat = 6
   private static let otherRing: CGFloat = 3
-  private static let shadow: CGFloat = 4
+  nonisolated private static let shadow: CGFloat = 4
+  nonisolated static let reach = firstRadius + shadow
 
   let dot: ThemeDot
   let place: Int

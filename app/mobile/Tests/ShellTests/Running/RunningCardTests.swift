@@ -12,10 +12,10 @@ final class RunningCardTests: XCTestCase {
     let card = RunningCard(over: stage.view, symbols: SymbolShelf(.main), say: rust.say)
     XCTAssertTrue(card.isHidden)
     card.show(.idle)
-    XCTAssertEqual(rust.told, [.runningStands(height: 84, raised: false)])
+    XCTAssertEqual(rust.told, [.runningStands(height: 90, raised: false)])
     XCTAssertFalse(card.isHidden)
-    XCTAssertEqual(card.surface.frame, CGRect(x: 10, y: 706, width: 380, height: 84))
-    XCTAssertEqual(card.controls.frame, CGRect(x: 17, y: 17, width: 346, height: 50))
+    XCTAssertEqual(card.surface.frame, CGRect(x: 10, y: 700, width: 380, height: 90))
+    XCTAssertEqual(card.controls.frame, CGRect(x: 20, y: 20, width: 340, height: 50))
     let cases: [(CGPoint, Bool)] = [
       (CGPoint(x: 200, y: 750), true), (CGPoint(x: 200, y: 300), false),
     ]
@@ -33,7 +33,7 @@ final class RunningCardTests: XCTestCase {
     stage.window.isHidden = false
     let card = RunningCard(over: stage.view, symbols: SymbolShelf(.main), say: { _ in })
     card.show(try Contract.read("requests", "running"))
-    XCTAssertEqual(card.surface.frame, CGRect(x: 10, y: 545, width: 380, height: 245))
+    XCTAssertEqual(card.surface.frame, CGRect(x: 10, y: 518, width: 380, height: 272))
     card.settle(to: .raised)
     card.show(.idle)
     XCTAssertEqual(card.rest, .raised)
@@ -43,6 +43,7 @@ final class RunningCardTests: XCTestCase {
       RunningContent(
         computer: "laptop",
         space: "home",
+        heading: nil,
         rows: [],
         more: nil,
         spaces: [],
@@ -164,6 +165,37 @@ final class RunningCardTests: XCTestCase {
     XCTAssertTrue(card.search.field.becomeFirstResponder())
     card.withdraw()
     XCTAssertFalse(card.search.field.isFirstResponder)
+  }
+
+  @MainActor
+  func testTheWordStandsAtItsTopWheneverSomethingRunsAndTheSearchUnderIt() throws {
+    let stage = Stage.lit()
+    stage.window.isHidden = false
+    let card = RunningCard(over: stage.view, symbols: SymbolShelf(.main), say: { _ in })
+    card.show(try Contract.read("requests", "running"))
+    for progress: CGFloat in [0, 1] {
+      card.stand(at: progress)
+      XCTAssertEqual(card.label.frame.minY, 10, "\(progress)")
+      XCTAssertEqual(card.label.alpha, 1, "\(progress)")
+    }
+    XCTAssertEqual(card.search.frame.minY, 38)
+    card.stand(at: 0)
+    XCTAssertEqual(card.list.frame.minY, 38)
+    XCTAssertEqual(card.surface.accessibilityLabel, "Working")
+    card.show(.idle)
+    XCTAssertEqual(card.label.alpha, 0)
+  }
+
+  @MainActor
+  func testItsCornerIsTheScreensOwnLessItsDistance() {
+    let stage = Stage.lit()
+    stage.window.isHidden = false
+    let card = RunningCard(over: stage.view, symbols: SymbolShelf(.main), say: { _ in })
+    card.show(.idle)
+    card.stand(at: 1)
+    XCTAssertEqual(card.probe.frame, stage.view.bounds.insetBy(dx: 10, dy: 10))
+    let screen = card.probe.effectiveRadius(corner: .bottomLeft)
+    XCTAssertEqual(card.surface.corner, screen > 0 ? screen : 42, accuracy: 0.5)
   }
 
   @MainActor

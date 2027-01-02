@@ -18,7 +18,7 @@ enum SheetContent: Decodable, Equatable {
     case .models, .places: .half
     case .add: .fitting
     case .settings: .full
-    case .theme: .clear
+    case .theme: .low
     }
   }
 

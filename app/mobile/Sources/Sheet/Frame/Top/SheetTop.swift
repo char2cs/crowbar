@@ -14,6 +14,9 @@ struct SheetTop: ViewModifier {
 
   @ToolbarContentBuilder private var items: some ToolbarContent {
     ToolbarItem(placement: .principal) { SheetTitle(title: title) }
-    if let close { ToolbarItem(placement: .cancellationAction) { CloseButton(close: close) } }
+    if let close {
+      ToolbarItem(placement: .cancellationAction) { CloseButton(close: close) }
+        .sharedBackgroundVisibility(.hidden)
+    }
   }
 }

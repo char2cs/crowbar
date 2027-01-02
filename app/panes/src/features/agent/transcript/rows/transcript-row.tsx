@@ -7,6 +7,7 @@ import type { TextItem } from '@/features/agent/stores/item/dialogue/text-item'
 import type { TranscriptItem } from '@/features/agent/stores/item/transcript-item'
 import type { UserItem } from '@/features/agent/stores/item/dialogue/user-item'
 import type { DisplayRow } from '@/features/agent/transcript/lib/layout/display-row'
+import type { MessagePart } from '@/features/agent/transcript/lib/message/message-part'
 import { MarkerRow } from '@/features/agent/transcript/rows/notice/marker-row'
 import { PlanRow } from '@/features/agent/transcript/rows/message/plan-row'
 import { ReasoningRow } from '@/features/agent/transcript/rows/message/reasoning-row'
@@ -62,10 +63,12 @@ function TextItemRow({
   chatId,
   item,
   place,
+  part,
 }: {
   chatId: string
   item: TextItem
   place?: RowPlace
+  part?: MessagePart
 }) {
   const effort = useTurnFact(chatId, item.turnId, FACT.effort)
   const model = useTurnFact(chatId, item.turnId, FACT.model)
@@ -77,6 +80,7 @@ function TextItemRow({
       model={model}
       firstReply={place?.firstReply ?? false}
       turnbar={place?.turnbar ?? false}
+      part={part}
     />
   )
 }
@@ -123,6 +127,7 @@ function TranscriptRowBody({
   place,
   actions,
   group,
+  part,
   onHandedOver,
 }: {
   chatId: string
@@ -131,9 +136,10 @@ function TranscriptRowBody({
   place?: RowPlace
   actions: RowActions
   group?: DisplayRow
+  part?: MessagePart
   onHandedOver?: () => void
 }) {
-  const item = useChatItem(chatId, id)
+  const item = useChatItem(chatId, part?.item.id ?? id)
   if (group?.members) {
     const { members, earlier, before, until } = group
     return (
@@ -154,7 +160,7 @@ function TranscriptRowBody({
     case 'user':
       return <PromptItemRow {...conversation} id={id} item={item} />
     case 'text':
-      return <TextItemRow chatId={chatId} item={item} place={place} />
+      return <TextItemRow chatId={chatId} item={item} place={place} part={part} />
     case 'marker':
       return <MarkerItemRow {...conversation} item={item} />
     case 'tool':

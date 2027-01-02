@@ -27,6 +27,16 @@ impl Column {
         };
         Self { room, ..self }
     }
+
+    #[must_use]
+    pub fn up_to(
+        self,
+        x: f32,
+    ) -> Self {
+        let width = self.room.width.min(x - self.room.x);
+        let room = Frame { width, ..self.room };
+        Self { room, ..self }
+    }
 }
 
 impl StageView {

@@ -36,10 +36,10 @@ final class CardDragTests: XCTestCase {
     let drag = CardDrag(on: card, pan: pan)
     drag.drag()
     pan.held = .changed
-    pan.moved = CGPoint(x: 0, y: -324)
+    pan.moved = CGPoint(x: 0, y: -321)
     drag.drag()
     XCTAssertEqual(card.progress, 0.5, accuracy: 0.001)
-    XCTAssertEqual(card.surface.frame.height, 408, accuracy: 0.5)
+    XCTAssertEqual(card.surface.frame.height, 411, accuracy: 0.5)
     pan.held = .ended
     drag.drag()
     XCTAssertEqual(card.rest, .raised)

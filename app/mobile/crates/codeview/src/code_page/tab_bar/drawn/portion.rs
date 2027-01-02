@@ -47,7 +47,7 @@ impl Element for Portion {
         window: &mut Window,
         cx: &mut App,
     ) {
-        window.with_content_mask(Some(ContentMask { bounds }), |window| {
+        window.with_content_mask(Some(between_the_sides(bounds, window)), |window| {
             self.whole
                 .prepaint_as_root(bounds.origin, bounds.size.into(), window, cx);
         });
@@ -63,10 +63,20 @@ impl Element for Portion {
         window: &mut Window,
         cx: &mut App,
     ) {
-        window.with_content_mask(Some(ContentMask { bounds }), |window| {
+        window.with_content_mask(Some(between_the_sides(bounds, window)), |window| {
             self.whole.paint(window, cx);
         });
     }
+}
+
+fn between_the_sides(
+    mut bounds: Bounds<Pixels>,
+    window: &Window,
+) -> ContentMask<Pixels> {
+    let around = window.content_mask().bounds;
+    bounds.origin.y = around.origin.y;
+    bounds.size.height = around.size.height;
+    ContentMask { bounds }
 }
 
 #[cfg(test)]

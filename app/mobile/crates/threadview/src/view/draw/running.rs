@@ -16,6 +16,7 @@ use crate::view::View;
 use crate::view::draw::running::busy::{Busy, elsewhere};
 use crate::view::draw::running::closed::Closed;
 
+const HEADING: &str = "Working";
 const SEARCH: &str = "Search working threads";
 const NEW_THREAD: &str = "New thread";
 const NOTHING: &str = "Nothing is running.";
@@ -84,21 +85,20 @@ impl View {
         let spaces: Vec<_> = spaces.filter(|space| !space.rows.is_empty()).collect();
         let rows = here.threads.iter().take(most);
         let rows = rows.map(|(row, _)| row_told((&shown, row), turns));
+        let more = over.or_else(quiet);
         let running = Running {
+            heading: heading(count, more.as_deref()),
             computer: host.as_str().to_owned(),
             space: shown.as_str().to_owned(),
             rows: rows.collect(),
-            more: over.or_else(quiet),
+            more,
             empty: spaces.is_empty().then(|| self.empty_words()),
             spaces,
             search: SEARCH.to_owned(),
             new_thread: NEW_THREAD.to_owned(),
             text: Face::told_sizes(look),
         };
-        let threads = all.flat_map(|busy| &busy.threads);
-        let turning = threads.filter(|(row, _)| row.subtitle.is_rotating());
-        let turn = turning.map(|_| turns.turn()).next();
-        self.card.draw((turn, look.scale), running);
+        self.card.draw((turning(all, turns), look.scale), running);
     }
 
     fn busy(
@@ -146,6 +146,22 @@ fn row_told(
     Face::of(row).told(thing.id(), turns)
 }
 
+fn turning<'a>(
+    all: impl Iterator<Item = &'a Busy>,
+    turns: &Turns,
+) -> Option<usize> {
+    let mut threads = all.flat_map(|busy| &busy.threads);
+    let turns_over = threads.any(|(row, _)| row.subtitle.is_rotating());
+    turns_over.then(|| turns.turn())
+}
+
+fn heading(
+    count: usize,
+    more: Option<&str>,
+) -> Option<String> {
+    (count > 0 || more.is_some()).then(|| HEADING.to_owned())
+}
+
 #[cfg(test)]
 mod tests {
     use gpui::{TestAppContext, point, px};
@@ -187,6 +203,7 @@ mod tests {
         let mut screen = with_spaces(cx);
         assert_eq!((told(&screen).rows.len(), &told(&screen).more), (0, &None));
         assert_eq!(told(&screen).empty.as_deref(), Some("Nothing is running."));
+        assert_eq!(told(&screen).heading, None);
         let rows = working(home(), &["drafts", "stops", "dark", "map"]);
         screen.shell.put("home", &waiting(rows, &["dark"]));
         screen.shell.put("Quiver", &working(home(), &["map"]));
@@ -197,6 +214,7 @@ mod tests {
         assert_eq!(running.more.as_deref(), Some("1 more running"));
         assert_eq!(groups(&running), [("home", 4), ("Quiver", 1)]);
         assert_eq!(running.empty, None);
+        assert_eq!(running.heading.as_deref(), Some("Working"));
     }
 
     #[gpui::test]
@@ -210,6 +228,7 @@ mod tests {
         let running = told(&screen);
         assert_eq!(running.rows, []);
         assert_eq!(running.more.as_deref(), Some("3 in Quiver and Asynx"));
+        assert_eq!(running.heading.as_deref(), Some("Working"));
     }
 
     fn seek(
@@ -324,7 +343,7 @@ mod tests {
         });
         let shell = Shell::new(vec![(project("here", "home"), rows.collect())]);
         let mut screen = Screen::open(cx, shell);
-        for height in [84.0, 300.0] {
+        for height in [90.0, 300.0] {
             let raised = false;
             screen.answer(&Answer::RunningStands { height, raised });
             screen.draw();
@@ -342,7 +361,7 @@ mod tests {
             let view = &screen.view;
             view.read_with(screen.cx, |view, _| view.room_of_the_card())
         };
-        assert!((room(&screen) - 94.0).abs() < f32::EPSILON);
+        assert!((room(&screen) - 100.0).abs() < f32::EPSILON);
         screen.swipe(Gesture::Search, point(px(0.0), px(180.0)));
         assert!(room(&screen) <= 0.0);
     }
