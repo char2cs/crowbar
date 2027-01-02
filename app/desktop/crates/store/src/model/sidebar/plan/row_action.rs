@@ -333,7 +333,7 @@ mod tests {
         let state = with_detached_owner();
         let plan = run(&state, &command).unwrap();
         let mut body = detached_body(None, Some("t"));
-        body["action"] = json!("git.move-to-branch");
+        body["id"] = json!("git.move-to-branch");
         body["values"] = values;
         assert_eq!(plan.calls[0].body, Some(body));
         assert_eq!(plan.removal, None);
