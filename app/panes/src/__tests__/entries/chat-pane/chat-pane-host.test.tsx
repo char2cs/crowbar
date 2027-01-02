@@ -115,6 +115,14 @@ describe('ChatPaneHost', () => {
     expect(setTitle).toHaveBeenCalledExactlyOnceWith('Fix pricing rounding')
   })
 
+  it('names the tab with the name of a mentioned thread, not its link', () => {
+    recordCarriedPrompt('chat-1', 'Go on from [Ledger](chats/t2)')
+    chatSession.setState({ chatId: 'chat-1', active: true })
+    const setTitle = vi.fn()
+    render(<ChatPaneHost client={clientOf({ setTitle })} />)
+    expect(setTitle).toHaveBeenCalledExactlyOnceWith('Go on from Ledger')
+  })
+
   it('draws the chat surface under the identity row, not behind it', () => {
     chat.workspaceId = 'ws-1'
     chatSession.setState({ chatId: 'chat-1', active: true })

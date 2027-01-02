@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { useStore } from 'zustand'
 import { ChatHeaderSlotProvider } from '@/features/agent/hooks/pane/chat-header-slot-provider'
+import { withThreadNames } from '@/features/agent/composer/plate/attachments/link/thread-ref'
 import { AgentChatPaneGate } from '@/features/agent/pane/agent-chat-pane-gate'
 import { useChatField } from '@/features/agent/hooks/chat/use-chat-entity'
 import { useChatStore } from '@/features/agent/stores/chat-store'
@@ -77,7 +78,7 @@ export function ChatPaneHost({ client }: { client: HostClient }) {
 function TabTitle({ chatId, client }: { chatId: string; client: Pick<PaneClient, 'setTitle'> }) {
   const named = useChatField(chatId, (c) => c?.title ?? '')
   const sent = useChatStore((s) => s.outbox[chatId]?.find((item) => item.carried)?.text)
-  const title = named || (sent?.trim().split('\n', 1)[0]?.trim() ?? '')
+  const title = named || ((sent && withThreadNames(sent).trim().split('\n', 1)[0]?.trim()) ?? '')
   useEffect(() => {
     if (title) client.setTitle(title)
   }, [client, title])

@@ -12,7 +12,8 @@ import type { ComposerShape } from '@/features/agent/composer/plate/shape/compos
 import type { ShapeOrigin } from '@/features/agent/composer/plate/shape/shape-origin'
 import { useSlashCatalog } from '@/features/agent/hooks/prompt-assist/use-slash-catalog'
 import { promptStashRegistry } from '@/features/agent/stores/prompt/prompt-stash-registry'
-import { useFileMention } from '@/features/agent/hooks/prompt-assist/use-file-mention'
+import { useMention } from '@/features/agent/hooks/prompt-assist/use-mention'
+import type { ThreadRef } from '@/features/agent/composer/plate/attachments/link/thread-ref'
 import { takeUnsent } from '@/features/agent/stores/outbox/chat-outbox'
 
 const MSG_STASH_FIRST = 'Clear the current draft before restoring a stashed one.'
@@ -32,7 +33,7 @@ interface EditorAccess {
 }
 
 function useEditorAccess(): EditorAccess & {
-  completeMention: (text: string) => void
+  completeMention: (mention: string | ThreadRef) => void
   completeCommand: (text: string) => void
 } {
   const editorRef = useRef<ChatMarkdownEditorHandle>(null)
@@ -40,7 +41,7 @@ function useEditorAccess(): EditorAccess & {
   const load = useCallback((text: string) => editorRef.current?.setMarkdown(text), [])
   const clear = useCallback(() => editorRef.current?.clear(), [])
   const completeMention = useCallback(
-    (text: string) => editorRef.current?.completeMention(text),
+    (mention: string | ThreadRef) => editorRef.current?.completeMention(mention),
     [],
   )
   const completeCommand = useCallback(
@@ -135,7 +136,7 @@ interface DraftDeps {
 
 export function useComposerDraft({ wsId, chatId, providerId, catalogActive, history }: DraftDeps) {
   const slash = useSlashCatalog({ wsId, chatId, providerId, active: catalogActive })
-  const mention = useFileMention(wsId)
+  const mention = useMention(wsId, chatId)
   const editor = useEditorAccess()
   const { settle, ...stash } = useStashFlow({
     wsId,
@@ -144,6 +145,11 @@ export function useComposerDraft({ wsId, chatId, providerId, catalogActive, hist
     resetHistory: history.reset,
   })
 
+  const mentionThread = () => {
+    mention.offerThreads()
+    editor.editorRef.current?.insertTrigger('@')
+  }
+
   const noteShape = (shape: ComposerShape, origin: ShapeOrigin) => {
     if (origin === 'edit') history.reset()
     settle()
@@ -151,5 +157,5 @@ export function useComposerDraft({ wsId, chatId, providerId, catalogActive, hist
     mention.noteQuery(shape.mentionQuery)
   }
 
-  return { ...editor, slash, mention, noteShape, ...stash }
+  return { ...editor, slash, mention, mentionThread, noteShape, ...stash }
 }

@@ -1,5 +1,5 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import type { AgentChatViewProps } from '@/features/agent/chat/view/agent-chat-view-props'
 import { useChatState } from '@/features/agent/chat/use-chat-state'
 import * as uploads from '@/features/agent/composer/attach/upload-draft-files'
@@ -8,6 +8,7 @@ import { readDraft } from '@/features/agent/composer/draft/persist/draft-persist
 import { chatStore } from '@/features/agent/stores/chat-store'
 import { ApiError } from '@/lib/errors/problem/api-error'
 import { applyFeedFrame, openFeed } from '@/features/agent/stores/feed/feed-folds'
+import { enterShell, leaveShell } from '@/__tests__/__fixtures__/shell/in-shell'
 import { ledger } from '@/__tests__/__fixtures__/transcript/ledger-rows'
 
 const propsOf = (over: Partial<AgentChatViewProps> = {}) =>
@@ -79,5 +80,23 @@ describe('useChatState', () => {
 
     await waitFor(() => expect(readDraft('chat-1')).toBe('[a.txt](ref)'))
     await waitFor(() => expect(result.current.feed.unsentFiles).toBeUndefined())
+  })
+
+  it('has the shell open another thread, which a page cannot show by itself', () => {
+    const post = vi.fn()
+    enterShell().post = post
+    onTestFinished(leaveShell)
+    const { result } = renderHook(() => useChatState(propsOf()))
+
+    act(() => result.current.actions.rowActions.openChat('chat-2'))
+
+    const asked = post.mock.calls.map(([frame]) => JSON.parse(String(frame)) as unknown)
+    expect(asked).toContainEqual(
+      expect.objectContaining({
+        kind: 'pane.open',
+        typeId: 'core.chat',
+        params: { threadId: 'chat-2' },
+      }),
+    )
   })
 })

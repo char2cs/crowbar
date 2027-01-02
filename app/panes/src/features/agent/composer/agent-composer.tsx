@@ -76,6 +76,7 @@ interface AgentComposerProps {
   ) => void
   onSend: () => void
   onStop: () => void
+  onMentionThread: () => void
   onRestoreStash?: () => void
   onOpenTerminal: () => void
   controls?: ReactNode
@@ -300,9 +301,10 @@ function composerStateOf(props: AgentComposerProps): ComposerState {
   })
 }
 
-function messageActions({ editorRef, onRestoreStash }: AgentComposerProps) {
+function messageActions({ editorRef, onMentionThread, onRestoreStash }: AgentComposerProps) {
   return {
     onMentionFile: () => editorRef.current?.insertTrigger('@'),
+    onMentionThread,
     onStartCommand: () => editorRef.current?.startCommand(),
     onRestoreStash,
   }

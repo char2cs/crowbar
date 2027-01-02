@@ -103,6 +103,18 @@
   font-weight: 600;
   color: var(--primary);
 }
+.agent-chat .slash .tn {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.agent-chat .slash .tnote {
+  margin: 0;
+  padding: 10px 14px 2px;
+  font-size: calc(12px * var(--app-ui-scale));
+  color: var(--muted-foreground);
+}
 .agent-chat .slash .fp {
   flex: 1 1 auto;
   min-width: 0;
@@ -167,6 +179,10 @@
     width: 100%;
     font-size: calc(13px * var(--app-ui-scale));
     line-height: calc(17px * var(--app-ui-scale));
+  }
+  .agent-chat .slash .tnote {
+    padding: 12px 14px 4px;
+    font-size: calc(13.5px * var(--app-ui-scale));
   }
   .agent-chat .slash .fp {
     font-size: calc(12.5px * var(--app-ui-scale));
