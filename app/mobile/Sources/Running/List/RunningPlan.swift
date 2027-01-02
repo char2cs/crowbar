@@ -33,11 +33,11 @@ struct RunningPlan: Equatable {
     let spaces = content?.spaces ?? []
     let isQuiet = content?.rows.isEmpty == true && content?.more != nil
     var lines = isQuiet ? [overflow(under: 0, raised)] : []
-    var top = spaces.isEmpty ? 0 : heading * (raised - 1)
+    var top = spaces.isEmpty ? 0 : heading * (CardFade.slid(raised) - 1)
     for (index, space) in spaces.enumerated() {
       top += index == 0 ? 0 : Self.between
       let item = Item.heading(space.id)
-      lines.append(Line(item: item, top: top, height: heading, opacity: CardFade.late(raised)))
+      lines.append(Line(item: item, top: top, height: heading, opacity: CardFade.shown(raised)))
       top += heading
       lines += group(space.rows, under: top, raised)
       top += space.rows.reduce(0) { $0 + (tall[$1.id] ?? row) }
