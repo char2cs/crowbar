@@ -15,11 +15,13 @@ import (
 )
 
 const (
-	previewBytes     = 8 << 10
+	detailBytes      = 8 << 10
+	messageBytes     = 64 << 10
 	DefaultPageBytes = 256 << 10
 	MaxPageBytes     = 4 << 20
 	feedCapacity     = 1024
-	replayPage       = 512
+	liveBytes        = 256 << 10
+	replayPage       = 256
 )
 
 type feed struct {
@@ -74,7 +76,7 @@ func (f *feed) Appended(
 	threadID string,
 	rows []modelledger.Row,
 ) {
-	f.pushing.Rows(threadID, rows)
+	f.pushing.Rows(threadID, previewed(rows, modelledger.PreviewCaps{Detail: liveBytes, Message: liveBytes}))
 }
 
 func (f *feed) Delta(
@@ -132,41 +134,18 @@ func (f *feed) attach(
 		emit(frame.Frame{Type: frame.Resync, Seq: head})
 		return subscription.ErrEnded
 	}
-	after, from, err := f.openWindow(ctx, threadID, since, windowBytes, st)
+	page, err := f.firstPage(ctx, threadID, since, windowBytes, st)
 	if err != nil {
 		return err
 	}
-	err = f.replay(ctx, threadID, after, head, previewLimitOf(windowBytes), func(row modelledger.Row) bool {
+	for _, row := range page.Rows {
 		rowFrame := subscription.RowFrame(row)
-		rowFrame.From, from = from, 0
-		return emit(rowFrame)
-	})
-	if err != nil {
-		return err
+		rowFrame.From, page.From = page.From, 0
+		if !emit(rowFrame) {
+			return ctx.Err()
+		}
 	}
 	return f.settle(ctx, threadID, head, st, emit)
-}
-
-func (f *feed) openWindow(
-	ctx context.Context,
-	threadID string,
-	since int64,
-	windowBytes int64,
-	st modelledger.State,
-) (
-	after int64,
-	from int64,
-	err error,
-) {
-	if since >= 0 {
-		return since, 0, nil
-	}
-	spec := frame.WindowSpec{Rows: -since, Bytes: windowBytes, PreviewCap: previewCapOf(windowBytes)}
-	after, err = f.ledger.Window(ctx, threadID, spec, openTurns(st))
-	if err != nil {
-		return 0, 0, fmt.Errorf("feed: %s: %w", threadID, err)
-	}
-	return after, after, nil
 }
 
 func (f *feed) settle(
@@ -185,83 +164,4 @@ func (f *feed) settle(
 		}
 	}
 	return nil
-}
-
-func (f *feed) replay(
-	ctx context.Context,
-	threadID string,
-	after int64,
-	upto int64,
-	previewLimit int,
-	visit func(modelledger.Row) bool,
-) error {
-	for after < upto {
-		rows, err := f.ledger.Read(ctx, threadID, after, int(min(upto-after, replayPage)))
-		if err != nil {
-			return fmt.Errorf("feed: %s: replay: %w", threadID, err)
-		}
-		if len(rows) == 0 {
-			return nil
-		}
-		if !visitAll(rows, previewLimit, visit) {
-			return ctx.Err()
-		}
-		after = rows[len(rows)-1].Seq
-	}
-	return nil
-}
-
-func visitAll(
-	rows []modelledger.Row,
-	previewLimit int,
-	visit func(modelledger.Row) bool,
-) bool {
-	for _, row := range rows {
-		if previewLimit > 0 {
-			row = modelledger.Preview(row, previewLimit)
-		}
-		if !visit(row) {
-			return false
-		}
-	}
-	return true
-}
-
-func previewCapOf(
-	windowBytes int64,
-) int64 {
-	if windowBytes > 0 {
-		return previewBytes
-	}
-	return 0
-}
-
-func previewLimitOf(
-	windowBytes int64,
-) int {
-	return int(previewCapOf(windowBytes))
-}
-
-func openTurns(
-	st modelledger.State,
-) (
-	ids []string,
-) {
-	if turn, ok := st.RunningTurn(); ok {
-		ids = append(ids, turn.ID)
-	}
-	for _, ask := range st.PendingAsks() {
-		ids = append(ids, ask.TurnID)
-	}
-	for _, agent := range st.Subagents() {
-		ids = append(ids, agent.TurnID)
-	}
-	for _, prompt := range st.PendingPrompts() {
-		ids = append(ids, prompt.TurnID)
-	}
-	for _, id := range st.LiveShells() {
-		shell, _ := st.ShellOf(id)
-		ids = append(ids, shell.TurnID)
-	}
-	return ids
 }

@@ -4,6 +4,7 @@ import (
 	"context"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 
 	ledgermarker "github.com/char2cs/crowbar/api/internal/domain/ledger/marker"
@@ -43,6 +44,33 @@ func TestRead_PagesAfterASeq(t *testing.T) {
 	unknown, err := s.Read(ctx, "nobody", 0, 0)
 	require.NoError(t, err)
 	assert.Empty(t, unknown)
+}
+
+func TestEarlier_ReadsTurnsNewestFirstWithoutTheirBulkyCalls(t *testing.T) {
+	s := newStore(t)
+	bulky := mustRow(t, ledgerrow.KindToolCall, "T-r1", ledgertool.Call{ToolID: "a", Phase: ledgertool.Post, Output: strings.Repeat("x", 70_000)})
+	_, _, err := s.Append(t.Context(), "c1",
+		prompt(t, "r1", "a"), started(t, "r1"), bulky, prompt(t, "r2", "b"), started(t, "r2"), prompt(t, "r3", "c"))
+	require.NoError(t, err)
+	cases := []struct {
+		name  string
+		turns []string
+		upto  int64
+		limit int
+		want  []int64
+	}{
+		{"every named turn", []string{"T-r1", "T-r2"}, 6, 10, []int64{5, 4, 2, 1}},
+		{"no further than asked", []string{"T-r1", "T-r2"}, 4, 2, []int64{4, 2}},
+		{"no turn", nil, 6, 10, nil},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			rows, err := s.Earlier(t.Context(), "c1", tc.turns, tc.upto, tc.limit)
+
+			require.NoError(t, err)
+			assert.Equal(t, tc.want, seqs(rows))
+		})
+	}
 }
 
 func TestRead_OpenChatsListsOnlyChatsWithOpenWork(t *testing.T) {

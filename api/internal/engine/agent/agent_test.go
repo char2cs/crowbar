@@ -1368,12 +1368,24 @@ func (fakeLedgerWindow) Window(
 	context.Context,
 	string,
 	modelledger.WindowSpec,
-	[]string,
 ) (
 	int64,
 	error,
 ) {
 	return 0, nil
+}
+
+func (fakeLedgerWindow) Earlier(
+	context.Context,
+	string,
+	[]string,
+	int64,
+	int,
+) (
+	[]modelledger.Row,
+	error,
+) {
+	return nil, nil
 }
 
 type fakeDeadLetters struct {
