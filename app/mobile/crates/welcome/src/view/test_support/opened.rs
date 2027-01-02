@@ -12,7 +12,7 @@ use platform::KeyboardKind;
 use protocol::HostId;
 use sheet::{Answer, Frame, GlassButton, KeyboardHolder, Phase, Point, Request};
 use tokio::runtime::Runtime;
-use transport::{HostRegistry, MemoryTokenStore, Transport};
+use transport::{HostRegistry, MemoryTokenStore, PairingLink, Transport};
 use ui::{PartState, ReadPart, Readout, Surface, Theme};
 
 use crate::event::Event;
@@ -390,8 +390,9 @@ impl<'a> Opened<'a> {
         &mut self,
         link: &str,
     ) {
+        let link = PairingLink::parse(link).unwrap();
         self.view
-            .update(self.cx, |view, cx| view.open_link(link, cx));
+            .update(self.cx, |view, cx| view.ask_about(link, cx));
         self.cx.run_until_parked();
     }
 

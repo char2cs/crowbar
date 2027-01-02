@@ -62,15 +62,15 @@ impl PhoneView {
     ) {
         let keymap = self.ports.hosts.keymap();
         let new_thread = self.ports.places.active_project();
-        let new_thread = new_thread.filter(|_| !self.is_covered());
+        let new_thread = new_thread.filter(|_| !self.is_covered(cx));
         let new_thread = new_thread.map(|_| KeyCommand::NewThread);
-        let close_tab = self.tab_to_close(cx).filter(|_| !self.is_covered());
+        let close_tab = self.tab_to_close(cx).filter(|_| !self.is_covered(cx));
         let close_tab = close_tab.map(|_| KeyCommand::CloseTab);
         let everywhere = [KeyCommand::Settings, KeyCommand::Search];
-        let everywhere = everywhere.into_iter().filter(|_| !self.is_covered());
+        let everywhere = everywhere.into_iter().filter(|_| !self.is_covered(cx));
         let commands = new_thread.into_iter().chain(close_tab).chain(everywhere);
         let terminal = self.work.desk.read(cx).shortcuts(cx).into_iter();
-        let terminal = terminal.filter(|_| !self.is_covered());
+        let terminal = terminal.filter(|_| !self.is_covered(cx));
         let commands = commands.filter_map(|command| command.shortcut(&keymap));
         let items = commands.chain(terminal).collect();
         let shortcuts = Request::Shortcuts { items };
@@ -85,7 +85,7 @@ impl PhoneView {
         &mut self,
         cx: &App,
     ) {
-        let arrival = self.arrival.as_ref();
+        let arrival = self.shown_arrival(cx);
         let ground =
             arrival.map_or_else(|| Theme::app(cx).appearance(), |arrival| arrival.ground(cx));
         if self.ground == Some(ground) {
@@ -96,10 +96,16 @@ impl PhoneView {
     }
 
     pub(crate) fn say_look(
-        &self,
+        &mut self,
+        window: &Window,
         cx: &App,
     ) {
-        self.ports.voice.say(&look(&Theme::app(cx)));
+        let look = look(&Theme::of(window, cx).settled());
+        if self.over.look.as_ref() == Some(&look) {
+            return;
+        }
+        self.ports.voice.say(&look);
+        self.over.look = Some(look);
     }
 
     fn new_thread_button(
@@ -107,7 +113,7 @@ impl PhoneView {
         window: &Window,
         cx: &App,
     ) -> Request {
-        let is_open = !self.is_covered();
+        let is_open = !self.is_covered(cx);
         let is_known =
             is_open && self.chosen_host().is_some() && self.ports.places.active_project().is_some();
         if !is_known {

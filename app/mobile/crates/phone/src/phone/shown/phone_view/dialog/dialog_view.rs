@@ -193,6 +193,7 @@ impl Render for DialogView {
         cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
         let safe = (self.safe_area)(window);
+        let page = Theme::of(window, cx).palette(Surface::Window);
         let covered = Foot::AboveTheEdge.covered(self.keyboard, safe.bottom);
         self.page.update(cx, |page, _| page.cover(covered));
         let busy = self
@@ -222,6 +223,7 @@ impl Render for DialogView {
             .flex()
             .flex_col()
             .size_full()
+            .bg(page.pane_chrome_bg())
             .pt(safe.top)
             .pl(safe.left)
             .pr(safe.right)

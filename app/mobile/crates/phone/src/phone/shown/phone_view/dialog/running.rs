@@ -74,8 +74,11 @@ impl PhoneView {
         self.give_the_keyboard_to_the_shown_page(window, cx);
     }
 
-    pub(crate) fn is_covered(&self) -> bool {
-        self.arrival.is_some() || self.dialog.is_some()
+    pub(crate) fn is_covered(
+        &self,
+        cx: &App,
+    ) -> bool {
+        self.stage.read(cx).is_covered()
     }
 
     pub(crate) fn is_dialog_busy(

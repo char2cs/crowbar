@@ -1,4 +1,4 @@
-use platform::{KeyboardMotion, Touches};
+use platform::{CardSide, KeyboardMotion, Touches};
 
 use crate::error::{Error, Result};
 use crate::hosted_page::view::Id;
@@ -11,6 +11,14 @@ pub trait ViewSlide {
         _amount: f32,
     ) -> Result<()> {
         Err(Error::Unsupported("darkening a page"))
+    }
+
+    fn lie_under_a_card(
+        &self,
+        _id: Id,
+        _side: Option<CardSide>,
+    ) -> Result<()> {
+        Err(Error::Unsupported("the shadow of another page"))
     }
 
     fn set_touches(
@@ -54,6 +62,7 @@ mod tests {
         };
         let answers = [
             Desktop.darken(Id(1), 0.2),
+            Desktop.lie_under_a_card(Id(1), None),
             Desktop.set_touches(Id(1), Touches::LetThrough),
             Desktop.place_with_keyboard(Id(1), Placement::whole(bounds), motion),
         ];

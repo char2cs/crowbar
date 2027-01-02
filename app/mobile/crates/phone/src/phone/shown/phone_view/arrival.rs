@@ -7,6 +7,7 @@ mod part_place;
 use gpui::{App, Entity, Subscription};
 use protocol::HostId;
 use sheet::Frame;
+use transport::PairingLink;
 use ui::Appearance;
 
 #[derive(Debug)]
@@ -24,12 +25,12 @@ impl Arrival {
         self.view.update(cx, welcome::View::refresh);
     }
 
-    pub(crate) fn open_link(
+    fn ask_about(
         &self,
-        link: &str,
+        link: PairingLink,
         cx: &mut App,
     ) {
-        self.view.update(cx, |view, cx| view.open_link(link, cx));
+        self.view.update(cx, |view, cx| view.ask_about(link, cx));
     }
 
     fn land_on(

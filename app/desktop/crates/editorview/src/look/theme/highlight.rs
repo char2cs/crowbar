@@ -9,7 +9,6 @@ pub(crate) fn highlight_style(palette: &Palette) -> Result<HighlightThemeStyle, 
     let mut active_line = palette.border();
     active_line.a = ACTIVE_LINE_ALPHA;
     serde_json::from_value(json!({
-        "editor.background": palette.pane_background(),
         "editor.foreground": palette.foreground(),
         "editor.active_line.background": active_line,
         "editor.line_number": palette.muted_foreground(),

@@ -129,9 +129,7 @@ impl View {
 fn first_page(start: &Start) -> Journey {
     match start {
         Start::First => Journey::begin(Step::Welcome, 1.0),
-        Start::Add { .. } | Start::Again { .. } | Start::Link { .. } => {
-            Journey::begin(Step::Scan, 0.0)
-        },
+        Start::Add { .. } | Start::Again { .. } | Start::Link => Journey::begin(Step::Scan, 0.0),
     }
 }
 

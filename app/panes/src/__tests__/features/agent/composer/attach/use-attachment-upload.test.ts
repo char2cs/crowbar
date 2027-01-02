@@ -3,6 +3,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useAttachmentUpload } from '@/features/agent/composer/attach/use-attachment-upload'
 import { uploadAttachmentMarkdown } from '@/features/agent/composer/attach/attachment-upload'
 import {
+  forgetDraftFiles,
+  storedDraftFiles,
+} from '@/features/agent/composer/draft/persist/draft-file'
+import { ApiError } from '@/lib/errors/problem/api-error'
+import {
   expectMigratingShown,
   expectReported,
   migratingRefusal,
@@ -17,7 +22,8 @@ vi.mock('@/features/agent/composer/attach/attachment-upload', () => ({
 
 let toastError: ReturnType<typeof watchToasts>
 
-beforeEach(() => {
+beforeEach(async () => {
+  await forgetDraftFiles('c1')
   vi.mocked(uploadAttachmentMarkdown).mockReset()
   toastError?.mockRestore()
   toastError = watchToasts()
@@ -37,6 +43,26 @@ function mount(wiring: Wiring) {
 }
 
 describe('useAttachmentUpload', () => {
+  it.each(['plain', 'preview'] as const)(
+    'keeps a %s file that cannot reach the computer with the message, without a toast',
+    async (wiring) => {
+      const away = new ApiError('away', 503, 'host_unreachable')
+      vi.mocked(uploadAttachmentMarkdown).mockRejectedValue(away)
+      const { onInsert, onSettlePendingImage, result } = mount(wiring)
+
+      await act(async () => {
+        await result.current.uploadAndInsert({ file: png() })
+      })
+
+      expect((await storedDraftFiles('c1'))?.map(({ name }) => name)).toEqual(['a.png'])
+      expect(onInsert).not.toHaveBeenCalled()
+      expect(onSettlePendingImage.mock.calls.map(([, markdown]) => markdown)).toEqual(
+        wiring === 'preview' ? [null] : [],
+      )
+      expect(toastError).not.toHaveBeenCalled()
+    },
+  )
+
   it('inserts the resolved markdown on a successful upload', async () => {
     vi.mocked(uploadAttachmentMarkdown).mockResolvedValue(PNG_MARKDOWN)
     const { onInsert, result } = mount('plain')

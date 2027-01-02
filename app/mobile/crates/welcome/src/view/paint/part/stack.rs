@@ -193,10 +193,11 @@ mod tests {
 
     #[gpui::test]
     fn the_camera_and_its_errors_are_read_whole(cx: &mut TestAppContext) {
-        const CASES: [(Option<Trouble>, &str); 3] = [
+        const CASES: [(Option<Trouble>, &str); 4] = [
             (None, "note"),
             (Some(Trouble::Silent), "type"),
             (Some(Trouble::NoLocalNetwork), "type"),
+            (Some(Trouble::LinkSpent), "type"),
         ];
         let mut opened = Opened::first(cx);
         reads_whole_everywhere(&mut opened, (0.0, "connect"));

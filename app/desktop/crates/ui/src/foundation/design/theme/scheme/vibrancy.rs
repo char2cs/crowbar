@@ -3,4 +3,5 @@ pub enum Vibrancy {
     #[default]
     None,
     Translucent,
+    Veiled,
 }

@@ -1,7 +1,7 @@
 use codeview::Workspace;
 use gpui::{App, Corners, Entity, Pixels};
 use stageview::{WebFrame, WebPlace};
-use webview::{KeyboardMotion, Touches};
+use webview::{CardSide, KeyboardMotion, Touches};
 
 #[derive(Debug)]
 pub(super) struct DialogFrame(pub(super) Entity<Workspace>);
@@ -29,6 +29,13 @@ impl WebFrame for DialogFrame {
     fn darken(
         &self,
         _: f32,
+        _: &mut App,
+    ) {
+    }
+
+    fn lie_under_a_card(
+        &self,
+        _: Option<CardSide>,
         _: &mut App,
     ) {
     }

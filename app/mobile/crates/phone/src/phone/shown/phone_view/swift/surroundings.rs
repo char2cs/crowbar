@@ -45,7 +45,6 @@ impl PhoneView {
         self.look.dress(theme).install(cx);
         self.stage
             .update(cx, |stage, cx| stage.follow_look(window, cx));
-        self.say_look(cx);
         cx.notify();
     }
 }

@@ -1,7 +1,9 @@
 use gpui::App;
+use ui::{Theme, Vibrancy};
 
 pub fn dress(cx: &mut App) -> Result<(), ui::Error> {
     ui::init(cx)?;
+    Theme::app(cx).with_vibrancy(Vibrancy::Veiled).install(cx);
     editorview::init(cx);
     Ok(())
 }
@@ -9,7 +11,7 @@ pub fn dress(cx: &mut App) -> Result<(), ui::Error> {
 #[cfg(test)]
 mod tests {
     use gpui::{Empty, TestAppContext};
-    use ui::{Appearance, Surface, Theme};
+    use ui::{Appearance, Surface};
 
     use super::*;
 
