@@ -31,7 +31,7 @@ func TestPlaceThread_PlacesAtTheRequestedPosition(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			ax := SeededTree(t)
 
-			tree, err := Send(t, ax, place.Thread(TestSpace, tc.id, tc.at, WorkingSet{}))
+			tree, err := Send(t, ax, place.Thread(TestSpace, tc.id, tc.at))
 
 			require.NoError(t, err)
 			assert.Equal(t, tc.want, Orders(tree, tc.level))
@@ -55,7 +55,7 @@ func TestPlaceThread_AMovedSubThreadKeepsItsParent(t *testing.T) {
 			tree := WithThread(t, Fixture(t, TestSpace), "t-b", folder.Placement{Folder: "u-a"})
 			Seed(t, ax, WithThread(t, tree, "t-sub", folder.Placement{Folder: "u-a", ParentThread: "t-a"}))
 
-			moved, err := Send(t, ax, place.Thread(TestSpace, "t-sub", tc.at, WorkingSet{}))
+			moved, err := Send(t, ax, place.Thread(TestSpace, "t-sub", tc.at))
 
 			require.NoError(t, err)
 			got, placed := moved.Placement("t-sub")
@@ -71,7 +71,7 @@ func TestExact_ASubThreadPutInAFolderLosesItsThreadParent(t *testing.T) {
 	tree := WithThread(t, Fixture(t, TestSpace), "t-b", folder.Placement{Folder: "u-a"})
 	Seed(t, ax, WithThread(t, tree, "t-sub", folder.Placement{Folder: "u-a", ParentThread: "t-a"}))
 
-	moved, err := Send(t, ax, place.Exact(TestSpace, "t-sub", folder.Placement{Folder: "u-b"}, WorkingSet{}))
+	moved, err := Send(t, ax, place.Exact(TestSpace, "t-sub", folder.Placement{Folder: "u-b"}))
 
 	require.NoError(t, err)
 	got, placed := moved.Placement("t-sub")
@@ -84,9 +84,9 @@ func TestPlaceThread_IdenticalCallsLeaveOneRow(t *testing.T) {
 	ax := SeededTree(t)
 	at := folder.Placement{Folder: "u-b", Order: 0}
 
-	first, err := Send(t, ax, place.Thread(TestSpace, "t-new", at, WorkingSet{}))
+	first, err := Send(t, ax, place.Thread(TestSpace, "t-new", at))
 	require.NoError(t, err)
-	_, err = Send(t, ax, place.Thread(TestSpace, "t-new", at, WorkingSet{}))
+	_, err = Send(t, ax, place.Thread(TestSpace, "t-new", at))
 
 	require.ErrorIs(t, err, commandtree.ErrUnchanged)
 	assert.Contains(t, first.Placements(), domainthread.ID("t-new"))
@@ -97,30 +97,28 @@ func TestPlaceThread_ToTheSamePlacementLeavesTheTreeUnchanged(t *testing.T) {
 	tree := WithThread(t, Fixture(t, TestSpace), "t-b", folder.Placement{Folder: "u-a"})
 	Seed(t, ax, WithThread(t, tree, "t-sub", folder.Placement{Folder: "u-a", ParentThread: "t-a"}))
 
-	_, err := Send(t, ax, place.Thread(TestSpace, "t-sub", folder.Placement{Folder: "u-a", ParentThread: "t-a"}, WorkingSet{}))
+	_, err := Send(t, ax, place.Thread(TestSpace, "t-sub", folder.Placement{Folder: "u-a", ParentThread: "t-a"}))
 
 	require.ErrorIs(t, err, commandtree.ErrUnchanged)
 }
 
 func TestPlaceThread_Refusals(t *testing.T) {
 	cases := []struct {
-		name    string
-		id      domainthread.ID
-		at      folder.Placement
-		working WorkingSet
-		code    problem.Code
+		name string
+		id   domainthread.ID
+		at   folder.Placement
+		code problem.Code
 	}{
-		{"no thread id", "", folder.Placement{}, WorkingSet{}, problem.InvalidArgument},
-		{"unknown folder", "t-new", folder.Placement{Folder: "nowhere"}, WorkingSet{}, problem.NotFound},
-		{"unknown parent thread", "t-new", folder.Placement{ParentThread: "nowhere"}, WorkingSet{}, problem.NotFound},
-		{"thread as folder", "t-new", folder.Placement{Folder: "t-a"}, WorkingSet{}, problem.TreeNotAContainer},
-		{"working thread moves", "t-a", folder.Placement{Folder: "u-b"}, WorkingSet{"t-a": true}, problem.TreeSubtreeWorking},
+		{"no thread id", "", folder.Placement{}, problem.InvalidArgument},
+		{"unknown folder", "t-new", folder.Placement{Folder: "nowhere"}, problem.NotFound},
+		{"unknown parent thread", "t-new", folder.Placement{ParentThread: "nowhere"}, problem.NotFound},
+		{"thread as folder", "t-new", folder.Placement{Folder: "t-a"}, problem.TreeNotAContainer},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			ax := SeededTree(t)
 
-			_, err := Send(t, ax, place.Thread(TestSpace, tc.id, tc.at, tc.working))
+			_, err := Send(t, ax, place.Thread(TestSpace, tc.id, tc.at))
 
 			assert.Equal(t, tc.code, problem.CodeOf(err))
 		})
@@ -130,7 +128,7 @@ func TestPlaceThread_Refusals(t *testing.T) {
 func TestPlaceThread_StartsFromAnEmptySpace(t *testing.T) {
 	ax := NewAsynx(t)
 
-	tree, err := Send(t, ax, place.Thread(TestSpace, "t-1", folder.Placement{}, WorkingSet{}))
+	tree, err := Send(t, ax, place.Thread(TestSpace, "t-1", folder.Placement{}))
 
 	require.NoError(t, err)
 	assert.Equal(t, []string{"t-1"}, Orders(tree, NoParent))
@@ -151,7 +149,7 @@ func TestPlaceThread_APositionIsNotAnOrder(t *testing.T) {
 			ax := NewAsynx(t)
 			Seed(t, ax, gapped(t))
 
-			moved, err := Send(t, ax, place.Thread(TestSpace, tc.id, tc.at, WorkingSet{}))
+			moved, err := Send(t, ax, place.Thread(TestSpace, tc.id, tc.at))
 
 			require.NoError(t, err)
 			assert.Equal(t, tc.want, Orders(moved, "u-a"))
@@ -164,7 +162,7 @@ func TestPlaceThread_NoPositionAskedKeepsTheThreadAtTheFront(t *testing.T) {
 	ax := NewAsynx(t)
 	Seed(t, ax, gapped(t))
 
-	_, err := Send(t, ax, place.Thread(TestSpace, "t-front", folder.Placement{Folder: "u-a", Order: folder.NoPosition}, WorkingSet{}))
+	_, err := Send(t, ax, place.Thread(TestSpace, "t-front", folder.Placement{Folder: "u-a", Order: folder.NoPosition}))
 
 	require.ErrorIs(t, err, commandtree.ErrUnchanged)
 }
@@ -173,7 +171,7 @@ func TestPlaceThread_NoPositionAskedPutsAnotherThreadInFront(t *testing.T) {
 	ax := NewAsynx(t)
 	Seed(t, ax, gapped(t))
 
-	moved, err := Send(t, ax, place.Thread(TestSpace, "t-end", folder.Placement{Folder: "u-a", Order: folder.NoPosition}, WorkingSet{}))
+	moved, err := Send(t, ax, place.Thread(TestSpace, "t-end", folder.Placement{Folder: "u-a", Order: folder.NoPosition}))
 
 	require.NoError(t, err)
 	assert.Equal(t, []string{"t-end", "t-front", "u-deep", "u-deep2", "t-a"}, Orders(moved, "u-a"))

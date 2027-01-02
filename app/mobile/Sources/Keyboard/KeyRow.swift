@@ -19,6 +19,7 @@ final class KeyRow: UIScrollView {
     super.init(frame: .zero)
     isHidden = true
     showsHorizontalScrollIndicator = false
+    scrollsToTop = false
     keys.spacing = Spacing.small
     keys.alignment = .center
     host.addSubview(self)

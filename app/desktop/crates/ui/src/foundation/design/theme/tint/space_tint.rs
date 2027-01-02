@@ -4,7 +4,7 @@ use crate::foundation::design::theme::palette::Palette;
 use crate::foundation::design::theme::scheme::appearance::Appearance;
 use crate::foundation::design::theme::scheme::signals::{Signals, in_255ths};
 use crate::foundation::design::theme::scheme::vibrancy::Vibrancy;
-use crate::foundation::design::theme::tint::color_mix::mix;
+use crate::foundation::design::theme::tint::color_mix::{mix, raised_from};
 
 const INK_ON_A_VEIL: f32 = 0.15;
 
@@ -116,7 +116,7 @@ impl SpaceTint {
     pub(crate) fn on_window(
         self,
         base: &Palette,
-        vibrancy: Vibrancy,
+        (vibrancy, appearance): (Vibrancy, Appearance),
     ) -> Palette {
         if vibrancy == Vibrancy::None || self.pane_alpha >= 1.0 {
             return *base;
@@ -137,8 +137,12 @@ impl SpaceTint {
             base.foreground.into(),
             INK_ON_A_VEIL,
         );
+        let card = self
+            .solid
+            .map(|solid| raised_from(solid.blend(veil), appearance));
         Palette {
             muted_foreground: quiet.into(),
+            card: card.unwrap_or(base.card),
             ..seen
         }
     }
@@ -158,7 +162,10 @@ mod tests {
             (Vibrancy::Veiled, 0.5),
         ];
         for (vibrancy, alpha) in cases {
-            let found = tint.on_window(&Palette::base(Appearance::Light), vibrancy);
+            let found = tint.on_window(
+                &Palette::base(Appearance::Light),
+                (vibrancy, Appearance::Light),
+            );
             let pane = found.pane_chrome_bg().a;
             assert!((pane - alpha).abs() < f32::EPSILON, "{vibrancy:?}: {pane}");
         }
@@ -175,7 +182,9 @@ mod tests {
             (0.8, Vibrancy::None, false),
         ];
         for (alpha, vibrancy, is_stronger) in cases {
-            let found = tint.with_pane_alpha(alpha).on_window(&base, vibrancy);
+            let found = tint
+                .with_pane_alpha(alpha)
+                .on_window(&base, (vibrancy, Appearance::Light));
             let darker = found.muted_foreground().l < base.muted_foreground().l;
             assert_eq!(darker, is_stronger, "{alpha} {vibrancy:?}");
         }

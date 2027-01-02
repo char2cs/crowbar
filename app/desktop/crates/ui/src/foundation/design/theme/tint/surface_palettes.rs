@@ -80,7 +80,7 @@ impl Theme {
     fn window_palette(&self) -> Palette {
         let base = Palette::base(self.appearance());
         self.tint.map_or(base, |tint| {
-            let seen = tint.on_window(&base, self.vibrancy);
+            let seen = tint.on_window(&base, (self.vibrancy, self.appearance()));
             tint.accented(&seen, self.appearance())
         })
     }

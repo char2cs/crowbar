@@ -44,6 +44,5 @@ type MoveFolders interface {
 		space string,
 		thread thread.ID,
 		at domainfolder.Placement,
-		working threadview.Working,
 	) error
 }

@@ -48,13 +48,22 @@ impl Route {
         (space, id): (&str, &str),
         kind: RowKind,
     ) {
-        let thread = Thread {
-            space: space.to_owned(),
-            id: id.to_owned(),
-            kind,
-        };
-        self.stop.thread = Some(thread);
+        let left = self.stop.thread.take();
+        let opened = left.filter(|thread| thread.is_at((space, id), kind));
+        let opened = opened.unwrap_or_else(|| Thread::at((space, id), kind));
+        self.stop.thread = Some(opened);
         self.stop.place = Place::Thread;
+    }
+
+    pub fn call_the_thread(
+        &mut self,
+        (name, space_name): (Option<String>, Option<String>),
+    ) {
+        let Some(thread) = self.stop.thread.as_mut() else {
+            return;
+        };
+        thread.name = name.or_else(|| thread.name.take());
+        thread.space_name = space_name.or_else(|| thread.space_name.take());
     }
 
     pub fn leave_thread(&mut self) {
