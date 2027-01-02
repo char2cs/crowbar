@@ -13,7 +13,7 @@ struct TextureKnob: View {
         .contentShape(.circle)
         .gesture(drag)
         .onChange(of: isDown) { if !isDown { cancel() } }
-      Text(colors.textureTitle).crowbarUI(.caption).foregroundStyle(look.quiet)
+      Text(colors.textureTitle).crowbarUI(.caption).foregroundStyle(look.quiet).fixedSize()
     }
     .accessibilityElement(children: .ignore)
     .accessibilityLabel("Texture")

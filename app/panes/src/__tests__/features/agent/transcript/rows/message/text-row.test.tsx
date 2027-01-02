@@ -3,6 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setDevice } from '@/__tests__/__fixtures__/shell/set-device'
 import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
 import type { LedgerRow } from '@/features/agent/api/row/ledger-row'
+import type { TextItem } from '@/features/agent/stores/item/dialogue/text-item'
+import { messageParts } from '@/features/agent/transcript/lib/message/message-parts'
 import { chatStore } from '@/features/agent/stores/chat-store'
 import { applyFeedFrame, openFeed } from '@/features/agent/stores/feed/feed-folds'
 import { TranscriptRow } from '@/features/agent/transcript/rows/transcript-row'
@@ -105,6 +107,51 @@ describe('TextRow', () => {
     render(<TranscriptRow actions={actions} chatId="chat-1" id={ID} providers={providers} />)
     expect([prose()!.textContent, whiteSpace()]).toEqual(streamed)
     expect(streamed[1]).toBe('pre-wrap')
+  })
+
+  it('draws the parts of a long message and copies it whole', async () => {
+    const text = 'A paragraph of some words.\n\n'.repeat(3000)
+    const copied = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue()
+    const l = ledger()
+    seed([l.start('turn-1'), l.text('turn-1', 'm1', 0, text, true), l.end('turn-1')])
+    const item = chatStore.getState().feeds['chat-1']?.items.get(ID) as TextItem
+    const part = messageParts(item).at(-1)!
+    render(
+      <TranscriptRow
+        actions={actions}
+        chatId="chat-1"
+        id={part.id}
+        part={part}
+        providers={providers}
+        place={{ turnbar: true }}
+      />,
+    )
+    expect(screen.getAllByText('A paragraph of some words.')).toHaveLength(
+      part.text.trim().split('\n\n').length,
+    )
+    fireEvent.click(screen.getByLabelText('Copy this message'))
+    await waitFor(() => expect(copied).toHaveBeenCalledWith(item.text))
+  })
+
+  it('offers the full message only below the last part', () => {
+    const text = 'A paragraph of some words.\n\n'.repeat(3000)
+    const l = ledger()
+    const row = { ...l.text('turn-1', 'm1', 0, text, true), trimmed: ['text'] }
+    seed([l.start('turn-1'), row, l.end('turn-1')])
+    const parts = messageParts(chatStore.getState().feeds['chat-1']?.items.get(ID) as TextItem)
+    render(
+      [parts[1]!, parts.at(-1)!].map((part) => (
+        <TranscriptRow
+          key={part.id}
+          actions={actions}
+          chatId="chat-1"
+          id={part.id}
+          part={part}
+          providers={providers}
+        />
+      )),
+    )
+    expect(screen.getAllByText('Show full message')).toHaveLength(1)
   })
 
   it('follows the live stream ahead of its rows while unsettled', async () => {

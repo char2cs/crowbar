@@ -10,6 +10,7 @@ import type { ItemMap } from '@/features/agent/stores/item/item-map'
 import type { SendingItem } from '@/features/agent/stores/item/work/sending-item'
 import type { TranscriptItem } from '@/features/agent/stores/item/transcript-item'
 import type { UserItem } from '@/features/agent/stores/item/dialogue/user-item'
+import { usePartedRows } from '@/features/agent/transcript/hooks/use-parted-rows'
 import { placesOf, samePlace } from '@/features/agent/transcript/lib/layout/row-places'
 import type { RowPlace } from '@/features/agent/transcript/rows/row-place'
 import { isPhone } from '@/lib/shell/platform'
@@ -69,15 +70,23 @@ export function useTranscriptRows({ chatId, working }: RowsQuery) {
   const items = useChatItems(chatId)
   const unsent = useUnsent(chatId, items)
   const order = useMemo(() => display.flatMap((row) => (row.open ? [] : [row.id])), [display])
+  const parted = usePartedRows(order, items)
   const groups = useMemo(
     () => new Map(display.flatMap((row) => (row.members ? [[row.id, row]] : []))),
     [display],
   )
   const rows = useMemo(
-    () => (liveTail.length + unsent.size > 0 ? [...order, ...liveTail, ...unsent.keys()] : order),
-    [order, liveTail, unsent],
+    () =>
+      liveTail.length + unsent.size > 0
+        ? [...parted.rows, ...liveTail, ...unsent.keys()]
+        : parted.rows,
+    [parted.rows, liveTail, unsent],
   )
-  const itemOf = useCallback((id: string) => items?.get(id) ?? unsent.get(id), [items, unsent])
+  const { parts } = parted
+  const itemOf = useCallback(
+    (id: string) => parts.get(id)?.item ?? items?.get(id) ?? unsent.get(id),
+    [parts, items, unsent],
+  )
   const places = useRowPlaces({ chatId, rows, itemOf, working })
-  return { display, rows, groups, places, itemOf, items }
+  return { display, rows, parts, groups, places, itemOf, items }
 }

@@ -11,6 +11,9 @@ final class RunningCard: GlassLayer {
   let controls: CardControls
   let list: RunningList
   let search: CardSearch
+  let label = CardLabel(frame: .zero)
+  let probe = UIView()
+  let track = CardTrack(frame: CGRect(x: 0, y: 0, width: 1, height: 1))
   let dim = UIControl()
   let floor = UIView()
   var order = CardOrder(header: nil)
@@ -21,7 +24,6 @@ final class RunningCard: GlassLayer {
   private var spot: RunningPlace?
   private var computer: String?
   private var told: Message?
-  private(set) var motion: UIViewPropertyAnimator?
   private var drag: CardDrag?
 
   private var page: CGRect {
@@ -38,7 +40,8 @@ final class RunningCard: GlassLayer {
     CardShape(
       screen: page.size,
       control: CardControls.height(at: CGFloat(list.text.scale)),
-      rows: list.plan(across: page.width - Self.carded).closedHeight
+      rows: list.plan(across: page.width - Self.carded).closedHeight,
+      head: list.head
     )
   }
 
@@ -67,11 +70,15 @@ final class RunningCard: GlassLayer {
     controls.chevron.accessibilityLabel = "Show every working thread"
     list.pull = { [weak self] in self?.settle(to: .raised) }
     layFloor(above: host.keyboardLayoutGuide)
-    addSubview(dim)
-    addSubview(surface)
-    for part in [list, search] { surface.glass.contentView.addSubview(part) }
+    probe.isUserInteractionEnabled = false
+    probe.cornerConfiguration = .uniformCorners(radius: .containerConcentric(minimum: nil))
+    track.isUserInteractionEnabled = false
+    track.step = { [weak self] value in self?.stand(at: value) }
+    list.isHeld = { [weak self] in self?.drag?.isHeld == true }
+    for part in [track, probe, dim, surface] { addSubview(part) }
+    for part in [list, search, label] { surface.glass.contentView.addSubview(part) }
     surface.addSubview(controls)
-    drag = CardDrag(on: self)
+    _ = listen(to: UIPanGestureRecognizer())
   }
 
   @available(*, unavailable)
@@ -80,7 +87,7 @@ final class RunningCard: GlassLayer {
   override func layoutSubviews() {
     super.layoutSubviews()
     dim.frame = page
-    guard motion?.state != .active else { return }
+    guard !track.isMoving else { return }
     stand(at: progress)
   }
 
@@ -89,13 +96,15 @@ final class RunningCard: GlassLayer {
     computer = content.computer
     let isStanding = !isHidden
     let scale = CGFloat(content.text.scale)
+    let height = surface.frame.height
     controls.show(content.newThread, at: scale)
     search.show(content.search, at: scale)
+    label.show(content.heading, at: scale)
     list.show(content)
     isHidden = false
     setNeedsLayout()
-    let isHeld = drag?.isHeld == true
-    guard !isHeld, isStanding || isElsewhere else { return layoutIfNeeded() }
+    guard drag?.isHeld != true else { return hold(height) }
+    guard isStanding || isElsewhere else { return layoutIfNeeded() }
     settle(to: isElsewhere ? .closed : rest)
   }
 
@@ -114,33 +123,33 @@ final class RunningCard: GlassLayer {
     layoutIfNeeded()
   }
 
+  func listen(to pan: UIPanGestureRecognizer) -> CardDrag {
+    let next = CardDrag(on: self, pan: pan)
+    drag = next
+    return next
+  }
+
   func follow(_ colors: Palette) {
     surface.ground.backgroundColor = colors.surface.ink
     controls.follow(colors.onAccent.ink)
     list.follow(colors)
     search.follow(colors)
+    label.follow(colors)
   }
 
   func grab() -> CardPull {
-    let shape = shape
-    if motion?.state == .active, let seen = surface.layer.presentation()?.frame.height {
-      motion?.stopAnimation(true)
-      stand(at: shape.progress(of: seen))
+    if track.isMoving, let seen = track.shown {
+      track.stop()
+      stand(at: seen)
     }
     return CardPull(start: rest, caught: progress, travel: shape.travel)
-  }
-
-  func stand(at value: CGFloat) {
-    place(value)
-    controls.fade(from: value, to: value)
   }
 
   func settle(
     to next: CardPull.Rest,
     push: CGFloat = 0
   ) {
-    motion?.stopAnimation(true)
-    let from = progress
+    track.stop()
     rest = next
     dim.isUserInteractionEnabled = next == .raised
     accessibilityViewIsModal = next == .raised
@@ -149,17 +158,39 @@ final class RunningCard: GlassLayer {
     if next == .closed { search.rest() }
     tell()
     if next == .raised { order.raise(self) }
-    motion = CardSpring.run(on: self, push: push, motion: moves()) { [weak self] in
-      self?.place(next.rawValue)
-      self?.controls.fade(from: from, to: next.rawValue)
-    }
-    if next == .closed { order.lower(self, after: motion) }
+    carry(to: next.rawValue, push: push)
   }
 
   override func accessibilityPerformEscape() -> Bool {
     guard rest == .raised else { return false }
     settle(to: .closed)
     return true
+  }
+
+  private func carry(
+    to end: CGFloat,
+    push: CGFloat
+  ) {
+    let arrive = { [weak self] in
+      guard let self, rest == .closed else { return }
+      order.lower(self)
+    }
+    guard moves() == .spring else {
+      CardSpring.fade(on: self) { stand(at: end) }
+      return arrive()
+    }
+    guard progress == end else {
+      return track.run(from: progress, to: end, push: push, after: arrive)
+    }
+    CardSpring.settle { [weak self] in self?.stand(at: end) }
+    arrive()
+  }
+
+  private func hold(_ height: CGFloat) {
+    let shape = shape
+    let value = shape.progress(of: height)
+    drag?.hold(at: value, travel: shape.travel)
+    stand(at: value)
   }
 
   private func layFloor(above keyboard: UILayoutGuide) {
@@ -172,10 +203,11 @@ final class RunningCard: GlassLayer {
     ])
   }
 
-  private func place(_ value: CGFloat) {
+  func stand(at value: CGFloat) {
     progress = value
     if value > 0 { order.raise(self) }
     let shape = shape
+    surface.corner = concentric()
     surface.frame = shape.frame(at: value).offsetBy(dx: page.minX, dy: page.minY)
     surface.layoutIfNeeded()
     let full = spot?.page.rect ?? bounds
@@ -183,7 +215,7 @@ final class RunningCard: GlassLayer {
     surface.ground.layoutIfNeeded()
     let raised = min(max(value, 0), 1)
     controls.isHidden = isTyping
-    layTheList(at: value, raised: raised)
+    layTheList(at: value, raised: raised, in: shape)
     layTheControls(tall: shape.control)
     controls.turn(value)
     surface.fill(value)
@@ -193,24 +225,40 @@ final class RunningCard: GlassLayer {
 
   private func layTheList(
     at value: CGFloat,
-    raised: CGFloat
+    raised: CGFloat,
+    in shape: CardShape
   ) {
     let (width, height) = (surface.bounds.width, surface.bounds.height)
     let tall = CardControls.height(at: CGFloat(list.text.scale))
-    let under = Self.searchTop + tall + Self.underSearch
-    let top = CardShape.above + (under - CardShape.above) * raised
+    let crowned = CardShape.above + shape.head
+    let sought = shape.head > 0 ? crowned : Self.searchTop
+    let under = sought + tall + Self.underSearch
+    let top = crowned + (under - crowned) * CardFade.slid(value)
+    let word = CardLabel.height(at: CGFloat(list.text.scale))
+    label.frame = CGRect(x: 0, y: CardShape.above, width: width, height: word)
+    label.alpha = shape.head > 0 ? 1 : 0
     let bottom = height - (isTyping ? CardShape.edge : shape.control + CardShape.below)
     list.frame = CGRect(x: 0, y: top, width: width, height: max(0, bottom - top))
     list.lay(at: value)
     search.frame = CGRect(
       x: Self.searchSide,
-      y: Self.searchTop,
+      y: sought,
       width: width - Self.searchSide - Self.searchSide,
       height: tall
     )
-    let found = CardFade.late(raised)
-    CardFade.set(search, to: found)
+    let found = CardFade.shown(raised)
+    search.alpha = found
     search.accessibilityElementsHidden = found == 0
+  }
+
+  private func concentric() -> CGFloat {
+    let edge = CardShape.edge
+    let width = max(0, bounds.width - edge - edge)
+    let height = max(0, bounds.height - edge - edge)
+    probe.frame = CGRect(x: edge, y: edge, width: width, height: height)
+    probe.layoutIfNeeded()
+    let round = probe.effectiveRadius(corner: .bottomLeft)
+    return round > 0 ? round : CardShape.corner
   }
 
   private func layTheControls(tall control: CGFloat) {

@@ -16,12 +16,12 @@
   border-radius: var(--tray-radius);
 }
 .agent-chat .tray-top:has(> .failure-notice[data-tone='warn']) {
-  border-color: color-mix(in oklch, var(--warning) 50%, var(--border));
-  background: color-mix(in oklch, var(--warning) 9%, var(--background));
+  border-color: var(--warn-edge, color-mix(in oklch, var(--warning) 50%, var(--border)));
+  background: var(--warn-ground, color-mix(in oklch, var(--warning) 9%, var(--background)));
 }
 .agent-chat .tray-top:has(> .failure-notice[data-tone='danger']) {
-  border-color: color-mix(in oklch, var(--destructive) 32%, var(--border));
-  background: color-mix(in oklch, var(--destructive) 5%, var(--background));
+  border-color: var(--danger-edge, color-mix(in oklch, var(--destructive) 32%, var(--border)));
+  background: var(--danger-ground, color-mix(in oklch, var(--destructive) 5%, var(--background)));
 }
 .failure-notice-text {
   flex: 1 1 auto;

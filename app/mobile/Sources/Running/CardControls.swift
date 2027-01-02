@@ -54,15 +54,6 @@ final class CardControls: UIView {
     max(usual, usual * min(scale, most))
   }
 
-  static func span(
-    from before: CGFloat,
-    to after: CGFloat
-  ) -> (start: Double, length: Double) {
-    guard before != after else { return (0, 0) }
-    let edge = min(max((gone - before) / (after - before), 0), 1)
-    return after > before ? (0, edge) : (edge, 1 - edge)
-  }
-
   override func layoutSubviews() {
     super.layoutSubviews()
     let side = bounds.height
@@ -100,29 +91,7 @@ final class CardControls: UIView {
   func turn(_ progress: CGFloat) {
     let raised = min(max(progress, 0), 1)
     chevron.transform = CGAffineTransform(rotationAngle: .pi * (1 - raised))
-  }
-
-  func fade(
-    from before: CGFloat,
-    to after: CGFloat
-  ) {
-    let seen = max(0, min(1, 1 - after / Self.gone))
-    let span = Self.span(from: before, to: after)
-    UIView.animateKeyframes(withDuration: 0, delay: 0) { [weak self] in
-      self?.keyframe(seen, over: span)
-    }
-  }
-
-  private func keyframe(
-    _ seen: CGFloat,
-    over span: (start: Double, length: Double)
-  ) {
-    UIView.addKeyframe(
-      withRelativeStartTime: span.start,
-      relativeDuration: span.length
-    ) { [offer = self.offer] in
-      offer.alpha = seen
-    }
+    offer.alpha = max(0, min(1, 1 - progress / Self.gone))
   }
 
   private func letter(at scale: CGFloat) {

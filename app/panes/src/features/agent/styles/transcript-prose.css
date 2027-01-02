@@ -64,6 +64,28 @@
   background: transparent;
   padding: 0;
 }
+.agent-chat .row:is([data-seam='below'], [data-seam='both']) {
+  .assistant {
+    padding-bottom: 0;
+  }
+  .agent-prose > :last-child pre {
+    margin-bottom: 0;
+    padding-bottom: 0;
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+  }
+}
+.agent-chat .row:is([data-seam='above'], [data-seam='both']) {
+  .assistant {
+    padding-top: 0;
+  }
+  .agent-prose > :first-child pre {
+    margin-top: 0;
+    padding-top: 0;
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
+  }
+}
 .agent-chat .agent-prose strong {
   font-weight: 600;
   color: var(--foreground);

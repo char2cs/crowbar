@@ -23,6 +23,7 @@ use crate::workspace::Workspace;
 
 const HEIGHT: f32 = 52.0;
 const MARGIN: (f32, f32, f32) = (8.0, 12.0, 6.0);
+const SHADE_ROOM: f32 = 6.0;
 const REACH: f32 = 44.0;
 const PLUS: f32 = 20.0;
 const NAME: &str = "Open files";
@@ -57,10 +58,13 @@ impl CodePage {
         let row = div()
             .id(NAME)
             .flex()
-            .size_full()
-            .p(px(PADDING))
-            .pr_0()
-            .rounded(px(CORNERS))
+            .absolute()
+            .left_0()
+            .right_0()
+            .top(px(-SHADE_ROOM))
+            .bottom(px(-SHADE_ROOM))
+            .py(px(PADDING + SHADE_ROOM))
+            .pl(px(PADDING))
             .overflow_x_scroll()
             .track_scroll(&self.bar.scroll)
             .children(tabs.map(|tab| tab.draw(window, cx)));
@@ -142,7 +146,8 @@ fn framed(
 mod tests {
     use std::time::Duration;
 
-    use gpui::TestAppContext;
+    use gpui::{TestAppContext, px};
+    use ui::testing::shadow_cuts;
 
     use super::{MARGIN, PADDING};
     use crate::test_support::screen::Screen;
@@ -166,6 +171,23 @@ mod tests {
             "{last:?}"
         );
         assert!(!screen.is_seen("tab a.rs"), "the first is scrolled away");
+    }
+
+    fn casts_whole_shadows(screen: &mut Screen<'_>) -> bool {
+        let cuts = screen.cx.update(|window, _| shadow_cuts(window));
+        !cuts.is_empty() && cuts.iter().all(|cut| *cut == px(0.0))
+    }
+
+    #[gpui::test]
+    fn the_shadow_of_the_shown_tab_runs_out(cx: &mut TestAppContext) {
+        let mut screen = Screen::open(cx);
+        screen.open_file("a.rs");
+        screen.come_to_rest();
+        assert!(casts_whole_shadows(&mut screen), "at rest");
+        screen.documents.holding("b.rs", "saved");
+        screen.begin_to_open("b.rs");
+        screen.let_pass(Duration::from_millis(150));
+        assert!(casts_whole_shadows(&mut screen), "while it grows in");
     }
 
     fn end_of(

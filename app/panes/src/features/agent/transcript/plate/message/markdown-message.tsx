@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, type RefObject } from 'react'
 import type { Value } from 'platejs'
 import { Plate, PlateContent, usePlateEditor, type PlateEditor } from 'platejs/react'
 import { chatComposerPlugins } from '@/features/agent/composer/plate/editor/chat-composer-plugins'
-import { chatMarkdownToValue } from '@/features/agent/composer/plate/shape/chat-composer-serialization'
+import { chatMarkdownToReading } from '@/features/agent/composer/plate/shape/chat-composer-serialization'
 import {
   FRESH_CURSOR,
   openDiagramFence,
@@ -25,7 +25,7 @@ function useStreamedEditor(children: string) {
   const initialValueRef = useRef<Value | undefined>(undefined)
   const appliedChildrenRef = useRef(children)
   const cursorRef = useRef<StreamCursor>(FRESH_CURSOR)
-  initialValueRef.current ??= chatMarkdownToValue(children)
+  initialValueRef.current ??= chatMarkdownToReading(children)
 
   const editor = usePlateEditor(
     { plugins: chatComposerPlugins, value: initialValueRef.current },
@@ -48,7 +48,7 @@ function applyStep(editor: PlateEditor, children: string, cursorRef: RefObject<S
     children,
     cursorRef.current,
     editor.children as Value,
-    chatMarkdownToValue,
+    chatMarkdownToReading,
   )
   cursorRef.current = step.cursor
   applyStreamedValue(editor, step.value)

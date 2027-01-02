@@ -17,6 +17,8 @@ final class CapsuleViewTests: XCTestCase {
     XCTAssertEqual(capsule.card.frame.height, room.height)
     XCTAssertLessThan(capsule.card.frame.width, room.width)
     XCTAssertEqual(capsule.card.accessibilityLabel, request.label)
+    XCTAssertTrue(capsule.card.isAccessibilityElement)
+    XCTAssertTrue(capsule.card.contentView.accessibilityElementsHidden)
     let stands = [(CGFloat.zero, true), (capsule.card.frame.width, false)]
     for (beside, isTaken) in stands {
       let point = capsule.convert(CGPoint(x: room.midX + beside, y: room.midY), from: stage.view)

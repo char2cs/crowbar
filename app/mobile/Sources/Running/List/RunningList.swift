@@ -4,11 +4,13 @@ final class RunningList: UIScrollView {
   private static let moves: TimeInterval = 0.3
   private static let fade: CGFloat = 14
   private static let aside: CGFloat = 20
+  private static let soon: CGFloat = 10
 
   let nothing = UILabel()
   let edge = CAGradientLayer()
   var pull: () -> Void = {}
   var motion: () -> RunningMotion = { .chosen() }
+  var isHeld: () -> Bool = { false }
   private(set) var rows: [RunningPlan.Item: UIView] = [:]
   private let symbols: SymbolShelf
   private let say: Message.Say
@@ -17,6 +19,10 @@ final class RunningList: UIScrollView {
   private var progress: CGFloat = 0
 
   var text: RunningText { content?.text ?? .usual }
+
+  var head: CGFloat {
+    content?.heading == nil ? 0 : CardLabel.height(at: CGFloat(text.scale))
+  }
 
   init(
     symbols: SymbolShelf,
@@ -39,7 +45,7 @@ final class RunningList: UIScrollView {
 
   override func layoutSubviews() {
     super.layoutSubviews()
-    let faded = Self.fade * min(max(progress, 0), 1)
+    let faded = Self.fade * min(max(progress * Self.soon, 0), 1)
     let solid = bounds.height > faded ? 1 - faded / bounds.height : 1
     CATransaction.begin()
     CATransaction.setDisableActions(true)
@@ -75,7 +81,8 @@ final class RunningList: UIScrollView {
     let gone = rows.filter { !kept.contains($0.key) }
     for item in gone.keys { rows[item] = nil }
     draw(next)
-    guard isSameSpace else { return drop(gone.map(\.value)) }
+    let isAtOnce = !isSameSpace || isHeld()
+    guard !isAtOnce else { return drop(gone.map(\.value)) }
     guard motion() == .spring else { return fade(gone.map(\.value)) }
     for view in gone.values { slip(view) }
     UIView.animate(withDuration: Self.moves) { [weak self] in
@@ -99,7 +106,7 @@ final class RunningList: UIScrollView {
     for line in lines {
       guard let view = rows[line.item] else { continue }
       view.frame = CGRect(x: 0, y: line.top, width: bounds.width, height: line.height)
-      CardFade.set(view, to: line.opacity)
+      view.alpha = line.opacity
       view.layoutIfNeeded()
     }
     let end = lines.last { $0.item != .more }.map { $0.top + $0.height } ?? 0

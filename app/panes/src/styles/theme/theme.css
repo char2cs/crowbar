@@ -2,8 +2,11 @@
 [data-drag-overlay],
 :root {
   --radius: 0.625rem;
-  --background: #fcfcfa;
-  --pane-background: #fcfcfa;
+  --plain-ground: #fcfcfa;
+  --plain-muted: oklch(0 0 0 / 4%);
+  --plain-border: #dddcd6;
+  --background: var(--plain-ground);
+  --pane-background: var(--plain-ground);
   color-scheme: light;
   --foreground: #1b1b19;
   --background-inverse: #1c1c1a;
@@ -17,7 +20,7 @@
 
   --secondary: var(--primary);
   --secondary-foreground: #ffffff;
-  --muted: oklch(0 0 0 / 4%);
+  --muted: var(--plain-muted);
 
   --muted-foreground: oklch(0.4 0 0);
   --accent: oklch(0 0 0 / 8%);
@@ -37,7 +40,7 @@
   --success-foreground: #2e5122;
   --warning: #d9a441;
   --warning-foreground: #634609;
-  --border: #dddcd6;
+  --border: var(--plain-border);
   --divider: oklch(0 0 0 / 18%);
   --link: var(--primary);
   --input: var(--border);
@@ -148,8 +151,11 @@
 
 [data-theme='crowbar']:not(.dark) .chrome-surface,
 .dark {
-  --background: #1c1c1a;
-  --pane-background: #1c1c1a;
+  --plain-ground: #1c1c1a;
+  --plain-muted: #262624;
+  --plain-border: #333330;
+  --background: var(--plain-ground);
+  --pane-background: var(--plain-ground);
   color-scheme: dark;
   --foreground: #f2f0ea;
   --background-inverse: #fcfcfa;
@@ -163,7 +169,7 @@
 
   --secondary: var(--primary);
   --secondary-foreground: #1b1b19;
-  --muted: #262624;
+  --muted: var(--plain-muted);
 
   --muted-foreground: oklch(0.834 0.008 278.6);
   --accent: oklch(1 0 0 / 10%);
@@ -180,7 +186,7 @@
   --success-foreground: #2a2f1f;
   --warning: #e9c97f;
   --warning-foreground: #372c17;
-  --border: #333330;
+  --border: var(--plain-border);
   --divider: oklch(1 0 0 / 18%);
   --link: color-mix(in oklab, var(--primary) 55%, var(--foreground));
   --app-scrollbar-thumb: oklch(1 0 0 / 35%);

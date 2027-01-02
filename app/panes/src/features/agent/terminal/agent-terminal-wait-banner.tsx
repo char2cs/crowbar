@@ -26,7 +26,7 @@ export function AgentTerminalWaitBanner({
 
   return (
     <div
-      className="flex h-[38px] items-center gap-3 rounded-full pointer-coarse:h-auto pointer-coarse:min-h-[38px] pointer-coarse:flex-wrap pointer-coarse:justify-end pointer-coarse:gap-y-2 pointer-coarse:rounded-[22px] pointer-coarse:py-2.5 border border-warning/40 bg-warning/10 px-3.5 text-sm"
+      className="terminal-wait flex h-[38px] items-center gap-3 rounded-full pointer-coarse:h-auto pointer-coarse:min-h-[38px] pointer-coarse:flex-wrap pointer-coarse:justify-end pointer-coarse:gap-y-2 pointer-coarse:rounded-[22px] pointer-coarse:py-2.5 border px-3.5 text-sm"
       role="alert"
       data-testid="agent-terminal-wait"
       data-wait-kind={kind}

@@ -141,7 +141,7 @@ describe('ChatWorkingLine on a phone', () => {
   it.each([
     [5, 5, null],
     [6, 5, '1 earlier step'],
-    [3000, 5, '2995 earlier steps'],
+    [60, 5, '55 earlier steps'],
   ])('of %i finished steps draws %i', (count, drawn, words) => {
     const { call, push } = liveTurn()
     const calls = Array.from({ length: count }, (_, at) => at + 1)

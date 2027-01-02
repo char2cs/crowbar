@@ -10,13 +10,6 @@ final class CardControlsTests: XCTestCase {
     let angle: CGFloat
   }
 
-  private struct Way {
-    let before: CGFloat
-    let after: CGFloat
-    let start: Double
-    let length: Double
-  }
-
   @MainActor
   func testTheChevronStandsLeftAndNewThreadRightAndSaysThatItWasPressed() {
     let stage = Stage.lit()
@@ -63,26 +56,10 @@ final class CardControlsTests: XCTestCase {
     for stop in cases {
       let progress = stop.progress
       controls.turn(progress)
-      controls.fade(from: progress, to: progress)
       XCTAssertEqual(controls.offer.alpha, stop.alpha, accuracy: 0.001, "\(progress)")
       let turned = CGAffineTransform(rotationAngle: stop.angle)
       XCTAssertEqual(controls.chevron.transform.a, turned.a, accuracy: 0.001, "\(progress)")
       XCTAssertEqual(controls.chevron.transform.b, turned.b, accuracy: 0.001, "\(progress)")
-    }
-  }
-
-  @MainActor
-  func testOnTheWayNewThreadIsGoneByTheTimeTheCardIsTwoFifthsUp() {
-    let cases = [
-      Way(before: 0, after: 1, start: 0, length: 0.4),
-      Way(before: 1, after: 0, start: 0.6, length: 0.4),
-      Way(before: 0.2, after: 1, start: 0, length: 0.25),
-      Way(before: 0.7, after: 1, start: 0, length: 0),
-    ]
-    for way in cases {
-      let span = CardControls.span(from: way.before, to: way.after)
-      XCTAssertEqual(span.start, way.start, accuracy: 0.001, "\(way)")
-      XCTAssertEqual(span.length, way.length, accuracy: 0.001, "\(way)")
     }
   }
 
