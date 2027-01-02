@@ -16,16 +16,16 @@ interface MoveForm {
 }
 
 export function useMoveForm({ inRepository, repositories }: MoveOptions): MoveForm {
-  const only = repositories.length === 1 ? repositories[0]?.key : undefined
+  const chosen = !inRepository && repositories.length === 1 ? repositories[0]?.key : ''
   const [name, setName] = useState('')
-  const [repository, setRepository] = useState(only ?? '')
+  const [repository, setRepository] = useState(chosen ?? '')
   const [problem, setProblem] = useState('')
   const [checking, setChecking] = useState(false)
   const ready = !checking && (inRepository || repository !== '')
 
   async function confirm() {
     if (!ready) return
-    const values = { name: name.trim(), repository: inRepository ? '' : repository }
+    const values = { name: name.trim(), repository }
     setChecking(true)
     const found = await problemOf(values)
     setChecking(false)
@@ -33,11 +33,14 @@ export function useMoveForm({ inRepository, repositories }: MoveOptions): MoveFo
     if (found === '') modal.close({ value: values })
   }
 
-  function edited<T>(set: (value: T) => void) {
-    return (value: T) => {
-      setProblem('')
-      set(value)
-    }
+  function rename(next: string) {
+    setProblem('')
+    setName(next)
+  }
+
+  function choose(next: string) {
+    setProblem('')
+    setRepository(next)
   }
 
   return {
@@ -45,8 +48,8 @@ export function useMoveForm({ inRepository, repositories }: MoveOptions): MoveFo
     repository,
     problem,
     ready,
-    setName: edited(setName),
-    setRepository: edited(setRepository),
+    setName: rename,
+    setRepository: choose,
     confirm,
   }
 }

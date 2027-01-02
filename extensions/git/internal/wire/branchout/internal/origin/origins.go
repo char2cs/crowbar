@@ -4,7 +4,7 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/branchimport/plan"
-	"github.com/char2cs/crowbar/extensions/git/internal/branchout/port"
+	"github.com/char2cs/crowbar/extensions/git/internal/branchout/port/survey"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/owner"
 	"github.com/char2cs/crowbar/extensions/git/internal/folder/store"
 	"github.com/char2cs/crowbar/extensions/git/internal/worktree/checkout"
@@ -20,7 +20,7 @@ func New(
 	listing store.Listing,
 	defaults Defaults,
 	starts Starts,
-) port.Origins {
+) survey.Origins {
 	return origins{listing: listing, defaults: defaults, starts: starts}
 }
 

@@ -1,7 +1,4 @@
-export interface RepositoryChoice {
-  key: string
-  label: string
-}
+import type { RepositoryChoice } from './repository-choice'
 
 export interface MoveOptions {
   inRepository: boolean

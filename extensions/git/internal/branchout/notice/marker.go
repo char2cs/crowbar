@@ -21,7 +21,7 @@ func Becoming(
 	wanted Wanted,
 	turn string,
 ) Notice {
-	return Notice{Text: TextBecoming, Tone: ToneNeutral, TurnID: turn, Params: wanted.params()}
+	return Notice{Text: TextBecoming, Tone: ToneNeutral, TurnID: turn, Params: paramsOf(wanted)}
 }
 
 func Arrived(
@@ -37,7 +37,7 @@ func Failed(
 	reason string,
 	turn string,
 ) Notice {
-	return Notice{Text: textFailed + ": " + reason, Tone: ToneNegative, Action: RetryAction, TurnID: turn, Params: wanted.params()}
+	return Notice{Text: textFailed + ": " + reason, Tone: ToneNegative, Action: RetryAction, TurnID: turn, Params: paramsOf(wanted)}
 }
 
 func Cancelled(turn string) Notice {
@@ -51,6 +51,14 @@ func (n Notice) In(space string) Notice {
 
 func WantedBy(notice Notice) Wanted {
 	return Wanted{Branch: notice.param(branchParam), Repository: notice.param(repositoryParam)}
+}
+
+func paramsOf(wanted Wanted) (params []Param) {
+	params = []Param{{Key: branchParam, Value: wanted.Branch}}
+	if wanted.Repository == "" {
+		return params
+	}
+	return append(params, Param{Key: repositoryParam, Value: wanted.Repository})
 }
 
 func (n Notice) param(key string) string {

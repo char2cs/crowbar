@@ -177,24 +177,28 @@ func requireRefused(
 	r.requireNothingQueued()
 }
 
+type outsideCase struct {
+	name string
+	call func(r *rig) invocation.Call
+}
+
+func (tt outsideCase) run(t *testing.T) {
+	r := newRig(t)
+	r.drawRepository()
+	if _, err := r.service.BranchOut(tt.call(r), `{"name":"feat"}`); err != nil {
+		t.Fatalf("BranchOut: %v", err)
+	}
+	r.requireQueuedFromOutside("feat")
+	requireEqual(t, r.notice().Params[1].Value, r.repoKey())
+}
+
 func TestBranchOutFromOutsideUsesTheOnlyRepository(t *testing.T) {
-	tests := []struct {
-		name string
-		call func(r *rig) invocation.Call
-	}{
+	tests := []outsideCase{
 		{name: "in a plain folder", call: (*rig).outside},
 		{name: "on a branch with no worktree yet", call: func(r *rig) invocation.Call { return r.callAt(r.repoKey() + branchMark + "main") }},
 	}
 	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			r := newRig(t)
-			r.drawRepository()
-			if _, err := r.service.BranchOut(tt.call(r), `{"name":"feat"}`); err != nil {
-				t.Fatalf("BranchOut: %v", err)
-			}
-			r.requireQueuedFromOutside("feat")
-			requireEqual(t, r.notice().Params[1].Value, r.repoKey())
-		})
+		t.Run(tt.name, tt.run)
 	}
 }
 

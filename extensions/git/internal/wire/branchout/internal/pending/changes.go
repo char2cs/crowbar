@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/branchout/port"
+	"github.com/char2cs/crowbar/extensions/git/internal/branchout/port/survey"
 )
 
 type changes struct {
@@ -14,7 +15,7 @@ type changes struct {
 func New(
 	git port.Git,
 	status Status,
-) port.Changes {
+) survey.Changes {
 	return changes{git: git, status: status}
 }
 

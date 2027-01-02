@@ -17,10 +17,11 @@ type picking struct {
 
 func (tc picking) run(t *testing.T) {
 	got, err := tc.held.Pick(tc.requested)
-	if tc.wantErr == "" && err != nil {
-		t.Fatalf("Pick: %v", err)
+	said := ""
+	if err != nil {
+		said = err.Error()
 	}
-	if tc.wantErr != "" && (err == nil || !strings.Contains(err.Error(), tc.wantErr)) {
+	if (err != nil) != (tc.wantErr != "") || !strings.Contains(said, tc.wantErr) {
 		t.Fatalf("Pick = %v, want %q", err, tc.wantErr)
 	}
 	if got.Key != tc.want {

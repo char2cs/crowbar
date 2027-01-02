@@ -4,6 +4,8 @@ import { isMoveOptions, type MoveOptions } from './move-options'
 
 const OPTIONS_ACTION = 'git.move-to-branch-options'
 
+const FAILED: MoveLoad = { status: 'failed' }
+
 type MoveLoad =
   { status: 'loading' } | { status: 'failed' } | { status: 'ready'; options: MoveOptions }
 
@@ -21,9 +23,8 @@ function watchOptions(onLoad: (load: MoveLoad) => void): () => void {
     if (current) onLoad(load)
   }
   request(OPTIONS_ACTION, {}).then(
-    (options) =>
-      publish(isMoveOptions(options) ? { status: 'ready', options } : { status: 'failed' }),
-    () => publish({ status: 'failed' }),
+    (options) => publish(isMoveOptions(options) ? { status: 'ready', options } : FAILED),
+    () => publish(FAILED),
   )
   return () => {
     current = false

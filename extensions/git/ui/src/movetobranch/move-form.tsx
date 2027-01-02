@@ -1,7 +1,7 @@
 import { modal } from '@crowbar/pane-sdk'
 import { useId, type KeyboardEvent } from 'react'
 import { CANCEL_LABEL } from '@/discard/discard-copy'
-import type { MoveOptions, RepositoryChoice } from './move-options'
+import type { MoveOptions } from './move-options'
 import {
   MOVE_LABEL,
   NAME_HINT,
@@ -11,6 +11,7 @@ import {
   WAITS_FOR_TURN,
   changedFilesLine,
 } from './move-to-branch-copy'
+import type { RepositoryChoice } from './repository-choice'
 import { useMoveForm } from './use-move-form'
 
 interface MoveFormProps {
