@@ -17,6 +17,7 @@ import { chatStore } from '@/features/agent/stores/chat-store'
 import type { AskItem } from '@/features/agent/stores/item/work/ask-item'
 import { AgentTerminalFoot } from '@/features/agent/terminal/agent-terminal-foot'
 import { AgentTerminalWaitBanner } from '@/features/agent/terminal/agent-terminal-wait-banner'
+import { FirstTurnDivider } from '@/features/agent/transcript/first-turn-divider'
 import { useAgentProvidersStore } from '@/features/settings/stores/agent-providers-store'
 import { getOrCreateHostRuntime } from '@/features/hosts/host-runtime-registry'
 import '@/features/agent/styles/agent-chat.css'
@@ -114,6 +115,7 @@ const waits = <AgentTerminalWaitBanner kind="trust" providerLabel="Claude" onOpe
 const DOCKS: Record<string, Dock> = {
   'one line': {},
   'several lines': { text: LOREM.repeat(3) },
+  'four lines': { text: LOREM.repeat(2).slice(0, 110) },
   'a list': { pickers: picker },
   'a file': { waiting: files },
   offline: { composer: { offline: true } },
@@ -185,7 +187,11 @@ function composer(text: string | undefined, over: Partial<Composer>): Composer {
 
 function Page({ children }: { children: ReactNode }) {
   return (
-    <div className="agent-chat-pane chat" data-touch style={{ position: 'relative', height: 640 }}>
+    <div
+      className="agent-chat-pane chat"
+      data-touch
+      style={{ position: 'relative', height: '100%' }}
+    >
       <div className="agent-chat chat" style={{ position: 'absolute', inset: 0 }}>
         <Card role="note" aria-label="A card of the transcript">
           {LOREM}
@@ -253,6 +259,7 @@ function NewThreadList() {
 function shape(name: string, slot: HTMLElement): ReactNode {
   if (name === 'new thread') return <NewThread />
   if (name === 'new thread list') return <NewThreadList />
+  if (name === 'wave') return <FirstTurnDivider />
   if (name === 'document') return <Page>{<DockOf name={name} dock={{}} blank />}</Page>
   if (name === 'terminal') return <AgentTerminalFoot chatId={name} slot={slot} footer={footer} />
   return <Page>{<DockOf name={name} dock={DOCKS[name] ?? {}} />}</Page>
@@ -284,7 +291,8 @@ export function showShape(name: string): void {
   const host = document.getElementById('dock-page') ?? document.createElement('div')
   host.id = 'dock-page'
   host.className = 'chat-pane-host'
-  host.style.cssText = 'position:fixed;inset:0 auto auto 0;width:390px;height:640px;z-index:9999'
+  host.style.cssText =
+    'position:fixed;inset:0 auto auto 0;width:390px;height:var(--visible-height, 640px);z-index:9999'
   document.body.append(host)
   root = createRoot(host)
   flushSync(() => root?.render(shape(name, host)))

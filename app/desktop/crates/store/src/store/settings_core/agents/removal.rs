@@ -29,6 +29,7 @@ impl SettingsCore {
     ) {
         match descriptors::remove(&target.client, id).await {
             Ok(()) => self.agents_saved(),
+            Err(error) if error.answer_lost() => return self.read_agents_anew(target).await,
             Err(error) => self.removal_refused((target, id), &error),
         }
         self.read_agents(target).await;

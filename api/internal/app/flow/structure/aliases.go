@@ -20,6 +20,7 @@ const SpaceDeleteKind = space.DeleteKind
 
 type (
 	CreateRequest     = request.Create
+	DeleteRequest     = request.Delete
 	MoveFolderRequest = request.MoveFolder
 	MoveThreadRequest = request.MoveThread
 

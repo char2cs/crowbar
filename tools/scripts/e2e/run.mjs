@@ -8,8 +8,11 @@ import codexOrder from './scenarios/codex-order.mjs'
 import workingLine from './scenarios/working-line.mjs'
 import permissionFrame from './scenarios/permission-frame.mjs'
 import threadSwitch from './scenarios/thread-switch.mjs'
+import dockKeyboard from './scenarios/dock-keyboard.mjs'
 import narrowTable from './scenarios/narrow-table.mjs'
+import fullMessage from './scenarios/full-message.mjs'
 import plainDock from './scenarios/plain-dock.mjs'
+import unbrokenWave from './scenarios/unbroken-wave.mjs'
 
 const SCENARIOS = [
   subagent,
@@ -18,7 +21,10 @@ const SCENARIOS = [
   permissionFrame,
   threadSwitch,
   narrowTable,
+  fullMessage,
   plainDock,
+  dockKeyboard,
+  unbrokenWave,
 ]
 
 const flags = Object.fromEntries(
@@ -56,6 +62,7 @@ try {
     d: {
       eval: (...args) => inst.driver.eval(...args),
       until: (...args) => inst.driver.until(...args),
+      picture: () => inst.driver.picture(),
     },
   }
   for (const scenario of selected) {

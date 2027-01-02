@@ -10,6 +10,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/api/middleware/idempotency"
 	"github.com/char2cs/crowbar/api/internal/api/route/resource/folder"
 	"github.com/char2cs/crowbar/api/internal/app/model/folderview"
 	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/folder"
@@ -25,7 +26,7 @@ type fakeEngine struct {
 	creates   int
 	renamed   []string
 	moved     []arrangement.MoveInput
-	deleted   []string
+	deleted   []arrangement.DeleteInput
 	retried   []string
 	treeErr   error
 	treeReads int
@@ -104,10 +105,9 @@ func (f *fakeEngine) Move(
 
 func (f *fakeEngine) Delete(
 	_ context.Context,
-	space string,
-	id string,
+	in arrangement.DeleteInput,
 ) error {
-	f.deleted = append(f.deleted, space+"/"+id)
+	f.deleted = append(f.deleted, in)
 	return f.deleteErr
 }
 
@@ -146,6 +146,7 @@ func serve(
 	t.Helper()
 	req := httptest.NewRequestWithContext(t.Context(), method, "/v1"+path, strings.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set(idempotency.Header, "op")
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, req)
 	return rec

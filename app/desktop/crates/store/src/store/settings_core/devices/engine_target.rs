@@ -1,3 +1,4 @@
+use crate::model::live::HostSlot;
 use crate::model::live::LinkState;
 use crate::model::live::State;
 use crate::store::settings_core::SettingsCore;
@@ -48,8 +49,15 @@ impl EngineTarget {
         &self,
         state: &State,
     ) -> bool {
-        let slot = state.engine_slot().filter(|_| self.is_current(state));
+        let slot = self.slot_in(state);
         slot.is_some_and(|slot| slot.link == LinkState::Live)
+    }
+
+    pub(crate) fn slot_in<'a>(
+        &self,
+        state: &'a State,
+    ) -> Option<&'a HostSlot> {
+        state.engine_slot().filter(|_| self.is_current(state))
     }
 }
 

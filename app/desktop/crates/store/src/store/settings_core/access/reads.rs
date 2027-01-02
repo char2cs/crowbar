@@ -3,6 +3,7 @@ use std::sync::Arc;
 use daemonapi::Call;
 use settings::{Change, DEVICE_RECORDS, Key, Value};
 
+use crate::error::Result;
 use crate::model::live::Outcome;
 use crate::store::settings_core::agents::{PERMISSION, PERMISSION_PATH};
 use crate::store::settings_core::devices::engine_target::EngineTarget;
@@ -75,6 +76,7 @@ impl SettingsCore {
     ) {
         match descriptors::upload(&target.client, text).await {
             Ok(_) => self.agents_saved(),
+            Err(error) if error.answer_lost() => return self.read_agents_anew(target).await,
             Err(error) => (self.outcome)(Outcome::Failed(error.reason())),
         }
         self.read_agents(target).await;
@@ -85,15 +87,19 @@ impl SettingsCore {
         &self,
         target: &EngineTarget,
     ) {
-        let answer = target.client.send(Call::get(PERMISSION_PATH)).await;
-        let level = answer
-            .inspect_err(|error| {
-                tracing::warn!(%error, "the default permission level could not be read");
-            })
-            .ok()
-            .and_then(|data| data.get("level")?.as_str().map(str::to_owned));
-        let Some(level) = level else {
-            return;
+        if let Err(error) = self.ask_permission(target).await {
+            tracing::warn!(%error, "the default permission level could not be read");
+        }
+    }
+
+    pub(crate) async fn ask_permission(
+        &self,
+        target: &EngineTarget,
+    ) -> Result<()> {
+        let data = target.client.send(Call::get(PERMISSION_PATH)).await?;
+        let level = data.get("level").and_then(serde_json::Value::as_str);
+        let Some(level) = level.map(str::to_owned) else {
+            return Ok(());
         };
         let value = Value::Text(level);
         let kept = self.keep(target, || {
@@ -102,6 +108,7 @@ impl SettingsCore {
         if kept.is_some() {
             self.push(Change::Setting(Key::new(PERMISSION), value));
         }
+        Ok(())
     }
 
     pub(crate) async fn read_agents(

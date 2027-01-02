@@ -2,6 +2,8 @@ package detached
 
 import (
 	"context"
+
+	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
 )
 
 type deletes struct {
@@ -18,24 +20,23 @@ func NewDeletes(
 
 func (d *deletes) Folder(
 	ctx context.Context,
-	space string,
-	id string,
+	req structure.DeleteRequest,
 ) error {
 	return d.finisher.Finish(ctx, func(ctx context.Context) error {
-		return d.flow.Folder(ctx, space, id)
+		return d.flow.Folder(ctx, req)
 	})
 }
 
 func (d *deletes) Thread(
 	ctx context.Context,
-	id string,
+	req structure.DeleteRequest,
 ) (
 	deleted []string,
 	err error,
 ) {
 	taken := make(chan []string, 1)
 	err = d.finisher.Finish(ctx, func(ctx context.Context) error {
-		gone, err := d.flow.Thread(ctx, id)
+		gone, err := d.flow.Thread(ctx, req)
 		taken <- gone
 		return err
 	})

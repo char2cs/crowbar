@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useContext, useState } from 'react'
 import { Button } from '@/components/ui/button/button'
 import { showFull } from '@/features/agent/stores/feed/chat-feed'
+import { ReadOnContext } from '@/features/agent/transcript/hooks/pin/read-on-context'
 import { report } from '@/lib/errors/report'
 
 export function ShowFull({
@@ -14,11 +15,13 @@ export function ShowFull({
   fullSeq: number | undefined
   what: string
 }) {
+  const readOn = useContext(ReadOnContext)
   const [loading, setLoading] = useState(false)
   if (fullSeq === undefined) return null
   const load = () => {
     setLoading(true)
-    showFull(chatId, id)
+    readOn?.()
+    showFull(chatId, id, readOn)
       .catch((err: unknown) => report(err, { action: `Load the full ${what}` }))
       .finally(() => setLoading(false))
   }

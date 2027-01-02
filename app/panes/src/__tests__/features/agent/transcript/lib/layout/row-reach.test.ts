@@ -59,6 +59,7 @@ describe('reachRange', () => {
 
   it.each([
     ['the overscan alone when rows are tall', 1000, 1, 4, 7],
+    ['no more rows than are soon scrolled to when they are very tall', 3000, 4, 3, 8],
     ['the rows needed to reach past the viewport when rows are short', 100, 0, 0, 14],
   ])('draws %s', (_, size, overscan, first, last) => {
     const drawn = reachRange(() => size, overscan)(range({}))

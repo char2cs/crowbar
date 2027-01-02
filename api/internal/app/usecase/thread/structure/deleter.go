@@ -1,11 +1,15 @@
 package structure
 
-import "context"
+import (
+	"context"
+
+	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
+)
 
 type Deleter interface {
 	Thread(
 		ctx context.Context,
-		id string,
+		req structure.DeleteRequest,
 	) (
 		[]string,
 		error,

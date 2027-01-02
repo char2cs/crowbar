@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
 	"github.com/char2cs/crowbar/api/internal/app/flowset/internal/detached"
 	"github.com/char2cs/crowbar/api/internal/app/flowset/internal/provisioning"
 )
@@ -16,7 +17,7 @@ func deleteFolder(
 	flow *steppedFlow,
 	finisher detached.Finisher,
 ) error {
-	return detached.NewDeletes(flow, finisher).Folder(ctx, "space", "folder")
+	return detached.NewDeletes(flow, finisher).Folder(ctx, structure.DeleteRequest{Space: "space", ID: "folder"})
 }
 
 func deleteThread(
@@ -24,7 +25,7 @@ func deleteThread(
 	flow *steppedFlow,
 	finisher detached.Finisher,
 ) error {
-	_, err := detached.NewDeletes(flow, finisher).Thread(ctx, "thread")
+	_, err := detached.NewDeletes(flow, finisher).Thread(ctx, structure.DeleteRequest{ID: "thread"})
 	return err
 }
 
@@ -37,13 +38,13 @@ func TestDeletes_TellWhatWasDeletedAndWhatWasRefused(t *testing.T) {
 	flow := &steppedFlow{leaveAt: steps, ended: make(chan []error, 2)}
 	deletes := detached.NewDeletes(flow, provisioning.NewBackground(untracked))
 
-	deleted, err := deletes.Thread(t.Context(), "thread")
+	deleted, err := deletes.Thread(t.Context(), structure.DeleteRequest{ID: "thread"})
 
 	require.NoError(t, err)
 	assert.Equal(t, []string{"thread"}, deleted)
 
 	flow.refuse = errRefused
-	deleted, err = deletes.Thread(t.Context(), "thread")
+	deleted, err = deletes.Thread(t.Context(), structure.DeleteRequest{ID: "thread"})
 
 	require.ErrorIs(t, err, errRefused)
 	assert.Empty(t, deleted)

@@ -1,7 +1,7 @@
 import { NodeApi } from 'platejs'
 import { describe, expect, it } from 'vitest'
 import { chatMarkdownToReading } from '@/features/agent/composer/plate/shape/chat-composer-serialization'
-import { paragraphCuts } from '@/features/agent/transcript/lib/message/paragraph-cuts'
+import { paragraphCuts } from '@/features/agent/transcript/lib/message/cuts/paragraph-cuts'
 
 const LENGTH = 200_000
 const many = (one: string) => one.repeat(Math.ceil(LENGTH / one.length))

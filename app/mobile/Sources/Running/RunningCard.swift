@@ -19,13 +19,14 @@ final class RunningCard: GlassLayer {
   let floor = UIView()
   var order = CardOrder(header: nil)
   var moves: () -> RunningMotion = { .chosen() }
-  private(set) var progress: CGFloat = 0
   private(set) var rest = CardPull.Rest.closed
   private let say: Message.Say
   private var spot: RunningPlace?
   private var computer: String?
   private var told: Message?
   private var drag: CardDrag?
+
+  var progress: CGFloat { track.progress }
 
   private var page: CGRect {
     var page = spot?.page.rect ?? bounds
@@ -76,7 +77,7 @@ final class RunningCard: GlassLayer {
     probe.isUserInteractionEnabled = false
     probe.cornerConfiguration = .uniformCorners(radius: .containerConcentric(minimum: nil))
     track.isUserInteractionEnabled = false
-    track.step = { [weak self] value in self?.stand(at: value) }
+    track.step = { [weak self] value in self?.arrange(at: value) }
     list.isHeld = { [weak self] in self?.drag?.isHeld == true }
     for part in [track, probe, apron, dim, surface] { addSubview(part) }
     for part in [list, search, label] { surface.glass.contentView.addSubview(part) }
@@ -187,7 +188,7 @@ final class RunningCard: GlassLayer {
       return arrive()
     }
     guard progress == end else {
-      return track.run(from: progress, to: end, push: push, after: arrive)
+      return track.run(to: end, push: push, after: arrive)
     }
     CardSpring.settle { [weak self] in self?.stand(at: end) }
     arrive()
@@ -211,7 +212,10 @@ final class RunningCard: GlassLayer {
   }
 
   func stand(at value: CGFloat) {
-    progress = value
+    track.move(to: value)
+  }
+
+  private func arrange(at value: CGFloat) {
     if value > 0 { order.raise(self) }
     let shape = shape
     surface.corner = concentric()
@@ -221,7 +225,8 @@ final class RunningCard: GlassLayer {
     surface.ground.frame = full.offsetBy(dx: -surface.frame.minX, dy: -surface.frame.minY)
     surface.ground.layoutIfNeeded()
     apron.frame = full
-    apron.cover(from: surface.frame.minY - full.minY, to: surface.frame.midY - full.minY)
+    let shoulder = surface.frame.minY - full.minY
+    apron.cover(from: shoulder - CardShape.edge, to: shoulder)
     let raised = min(max(value, 0), 1)
     controls.isHidden = isTyping
     layTheList(at: value, raised: raised, in: shape)

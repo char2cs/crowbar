@@ -1,31 +1,19 @@
-use std::time::Instant;
-
 use sidebar::{OperationPhase, RowId};
 
 use crate::model::live::fleet::host_stream::scope::scope_wire::wanted_scopes;
-use crate::model::live::{HostSlot, Hub, LinkState, Outcome, OutcomeSink, Placing, State};
+use crate::model::live::{HostSlot, Hub, Outcome, OutcomeSink, Placing, State};
 use crate::model::sidebar::plan::Plan;
 use crate::model::sidebar::plan::execution::runner::begun::Begun;
 use crate::model::sidebar::plan::execution::runner::hold;
 use crate::model::sidebar::rows::spaces::pending::phase_of;
-
-pub(super) fn last_recovery(
-    state: &State,
-    host: &str,
-) -> Option<Instant> {
-    recovered(slot_of(state, host)?)
-}
-
-fn recovered(slot: &HostSlot) -> Option<Instant> {
-    slot.outage.last().map(|recovery| recovery.at)
-}
 
 pub(super) async fn leave_to_the_list(
     hub: &Hub,
     begun: &Begun,
     outcome: &OutcomeSink,
 ) {
-    hub.until(|state| is_heard_anew(state, begun).then_some(()))
+    hub.edit(|state| owe(state, &begun.plan.host));
+    hub.until(|state| is_heard_anew(state, &begun.plan).then_some(()))
         .await;
     let told = hub.read(|state| row_back(state, &begun.plan));
     hub.edit(|state| let_go(state, begun));
@@ -34,17 +22,23 @@ pub(super) async fn leave_to_the_list(
     }
 }
 
+fn owe(
+    state: &mut State,
+    host: &str,
+) {
+    if let Some(slot) = state.host_mut(host) {
+        slot.owe_list();
+    }
+}
+
 fn is_heard_anew(
     state: &State,
-    begun: &Begun,
+    plan: &Plan,
 ) -> bool {
-    let plan = &begun.plan;
     let Some(slot) = slot_of(state, &plan.host) else {
         return true;
     };
-    recovered(slot) != begun.recovery
-        && slot.link == LinkState::Live
-        && slot.store.is_whole(&wanted_scopes(state, &plan.host))
+    slot.store.is_whole(&wanted_scopes(state, &plan.host))
         && operation_of(slot, plan) != Some(OperationPhase::Running)
 }
 
@@ -107,10 +101,13 @@ mod tests {
     use sidebar::{Command, DropMode, ModalClose, ProjectId, Row};
 
     use super::*;
-    use crate::model::live::{Follower, HostSpec};
+    use crate::model::live::{Follower, HostSpec, LinkState};
     use crate::model::sidebar::plan::execution::planner::plan;
     use crate::model::sidebar::plan::execution::runner::run;
     use crate::model::sidebar::reads::tree;
+    use crate::test_support::rigs::stream_rig::{
+        Peer, READY, Rig as Stream, SYNCED, pair, project, send_all, start_on,
+    };
     use crate::test_support::{FakeDaemon, FakeFiles, frames, state_on};
 
     const HOST: &str = "devbox";
@@ -248,7 +245,21 @@ mod tests {
         listed
     }
 
-    fn actions() -> [(Command, Vec<Outcome>); 5] {
+    fn space_named() -> Command {
+        Command::RenameProject {
+            project: ProjectId::from("p"),
+            name: "Renamed".into(),
+        }
+    }
+
+    fn space_themed() -> Command {
+        Command::SetSpaceTheme {
+            project: ProjectId::from("p"),
+            theme: "{}".into(),
+        }
+    }
+
+    fn actions() -> [(Command, Vec<Outcome>); 7] {
         let row = || RowId::from("t");
         let drop = Command::Drop {
             row: row(),
@@ -264,6 +275,8 @@ mod tests {
             (drop, vec![Outcome::MoveUnanswered(row())]),
             (rename, Vec::new()),
             (Command::KillAgent(RowId::from("bo")), Vec::new()),
+            (space_named(), Vec::new()),
+            (space_themed(), Vec::new()),
             (Command::CreateFolder(Some(RowId::from("f"))), Vec::new()),
         ]
     }
@@ -298,6 +311,74 @@ mod tests {
         rig.hub.apply(HOST, synced("operations"));
         running.await;
         assert_eq!(rig.rows(), before);
+    }
+
+    fn is_whole(state: &State) -> Option<()> {
+        let wanted = wanted_scopes(state, "local");
+        state.hosts[0].store.is_whole(&wanted).then_some(())
+    }
+
+    async fn asked(
+        peer: &mut Peer,
+        scope: &str,
+    ) {
+        let asked = peer.requests.recv().await.unwrap();
+        assert_eq!(asked, format!(r#"{{"op":"sub","scope":"{scope}"}}"#));
+    }
+
+    async fn listed(
+        peer: &mut Peer,
+        frames: &[&str],
+    ) {
+        asked(peer, "spaces").await;
+        send_all(peer, [&project("p"), SYNCED]).await;
+        asked(peer, "operations").await;
+        asked(peer, "space:p").await;
+        for frame in frames {
+            peer.frames.send((*frame).to_owned()).await.unwrap();
+        }
+    }
+
+    const FOLDER: &str = r#"{"t":"entity","scope":"space:p","kind":"folder","id":"f","v":1,"data":{"id":"f","spaceId":"p"}}"#;
+    const TREE: &str = r#"{"t":"synced","scope":"space:p"}"#;
+    const OPERATIONS: &str = r#"{"t":"synced","scope":"operations"}"#;
+
+    fn refusal_of(operation: &str) -> String {
+        let data = json!({"id": operation, "kind": "folder.delete", "state": "failed",
+            "spaceId": "p", "folderId": "f", "error": {"code": "locked", "message": "it is busy"}});
+        json!({"t": "entity", "scope": "operations", "kind": "operation", "id": operation,
+            "v": 1, "data": data})
+        .to_string()
+    }
+
+    async fn living(daemon: Arc<FakeDaemon>) -> (Rig, Stream, Peer) {
+        let (connection, mut peer) = pair();
+        let stream = start_on(vec![connection], Arc::clone(&daemon));
+        peer.frames.send(READY.to_owned()).await.unwrap();
+        listed(&mut peer, &[OPERATIONS, FOLDER, TREE]).await;
+        stream.hub.until(is_whole).await;
+        let rig = Rig {
+            hub: Arc::clone(&stream.hub),
+            daemon,
+            told: Arc::default(),
+        };
+        (rig, stream, peer)
+    }
+
+    async fn a_removal_lost_on_a_living_connection_is_told_by_the_list_it_asks_for() {
+        let (rig, _stream, mut peer) = living(FakeDaemon::shared()).await;
+        let row = RowId::from("f");
+        let removal = rig.losing(&Command::CommitRemoval(row.clone()));
+        let refused = refusal_of(removal.calls[0].operation().unwrap());
+        let sink = rig.sink();
+        let mut running = pin!(run(&rig.hub, removal, &sink));
+        assert!(waits(running.as_mut()).await);
+        listed(&mut peer, &[&refused, OPERATIONS, FOLDER]).await;
+        assert!(waits(running.as_mut()).await, "the tree is not whole");
+        peer.frames.send(TREE.to_owned()).await.unwrap();
+        running.await;
+        let reason = "it is busy".to_owned();
+        assert_eq!(rig.told(), [Outcome::RemovalRefused { row, reason }]);
     }
 
     async fn a_removal_that_was_done_after_all_leaves_no_word_and_no_row() {
@@ -367,7 +448,8 @@ mod tests {
 
     type Case = fn() -> std::pin::Pin<Box<dyn Future<Output = ()>>>;
 
-    const CASES: [Case; 6] = [
+    const CASES: [Case; 7] = [
+        || Box::pin(a_removal_lost_on_a_living_connection_is_told_by_the_list_it_asks_for()),
         || Box::pin(an_action_whose_answer_was_lost_is_told_by_the_next_whole_list()),
         || Box::pin(what_was_shown_ahead_stays_until_the_list_is_heard_anew()),
         || Box::pin(a_removal_that_was_done_after_all_leaves_no_word_and_no_row()),

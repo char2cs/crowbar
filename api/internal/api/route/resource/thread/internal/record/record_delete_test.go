@@ -6,6 +6,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/structure"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
@@ -30,7 +31,7 @@ func TestDelete(t *testing.T) {
 
 			require.Equal(t, tt.wantStatus, rec.Code)
 			require.Contains(t, rec.Body.String(), tt.wantCode)
-			require.Equal(t, threadID, fake.deleted)
+			require.Equal(t, structure.DeleteRequest{Space: spaceID, ID: threadID, Operation: operationID}, fake.deleted)
 		})
 	}
 }

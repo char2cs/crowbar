@@ -5,7 +5,7 @@ import XCTest
 
 final class CardApronTests: XCTestCase {
   @MainActor
-  func testThePageIsUntouchedAboveTheCardAndGoneFromItsMiddleDown() {
+  func testThePageIsUntouchedAboveTheFadeAndGoneBelowIt() {
     let apron = CardApron(frame: CGRect(x: 0, y: 0, width: 400, height: 800))
     apron.layoutIfNeeded()
     XCTAssertEqual(apron.ground.frame, apron.bounds)

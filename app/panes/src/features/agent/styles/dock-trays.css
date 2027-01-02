@@ -10,12 +10,31 @@
   border: 1px solid var(--border);
   background: var(--background);
 }
+.agent-chat .dock:has(.pill[data-touch]) {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  max-height: calc(100% - var(--agent-header-clearance, 0px));
+}
+.agent-chat .dock:has(.pill[data-touch]) > * {
+  flex: none;
+}
+.agent-chat .dock:has(.pill[data-touch]) > .underbar {
+  width: 100%;
+}
 .agent-chat .dock:has(.pill[data-touch]) :is(.tray-top, .tray-bottom) {
   --tray-tuck: 27px;
   --tray-inset: 18px;
   --tray-radius: 16px;
   --tray-row-h: 44px;
-  max-height: calc(var(--visible-height, 100dvh) - 330px);
+  display: flex;
+  flex: 0 100 auto;
+  flex-direction: column;
+  min-height: calc(var(--tray-tuck) + 32px);
+  max-height: calc(var(--visible-height, 100dvh) / 2);
+}
+.agent-chat .dock:has(.pill[data-touch]) .tray-rows {
+  min-height: 0;
   overflow: hidden auto;
 }
 .agent-chat .dock:has(.pill[data-touch]) :is(.tray-head, .tray-list[data-flat] li) {
@@ -34,7 +53,7 @@
   border-radius: 0 0 var(--tray-radius) var(--tray-radius);
 }
 .agent-chat .tray-section + .tray-section,
-.agent-chat .tray-top > :not(.tray-section) + .tray-section {
+.agent-chat .tray-rows > :not(.tray-section) + .tray-section {
   border-top: 1px solid color-mix(in oklch, var(--border) 60%, transparent);
 }
 .agent-chat .tray-head {

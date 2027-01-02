@@ -29,35 +29,36 @@ export function TopTray(props: TopTrayProps) {
     plan,
   )
   const stop = useNewestStop(chatId)
-  const waiting = queued.length + arriving.length + unanswered.length
-  const isUnsent = isRefused || waiting > 0
+  const isUnsent = isRefused || queued.length + arriving.length + unanswered.length > 0
   const idle = !offline && !isUnsent && !stop && !steps && resolved.length === 0
   if (idle) return null
   return (
     <div className="tray-top" data-testid="agent-top-tray">
-      {offline && <OfflineNotice />}
-      {stop && (
-        <TurnFailureTray chatId={chatId} item={stop} providers={providers} actions={actions} />
-      )}
-      <SendFailureTray chatId={chatId} />
-      <UnansweredTray
-        wsId={wsId}
-        chatId={chatId}
-        sends={unanswered}
-        onEdit={onEdit}
-        offline={offline}
-      />
-      <PlanTray plan={steps ?? undefined} />
-      {hold && <QueueHoldNotice wsId={wsId} chatId={chatId} hold={hold} offline={offline} />}
-      <QueuedTray
-        wsId={wsId}
-        chatId={chatId}
-        queued={queued}
-        arriving={arriving}
-        onEdit={onEdit}
-        offline={offline}
-      />
-      <ResolvedTray choices={resolved} />
+      <div className="tray-rows">
+        {offline && <OfflineNotice />}
+        {stop && (
+          <TurnFailureTray chatId={chatId} item={stop} providers={providers} actions={actions} />
+        )}
+        <SendFailureTray chatId={chatId} />
+        <UnansweredTray
+          wsId={wsId}
+          chatId={chatId}
+          sends={unanswered}
+          onEdit={onEdit}
+          offline={offline}
+        />
+        <PlanTray plan={steps ?? undefined} />
+        {hold && <QueueHoldNotice wsId={wsId} chatId={chatId} hold={hold} offline={offline} />}
+        <QueuedTray
+          wsId={wsId}
+          chatId={chatId}
+          queued={queued}
+          arriving={arriving}
+          onEdit={onEdit}
+          offline={offline}
+        />
+        <ResolvedTray choices={resolved} />
+      </div>
     </div>
   )
 }

@@ -1,6 +1,8 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
+use tokio::sync::Notify;
+
 use crate::extensions::HostExtensions;
 use crate::model::live::held::entities::Entities;
 use crate::model::live::held::host::host_spec::HostSpec;
@@ -13,6 +15,7 @@ pub(crate) struct HostSlot {
     pub(crate) spec: HostSpec,
     pub(crate) client: daemonapi::Client,
     pub(crate) store: Entities,
+    pub(crate) owing: Arc<Notify>,
     pub(crate) slots: SlotStore,
     pub(crate) extensions: Arc<HostExtensions>,
     pub(crate) link: LinkState,
@@ -32,6 +35,7 @@ impl HostSlot {
             spec,
             client,
             store: Entities::default(),
+            owing: Arc::default(),
             slots: SlotStore::default(),
             extensions,
             link: LinkState::default(),
@@ -40,6 +44,11 @@ impl HostSlot {
             provider_icons: BTreeMap::new(),
             snapshot_failures: 0,
         }
+    }
+
+    pub(crate) fn owe_list(&mut self) {
+        self.store.owe_list();
+        self.owing.notify_one();
     }
 }
 

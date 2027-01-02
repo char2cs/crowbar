@@ -3,11 +3,16 @@ import XCTest
 
 @MainActor
 struct Picture {
+  private struct Undrawn: Error {
+    let size: CGSize
+  }
+
   private static let edge = 2
   private static let pixelBytes = 4
   private static let colors = 3
   private static let apart = 3
 
+  let image: UIImage
   private let bytes: [UInt8]
   private let line: Int
   private let isBlueFirst: Bool
@@ -20,19 +25,27 @@ struct Picture {
     return isBlueFirst ? parts.reversed() : parts
   }
 
-  init(of window: UIWindow) throws {
+  var summary: String {
+    let column = Int(CGRect(origin: .zero, size: image.size).midX)
+    let colors = Set((0..<height).map { Array(color(column: column, row: $0)) }).count
+    return "\(width) x \(height), ground \(ground), \(colors) colours down the middle"
+  }
+
+  init(of view: UIView) throws {
     let format = UIGraphicsImageRendererFormat()
     format.scale = 1
     format.preferredRange = .standard
-    let picture = UIGraphicsImageRenderer(bounds: window.bounds, format: format)
-      .image { _ in window.drawHierarchy(in: window.bounds, afterScreenUpdates: true) }
-    let drawn = try XCTUnwrap(picture.cgImage)
+    var isWhole = false
+    image = UIGraphicsImageRenderer(bounds: view.bounds, format: format)
+      .image { _ in isWhole = view.drawHierarchy(in: view.bounds, afterScreenUpdates: true) }
+    guard isWhole else { throw Undrawn(size: view.bounds.size) }
+    let drawn = try XCTUnwrap(image.cgImage)
     bytes = Array(try XCTUnwrap(drawn.dataProvider?.data as Data?))
     line = drawn.bytesPerRow
     isBlueFirst = drawn.bitmapInfo.contains(.byteOrder32Little)
     width = drawn.width
     height = drawn.height
-    middle = Int(window.bounds.midY)
+    middle = Int(view.bounds.midY)
   }
 
   func longestRun(down column: Int) -> Range<Int>? {

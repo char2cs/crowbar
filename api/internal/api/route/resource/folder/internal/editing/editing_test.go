@@ -107,10 +107,9 @@ func (f *fakeEngine) Move(
 
 func (f *fakeEngine) Delete(
 	_ context.Context,
-	space string,
-	id string,
+	in arrangement.DeleteInput,
 ) error {
-	f.deleted = append(f.deleted, space+"/"+id)
+	f.deleted = append(f.deleted, in.Space+"/"+in.ID)
 	return f.deleteErr
 }
 

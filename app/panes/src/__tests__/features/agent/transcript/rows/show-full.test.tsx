@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '@/lib/errors/problem/api-error'
 import { showFull } from '@/features/agent/stores/feed/chat-feed'
 import { expectReported, watchToasts } from '@/__tests__/__fixtures__/daemon/reports'
+import { ReadOnContext } from '@/features/agent/transcript/hooks/pin/read-on-context'
 import { ShowFull } from '@/features/agent/transcript/rows/show-full'
 
 vi.mock('@/features/agent/stores/feed/chat-feed', () => ({ showFull: vi.fn() }))
@@ -23,13 +24,19 @@ describe('ShowFull', () => {
   it('says the text is a preview and fetches the whole of it on request, once at a time', async () => {
     let done!: () => void
     vi.mocked(showFull).mockReturnValue(new Promise<void>((resolve) => (done = resolve)))
-    render(<ShowFull chatId="c1" id="t:x" fullSeq={9} what="diff" />)
+    const readOn = vi.fn()
+    render(
+      <ReadOnContext.Provider value={readOn}>
+        <ShowFull chatId="c1" id="t:x" fullSeq={9} what="diff" />
+      </ReadOnContext.Provider>,
+    )
     expect(screen.getByText(/preview/i)).toBeInTheDocument()
     const button = screen.getByRole('button', { name: 'Show full diff' })
     fireEvent.click(button)
     fireEvent.click(button)
     expect(showFull).toHaveBeenCalledTimes(1)
-    expect(showFull).toHaveBeenCalledWith('c1', 't:x')
+    expect(showFull).toHaveBeenCalledWith('c1', 't:x', readOn)
+    expect(readOn).toHaveBeenCalledOnce()
     expect(button).toBeDisabled()
     done()
     await waitFor(() => expect(button).toBeEnabled())

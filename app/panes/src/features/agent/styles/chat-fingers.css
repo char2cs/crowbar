@@ -225,6 +225,17 @@
   .agent-chat-pane[data-touch] .agent-chat .agent-prose :is(th, td) {
     min-width: 7.5em;
   }
+  .agent-chat-pane[data-touch] .agent-chat .row[data-long] .agent-prose > table {
+    width: 100%;
+    > tbody {
+      display: table;
+      table-layout: fixed;
+      width: 100%;
+    }
+    :is(th, td) {
+      width: 7.5em;
+    }
+  }
 }
 
 :root[data-platform='ios'] {

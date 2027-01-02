@@ -4,6 +4,7 @@ use daemonapi::Call;
 use settings::{Change, Key, Value};
 
 use crate::model::live::{Asked, Outcome};
+use crate::store::settings_core::access::page::Page;
 
 use crate::store::settings_core::agents::permission::permission_key::{
     PERMISSION, PERMISSION_PATH,
@@ -47,6 +48,9 @@ impl SettingsCore {
         let Err(error) = target.client.send(call).await else {
             return;
         };
+        if error.answer_lost() {
+            return self.read_anew(target, Page::Permission).await;
+        }
         self.refuse_permission(target, error, previous);
         self.read_permission(target).await;
     }

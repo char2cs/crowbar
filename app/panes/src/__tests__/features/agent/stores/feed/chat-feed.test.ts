@@ -512,17 +512,17 @@ describe('the stored feed', () => {
 
   it('keeps a previewed row’s mark in the stored copy, and stores the whole row once it is fetched', async () => {
     await attachFeed('chat-1')
-    const cut = {
-      ...ledger().row('reasoning', { text: 'cut' }, { turnId: 't1' }),
-      trimmed: ['text'],
-    }
+    const row = ledger().row('reasoning', { text: 'cut' }, { turnId: 't1' })
+    const cut = { ...row, trimmed: ['text'] }
     push({ t: 'row', row: cut })
     push({ t: 'synced', seq: 1 })
     await settled()
     expect((await entry())?.items.get('r:1')).toMatchObject({ text: 'cut', fullSeq: 1 })
 
     vi.mocked(readRow).mockResolvedValue({ ...cut, body: { text: 'whole' }, trimmed: undefined })
-    await showFull('chat-1', 'r:1')
+    const beforeDrawn = vi.fn(() => feed()?.items.get('r:1'))
+    await showFull('chat-1', 'r:1', beforeDrawn)
+    expect(beforeDrawn.mock.results).toMatchObject([{ value: { text: 'cut' } }])
     expect(readRow).toHaveBeenCalledWith('local', 'chat-1', 1)
     expect(feed()?.items.get('r:1')).toMatchObject({ text: 'whole', fullSeq: undefined })
     await settled()

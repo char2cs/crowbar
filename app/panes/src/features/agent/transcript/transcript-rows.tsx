@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
 import type { TranscriptItem } from '@/features/agent/stores/item/transcript-item'
 import { FirstTurnDivider } from '@/features/agent/transcript/first-turn-divider'
@@ -6,6 +7,7 @@ import type { DisplayRow } from '@/features/agent/transcript/lib/layout/display-
 import type { MessagePart } from '@/features/agent/transcript/lib/message/message-part'
 import { compact } from '@/features/agent/transcript/lib/layout/row-places'
 import { ROW_GAP } from '@/features/agent/transcript/lib/layout/row-reach'
+import { TablesInStep } from '@/features/agent/transcript/lib/layout/tables-in-step'
 import type { RowVirtualizer } from '@/features/agent/transcript/lib/layout/row-virtualizer'
 import { isNotice } from '@/features/agent/transcript/rows/notice/marker-notice-words'
 import { NoticeRow } from '@/features/agent/transcript/rows/notice/notice-row'
@@ -111,8 +113,13 @@ function VirtualRow(props: TranscriptRowsProps & { index: number; start: number 
 
 export function TranscriptRows(props: TranscriptRowsProps) {
   const { virtualizer, model } = props
+  const [tables] = useState(() => new TablesInStep())
   return (
-    <div className="virtual-rows" style={{ height: `${virtualizer.getTotalSize()}px` }}>
+    <div
+      className="virtual-rows"
+      onScrollCapture={tables.follow}
+      style={{ height: `${virtualizer.getTotalSize()}px` }}
+    >
       {virtualizer.getVirtualItems().map((item) => (
         <VirtualRow
           key={model.rows[item.index] ?? item.index}

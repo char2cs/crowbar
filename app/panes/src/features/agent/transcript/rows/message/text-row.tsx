@@ -1,4 +1,4 @@
-import { memo, useState, type MouseEvent } from 'react'
+import { memo, useLayoutEffect, useRef, useState, type MouseEvent } from 'react'
 import { isPhone } from '@/lib/shell/platform'
 import { cn } from '@/lib/styling/class-names'
 import { Button } from '@/components/ui/button/button'
@@ -8,6 +8,7 @@ import { turnTimestampLabel, turnTimeTitle } from '@/features/agent/lib/turn-tim
 import { CopyIcon } from '@/features/agent/agent-icons'
 import { fuller } from '@/features/agent/stores/fold/fold-live'
 import type { TextItem } from '@/features/agent/stores/item/dialogue/text-item'
+import { joinTables } from '@/features/agent/transcript/lib/layout/tables-in-step'
 import type { MessagePart } from '@/features/agent/transcript/lib/message/message-part'
 import { MarkdownMessage } from '@/features/agent/transcript/plate/message/markdown-message'
 import { MarkdownMessageStatic } from '@/features/agent/transcript/plate/message/markdown-message-static'
@@ -72,6 +73,14 @@ function TurnBar({ item, effort, model }: { item: TextItem; effort?: string; mod
   )
 }
 
+function useJoinedTables(seam: MessagePart['seam']) {
+  const row = useRef<HTMLElement>(null)
+  useLayoutEffect(() => {
+    if (seam && row.current) joinTables(row.current)
+  }, [seam])
+  return row
+}
+
 const OWN_TAPS = 'a, button, summary, img, input, [role="button"]'
 
 function isPlainTap({ target }: MouseEvent): boolean {
@@ -108,14 +117,17 @@ function TextRowBody({
   const [live] = useState(() => !item.settled)
   const { areActionsShown, onTap } = useTapForActions()
   const text = part?.text ?? item.text
+  const row = useJoinedTables(part?.seam)
   const hasActions = item.settled && turnbar
   return (
     <article
+      ref={row}
       className="row"
       data-row-id={part?.id ?? item.id}
       data-role="assistant"
       data-phase={item.phase || undefined}
       data-seam={part?.seam}
+      data-long={part || item.fullSeq !== undefined ? 'true' : undefined}
       data-first-reply={firstReply ? 'true' : undefined}
     >
       <div

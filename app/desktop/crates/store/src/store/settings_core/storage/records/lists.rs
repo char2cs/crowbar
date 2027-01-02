@@ -1,8 +1,7 @@
 use std::sync::Arc;
 
-use daemonapi::Call;
-
-use crate::model::live::{Asked, Outcome};
+use crate::model::live::{Asked, OutcomeSink};
+use crate::model::sidebar::plan::{agent, execution::runner};
 use settings::{Error, RecordCommand, Records};
 
 use crate::store::settings_core::agents::records::REMOVE;
@@ -68,41 +67,24 @@ impl SettingsCore {
     }
 
     fn kill(
-        self: &Arc<Self>,
+        &self,
         chat: &str,
     ) -> Result<(), Error> {
-        let client = self
-            .hub
-            .read(|state| state.client_of_chat(chat))
-            .ok_or_else(|| Error::Unavailable("this session is not on a known host".to_owned()))?;
+        let row = sidebar::RowId::from(chat);
         let title = self
             .hub
             .read(|state| live_records::session_title(state, chat));
-        let space = self
+        let plan = self
             .hub
-            .read(|state| live_records::session_space(state, chat))
-            .ok_or_else(|| Error::Unavailable("this session's space is not known".to_owned()))?;
-        let path = format!("{}/kill", daemonapi::Route::thread(&space, chat));
-        let core = Arc::clone(self);
-        let chat = chat.to_owned();
-        self.handle.spawn(async move {
-            let ended = client.send(Call::post(path)).await.map(drop);
-            ended.unwrap_or_else(|error| core.kill_refused((&chat, &title), error));
-        });
+            .read(|state| agent::kill(state, &row))
+            .map_err(|error| Error::Unavailable(error.to_string()))?
+            .failing_as(Some(format!("Couldn't kill the agent on {title}")));
+        let (hub, told) = (Arc::clone(&self.hub), Arc::clone(&self.outcome));
+        let asked = Asked::record(SESSIONS, chat);
+        let outcome: OutcomeSink = Arc::new(move |ended| told(ended.answering(asked.clone())));
+        self.handle
+            .spawn(async move { runner::run(&hub, plan, &outcome).await });
         Ok(())
-    }
-
-    fn kill_refused(
-        &self,
-        (chat, title): (&str, &str),
-        error: daemonapi::Error,
-    ) {
-        tracing::warn!(%error, "a session could not be ended");
-        let refused = Outcome::Refused {
-            title: format!("Couldn't kill the agent on {title}"),
-            reason: crate::Error::Daemon(error).reason(),
-        };
-        self.answer(Some(Asked::record(SESSIONS, chat)), refused);
     }
 }
 
@@ -110,6 +92,7 @@ impl SettingsCore {
 mod tests {
     use super::*;
     use crate::model::live::Outcome;
+    use crate::model::live::State;
     use crate::test_support::{KILL, KILL_PATH, SettingsRig};
 
     fn kill() -> RecordCommand {
@@ -130,7 +113,6 @@ mod tests {
         rig.told.lock().unwrap().first().cloned()
     }
 
-    #[tokio::test]
     async fn a_session_is_killed_on_its_host_and_a_refusal_is_a_toast_under_develop_s_title() {
         let rig = SettingsRig::open(&[KILL]);
         rig.core.apply("sessions", "bo", kill()).unwrap();
@@ -149,6 +131,23 @@ mod tests {
         assert_eq!(told, Some(refusal.answering(asked)));
     }
 
+    async fn a_kill_whose_answer_was_lost_is_not_called_a_failure() {
+        let rig = SettingsRig::open(&[]);
+        let lost = ("POST", KILL_PATH);
+        rig.daemon.proxied(lost, 502, protocol::ANSWER_LOST);
+        rig.core.apply("sessions", "bo", kill()).unwrap();
+        rig.called(KILL_PATH).await;
+        let is_asked = |state: &State| {
+            let wanted = ["operations".to_owned()].into();
+            let store = &mut state.hosts[0].store.clone();
+            store.relist(&wanted).first().cloned()
+        };
+        let deadline = std::time::Duration::from_secs(5);
+        let asked = tokio::time::timeout(deadline, rig.core.hub.until(is_asked)).await;
+        assert_eq!(asked.ok().flatten().as_deref(), Some("spaces"));
+        assert!(rig.told.lock().unwrap().is_empty());
+    }
+
     #[tokio::test]
     async fn unknown_sessions_are_refused_and_the_live_lists_are_served() {
         let rig = SettingsRig::open(&[]);
@@ -160,5 +159,27 @@ mod tests {
         );
         assert!(matches!(rig.core.records("sessions"), Records::Ready(list) if list.len() == 1));
         assert!(matches!(rig.core.records("hosts"), Records::Ready(list) if list.len() == 1));
+    }
+
+    type Case = fn() -> std::pin::Pin<Box<dyn Future<Output = ()>>>;
+
+    const CASES: [Case; 2] = [
+        || {
+            Box::pin(
+                a_session_is_killed_on_its_host_and_a_refusal_is_a_toast_under_develop_s_title(),
+            )
+        },
+        || Box::pin(a_kill_whose_answer_was_lost_is_not_called_a_failure()),
+    ];
+
+    async fn run_all() {
+        for case in CASES {
+            case().await;
+        }
+    }
+
+    #[tokio::test]
+    async fn a_kill_ends_as_its_computer_says() {
+        run_all().await;
     }
 }

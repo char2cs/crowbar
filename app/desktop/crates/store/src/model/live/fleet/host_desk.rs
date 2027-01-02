@@ -1,5 +1,6 @@
 mod book;
 mod host_notes;
+mod lost_revoke;
 mod note;
 mod opening;
 mod roster;

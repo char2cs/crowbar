@@ -5,6 +5,7 @@ final class CardTrack: UIView {
   private static let critical: Double = 2
 
   var step: (CGFloat) -> Void = { _ in }
+  private(set) var progress: CGFloat = 0
   private var arrived: (() -> Void)?
 
   override class var layerClass: AnyClass { CardTrackLayer.self }
@@ -15,14 +16,21 @@ final class CardTrack: UIView {
 
   var shown: CGFloat? { (layer.presentation() as? CardTrackLayer)?.progress }
 
+  func move(to value: CGFloat) {
+    stop()
+    write(value)
+    progress = value
+    step(value)
+  }
+
   func run(
-    from start: CGFloat,
     to end: CGFloat,
     push: CGFloat,
     after done: @escaping () -> Void
   ) {
     stop()
-    track?.progress = end
+    let start = progress
+    write(end)
     arrived = done
     guard window != nil, superview?.isHidden == false else { return arrive() }
     CATransaction.begin()
@@ -36,6 +44,7 @@ final class CardTrack: UIView {
   func stop() {
     arrived = nil
     layer.removeAnimation(forKey: CardTrackLayer.key)
+    write(progress)
   }
 
   func finish() {
@@ -58,7 +67,15 @@ final class CardTrack: UIView {
   private func place(at value: CGFloat) {
     CATransaction.begin()
     CATransaction.setDisableActions(true)
+    progress = value
     step(value)
+    CATransaction.commit()
+  }
+
+  private func write(_ value: CGFloat) {
+    CATransaction.begin()
+    CATransaction.setDisableActions(true)
+    track?.progress = value
     CATransaction.commit()
   }
 
