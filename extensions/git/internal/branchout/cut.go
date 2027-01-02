@@ -58,12 +58,6 @@ func (s *branchOut) prepare(
 	if values.Branch == "" {
 		return branchoutcutting.Cutting{}, problem.Invalid(noBranch)
 	}
-	if call.CWD == "" {
-		return branchoutcutting.Cutting{}, problem.Invalid(noCheckout)
-	}
-	if ownedKey(call) == "" {
-		return branchoutcutting.Cutting{}, problem.Invalid(noParent)
-	}
 	thread, err := s.deps.Threads.Get(call.ThreadID)
 	if err != nil {
 		return branchoutcutting.Cutting{}, fmt.Errorf("branchout: read thread: %w", err)
@@ -72,17 +66,55 @@ func (s *branchOut) prepare(
 	if !found || target.Kind != owner.KindWorktree {
 		return branchoutcutting.Cutting{}, problem.Invalid(noPending)
 	}
-	return branchoutcutting.Cutting{
-		Space:  call.SpaceID,
-		Thread: call.ThreadID,
-		Turn:   thread.LastTurn,
-		Cwd:    call.CWD,
-		Branch: values.Branch,
-		Key:    thread.PendingMove,
-		Path:   target.Path,
-		Root:   target.Root,
-		Parent: ownedKey(call),
-	}, nil
+	return s.rooted(call, branchoutcutting.Cutting{
+		Space:      call.SpaceID,
+		Thread:     call.ThreadID,
+		Turn:       thread.LastTurn,
+		Branch:     values.Branch,
+		Repository: values.Repository,
+		Key:        thread.PendingMove,
+		Path:       target.Path,
+		Root:       target.Root,
+	})
+}
+
+func (s *branchOut) rooted(
+	call invocation.Call,
+	c branchoutcutting.Cutting,
+) (
+	rooted branchoutcutting.Cutting,
+	err error,
+) {
+	if c.Repository != "" {
+		return s.fromOutside(c)
+	}
+	c.Cwd, c.Parent = call.CWD, ownedKey(call)
+	if c.Cwd == "" {
+		return branchoutcutting.Cutting{}, problem.Invalid(noCheckout)
+	}
+	if c.Parent == "" {
+		return branchoutcutting.Cutting{}, problem.Invalid(noParent)
+	}
+	return c, nil
+}
+
+func (s *branchOut) fromOutside(c branchoutcutting.Cutting) (
+	rooted branchoutcutting.Cutting,
+	err error,
+) {
+	parent, err := s.deps.Origins.Parent(c.Space, c.Root)
+	if err != nil {
+		return branchoutcutting.Cutting{}, fmt.Errorf("branchout: parent of the branch: %w", err)
+	}
+	c.Cwd, c.Parent = c.Root, parent
+	return c, nil
+}
+
+func (s *branchOut) startOf(c branchoutcutting.Cutting) string {
+	if c.Repository == "" {
+		return headRev
+	}
+	return s.deps.Origins.Start(c.Root)
 }
 
 func (s *branchOut) run(c branchoutcutting.Cutting) (
@@ -107,7 +139,7 @@ func (s *branchOut) build(c branchoutcutting.Cutting) (
 	sha string,
 	err error,
 ) {
-	sha, err = s.deps.Worktrees.AddBranch(c.Cwd, c.Path, c.Branch, headRev)
+	sha, err = s.deps.Worktrees.AddBranch(c.Cwd, c.Path, c.Branch, s.startOf(c))
 	var taken *fault.BranchExistsError
 	if errors.As(err, &taken) {
 		return "", problem.Error{Kind: problem.KindFailed, Message: fmt.Sprintf(takenReason, c.Branch)}
@@ -138,7 +170,8 @@ func (s *branchOut) fail(
 	cause error,
 ) error {
 	reason := problem.Readable(cause)
-	s.warn(s.deps.Notices.Set(c.Thread, notice.Failed(c.Branch, reason, c.Turn).In(c.Space)))
+	wanted := notice.Wanted{Branch: c.Branch, Repository: c.Repository}
+	s.warn(s.deps.Notices.Set(c.Thread, notice.Failed(wanted, reason, c.Turn).In(c.Space)))
 	var denied problem.Error
 	if errors.As(cause, &denied) && denied.Kind == problem.KindNeedsApproval {
 		return denied
@@ -164,5 +197,5 @@ func (s *branchOut) Retry(
 	if err != nil {
 		return answer.ActionResult{}, err
 	}
-	return answer.ActionResult{}, s.schedule(call, values.Branch)
+	return answer.ActionResult{}, s.schedule(call, values)
 }

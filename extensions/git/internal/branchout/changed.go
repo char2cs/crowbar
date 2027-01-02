@@ -43,7 +43,7 @@ func settled(
 	if branchThread.MoveFailed == "" {
 		return branchoutnotice.Cancelled(notice.TurnID)
 	}
-	return branchoutnotice.Failed(branchoutnotice.BranchOf(notice), branchThread.MoveFailed, notice.TurnID)
+	return branchoutnotice.Failed(branchoutnotice.WantedBy(notice), branchThread.MoveFailed, notice.TurnID)
 }
 
 const threadChangedEvent = "thread.changed"
@@ -52,6 +52,9 @@ func (s *branchOut) Actions() map[string]route.ActionFunc {
 	return map[string]route.ActionFunc{
 		branchoutnotice.CutAction:   s.Cut,
 		branchoutnotice.RetryAction: s.Retry,
+		optionsAction:               s.options,
+		checkAction:                 s.check,
+		moveAction:                  s.move,
 	}
 }
 

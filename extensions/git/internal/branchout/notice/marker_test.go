@@ -13,7 +13,7 @@ type markersCarryTheirToneTurnAndBranchCase struct {
 	wantTone   notice.Tone
 	wantAction string
 	wantText   string
-	wantBranch string
+	wanted     notice.Wanted
 }
 
 func (tc markersCarryTheirToneTurnAndBranchCase) run(t *testing.T) {
@@ -21,16 +21,17 @@ func (tc markersCarryTheirToneTurnAndBranchCase) run(t *testing.T) {
 	if failed {
 		t.Fatalf("notice = %+v", tc.got)
 	}
-	if got := notice.BranchOf(tc.got); got != tc.wantBranch {
-		t.Fatalf("BranchOf = %q, want %q", got, tc.wantBranch)
+	if got := notice.WantedBy(tc.got); got != tc.wanted {
+		t.Fatalf("WantedBy = %+v, want %+v", got, tc.wanted)
 	}
 }
 
 func TestMarkersCarryTheirToneTurnAndBranch(t *testing.T) {
+	wanted := notice.Wanted{Branch: "feat", Repository: "repo:/work/app"}
 	tests := []markersCarryTheirToneTurnAndBranchCase{
-		{name: "becoming", got: notice.Becoming("feat", "t1"), wantTone: notice.ToneNeutral, wantText: notice.TextBecoming, wantBranch: "feat"},
+		{name: "becoming", got: notice.Becoming(wanted, "t1"), wantTone: notice.ToneNeutral, wantText: notice.TextBecoming, wanted: wanted},
 		{name: "arrived", got: notice.Arrived("feat", "/wt", "t1"), wantTone: notice.TonePositive, wantText: "Now on branch feat — working in /wt"},
-		{name: "failed", got: notice.Failed("feat", "boom", "t1"), wantTone: notice.ToneNegative, wantAction: notice.RetryAction, wantText: "Making a branch failed: boom", wantBranch: "feat"},
+		{name: "failed", got: notice.Failed(wanted, "boom", "t1"), wantTone: notice.ToneNegative, wantAction: notice.RetryAction, wantText: "Making a branch failed: boom", wanted: wanted},
 		{name: "cancelled", got: notice.Cancelled("t1"), wantTone: notice.ToneNeutral, wantText: "Branch cancelled"},
 	}
 	for _, tc := range tests {

@@ -8,7 +8,8 @@ import (
 )
 
 type CutValues struct {
-	Branch string `json:"branch"`
+	Branch     string `json:"branch"`
+	Repository string `json:"repository,omitempty"`
 }
 
 func DecodeCutValues(raw string) (

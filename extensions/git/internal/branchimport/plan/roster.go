@@ -11,6 +11,20 @@ type Roster struct {
 	ByKey    map[string]store.Entry
 }
 
+func RosterOf(
+	listed []store.Entry,
+	repo string,
+) (found Roster) {
+	found = Roster{ByBranch: map[string]string{}, ByKey: map[string]store.Entry{}}
+	for _, stored := range listed {
+		owner, owned := folderowner.ParsePlaced(stored.Spec.Key, record.PathText(stored.Spec.Path))
+		if owned && owner.Root == repo {
+			found.Add(owner, stored)
+		}
+	}
+	return found
+}
+
 func (r Roster) Add(
 	owner folderowner.Owner,
 	stored store.Entry,

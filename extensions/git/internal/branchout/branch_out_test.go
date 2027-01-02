@@ -138,6 +138,12 @@ func TestScheduleRefusals(t *testing.T) {
 			want:      notInRepository,
 		},
 		{
+			name:      "outside several repositories",
+			folderKey: func(_ *rig) string { return "" },
+			setup:     (*rig).drawTwoRepositories,
+			want:      "this space has several: app, web.",
+		},
+		{
 			name:  "a thread that already owns a folder",
 			setup: (*rig).drawThreadAsFolder,
 			want:  ownsBranch,
@@ -169,6 +175,27 @@ func requireRefused(
 		t.Fatalf("err = %v, want %q", err, tt.want)
 	}
 	r.requireNothingQueued()
+}
+
+func TestBranchOutFromOutsideUsesTheOnlyRepository(t *testing.T) {
+	tests := []struct {
+		name string
+		call func(r *rig) invocation.Call
+	}{
+		{name: "in a plain folder", call: (*rig).outside},
+		{name: "on a branch with no worktree yet", call: func(r *rig) invocation.Call { return r.callAt(r.repoKey() + branchMark + "main") }},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := newRig(t)
+			r.drawRepository()
+			if _, err := r.service.BranchOut(tt.call(r), `{"name":"feat"}`); err != nil {
+				t.Fatalf("BranchOut: %v", err)
+			}
+			r.requireQueuedFromOutside("feat")
+			requireEqual(t, r.notice().Params[1].Value, r.repoKey())
+		})
+	}
 }
 
 func TestScheduleRepeatWhilePendingAllocatesNothing(t *testing.T) {
@@ -235,6 +262,8 @@ const (
 	oldBranch     = "old-name"
 	cutBranch     = "feat"
 	cutValues     = `{"branch":"feat"}`
+	outsideFolder = "/work/notes"
+	otherRoot     = "/work/web"
 )
 
 type rig struct {
@@ -244,6 +273,8 @@ type rig struct {
 	threads   *hostThreads
 	git       *execGit
 	worktrees *gitWorktrees
+	origins   *fixedOrigins
+	changes   *countedChanges
 	names     *sequenceNames
 	locks     lockSet
 	chips     *recordingChips
@@ -265,6 +296,8 @@ func newRig(t *testing.T) (r *rig) {
 		threads:   &hostThreads{host: host, pending: map[string]string{}, failed: map[string]string{}},
 		git:       git,
 		worktrees: &gitWorktrees{git: git},
+		origins:   &fixedOrigins{},
+		changes:   &countedChanges{},
 		names:     &sequenceNames{queue: []string{"aaaa1111", "bbbb2222"}},
 		locks:     lockSet{locked: map[string]bool{}},
 		chips:     &recordingChips{},
@@ -278,6 +311,8 @@ func newRig(t *testing.T) (r *rig) {
 		Keys:       testKeys{},
 		Git:        git,
 		Worktrees:  r.worktrees,
+		Origins:    r.origins,
+		Changes:    r.changes,
 		Operations: hostOperations{host: host},
 		Names:      r.names,
 		Locks:      r.locks,
@@ -285,6 +320,45 @@ func newRig(t *testing.T) (r *rig) {
 		Logger:     r.log,
 	})
 	return r
+}
+
+func (r *rig) drawRepository() {
+	r.t.Helper()
+	r.drawRepositoryAt(r.repo.Dir(), "app")
+}
+
+func (r *rig) drawOtherRepository() {
+	r.t.Helper()
+	r.drawRepositoryAt(otherRoot, "web")
+}
+
+func (r *rig) drawTwoRepositories() {
+	r.t.Helper()
+	r.drawRepository()
+	r.drawOtherRepository()
+}
+
+func (r *rig) drawRepositoryAt(
+	root string,
+	label string,
+) {
+	r.t.Helper()
+	spec := fakefolder.Spec{
+		SpaceID: spaceID,
+		Key:     repoPrefix + root,
+		Path:    &root,
+		Style:   fakefolder.Style{Font: "text", Label: label, TitleFrom: "label"},
+		State:   fakefolder.State{Phase: fakefolder.PhaseReady},
+	}
+	if _, err := r.host.Folders.Upsert(spec, nil); err != nil {
+		r.t.Fatalf("seed: %v", err)
+	}
+}
+
+func (r *rig) outside() invocation.Call {
+	call := r.callAt("")
+	call.CWD = outsideFolder
+	return call
 }
 
 func (r *rig) repoKey() string {
@@ -402,6 +476,22 @@ func (r *rig) requireQueued(branch string) {
 	requireEqual(r.t, moves[0].Folder, r.repoKey()+worktreeMark+allocations[0].Path)
 	requireEqual(r.t, *moves[0].Prepare, cutAction)
 	requireEqual(r.t, *moves[0].PrepareValues, `{"branch":"`+branch+`"}`)
+}
+
+func (r *rig) requireQueuedFromOutside(branch string) {
+	r.t.Helper()
+	moves := r.host.Threads.Moves()
+	allocations := r.host.Folders.Allocations()
+	if len(moves) != 1 || len(allocations) != 1 {
+		r.t.Fatalf("moves = %+v, allocations = %+v, want one each", moves, allocations)
+	}
+	requireEqual(r.t, moves[0].Folder, r.repoKey()+worktreeMark+allocations[0].Path)
+	requireEqual(r.t, *moves[0].Prepare, cutAction)
+	requireEqual(r.t, *moves[0].PrepareValues, r.outsideValues(branch))
+}
+
+func (r *rig) outsideValues(branch string) string {
+	return `{"branch":"` + branch + `","repository":"` + r.repoKey() + `"}`
 }
 
 func (r *rig) requireNothingQueued() {

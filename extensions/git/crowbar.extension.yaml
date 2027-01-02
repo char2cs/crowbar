@@ -33,6 +33,8 @@ contributes:
         opens: { new-thread: { mode: import } } }
     - { id: git.lock,    surface: row, placement: menu, icon: lock,      label: Lock,   on: stated }
     - { id: git.unlock,  surface: row, placement: menu, icon: lock-open, label: Unlock, on: stated }
+    - { id: git.move-to-branch, surface: row, placement: menu, icon: git-branch, label: Move to new branch…, on: thread,
+        opens: { modal: move-to-branch, on-close: git.move-to-branch } }
     - { id: git.import-branches, surface: row, placement: menu, icon: download-simple, label: Import branches, on: stated,
         opens: { new-thread: { mode: import } } }
     - { id: git.remove,  surface: row, placement: menu, icon: trash, label: Delete Repo, on: stated, hold: true,
@@ -41,6 +43,7 @@ contributes:
         input: { directory: { title: Add repository, submit: Add repository } },
         order: before:new-folder }
   handlers: [git.new-thread, git.remote-branches, git.discard-done, git.remove-done, git.branch-out-cut, git.branch-out-retry, git.reparent,
+             git.move-to-branch-options, git.move-to-branch-check,
              git.status, git.diff, git.merge, git.commit, git.stage, git.set-merge-strategy, git.work-at-risk, git.folder-label, git.rename, git.change-icon,
              git.review-scope, git.review-list, git.review-post, git.review-reply, git.review-resolve, git.review-delete-thread, git.review-delete-message,
              git.review-edit-message, git.viewed, git.review-search, git.identity, git.log]
@@ -52,6 +55,7 @@ contributes:
   modals:
     - { id: discard, title: Discard worktree, entry: ui/index.html#discard, size: small, params: [folder] }
     - { id: remove-repo, title: Delete repository, entry: ui/index.html#remove-repo, size: small, params: [folder] }
+    - { id: move-to-branch, title: Move to new branch, entry: ui/index.html#move-to-branch, size: small, params: [thread, working] }
   commands:
     - { id: git.openReview, title: Open branch review, when: thread, opens: { ide-tab: review } }
     - { id: git.showChanges, title: Show changes, when: folder, keybinding: "mod+3", opens: { sidebar: changes } }
@@ -62,7 +66,7 @@ contributes:
         description: "Display Git color decorations in Files" }
   tools:
     - name: branch_out
-      description: "Make this conversation its own git branch. When your turn ends, Crowbar cuts a new branch from this worktree's current commit (uncommitted edits are not carried over) and continues this conversation in the new worktree. Commit first what should come along. Name the branch for the work, short and descriptive (e.g. fix-login-redirect)."
+      description: "Make this conversation its own git branch. When your turn ends, Crowbar cuts a new branch from this worktree's current commit, or from the default branch of this space's repository when the conversation is outside it (uncommitted edits are not carried over) and continues this conversation in the new worktree. Commit first what should come along. Name the branch for the work, short and descriptive (e.g. fix-login-redirect)."
       schema: tools/branch_out.schema.json
     - name: set_branch_name
       description: "Rename this workspace's branch. Call once the task is achieved — the branch name should describe what shipped, not what was asked."
