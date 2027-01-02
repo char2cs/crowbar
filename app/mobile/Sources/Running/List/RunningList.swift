@@ -7,7 +7,7 @@ final class RunningList: UIScrollView {
   let nothing = UILabel()
   let edge = CAGradientLayer()
   var pull: () -> Void = {}
-  var isStill: () -> Bool = { UIAccessibility.isReduceMotionEnabled }
+  var motion: () -> RunningMotion = { .chosen() }
   private(set) var rows: [RunningPlan.Item: UIView] = [:]
   private let symbols: SymbolShelf
   private let say: Message.Say
@@ -26,6 +26,7 @@ final class RunningList: UIScrollView {
     super.init(frame: .zero)
     contentInsetAdjustmentBehavior = .never
     alwaysBounceVertical = false
+    scrollsToTop = false
     nothing.textAlignment = .center
     addSubview(nothing)
     edge.colors = [UIColor.black.cgColor, UIColor.black.cgColor, UIColor.clear.cgColor]
@@ -74,7 +75,7 @@ final class RunningList: UIScrollView {
     for item in gone.keys { rows[item] = nil }
     draw(next)
     guard isSameSpace else { return drop(gone.map(\.value)) }
-    guard !isStill() else { return fade(gone.map(\.value)) }
+    guard motion() == .spring else { return fade(gone.map(\.value)) }
     for view in gone.values { slip(view) }
     UIView.animate(withDuration: Self.moves) { [weak self] in
       guard let self else { return }
@@ -113,8 +114,9 @@ final class RunningList: UIScrollView {
   }
 
   private func fade(_ gone: [UIView]) {
-    UIView.transition(with: self, duration: Self.moves, options: .transitionCrossDissolve) {
-      [weak self] in self?.drop(gone)
+    let crossing = UIView.AnimationOptions.transitionCrossDissolve
+    UIView.transition(with: self, duration: Self.moves, options: crossing) { [weak self] in
+      UIView.performWithoutAnimation { self?.drop(gone) }
     }
   }
 

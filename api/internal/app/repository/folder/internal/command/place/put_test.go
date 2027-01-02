@@ -71,13 +71,33 @@ func TestExact_ASubThreadPutInAFolderLosesItsThreadParent(t *testing.T) {
 	tree := WithThread(t, Fixture(t, TestSpace), "t-b", folder.Placement{Folder: "u-a"})
 	Seed(t, ax, WithThread(t, tree, "t-sub", folder.Placement{Folder: "u-a", ParentThread: "t-a"}))
 
-	moved, err := Send(t, ax, place.Exact(TestSpace, "t-sub", folder.Placement{Folder: "u-b"}))
+	moved, err := Send(t, ax, place.Exact(TestSpace, "t-sub", folder.Drop{At: folder.Placement{Folder: "u-b"}}))
 
 	require.NoError(t, err)
 	got, placed := moved.Placement("t-sub")
 	require.True(t, placed)
 	assert.Equal(t, "u-b", got.Folder)
 	assert.Empty(t, got.ParentThread)
+}
+
+func TestExact_StandsAboveTheRowThatFollowedItHoweverTheLevelChanged(t *testing.T) {
+	ax := SeededTree(t)
+	drop := folder.Drop{At: folder.Placement{Order: 0}, Following: []string{"not-there-yet", "repo"}}
+
+	moved, err := Send(t, ax, place.Exact(TestSpace, "t-a", drop))
+
+	require.NoError(t, err)
+	assert.Equal(t, []string{"u-a", "u-b", "t-a", "repo"}, Orders(moved, NoParent))
+}
+
+func TestRegression_AThreadWhoseParentIsGoneStandsInItsFolder(t *testing.T) {
+	ax := SeededTree(t)
+	drop := folder.Drop{At: folder.Placement{Folder: "u-b", ParentThread: "deleted"}}
+
+	moved, err := Send(t, ax, place.Exact(TestSpace, "t-a", drop))
+
+	require.NoError(t, err)
+	assert.Equal(t, []string{"t-a"}, Orders(moved, "u-b"))
 }
 
 func TestPlaceThread_IdenticalCallsLeaveOneRow(t *testing.T) {

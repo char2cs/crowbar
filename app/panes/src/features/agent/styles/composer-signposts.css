@@ -19,8 +19,16 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.agent-chat .pill.halted[data-touch] {
+  height: auto;
+  min-height: var(--pill-h);
+  padding-block: 6px;
+  border-radius: calc(var(--pill-h) / 2);
+}
 .agent-chat .pill.halted[data-touch] .msg {
   font-size: var(--touch-text);
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .dark .agent-chat .pill.halted {
   color: var(--warning);

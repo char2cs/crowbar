@@ -34,6 +34,7 @@ import (
 	operationcall "github.com/char2cs/crowbar/api/internal/domain/operation/call"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/fact"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
+	"github.com/char2cs/crowbar/api/internal/internal/silent"
 	"github.com/char2cs/crowbar/api/internal/internal/stack"
 	"github.com/char2cs/crowbar/api/internal/option"
 	"github.com/char2cs/crowbar/api/internal/testutil"
@@ -54,6 +55,28 @@ func TestRun_CancelledContext_Returns(t *testing.T) {
 
 	err = c.Run(ctx)
 	assert.NoError(t, err)
+}
+
+func TestRegression_Run_StopsWithoutAnErrorWhileAConnectionHasSentNothing(t *testing.T) {
+	c, err := New(context.Background(), "tcp://127.0.0.1:0", nil, option.WithHomeDir(t.TempDir()))
+	require.NoError(t, err)
+	t.Cleanup(c.Close)
+	address := strings.TrimPrefix(c.Address(), "tcp://")
+	silent, err := (&net.Dialer{}).DialContext(t.Context(), "tcp", address)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = silent.Close() })
+	_, answered := dialAndRequest(t, address, "/")
+	resp, err := http.ReadResponse(answered, nil)
+	require.NoError(t, err)
+	require.NoError(t, resp.Body.Close())
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+
+	require.NoError(t, c.Run(ctx))
+
+	require.NoError(t, silent.SetReadDeadline(time.Now().Add(10*time.Second)))
+	_, err = silent.Read(make([]byte, 1))
+	assert.ErrorIs(t, err, io.EOF, "the silent connection must be closed")
 }
 
 func TestRun_ServesOnlyTheRunnerHookRouteOnALoopbackPort(t *testing.T) {
@@ -541,6 +564,7 @@ func newServing(
 	c = &Container{
 		exposure:  exposure.New(exposure.Config{}),
 		server:    server,
+		silent:    silent.Watch(server),
 		listeners: listeners,
 		serveErr:  make(chan error, len(listeners)+1),
 		hooks:     hooks,

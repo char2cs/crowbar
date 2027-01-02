@@ -21,4 +21,16 @@ describe('StepLines', () => {
     expect(screen.queryAllByTestId('agent-activity-tool')).toHaveLength(lines)
     expect(container.childElementCount).toBe(lines)
   })
+
+  it('counts the steps that are not loaded among the earlier ones', () => {
+    const l = ledger()
+    const calls = ['c1', 'c2', 'c3', 'c4', 'c5', 'c6']
+    seedFeed('chat-1', [l.start('turn-1'), ...calls.map((c) => l.tool('turn-1', c, 'post'))])
+    const members = calls.map((c) => `t:${c}`)
+    const before = { steps: 9_994, since: '' }
+
+    render(<StepLines chatId="chat-1" id="g:t:c1" members={members} before={before} />)
+
+    expect(screen.getByRole('button', { name: '9995 earlier steps' })).toBeInTheDocument()
+  })
 })

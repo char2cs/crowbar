@@ -9,7 +9,7 @@ final class RunningListTests: XCTestCase {
     let stage = Stage.lit()
     stage.window.isHidden = false
     let list = RunningList(symbols: SymbolShelf(.main), say: { _ in })
-    list.isStill = { true }
+    list.motion = { .fade }
     list.frame = CGRect(x: 0, y: 0, width: 380, height: 156)
     stage.view.addSubview(list)
     let content: RunningContent = try Contract.read("requests", "running")
@@ -33,6 +33,7 @@ final class RunningListTests: XCTestCase {
     let row = try XCTUnwrap(list.rows[.row("row home tide")] as? RunningRowView)
     XCTAssertEqual(row.frame, CGRect(x: 0, y: 52, width: 380, height: 52))
     XCTAssertFalse(list.isScrollEnabled)
+    XCTAssertFalse(list.scrollsToTop, "the tap on the status bar is for the page in front")
     row.sendActions(for: .touchUpInside)
     XCTAssertEqual(rust.told, [.openRunning(row: "row home tide")])
     let more = try XCTUnwrap(list.rows[.more] as? RunningRowView)

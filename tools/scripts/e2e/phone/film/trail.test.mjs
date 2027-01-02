@@ -41,7 +41,7 @@ describe('how far a web page trails behind ours', () => {
       0,
     ],
     ['the web page is gone where ours is', [picture(30), picture(null)], null],
-    ['our title is gone where the web page is', [picture(null), picture(30)], null],
+    ['our part is gone where the web page is', [picture(null), picture(30)], null],
   ])('%s', (_, [ours, web], apart) => {
     expect(seen([still, ours], [still, web]).map((trail) => trail.apart)).toEqual([0, apart])
   })
@@ -90,8 +90,8 @@ describe('how far a web page trails behind ours', () => {
       [
         'of 3 frames 1 are apart and 1 are not measured',
         'measured at the beginning, in the middle and at the end: 0, 1, 0',
-        '  frame 1: our title moved 10.0, the web page’s words 7.0',
-        '  frame 2: our title moved 10.0, the web page’s words not measured',
+        '  frame 1: our part moved 10.0, the web page’s words 7.0',
+        '  frame 2: our part moved 10.0, the web page’s words not measured',
       ].join('\n'),
     )
   })

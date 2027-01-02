@@ -135,13 +135,14 @@ function TranscriptRowBody({
 }) {
   const item = useChatItem(chatId, id)
   if (group?.members) {
-    const { members, earlier, until } = group
+    const { members, earlier, before, until } = group
     return (
       <TurnWork
         chatId={chatId}
         id={id}
         members={members}
         earlier={earlier}
+        before={before}
         until={until}
         onHandedOver={onHandedOver}
       />

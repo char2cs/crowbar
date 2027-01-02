@@ -20,6 +20,7 @@ var (
 	ErrBusy              = submission.ErrBusy
 	ErrMoving            = submission.ErrMoving
 	ErrMoveTargetBusy    = record.ErrMoveTargetBusy
+	ErrMoveTargetGone    = record.ErrMoveTargetGone
 	ErrWithProvider      = submission.ErrWithProvider
 	ErrSessionLost       = submission.ErrSessionLost
 	ErrRequestIDInUse    = submission.ErrRequestIDConflict

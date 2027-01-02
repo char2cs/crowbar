@@ -6,7 +6,7 @@ import {
   summarize,
 } from '@/features/agent/composer/attach/staged/attach-staged'
 import { UPLOAD_STATUS, type Staged } from '@/features/agent/composer/attach/staged/staged'
-import { fileSources, symbol } from '@/features/agent/composer/attach/add/file-sources'
+import { fileSources, itemSource } from '@/features/agent/composer/attach/add/file-sources'
 import { useStagedUploads } from '@/features/agent/composer/attach/use-staged-uploads'
 import { messageItems } from '@/features/agent/composer/attach/picker/message-items'
 import type { PlusItem } from '@/features/agent/composer/attach/picker/plus-item'
@@ -16,7 +16,6 @@ import { useShellSheet } from '@/lib/shell/sheet/use-shell-sheet'
 import type { WishAnswer } from '@/sdk/wish/answer/wish-answer'
 import type { AddWish } from '@/sdk/wish/ask/add-wish'
 import type { WishFileState } from '@/sdk/wish/part/file/wish-file-state'
-import type { WishSource } from '@/sdk/wish/part/file/wish-source'
 import type { WishStagedFile } from '@/sdk/wish/part/file/wish-staged-file'
 
 const TITLE = 'Add'
@@ -29,10 +28,6 @@ interface AddSheetProps extends MessageActions {
   chatId: string
   onClose: () => void
   onInsertMarkdown: (markdown: string) => void
-}
-
-function itemSource({ id, label, glyph, checked }: PlusItem): WishSource {
-  return { id, title: label, icon: symbol(checked ? 'Check' : glyph), opens: 'nothing' }
 }
 
 function fileState(item: Staged): WishFileState {

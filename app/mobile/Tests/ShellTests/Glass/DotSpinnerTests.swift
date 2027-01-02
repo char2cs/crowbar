@@ -4,6 +4,12 @@ import XCTest
 @testable import Crowbar
 
 final class DotSpinnerTests: XCTestCase {
+  private struct Turn {
+    let seconds: TimeInterval
+    let duration: Double
+    let offset: TimeInterval
+  }
+
   @MainActor
   func testItTurnsOnlyBetweenTurnAndRest() {
     let spinner = DotSpinner(DotStrip(in: .main))
@@ -32,12 +38,15 @@ final class DotSpinnerTests: XCTestCase {
 
   @MainActor
   func testItsFramesAreThoseOfTheTimeOfDayAsInTheTree() {
-    let cases: [(TimeInterval, Double, TimeInterval)] = [
-      (0, 0.9, 0), (1.0, 0.9, 0.1), (86_400.45, 0.9, 0.45), (5, 0, 0),
+    let cases = [
+      Turn(seconds: 0, duration: 0.9, offset: 0),
+      Turn(seconds: 1, duration: 0.9, offset: 0.1),
+      Turn(seconds: 86_400.45, duration: 0.9, offset: 0.45),
+      Turn(seconds: 5, duration: 0, offset: 0),
     ]
-    for (seconds, duration, offset) in cases {
-      let found = DotSpinner.offset(at: seconds, over: duration)
-      XCTAssertEqual(found, offset, accuracy: 0.001, "\(seconds) \(duration)")
+    for turn in cases {
+      let found = DotSpinner.offset(at: turn.seconds, over: turn.duration)
+      XCTAssertEqual(found, turn.offset, accuracy: 0.001, "\(turn)")
     }
   }
 

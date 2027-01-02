@@ -7,7 +7,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as promote from '@/components/layout/draft/draft-promote'
 import { useDraftSendingStore } from '@/features/agent/lib/chat/draft-chat'
 import * as drafts from '@/components/layout/draft/draft-thread'
-import * as starts from '@/components/layout/draft/draft-start'
 import * as uploads from '@/features/agent/api/upload/upload-chat-attachment'
 import { deliverShellFileDrop } from '@/features/file-system/file-drop'
 import { seedChatPaneRecord } from '@/__tests__/__fixtures__/panes/view-state'
@@ -25,6 +24,7 @@ import {
   boxText,
   choose,
   grabbed,
+  holdCreate,
   listed,
   notes,
   offerTrees,
@@ -47,24 +47,6 @@ const catalog = vi.hoisted(() => ({ providers: [] as unknown[] }))
 vi.mock('@/features/agent/hooks/pane/use-pane-providers', () => ({
   usePaneProviders: () => catalog.providers,
 }))
-
-function holdCreate() {
-  const draft = {
-    paneId: 'p1',
-    draftId: 'draft-1',
-    spaceId: 's1',
-    folderId: '',
-    parentThreadId: '',
-    mode: 'new',
-  }
-  vi.spyOn(drafts, 'draftOfPane').mockReturnValue(draft as never)
-  let finish = () => {}
-  const created = vi
-    .spyOn(starts, 'startDraftThread')
-    .mockImplementation(() => new Promise<void>((resolve) => (finish = resolve)))
-  const accept = (chatId: string) => act(async () => created.mock.calls[0]![0].onCreated?.(chatId))
-  return { created, accept, finish: () => act(async () => finish()) }
-}
 
 async function sendThenPark() {
   const create = holdCreate()
@@ -104,7 +86,7 @@ describe('DraftChatPane', () => {
     const chip = screen.getByRole('textbox', { name: 'Branch name' })
     const follows = (node: HTMLElement) =>
       Boolean(chip.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING)
-    expect(follows(screen.getByRole('button', { name: 'Attach' }))).toBe(true)
+    expect(follows(screen.getByRole('button', { name: 'Add to this message' }))).toBe(true)
     expect(follows(start())).toBe(true)
     useFooterFeed.setState({ footers: [] })
   })
@@ -360,12 +342,12 @@ describe('DraftChatPane', () => {
     expect(screen.getByText('b.txt')).toBeInTheDocument()
   })
 
-  it('opens the file picker from the Attach button', () => {
+  it('opens the file picker from the plus', async () => {
     render(pane())
     const opened = vi.spyOn(screen.getByLabelText('Attach files') as HTMLInputElement, 'click')
 
-    fireEvent.click(screen.getByRole('button', { name: 'Attach' }))
-
+    await userEvent.click(screen.getByRole('button', { name: 'Add to this message' }))
+    await userEvent.click(await screen.findByRole('menuitem', { name: /attach files/i }))
     expect(opened).toHaveBeenCalledOnce()
   })
 
@@ -383,7 +365,7 @@ describe('DraftChatPane', () => {
 
     expect(spy.mock.calls[0]![1].files).toMatchObject([{ name: 'a.txt' }])
     expect(screen.getByText('a.txt')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Attach' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Add to this message' })).toBeDisabled()
     fireEvent.click(screen.getByRole('button', { name: 'Remove a.txt' }))
     expect(screen.getByText('a.txt')).toBeInTheDocument()
     await pasteEvent(png())
@@ -460,7 +442,7 @@ describe('DraftChatPane', () => {
     first.unmount()
     render(pane())
     expect(screen.getByRole('button', { name: 'Sending' })).toBeDisabled()
-    expect(screen.getByRole('button', { name: 'Attach' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Add to this message' })).toBeDisabled()
     await type('and again')
     await pressSend()
     await pressSend(pipKeys)
@@ -469,7 +451,7 @@ describe('DraftChatPane', () => {
     expect(box().getAttribute('contenteditable')).toBe('false')
     expect(boxText()).toBe('# fix the bug\n\nand again')
     await create.finish()
-    expect(screen.getByRole('button', { name: 'Attach' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Add to this message' })).toBeEnabled()
   })
 
   it('keeps the prompt of a create refused after a remount, with what was typed there', async () => {

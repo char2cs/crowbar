@@ -1,8 +1,13 @@
+import type { PlusItem } from '@/features/agent/composer/attach/picker/plus-item'
 import type { WishSource } from '@/sdk/wish/part/file/wish-source'
 import type { WishIcon } from '@/sdk/wish/part/wish-icon'
 
-export function symbol(name: string): WishIcon {
+function symbol(name: string): WishIcon {
   return { kind: 'symbol', name }
+}
+
+export function itemSource({ id, label, glyph, checked }: PlusItem): WishSource {
+  return { id, title: label, icon: symbol(checked ? 'Check' : glyph), opens: 'nothing' }
 }
 
 export function fileSources(): WishSource[] {

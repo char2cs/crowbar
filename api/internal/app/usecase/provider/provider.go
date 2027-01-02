@@ -15,12 +15,13 @@ func New(
 	manifestPort manifest.Manifest,
 	descriptors descriptor.Descriptor,
 	slashSource slash.Source,
+	places slash.Places,
 ) Usecase {
 	return Usecase{
 		Catalog:     catalog.New(offers, choices),
 		Selection:   selection.New(choices, levels),
 		Manifest:    manifest.New(manifestPort),
 		Descriptors: descriptor.New(descriptors),
-		Slash:       slash.New(slashSource),
+		Slash:       slash.New(slashSource, places),
 	}
 }

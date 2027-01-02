@@ -86,3 +86,26 @@ func TestMoveFolder_ReorderedOutOfAGoneFolderJoinsTheLevelItWasDrawnAt(t *testin
 	require.NoError(t, err)
 	assert.Equal(t, row.Row{Kind: row.Folder, ID: "kept", Order: 0}, moved.Drawn(noParent)[0])
 }
+
+func TestDropIndex_IsAboveTheFirstRowThatFollowsAndIsThere(t *testing.T) {
+	tests := []struct {
+		name      string
+		moving    string
+		following []string
+		want      int
+	}{
+		{"above the row that follows", "new", []string{"b", "c"}, 4},
+		{"a row that is not there yet is passed over", "new", []string{"waits", "c"}, 5},
+		{"a row inside a gone folder", "new", []string{"g2", "b"}, 2},
+		{"without the moved row", "a", []string{"b"}, 3},
+		{"at the end when nothing that followed is left", "new", []string{"waits"}, 6},
+		{"where it was asked for when nothing followed", "new", nil, 9},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			drop := folder.Drop{At: folder.Placement{Order: 9}, Following: tc.following}
+
+			assert.Equal(t, tc.want, goneLevel().DropIndex(tc.moving, drop))
+		})
+	}
+}

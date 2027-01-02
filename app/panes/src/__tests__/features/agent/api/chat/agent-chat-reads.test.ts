@@ -89,4 +89,16 @@ describe('agent-chat-reads', () => {
       { attempts: 1, baseDelayMs: 0, maxDelayMs: 0 },
     )
   })
+
+  it('asks for the commands of a place and a provider, naming no thread', async () => {
+    const controller = new AbortController()
+    apiFetch.mockResolvedValueOnce({ providerId: 'agent a', completeness: 'declared' })
+    const catalog = await api.getPlaceSlashCatalog('p1', 'agent a', controller.signal)
+    expect(catalog).toMatchObject({ completeness: 'declared', items: [], warnings: [] })
+    expect(apiFetch).toHaveBeenCalledWith(
+      '/v1/spaces/p1/slash-catalog?provider=agent%20a',
+      { signal: controller.signal },
+      { attempts: 1, baseDelayMs: 0, maxDelayMs: 0 },
+    )
+  })
 })

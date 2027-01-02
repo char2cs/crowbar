@@ -33,6 +33,8 @@ const ROUTE: (f32, f32) = (11.5, 14.0);
 const BETWEEN: f32 = 2.0;
 const AROUND: (f32, f32) = (18.0, 8.0);
 const PADDING: f32 = 12.0;
+const MARGIN: f32 = 10.0;
+const INSIDE: f32 = 13.0;
 
 pub struct FilesPage {
     workspace: Entity<Workspace>,
@@ -137,6 +139,39 @@ impl FilesPage {
             )
             .readable(ReadPart::new("files heading", title, PartRole::Heading))
     }
+
+    fn field(
+        &self,
+        window: &Window,
+        cx: &Context<'_, Self>,
+    ) -> impl IntoElement + use<> {
+        let line = text_size::LINE_HEIGHT.to_pixels(window.rem_size());
+        let line = line.max(TextInputStyle::Touch.height());
+        let palette = Theme::of(window, cx).palette(Surface::Ground);
+        let fill = palette.sidebar_element_idle();
+        div()
+            .relative()
+            .flex()
+            .flex_col()
+            .justify_center()
+            .flex_none()
+            .min_h(line + px(PADDING))
+            .px(px(MARGIN))
+            .pb(px(PADDING))
+            .child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .justify_center()
+                    .min_h(line)
+                    .px(px(INSIDE))
+                    .rounded_full()
+                    .bg(fill)
+                    .child(self.filter.clone()),
+            )
+            .child(ending(&self.filter_end))
+            .readable(ReadPart::new("filter", FILTER, PartRole::Search))
+    }
 }
 
 impl Render for FilesPage {
@@ -156,20 +191,7 @@ impl Render for FilesPage {
                 .child(self.heading(shown.title, window, cx))
                 .child(div().relative().flex_1().min_h_0().child(place));
         }
-        let line = text_size::LINE_HEIGHT.to_pixels(window.rem_size());
-        let line = line.max(TextInputStyle::Touch.height());
-        let field = div()
-            .relative()
-            .flex()
-            .flex_col()
-            .justify_center()
-            .flex_none()
-            .min_h(line + px(PADDING))
-            .px(px(PADDING))
-            .pb(px(PADDING))
-            .child(self.filter.clone())
-            .child(ending(&self.filter_end))
-            .readable(ReadPart::new("filter", FILTER, PartRole::Search));
+        let field = self.field(window, cx);
         let heading = self.heading(FILES.to_owned(), window, cx);
         page.child(heading.child(framing(ROOT, &self.frames)))
             .child(field)
@@ -275,5 +297,27 @@ mod tests {
                 "at {scale}: {filter:?}"
             );
         }
+    }
+
+    #[gpui::test]
+    fn the_filter_is_a_filled_field_within_the_drawer(cx: &mut TestAppContext) {
+        let mut screen = Screen::open(cx);
+        screen.turn_to_files();
+        let room = screen.frame_of("filter");
+        let quads = screen.cx.update(|window, cx| {
+            let fill = Theme::of(window, cx).palette(Surface::Ground);
+            let fill = gpui::Background::from(fill.sidebar_element_idle());
+            let quads = window.painted_quads().into_iter();
+            let scale = window.scale_factor();
+            let filled = quads.filter(move |quad| quad.background == fill);
+            filled
+                .map(|quad| quad.bounds.map(|side| side.0 / scale))
+                .collect::<Vec<_>>()
+        });
+        let field = quads.iter().find(|field| field.origin.y >= room.y);
+        let field = field.expect("a field");
+        assert_eq!((field.origin.x, field.origin.y), (room.x + 10.0, room.y));
+        let wide = (field.size.width, field.size.height);
+        assert_eq!(wide, (room.width - 20.0, 44.0));
     }
 }

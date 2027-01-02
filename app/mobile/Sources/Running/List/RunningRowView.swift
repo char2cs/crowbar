@@ -84,10 +84,11 @@ final class RunningRowView: UIControl {
     spinner.isHidden = row.dots == nil
     spinner.ink = Self.ink(.neutral, in: style.colors)
     row.dots.map(spinner.wear)
-    row.dots == nil ? spinner.rest() : spinner.turn()
     accessibilityLabel = row.name.text
     accessibilityValue = row.words
     setNeedsLayout()
+    guard row.dots != nil else { return spinner.rest() }
+    spinner.turn()
   }
 
   func words(

@@ -10,6 +10,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/domain/problem"
+
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
@@ -63,7 +65,7 @@ func TestMoverApplyMove_AFolderWithoutAPathGivesTheThreadTheSpaceRoot(t *testing
 func TestMoverApplyMove_AUsersOwnMovePutsTheThreadExactlyThere(t *testing.T) {
 	w := newWorld(record.StatePending)
 	row, err := ledger.NewRow(ledger.KindMove, "", "", runner.Move{
-		Phase: runner.MoveRequested, RequestID: requestID, To: targetKey, By: event.OriginKindUser,
+		Phase: runner.MoveRequested, RequestID: requestID, To: targetKey, By: event.OriginKindUser, Following: []string{"t2"},
 	})
 	require.NoError(t, err)
 	_, _, err = w.ledger.Append(t.Context(), threadID, row)
@@ -74,6 +76,7 @@ func TestMoverApplyMove_AUsersOwnMovePutsTheThreadExactlyThere(t *testing.T) {
 	assert.Empty(t, w.placement.placed)
 	require.Len(t, w.placement.put, 1)
 	assert.Equal(t, folder.Placement{Folder: targetKey, Order: folder.NoPosition}, w.placement.put[0].Placement)
+	assert.Equal(t, []string{"t2"}, w.placement.put[0].Following)
 }
 
 func TestMoverApplyMove_AMoveToTheSpaceRootGivesTheThreadTheSpaceRoot(t *testing.T) {
@@ -138,6 +141,21 @@ func TestMoverApplyMove_Refusals(t *testing.T) {
 			assert.Equal(t, folderDir, got.Cwd)
 		})
 	}
+}
+
+func TestRegression_AMoveToAFolderThatIsGoneSaysSo(t *testing.T) {
+	w := newWorld(record.StateReady)
+	requestMove(t, w, runner.MoveRequested)
+	w.faults["target"] = func() error {
+		return problem.New(problem.NotFound, "folder store: no such folder")
+	}
+
+	require.ErrorIs(t, w.moving.ApplyMove(t.Context(), threadID, requestID, ""), record.ErrMoveTargetGone)
+
+	state, err := w.ledger.State(t.Context(), threadID)
+	require.NoError(t, err)
+	failed, _ := state.FailedMove()
+	assert.Equal(t, "The folder this chat was moving to is gone", failed.Reason)
 }
 
 func TestMoverApplyMove_APendingThreadMovesIntoAStillBusyFolder(t *testing.T) {

@@ -13,11 +13,12 @@ func feedFrameView(
 	view feedview.Frame,
 ) {
 	view = feedview.Frame{
-		Type:  string(frame.Type),
-		Row:   frame.Row,
-		Seq:   frame.Seq,
-		From:  frame.From,
-		Delta: frame.Delta,
+		Type:    string(frame.Type),
+		Row:     frame.Row,
+		Seq:     frame.Seq,
+		From:    frame.From,
+		Earlier: frame.Earlier,
+		Delta:   frame.Delta,
 	}
 	if frame.Live != nil {
 		live := SnapshotView(*frame.Live)
@@ -29,7 +30,7 @@ func feedFrameView(
 func FeedRowsPageView(
 	page agent.RowsPage,
 ) feedview.RowsPage {
-	return feedview.RowsPage{Rows: page.Rows, From: page.From}
+	return feedview.RowsPage{Rows: page.Rows, From: page.From, Earlier: page.Earlier}
 }
 
 func FeedFrameViews(

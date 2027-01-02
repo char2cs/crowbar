@@ -694,6 +694,16 @@ func TestEngine_RestorePersistedRows(t *testing.T) {
 			wantGone:     []string{"older"},
 		},
 		{
+			name:        "the id decides between rows used at the same time",
+			maxSessions: 1,
+			rows: []sessionrow.Row{
+				{ID: "second", ThreadID: "thread-a", SpaceID: spaceFixtureID, LastActiveAt: base},
+				{ID: "first", ThreadID: "thread-b", SpaceID: spaceFixtureID, LastActiveAt: base},
+			},
+			wantRestored: []string{"first"},
+			wantGone:     []string{"second"},
+		},
+		{
 			name:        "rows without an owner are dropped",
 			maxSessions: 10,
 			rows: []sessionrow.Row{

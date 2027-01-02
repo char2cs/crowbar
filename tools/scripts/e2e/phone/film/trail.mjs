@@ -63,7 +63,7 @@ export function tellTrails(trails, most) {
   const [wrong, lost] = [wrongIn(trails, most), lostIn(trails)]
   const lines = [...wrong, ...lost].slice(0, FRAMES_TOLD).map(({ frame, ours, web }) => {
     const [our, theirs] = [ours, web].map((moved) => moved?.toFixed(1) ?? 'not measured')
-    return `  frame ${frame}: our title moved ${our}, the web page’s words ${theirs}`
+    return `  frame ${frame}: our part moved ${our}, the web page’s words ${theirs}`
   })
   const counts = [
     `of ${trails.length} frames ${wrong.length} are apart and ${lost.length} are not measured`,

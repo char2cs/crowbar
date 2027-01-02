@@ -45,11 +45,11 @@ func (a *actions) search(
 	if err != nil {
 		return answer.ActionResult{}, guestError(err)
 	}
-	encoded, err := codec.EncodeJSON(map[string]any{"hits": hits, "truncated": truncated})
+	encoded, err := codec.EncodeJSONText(map[string]any{"hits": hits, "truncated": truncated})
 	if err != nil {
 		return answer.ActionResult{}, problem.Failed(err.Error())
 	}
-	return answer.ActionResult{Value: string(encoded)}, nil
+	return answer.ActionResult{Value: encoded}, nil
 }
 
 func guestError(err error) error {

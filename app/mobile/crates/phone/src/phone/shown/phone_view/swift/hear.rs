@@ -21,10 +21,10 @@ impl PhoneView {
         if let Some(wish) = self.wish_of(answer) {
             return self.answer_wish(&wish, answer, cx);
         }
-        self.hand_on(answer, window, cx);
+        self.hear_on_the_pages(answer, window, cx);
     }
 
-    fn hand_on(
+    fn hear_on_the_pages(
         &mut self,
         answer: &Answer,
         window: &mut Window,

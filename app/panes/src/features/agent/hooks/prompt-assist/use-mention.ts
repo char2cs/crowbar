@@ -82,7 +82,7 @@ function threadItems(threads: readonly HostThread[], query: string): MentionItem
 }
 
 function useThreadItems(wsId: string, chatId: string, query: string | null): MentionItem[] {
-  const threads = useHostThreads(query === null ? null : wsId)
+  const threads = useHostThreads(query === null || !wsId ? null : wsId)
   return useMemo(() => {
     if (query === null) return []
     return threadItems(
@@ -100,7 +100,7 @@ interface Offer {
 
 function useItems(wsId: string, chatId: string, { query, isOpen, threadsOnly }: Offer) {
   const { dir, name } = splitQuery(query)
-  const { files, isRead } = useFileItems(wsId, isOpen && !threadsOnly ? dir : null, name)
+  const { files, isRead } = useFileItems(wsId, isOpen && !threadsOnly && wsId ? dir : null, name)
   const offersThreads = isOpen && (threadsOnly || isRead)
   const threads = useThreadItems(wsId, chatId, offersThreads ? query : null)
   return useMemo(() => [...files, ...threads], [files, threads])
