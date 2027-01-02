@@ -217,6 +217,7 @@ mod tests {
             under: parent.into(),
             parent: parent.into(),
             index,
+            following: Vec::new(),
         }
     }
 

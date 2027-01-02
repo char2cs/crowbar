@@ -379,6 +379,7 @@ mod tests {
             under: folder.into(),
             parent: folder.into(),
             index: 0,
+            following: Vec::new(),
         };
         Intent::ThreadPlaced {
             thread: "t".into(),
@@ -495,6 +496,7 @@ mod tests {
             under: "f".into(),
             parent: "f".into(),
             index: 0,
+            following: Vec::new(),
         };
         let placed = Intent::ThreadPlaced {
             thread: "t".into(),
