@@ -5,8 +5,11 @@ final class RunningTileView: UILabel {
   private static let corner: CGFloat = 7
   private static let letters: CGFloat = 14
   private static let glyphs: CGFloat = 18
+  private static let keyline: CGFloat = 0.125
+  private static let half: CGFloat = 0.5
 
   let picture = UIImageView()
+  private(set) var margin: CGFloat = 0
 
   init(
     _ tile: RunningTile,
@@ -44,6 +47,7 @@ final class RunningTileView: UILabel {
       picture.image = symbols.image(.named(name), side: Self.glyphs)
       picture.contentMode = .center
       picture.tintColor = RunningRowView.ink(tone, in: colors)
+      margin = (Self.side - Self.glyphs) * Self.half + Self.glyphs * Self.keyline
     case .file(let path):
       picture.image = UIImage(contentsOfFile: path)
     }

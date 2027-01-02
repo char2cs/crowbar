@@ -87,12 +87,12 @@ export function ChatBody({
   input,
   surface,
 }: PartProps & { surface: HTMLElement | null }) {
-  const { blank, settling } = state.blank
+  const { blank } = state.blank
   const { composer } = state.draft
   return (
     <>
       {!blank && <ChatTranscript props={props} state={state} />}
-      {!blank && !settling && <DockDissolve />}
+      {!blank && <DockDissolve />}
       {blank && composer.stashPickerOpen && (
         <div className="blank-picker">
           <StashPickerView composer={composer} />
@@ -103,7 +103,7 @@ export function ChatBody({
           <SlashPickerView composer={composer} input={input} />
         </div>
       )}
-      {!settling && <DockPart props={props} state={state} input={input} surface={surface} />}
+      <DockPart props={props} state={state} input={input} surface={surface} />
       {props.terminalFoot && (
         <AgentTerminalFoot
           chatId={props.chatId}

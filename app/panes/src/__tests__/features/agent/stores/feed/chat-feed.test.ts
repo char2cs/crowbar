@@ -16,6 +16,7 @@ import { loadFeed } from '@/features/agent/stores/feed/feed-cache'
 import {
   SCOPE,
   feed,
+  holdCacheReads,
   push,
   settled,
   subs,
@@ -151,7 +152,7 @@ describe('attachFeed', () => {
     push({ t: 'synced', seq: 1 })
     detach()
     held.push(attachReal('host-9', 'chat-1'))
-    expect(feed()).toMatchObject({ status: 'connecting', order: [] })
+    await vi.waitFor(() => expect(feed()).toMatchObject({ status: 'connecting', order: [] }))
   })
 
   it('subs on its paired host and resumes from its seq when that host reconnects, not local', async () => {
@@ -409,6 +410,13 @@ describe('the stored feed', () => {
     expect(feed()).toMatchObject({ seq: 3, order: shown(3) })
   })
 
+  it('keeps an empty thread too, so it is drawn as empty at once', async () => {
+    const detach = await attachFeed('chat-1')
+    push({ t: 'synced', seq: 0 })
+    detach()
+    await vi.waitFor(async () => expect(await entry()).toMatchObject({ seq: 0, order: [] }))
+  })
+
   it('replays the newest window when nothing is stored', async () => {
     await attachFeed('chat-1')
     await settled()
@@ -425,16 +433,9 @@ describe('the stored feed', () => {
 
   it('holds the scope until the cache read settles, so a slow read delays the one sub, not doubles it', async () => {
     await store(2)
-    let land!: () => void
-    const blocked = new Promise<void>((resolve) => (land = resolve))
-    const db = await getDB()
-    const get = db.get.bind(db)
-    vi.spyOn(db, 'get').mockImplementation(async (...args: Parameters<typeof get>) => {
-      await blocked
-      return get(...args)
-    })
+    const land = await holdCacheReads()
     held.push(attachReal('local', 'chat-1'))
-    expect(subs()).toEqual([])
+    expect([subs(), feed()]).toEqual([[], undefined])
     land()
     await vi.waitFor(() => expect(subs()).toHaveLength(1))
     expect(subs()[0]).toMatchObject({ since: 2 })

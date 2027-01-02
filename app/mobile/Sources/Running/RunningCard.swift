@@ -13,12 +13,12 @@ final class RunningCard: GlassLayer {
   let search: CardSearch
   let label = CardLabel(frame: .zero)
   let probe = UIView()
+  let apron = CardApron(frame: .zero)
   let track = CardTrack(frame: CGRect(x: 0, y: 0, width: 1, height: 1))
   let dim = UIControl()
   let floor = UIView()
   var order = CardOrder(header: nil)
   var moves: () -> RunningMotion = { .chosen() }
-  private(set) var progress: CGFloat = 0
   private(set) var rest = CardPull.Rest.closed
   private let say: Message.Say
   private var spot: RunningPlace?
@@ -26,11 +26,15 @@ final class RunningCard: GlassLayer {
   private var told: Message?
   private var drag: CardDrag?
 
+  var progress: CGFloat { track.progress }
+
   private var page: CGRect {
     var page = spot?.page.rect ?? bounds
     if isTyping { page.size.height = floor.frame.maxY - page.minY }
     return page
   }
+
+  private var grounds: [CardGround] { [surface.ground, apron.ground] }
 
   private var isTyping: Bool {
     search.field.isFirstResponder && floor.frame.height > 0 && floor.frame.maxY < bounds.maxY
@@ -73,9 +77,9 @@ final class RunningCard: GlassLayer {
     probe.isUserInteractionEnabled = false
     probe.cornerConfiguration = .uniformCorners(radius: .containerConcentric(minimum: nil))
     track.isUserInteractionEnabled = false
-    track.step = { [weak self] value in self?.stand(at: value) }
+    track.step = { [weak self] value in self?.arrange(at: value) }
     list.isHeld = { [weak self] in self?.drag?.isHeld == true }
-    for part in [track, probe, dim, surface] { addSubview(part) }
+    for part in [track, probe, apron, dim, surface] { addSubview(part) }
     for part in [list, search, label] { surface.glass.contentView.addSubview(part) }
     surface.addSubview(controls)
     _ = listen(to: UIPanGestureRecognizer())
@@ -118,7 +122,7 @@ final class RunningCard: GlassLayer {
     isHidden = false
     alpha = next.opacity
     layer.mask = CardCut.mask(for: next)
-    surface.ground.weigh(come: next.come, veil: next.veil)
+    for ground in grounds { ground.weigh(come: next.come, veil: next.veil) }
     setNeedsLayout()
     layoutIfNeeded()
   }
@@ -130,11 +134,15 @@ final class RunningCard: GlassLayer {
   }
 
   func follow(_ colors: Palette) {
-    surface.ground.backgroundColor = colors.surface.ink
+    for ground in grounds { ground.backgroundColor = colors.surface.ink }
     controls.follow(colors.onAccent.ink)
     list.follow(colors)
     search.follow(colors)
     label.follow(colors)
+  }
+
+  func wear(_ picture: RunningGround) {
+    for ground in grounds { ground.show(picture) }
   }
 
   func grab() -> CardPull {
@@ -180,7 +188,7 @@ final class RunningCard: GlassLayer {
       return arrive()
     }
     guard progress == end else {
-      return track.run(from: progress, to: end, push: push, after: arrive)
+      return track.run(to: end, push: push, after: arrive)
     }
     CardSpring.settle { [weak self] in self?.stand(at: end) }
     arrive()
@@ -204,7 +212,10 @@ final class RunningCard: GlassLayer {
   }
 
   func stand(at value: CGFloat) {
-    progress = value
+    track.move(to: value)
+  }
+
+  private func arrange(at value: CGFloat) {
     if value > 0 { order.raise(self) }
     let shape = shape
     surface.corner = concentric()
@@ -213,6 +224,8 @@ final class RunningCard: GlassLayer {
     let full = spot?.page.rect ?? bounds
     surface.ground.frame = full.offsetBy(dx: -surface.frame.minX, dy: -surface.frame.minY)
     surface.ground.layoutIfNeeded()
+    apron.frame = full
+    apron.cover(from: surface.frame.minY - full.minY, to: surface.frame.midY - full.minY)
     let raised = min(max(value, 0), 1)
     controls.isHidden = isTyping
     layTheList(at: value, raised: raised, in: shape)

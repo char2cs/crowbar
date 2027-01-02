@@ -92,6 +92,51 @@ final class CardDragTests: XCTestCase {
   }
 
   @MainActor
+  func testLetGoItGoesOnFromTheFingerAndNeverBackToWhereItStarted() {
+    let stage = Stage.lit()
+    stage.window.isHidden = false
+    let card = RunningCard(over: stage.view, symbols: SymbolShelf(.main), say: { _ in })
+    card.show(.idle)
+    CATransaction.flush()
+    let pan = SlideTests.HeldPan(.began, speed: CGPoint(x: 0, y: -10))
+    let drag = card.listen(to: pan)
+    drag.drag()
+    pan.held = .changed
+    pan.moved = CGPoint(x: 0, y: -300)
+    drag.drag()
+    CATransaction.flush()
+    let held = card.surface.frame.height
+    let heights = heights(of: card) {
+      pan.held = .ended
+      drag.drag()
+    }
+    XCTAssertFalse(heights.isEmpty)
+    for height in heights {
+      XCTAssertGreaterThanOrEqual(height, held - 1, "\(heights)")
+      XCTAssertLessThanOrEqual(height, 732 + 1, "\(heights)")
+    }
+  }
+
+  @MainActor
+  private func heights(
+    of card: RunningCard,
+    after release: () -> Void
+  ) -> [CGFloat] {
+    var heights: [CGFloat] = []
+    let arrived = expectation(description: "the card has arrived")
+    arrived.assertForOverFulfill = false
+    let step = card.track.step
+    card.track.step = { value in
+      step(value)
+      heights.append(card.surface.frame.height)
+      if !card.track.isMoving { arrived.fulfill() }
+    }
+    release()
+    wait(for: [arrived], timeout: 3)
+    return heights
+  }
+
+  @MainActor
   func testLetGoSlowlyItOpensPastAThirdAndClosesBelowMostOfTheWay() {
     let cases: [(CardPull.Rest, CGFloat, CardPull.Rest)] = [
       (.closed, -260, .raised), (.closed, -100, .closed),

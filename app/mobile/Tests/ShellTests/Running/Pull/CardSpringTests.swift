@@ -15,10 +15,12 @@ final class CardSpringTests: XCTestCase {
   func testFadedTheOldPictureLeavesAboveTheNewOneAndNothingMoves() {
     let stage = Stage.lit()
     stage.window.isHidden = false
-    let view = UIView()
+    let view = UIView(frame: CGRect(x: 0, y: 0, width: 100, height: 100))
+    view.backgroundColor = .red
     let part = UIView()
     view.addSubview(part)
     stage.view.addSubview(view)
+    CATransaction.flush()
     CardSpring.fade(on: view) {
       part.frame = CGRect(x: 0, y: 30, width: 10, height: 10)
     }

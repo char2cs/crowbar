@@ -49,6 +49,19 @@ describe('useTranscriptVirtualizer', () => {
   })
 })
 
+describe('the first draw of a transcript', () => {
+  it('draws one row past the screen, and the rest of the reach after it', () => {
+    const drawn: number[] = []
+    renderHook(() => {
+      const scroll = useTranscriptScroll({ loadingHistory: false, arriving: false })
+      const rows = useTranscriptVirtualizer({ rows: ['a'], itemOf: () => undefined, scroll })
+      drawn.push(rows.options.overscan)
+    })
+    expect(drawn[0]).toBe(1)
+    expect(drawn.at(-1)).toBe(12)
+  })
+})
+
 describe('the transcript row layout', () => {
   it('stacks notice cards 10px apart and the row after them 12px below', () => {
     const l = ledger()

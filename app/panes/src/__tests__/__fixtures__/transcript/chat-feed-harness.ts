@@ -1,3 +1,4 @@
+import { getDB } from '@/lib/persistence/idb/idb'
 import { vi } from 'vitest'
 import { chatStore } from '@/features/agent/stores/chat-store'
 import { forgetFeed, saveFeed } from '@/features/agent/stores/feed/feed-cache'
@@ -34,3 +35,15 @@ export async function store(n: number, epoch = 'e1', chatId = 'chat-1') {
 }
 
 export const shown = (n: number) => Array.from({ length: n }, (_, i) => `p:r${i + 1}`)
+
+export async function holdCacheReads(): Promise<() => void> {
+  let land!: () => void
+  const blocked = new Promise<void>((resolve) => (land = resolve))
+  const db = await getDB()
+  const get = db.get.bind(db)
+  vi.spyOn(db, 'get').mockImplementation(async (...args: Parameters<typeof get>) => {
+    await blocked
+    return get(...args)
+  })
+  return land
+}
