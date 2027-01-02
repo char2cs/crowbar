@@ -237,6 +237,7 @@ mod tests {
 
     use gpui::{Bounds, TestAppContext};
     use stage::{Gesture, Layer};
+    use ui::testing::shadow_cuts;
     use webview::CardSide;
 
     use super::*;
@@ -452,6 +453,8 @@ mod tests {
             opened.change(|view, window, cx| view.begin(deeper, window, cx));
             opened.change(|view, window, cx| view.follow(-150.0, window, cx));
             assert_eq!(shadows(&mut opened), want, "{width}");
+            let cuts = opened.window.update(|window, _| shadow_cuts(window));
+            assert!(cuts.iter().all(|cut| *cut == px(0.0)), "{width}: {cuts:?}");
             opened.settle(|view, window, cx| view.open(Page::Thread, window, cx));
             assert_eq!(shadows(&mut opened), [], "{width}");
             assert_eq!(web.cards(), told, "{width}");

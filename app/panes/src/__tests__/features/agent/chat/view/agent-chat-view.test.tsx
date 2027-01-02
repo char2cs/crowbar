@@ -48,7 +48,7 @@ const originalRect = HTMLElement.prototype.getBoundingClientRect
 let fetchSpy: MockInstance<typeof fetch>
 
 beforeEach(() => {
-  chatStore.setState({ feeds: {}, sending: {}, refused: {} })
+  chatStore.setState({ feeds: {}, sending: {}, refused: {}, unanswered: {} })
   localStorage.clear()
   HTMLElement.prototype.getBoundingClientRect = function getBoundingClientRect() {
     return { ...rect, toJSON: () => rect } as DOMRect

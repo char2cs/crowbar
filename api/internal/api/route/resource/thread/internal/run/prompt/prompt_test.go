@@ -105,6 +105,7 @@ type fakeRuns struct {
 	sends     []domainprompt.SendRequest
 	released  string
 	retracted [2]string
+	unqueued  [2]string
 	answered  domainanswer.AnswerRequest
 	waited    [2]string
 	switched  session.SwitchRequest
@@ -144,6 +145,18 @@ func (f *fakeRuns) Retract(
 	err error,
 ) {
 	f.retracted = [2]string{id, requestID}
+	return promptview.RetractView{State: "retracted", Text: "draft"}, f.err
+}
+
+func (f *fakeRuns) Unqueue(
+	_ context.Context,
+	id string,
+	requestID string,
+) (
+	result promptview.RetractView,
+	err error,
+) {
+	f.unqueued = [2]string{id, requestID}
 	return promptview.RetractView{State: "retracted", Text: "draft"}, f.err
 }
 

@@ -22,6 +22,7 @@ type running struct {
 		SendOrQueue(ctx context.Context, threadID, text, requestID, providerID string, chosen *selection.Chat) (submission.Submission, error)
 		ReleaseQueue(ctx context.Context, threadID string) error
 		Retract(ctx context.Context, threadID, requestID string) (retractor.Result, error)
+		Unqueue(ctx context.Context, threadID, requestID string) (retractor.Result, error)
 	}
 	answer     promptanswer.Responder
 	waitAnswer termanswer.Answerer
@@ -67,6 +68,17 @@ func (r running) Retract(
 	error,
 ) {
 	return r.prompt.Retract(ctx, threadID, requestID)
+}
+
+func (r running) Unqueue(
+	ctx context.Context,
+	threadID string,
+	requestID string,
+) (
+	retractor.Result,
+	error,
+) {
+	return r.prompt.Unqueue(ctx, threadID, requestID)
 }
 
 func (r running) Answer(

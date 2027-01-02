@@ -5,6 +5,7 @@ export interface SendingItem extends PromptInput {
   wsId: string
   enteredAt?: string
   acked?: true
+  again?: true
   retryOf?: string
   carried?: true
 }

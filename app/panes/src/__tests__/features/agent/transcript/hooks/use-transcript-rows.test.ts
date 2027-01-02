@@ -14,7 +14,9 @@ const sending = (requestId: string): SendingItem => ({
   text: `prompt ${requestId}`,
 })
 
-beforeEach(() => chatStore.setState({ feeds: {}, sending: {}, refused: {}, expanded: {} }))
+beforeEach(() =>
+  chatStore.setState({ feeds: {}, sending: {}, refused: {}, unanswered: {}, expanded: {} }),
+)
 
 describe('useTranscriptRows', () => {
   it('lists the rows of the feed with the place of each', () => {
@@ -50,6 +52,26 @@ describe('useTranscriptRows', () => {
       setDevice('computer')
     },
   )
+
+  it('makes a row of each part of a long message', () => {
+    const l = ledger()
+    const text = 'A paragraph of some words.\n\n'.repeat(5000)
+    seedFeed('chat-1', [
+      l.prompt('r1', 'look'),
+      l.start('turn-1', 'r1'),
+      l.text('turn-1', 'm1', 0, text, true),
+      l.end('turn-1'),
+    ])
+    const { result } = renderHook(() => useTranscriptRows({ chatId: 'chat-1', working: false }))
+    const { rows, parts, places, itemOf } = result.current
+    const [, ...ofMessage] = rows
+    expect(ofMessage.length).toBeGreaterThan(5)
+    expect(ofMessage.map((id) => parts.get(id)?.text).join('')).toBe(text)
+    expect(ofMessage.map((id) => itemOf(id)?.kind)).toEqual(ofMessage.map(() => 'text'))
+    const [first, last] = [ofMessage[0]!, ofMessage.at(-1)!]
+    expect(places.get(first)).toEqual({ firstReply: true, turnbar: false })
+    expect(places.get(last)).toEqual({ firstReply: true, turnbar: true })
+  })
 
   it('appends a prompt on its way that the feed does not hold yet', () => {
     const l = ledger()

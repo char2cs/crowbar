@@ -1,11 +1,23 @@
 import type { Value } from 'platejs'
+import { remarkLongParagraph } from '@/features/agent/transcript/plate/remark-long-paragraph'
 import { createMarkdownCodec } from '@/features/editor/markdown/source/markdown-codec'
-import { chatComposerPlugins } from '@/features/agent/composer/plate/editor/chat-composer-plugins'
+import {
+  CHAT_REMARK_PLUGINS,
+  chatComposerPlugins,
+} from '@/features/agent/composer/plate/editor/chat-composer-plugins'
 
 const codec = createMarkdownCodec(chatComposerPlugins)
+const readingCodec = createMarkdownCodec(chatComposerPlugins, [
+  ...CHAT_REMARK_PLUGINS,
+  remarkLongParagraph,
+])
 
 export function chatMarkdownToValue(md: string): Value {
   return codec.toValue(md)
+}
+
+export function chatMarkdownToReading(md: string): Value {
+  return readingCodec.toValue(md)
 }
 
 type Node = { type?: string; text?: string; code?: boolean; children?: Node[] }

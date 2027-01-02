@@ -21,7 +21,13 @@ type LineOutcome = (typeof LINE)[keyof typeof LINE]
 
 type ChunkKind = (typeof CHUNK)[keyof typeof CHUNK]
 
+interface CutPlace {
+  at: number
+  fence?: Fence
+}
+
 interface Fence {
+  flush: boolean
   char: string
   length: number
   info: string
@@ -61,7 +67,8 @@ function openedFence(line: string): Fence | null {
   const match = FENCE.exec(line)
   if (!match) return null
   const [, marker = '', info = ''] = match
-  return { char: marker.charAt(0), length: marker.length, info }
+  const flush = !line.startsWith(' ')
+  return { flush, char: marker.charAt(0), length: marker.length, info }
 }
 
 function closesFence(fence: Fence, line: string): boolean {
@@ -136,15 +143,42 @@ function readLine(state: ScanState, line: Line): LineOutcome {
   return absorbContentLine(state, line) ? LINE.chunk : LINE.inside
 }
 
+function freshScan(): ScanState {
+  return { fence: null, afterBlank: false, kind: CHUNK.plain, started: false }
+}
+
 function scanFrom(md: string, from: number): Scan {
   const candidates: number[] = []
-  const state: ScanState = { fence: null, afterBlank: false, kind: CHUNK.plain, started: false }
+  const state = freshScan()
   for (const line of linesFrom(md, from)) {
     const outcome = readLine(state, line)
     if (outcome === LINE.backward) return { candidates, backward: true }
     if (outcome === LINE.chunk) candidates.push(line.start)
   }
   return { candidates, backward: false }
+}
+
+function placeIn(state: ScanState, outcome: LineOutcome, { start }: Line): CutPlace | undefined {
+  if (outcome === LINE.chunk) return { at: start }
+  const { fence } = state
+  return fence?.flush ? { at: start, fence } : undefined
+}
+
+function* placesOf(md: string): Generator<CutPlace | null> {
+  const state = freshScan()
+  for (const line of linesFrom(md, 0)) {
+    const opens = !state.fence
+    const outcome = readLine(state, line)
+    if (outcome === LINE.backward) yield null
+    const place = placeIn(state, outcome, line)
+    const isFenceMark = opens && !!place?.fence
+    if (place && !isFenceMark) yield place
+  }
+}
+
+export function cutPlaces(md: string): CutPlace[] | null {
+  const places = [...placesOf(md)]
+  return places.includes(null) ? null : places.filter((place) => place !== null)
 }
 
 function settledCursor(

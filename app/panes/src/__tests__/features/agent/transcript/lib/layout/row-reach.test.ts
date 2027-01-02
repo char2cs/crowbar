@@ -1,11 +1,13 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { Range } from '@tanstack/react-virtual'
 import type { TranscriptItem } from '@/features/agent/stores/item/transcript-item'
-import { estimateRowHeight, reachRange } from '@/features/agent/transcript/lib/layout/row-reach'
+import { reachRange, rowHeightsMemo } from '@/features/agent/transcript/lib/layout/row-reach'
 
 const item = (fields: object) => fields as TranscriptItem
 
-describe('estimateRowHeight', () => {
+const estimateRowHeight = rowHeightsMemo()
+
+describe('the height of a row before it was drawn', () => {
   it.each([
     ['a work group', 'g:1', undefined, undefined, 30],
     ['a tool row', 't:1', item({ kind: 'tool' }), undefined, 30],
@@ -29,6 +31,20 @@ describe('estimateRowHeight', () => {
     ],
   ])('sizes %s', (_, id, row, box, height) => {
     expect(estimateRowHeight(id, row, box)).toBe(height)
+  })
+})
+
+describe('rowHeightsMemo', () => {
+  it('reads the text of a row once for each width', () => {
+    const long = item({ kind: 'text', text: 'a'.repeat(100) })
+    const text = vi.fn(() => 'a'.repeat(100))
+    Object.defineProperty(long, 'text', { get: text })
+    const heightOf = rowHeightsMemo()
+    expect([heightOf('m:1', long, 200), heightOf('m:1', long, 200)]).toEqual([140, 140])
+    const readsOnce = text.mock.calls.length
+    heightOf('m:1', long, 200)
+    expect(text).toHaveBeenCalledTimes(readsOnce)
+    expect(heightOf('m:1', long)).toBe(68)
   })
 })
 

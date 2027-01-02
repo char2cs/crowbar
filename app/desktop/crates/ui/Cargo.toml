@@ -18,7 +18,7 @@ unicode-segmentation.workspace = true
 
 [features]
 automation = []
-test-support = ["gpui/test-support"]
+test-support = ["gpui/bench-support", "gpui/test-support"]
 
 [dev-dependencies]
 gpui = { workspace = true, features = ["bench-support", "test-support"] }

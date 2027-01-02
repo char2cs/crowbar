@@ -1,10 +1,10 @@
 import UIKit
 
 enum SheetStyle {
-  case half, fitting, full, clear
+  case half, fitting, full, low
 
   private static let own = UISheetPresentationController.Detent.Identifier("own")
-  private static let low = UISheetPresentationController.Detent.Identifier("low")
+  private static let least = UISheetPresentationController.Detent.Identifier("least")
   private static let lowHeight: CGFloat = 560
 
   @MainActor
@@ -17,9 +17,8 @@ enum SheetStyle {
     sheet.prefersGrabberVisible = true
     sheet.prefersScrollingExpandsWhenScrolledToEdge = false
     sheet.detents = detents(of: SheetFit(view: view), in: sheet)
-    guard self == .clear else { return }
-    sheet.largestUndimmedDetentIdentifier = Self.low
-    controller.view.backgroundColor = .clear
+    guard self == .low else { return }
+    sheet.largestUndimmedDetentIdentifier = Self.least
   }
 
   @MainActor
@@ -31,8 +30,20 @@ enum SheetStyle {
     case .half: [.medium(), .large()]
     case .fitting: [own(fit, in: sheet), .large()]
     case .full: [.large()]
-    case .clear:
-      [.custom(identifier: Self.low) { min($0.maximumDetentValue, Self.lowHeight) }, .large()]
+    case .low: [least(fit, in: sheet), .large()]
+    }
+  }
+
+  @MainActor
+  private func least(
+    _ fit: SheetFit,
+    in sheet: UISheetPresentationController
+  ) -> UISheetPresentationController.Detent {
+    .custom(identifier: Self.least) { [weak sheet] context in
+      let width = sheet?.containerView?.bounds.width ?? context.maximumDetentValue
+      let textSize = context.containerTraitCollection.preferredContentSizeCategory
+      let needed = Self.lowHeight + fit.growth(within: width, at: textSize)
+      return min(context.maximumDetentValue, needed)
     }
   }
 

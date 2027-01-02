@@ -49,6 +49,11 @@ func (b *Book) Deliver(requestID string) {
 		b.receipts[requestID], b.joined = p, b.joined[at+1:]
 		return
 	}
+	if p := b.receipts[requestID]; p.Failed() {
+		p.Status, p.Reason = StatusDelivered, ""
+		b.receipts[requestID] = p
+		return
+	}
 	b.advance(requestID, func(p *Prompt) {
 		p.Status = StatusDelivered
 		b.joined = nil

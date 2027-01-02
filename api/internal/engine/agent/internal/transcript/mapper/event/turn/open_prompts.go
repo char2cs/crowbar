@@ -43,6 +43,10 @@ func takenBy(
 			return []modelprompt.Prompt{joined}
 		}
 	}
+	if again, late := lateCopy(st, src); late {
+		sent, _ := st.Receipt(again.RetryOf)
+		return []modelprompt.Prompt{sent}
+	}
 	return nil
 }
 
@@ -123,7 +127,11 @@ func handOver(
 	if !awaitsWords(st, src) {
 		return nil, nil
 	}
-	return settleJoined(st, receivedFor(st, src))
+	rows, err := settleJoined(st, receivedFor(st, src))
+	if len(rows) > 0 || err != nil {
+		return rows, err
+	}
+	return joinLate(st, src)
 }
 
 func awaitsWords(
@@ -133,5 +141,6 @@ func awaitsWords(
 	if src.Prompt.Origin != ledgerprompt.OriginProvider || src.Prompt.Text == "" {
 		return false
 	}
-	return len(receivedFor(st, src)) > 0
+	_, late := lateCopy(st, src)
+	return late || len(receivedFor(st, src)) > 0
 }

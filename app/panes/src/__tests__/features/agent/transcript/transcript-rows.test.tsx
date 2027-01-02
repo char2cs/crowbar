@@ -7,7 +7,9 @@ import type { RowVirtualizer } from '@/features/agent/transcript/lib/layout/row-
 import { TranscriptRows } from '@/features/agent/transcript/transcript-rows'
 import type { SlotNotice } from '@/sdk/slot/footer/slot-notice'
 
-beforeEach(() => chatStore.setState({ feeds: {}, sending: {}, refused: {}, expanded: {} }))
+beforeEach(() =>
+  chatStore.setState({ feeds: {}, sending: {}, refused: {}, unanswered: {}, expanded: {} }),
+)
 
 function draw(noticesOf: (rows: string[]) => Map<string, SlotNotice[]>) {
   const l = ledger()
@@ -29,6 +31,7 @@ function draw(noticesOf: (rows: string[]) => Map<string, SlotNotice[]>) {
     itemOf: (id: string) => chatStore.getState().feeds['chat-1']?.items.get(id),
     places: new Map([[rows[0]!, { firstTurn: true }]]),
     groups: new Map(),
+    parts: new Map(),
   }
   render(
     <TranscriptRows

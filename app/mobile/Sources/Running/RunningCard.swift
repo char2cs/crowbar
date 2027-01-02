@@ -11,6 +11,8 @@ final class RunningCard: GlassLayer {
   let controls: CardControls
   let list: RunningList
   let search: CardSearch
+  let label = CardLabel(frame: .zero)
+  let probe = UIView()
   let dim = UIControl()
   let floor = UIView()
   var order = CardOrder(header: nil)
@@ -38,7 +40,8 @@ final class RunningCard: GlassLayer {
     CardShape(
       screen: page.size,
       control: CardControls.height(at: CGFloat(list.text.scale)),
-      rows: list.plan(across: page.width - Self.carded).closedHeight
+      rows: list.plan(across: page.width - Self.carded).closedHeight,
+      head: list.head
     )
   }
 
@@ -67,9 +70,10 @@ final class RunningCard: GlassLayer {
     controls.chevron.accessibilityLabel = "Show every working thread"
     list.pull = { [weak self] in self?.settle(to: .raised) }
     layFloor(above: host.keyboardLayoutGuide)
-    addSubview(dim)
-    addSubview(surface)
-    for part in [list, search] { surface.glass.contentView.addSubview(part) }
+    probe.isUserInteractionEnabled = false
+    probe.cornerConfiguration = .uniformCorners(radius: .containerConcentric(minimum: nil))
+    for part in [probe, dim, surface] { addSubview(part) }
+    for part in [list, search, label] { surface.glass.contentView.addSubview(part) }
     surface.addSubview(controls)
     drag = CardDrag(on: self)
   }
@@ -91,6 +95,7 @@ final class RunningCard: GlassLayer {
     let scale = CGFloat(content.text.scale)
     controls.show(content.newThread, at: scale)
     search.show(content.search, at: scale)
+    label.show(content.heading, at: scale)
     list.show(content)
     isHidden = false
     setNeedsLayout()
@@ -119,6 +124,7 @@ final class RunningCard: GlassLayer {
     controls.follow(colors.onAccent.ink)
     list.follow(colors)
     search.follow(colors)
+    label.follow(colors)
   }
 
   func grab() -> CardPull {
@@ -176,6 +182,7 @@ final class RunningCard: GlassLayer {
     progress = value
     if value > 0 { order.raise(self) }
     let shape = shape
+    surface.corner = concentric()
     surface.frame = shape.frame(at: value).offsetBy(dx: page.minX, dy: page.minY)
     surface.layoutIfNeeded()
     let full = spot?.page.rect ?? bounds
@@ -183,7 +190,7 @@ final class RunningCard: GlassLayer {
     surface.ground.layoutIfNeeded()
     let raised = min(max(value, 0), 1)
     controls.isHidden = isTyping
-    layTheList(at: value, raised: raised)
+    layTheList(at: value, raised: raised, in: shape)
     layTheControls(tall: shape.control)
     controls.turn(value)
     surface.fill(value)
@@ -193,24 +200,40 @@ final class RunningCard: GlassLayer {
 
   private func layTheList(
     at value: CGFloat,
-    raised: CGFloat
+    raised: CGFloat,
+    in shape: CardShape
   ) {
     let (width, height) = (surface.bounds.width, surface.bounds.height)
     let tall = CardControls.height(at: CGFloat(list.text.scale))
-    let under = Self.searchTop + tall + Self.underSearch
-    let top = CardShape.above + (under - CardShape.above) * raised
+    let crowned = CardShape.above + shape.head
+    let sought = shape.head > 0 ? crowned : Self.searchTop
+    let under = sought + tall + Self.underSearch
+    let top = crowned + (under - crowned) * raised
+    let word = CardLabel.height(at: CGFloat(list.text.scale))
+    label.frame = CGRect(x: 0, y: CardShape.above, width: width, height: word)
+    CardFade.set(label, to: shape.head > 0 ? 1 : 0)
     let bottom = height - (isTyping ? CardShape.edge : shape.control + CardShape.below)
     list.frame = CGRect(x: 0, y: top, width: width, height: max(0, bottom - top))
     list.lay(at: value)
     search.frame = CGRect(
       x: Self.searchSide,
-      y: Self.searchTop,
+      y: sought,
       width: width - Self.searchSide - Self.searchSide,
       height: tall
     )
     let found = CardFade.late(raised)
     CardFade.set(search, to: found)
     search.accessibilityElementsHidden = found == 0
+  }
+
+  private func concentric() -> CGFloat {
+    let edge = CardShape.edge
+    let width = max(0, bounds.width - edge - edge)
+    let height = max(0, bounds.height - edge - edge)
+    probe.frame = CGRect(x: edge, y: edge, width: width, height: height)
+    probe.layoutIfNeeded()
+    let round = probe.effectiveRadius(corner: .bottomLeft)
+    return round > 0 ? round : CardShape.corner
   }
 
   private func layTheControls(tall control: CGFloat) {

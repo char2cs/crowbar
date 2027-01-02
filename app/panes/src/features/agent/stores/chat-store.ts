@@ -7,6 +7,7 @@ import type { TranscriptScrollPosition } from '@/features/agent/hooks/transcript
 export const chatStore = createStore<ChatStoreState>()(() => ({
   feeds: {},
   sending: {},
+  unanswered: {},
   refused: {},
   presentations: {},
   expanded: {},

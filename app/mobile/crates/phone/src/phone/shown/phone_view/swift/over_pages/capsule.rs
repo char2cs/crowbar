@@ -41,6 +41,7 @@ impl PhoneView {
         let Some(list) = stage.column(Page::Threads, window, cx) else {
             return self.beside_no_list(window, cx);
         };
+        let list = list.up_to(window.viewport_size().width.into());
         let field = self.threads.read(cx).search_ends_at(window);
         Some(field.map_or(list, |end| list.under(end)))
     }
@@ -97,7 +98,9 @@ mod tests {
         let mut opened = on_a_lost_computer(cx, (Route::default(), 402.0));
         assert_eq!(left_and_seen(&opened), Some((21.0, 402.0)));
         opened.open_the_hosts();
-        assert_eq!(left_and_seen(&opened), Some((109.0, 402.0)));
+        assert_eq!(left_and_seen(&opened), Some((100.0, 402.0)));
+        let frame = opened.capsule().expect("it is seen").frame;
+        assert_eq!(frame.x + frame.width, 390.0, "as far from the other edge");
         opened.press("shut-strip");
         assert_eq!(left_and_seen(&opened), Some((21.0, 402.0)));
     }

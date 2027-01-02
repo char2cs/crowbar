@@ -11,6 +11,7 @@ final class GlassCard: UIVisualEffectView {
     super.init(effect: nil)
     cornerConfiguration = .capsule(maximumRadius: Self.corner)
     isAccessibilityElement = true
+    contentView.accessibilityElementsHidden = true
     accessibilityTraits = .staticText
     isHidden = true
     isUserInteractionEnabled = false

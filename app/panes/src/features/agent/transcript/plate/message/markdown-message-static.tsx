@@ -4,7 +4,7 @@ import { createStaticEditor, PlateStatic } from 'platejs/static'
 
 import { lastResult } from '@/features/agent/lib/last-result'
 import { chatComposerPluginsStatic } from '@/features/agent/composer/plate/editor/chat-composer-plugins'
-import { chatMarkdownToValue } from '@/features/agent/composer/plate/shape/chat-composer-serialization'
+import { chatMarkdownToReading } from '@/features/agent/composer/plate/shape/chat-composer-serialization'
 import { CHAT_PROSE_STYLE } from '@/features/agent/transcript/plate/message/chat-prose-style'
 import { StreamingFenceContext } from '@/features/agent/transcript/plate/stream/streaming-fence'
 import { openDiagramFence } from '@/features/agent/transcript/plate/stream/streaming-markdown-parse'
@@ -26,7 +26,7 @@ interface Source {
 function parsedValueMemo() {
   return lastResult(
     ({ md, grammarsReady }: Source) => `${grammarsReady}:${md}`,
-    ({ md }) => chatMarkdownToValue(md),
+    ({ md }) => chatMarkdownToReading(md),
   )
 }
 

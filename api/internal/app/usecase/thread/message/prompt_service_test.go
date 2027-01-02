@@ -31,6 +31,12 @@ func TestPrompts(t *testing.T) {
 			return err
 		}
 	}
+	unqueue := func(id string) func(message.Prompts) error {
+		return func(usecase message.Prompts) error {
+			_, err := usecase.Unqueue(t.Context(), id, "r1")
+			return err
+		}
+	}
 	runErrCases(t, []errCase{
 		{
 			Name:  "send",
@@ -39,9 +45,11 @@ func TestPrompts(t *testing.T) {
 		},
 		{Name: "send without thread", Run: send(message.SendRequest{Text: "hi"}), Fail: threadargument.ErrThreadRequired},
 		{Name: "retract", Run: retract("t1"), Calls: []string{"retract t1 r1"}},
+		{Name: "unqueue", Run: unqueue("t1"), Calls: []string{"unqueue t1 r1"}},
 		{Name: "send queued", Run: sendQueued("t1"), Calls: []string{"release t1"}},
 		{Name: "send queued without thread", Run: sendQueued(""), Fail: threadargument.ErrThreadRequired},
 		{Name: "retract without thread", Run: retract(""), Fail: threadargument.ErrThreadRequired},
+		{Name: "unqueue without thread", Run: unqueue(""), Fail: threadargument.ErrThreadRequired},
 	})
 }
 
@@ -152,6 +160,17 @@ func (f *fakeEngine) Retract(
 	error,
 ) {
 	return f.Retracted, f.record("retract %s %s", threadID, requestID)
+}
+
+func (f *fakeEngine) Unqueue(
+	_ context.Context,
+	threadID string,
+	requestID string,
+) (
+	agent.RetractResult,
+	error,
+) {
+	return f.Retracted, f.record("unqueue %s %s", threadID, requestID)
 }
 
 func newService(

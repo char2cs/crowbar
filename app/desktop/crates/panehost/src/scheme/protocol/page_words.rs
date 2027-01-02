@@ -54,6 +54,12 @@ mod tests {
     use crate::test_support::pane_fixture::{ask, fixture_with, header_of, reply};
     use crate::test_support::recorded_extension_bundles;
 
+    const CASES: [(&str, bool, bool); 3] = [
+        ("display: grid", false, true),
+        ("place-content: center", false, true),
+        ("font:", true, false),
+    ];
+
     const GIT: &str = "crowbar://build-box/panes/ext/git/";
 
     fn shown(answer: &ProtocolResponse) -> String {
@@ -74,6 +80,17 @@ mod tests {
             assert!(answer.status >= status::BAD_GATEWAY);
             assert!(shown(&answer).contains(WAITS));
             assert!(header_of(&answer, csp::HEADER).is_some());
+        }
+    }
+
+    #[test]
+    fn only_on_the_phone_the_words_stand_in_the_middle_of_the_page() {
+        let (everywhere, phone) = LAYOUT
+            .split_once("@supports (-webkit-touch-callout: none)")
+            .expect("the phone has rules of its own");
+        for (rule, is_everywhere, is_of_the_phone) in CASES {
+            assert_eq!(everywhere.contains(rule), is_everywhere, "{rule}");
+            assert_eq!(phone.contains(rule), is_of_the_phone, "{rule}");
         }
     }
 

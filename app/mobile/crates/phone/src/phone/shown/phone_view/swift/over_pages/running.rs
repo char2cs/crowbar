@@ -33,7 +33,9 @@ impl PhoneView {
             return;
         }
         if said != Some(&running) {
-            self.ports.voice.say(&Request::Running((*running).clone()));
+            self.ports
+                .voice
+                .say(&Request::Running(Box::new((*running).clone())));
         }
         self.over.running = Some(running);
     }
