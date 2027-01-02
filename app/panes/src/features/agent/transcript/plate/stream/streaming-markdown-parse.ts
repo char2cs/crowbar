@@ -164,17 +164,21 @@ function placeIn(state: ScanState, outcome: LineOutcome, { start }: Line): CutPl
   return fence?.flush ? { at: start, fence } : undefined
 }
 
-export function cutPlaces(md: string): CutPlace[] {
-  const places: CutPlace[] = []
+function* placesOf(md: string): Generator<CutPlace | null> {
   const state = freshScan()
   for (const line of linesFrom(md, 0)) {
     const opens = !state.fence
     const outcome = readLine(state, line)
-    if (outcome === LINE.backward) return []
+    if (outcome === LINE.backward) yield null
     const place = placeIn(state, outcome, line)
-    if (place && !(opens && place.fence)) places.push(place)
+    const isFenceMark = opens && !!place?.fence
+    if (place && !isFenceMark) yield place
   }
-  return places
+}
+
+export function cutPlaces(md: string): CutPlace[] {
+  const places = [...placesOf(md)]
+  return places.includes(null) ? [] : places.filter((place) => place !== null)
 }
 
 function settledCursor(

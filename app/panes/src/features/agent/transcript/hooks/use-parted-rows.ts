@@ -11,7 +11,6 @@ interface PartedRows {
 }
 
 const WHOLE: MessagePart[] = []
-const NO_PARTS = new Map<string, MessagePart>()
 
 const sameRows = (a: string[], b: string[]) =>
   a.length === b.length && a.every((id, at) => id === b[at])
@@ -28,10 +27,11 @@ function partsMemo() {
 
 function partedRowsMemo() {
   const partsOf = partsMemo()
+  const none = new Map<string, MessagePart>()
   let held: string[] = []
   return (order: string[], items: ItemMap | undefined): PartedRows => {
     const partsById = order.map((id) => partsOf(items?.get(id)))
-    if (partsById.every((parts) => parts.length === 0)) return { rows: order, parts: NO_PARTS }
+    if (partsById.every((parts) => parts.length === 0)) return { rows: order, parts: none }
     const rows = partsById.flatMap((parts, at) =>
       parts.length ? parts.map((part) => part.id) : [order[at] ?? ''],
     )

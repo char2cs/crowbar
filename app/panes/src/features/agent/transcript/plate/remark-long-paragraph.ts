@@ -36,28 +36,46 @@ const isLineEnding = (code: Code) => code !== null && code <= LAST_LINE_ENDING
 const isTextEnd = (code: Code) => code === null
 const isLineOver = (code: Code) => isTextEnd(code) || isLineEnding(code)
 
+interface Ways {
+  isOver: (code: Code) => boolean
+  end: Reading
+}
+
+function readingOf(effects: Effects, { isOver, end }: Ways): Reading {
+  const read: Reading = (code) => {
+    if (isOver(code)) return end(code)
+    effects.consume(code)
+    if (!isLineEnding(code)) return read
+    effects.exit(DATA)
+    effects.enter(DATA)
+    return read
+  }
+  return read
+}
+
+const closing =
+  (effects: Effects, ok: Reading): Reading =>
+  (code) => {
+    effects.exit(DATA)
+    effects.exit(PARAGRAPH)
+    return ok(code)
+  }
+
+const opening =
+  (effects: Effects, read: Reading): Reading =>
+  (code) => {
+    effects.enter(PARAGRAPH)
+    effects.enter(DATA)
+    return read(code)
+  }
+
 function plainUntil(isOver: (code: Code) => boolean): Construct {
   const tokenize: Tokenize = function (effects, ok, nok) {
     const from = this.now().offset
-    const end: Reading = (code) => {
-      if (this.now().offset - from <= LONGEST_PARAGRAPH) return nok(code)
-      effects.exit(DATA)
-      effects.exit(PARAGRAPH)
-      return ok(code)
-    }
-    const read: Reading = (code) => {
-      if (isOver(code)) return end(code)
-      effects.consume(code)
-      if (!isLineEnding(code)) return read
-      effects.exit(DATA)
-      effects.enter(DATA)
-      return read
-    }
-    return (code) => {
-      effects.enter(PARAGRAPH)
-      effects.enter(DATA)
-      return read(code)
-    }
+    const close = closing(effects, ok)
+    const end: Reading = (code) =>
+      this.now().offset - from > LONGEST_PARAGRAPH ? close(code) : nok(code)
+    return opening(effects, readingOf(effects, { isOver, end }))
   }
   return { partial: true, tokenize }
 }

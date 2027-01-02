@@ -18,14 +18,13 @@ function isCode({ info }: Fence): boolean {
 }
 
 function cutsOf(text: string): Cut[] {
-  const cuts: Cut[] = []
   let next = FIRST_LENGTH
-  for (const place of cutPlaces(text)) {
-    if (place.at < next || (place.fence && !isCode(place.fence))) continue
-    cuts.push(place)
-    next = place.at + PART_LENGTH
-  }
-  return cuts
+  return cutPlaces(text).filter(({ at, fence }) => {
+    if (at < next) return false
+    if (fence && !isCode(fence)) return false
+    next = at + PART_LENGTH
+    return true
+  })
 }
 
 function seamOf(above: Fence | undefined, below: Fence | undefined): MessagePart['seam'] {

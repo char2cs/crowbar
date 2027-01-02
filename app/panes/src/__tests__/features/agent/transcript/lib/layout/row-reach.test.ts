@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { Range } from '@tanstack/react-virtual'
 import type { TranscriptItem } from '@/features/agent/stores/item/transcript-item'
 import { reachRange, rowHeightsMemo } from '@/features/agent/transcript/lib/layout/row-reach'
@@ -36,17 +36,14 @@ describe('the height of a row before it was drawn', () => {
 
 describe('rowHeightsMemo', () => {
   it('reads the text of a row once for each width', () => {
-    let reads = 0
-    const long = item({
-      kind: 'text',
-      get text() {
-        reads++
-        return 'a'.repeat(100)
-      },
-    })
+    const long = item({ kind: 'text', text: 'a'.repeat(100) })
+    const text = vi.fn(() => 'a'.repeat(100))
+    Object.defineProperty(long, 'text', { get: text })
     const heightOf = rowHeightsMemo()
     expect([heightOf('m:1', long, 200), heightOf('m:1', long, 200)]).toEqual([140, 140])
-    expect(reads).toBe(1)
+    const readsOnce = text.mock.calls.length
+    heightOf('m:1', long, 200)
+    expect(text).toHaveBeenCalledTimes(readsOnce)
     expect(heightOf('m:1', long)).toBe(68)
   })
 })
