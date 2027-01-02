@@ -8,10 +8,10 @@ enum CardSpring {
   static func run(
     on view: UIView,
     push: CGFloat,
-    isStill: () -> Bool = { UIAccessibility.isReduceMotionEnabled },
+    motion: RunningMotion = .chosen(),
     _ change: @escaping () -> Void
   ) -> UIViewPropertyAnimator? {
-    guard !isStill() else {
+    guard motion == .spring else {
       UIView.transition(
         with: view,
         duration: faded,
