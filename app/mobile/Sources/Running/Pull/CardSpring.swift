@@ -22,7 +22,8 @@ enum CardSpring {
     UIView.animate(
       withDuration: faded,
       animations: { old.alpha = 0 },
-      completion: { _ in old.removeFromSuperview() })
+      completion: { _ in old.removeFromSuperview() }
+    )
   }
 
   private static func still(
