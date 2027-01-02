@@ -37,7 +37,7 @@ export function PhoneFileList({ files, threads, marks, ticks }: PhoneFileListPro
   const tickPath = (path: string) => ticks?.togglePath(path)
   const openPath = (path: string) => {
     if (!reviewed.has(path)) return tickPath(path)
-    open('review', revealParams(path))
+    open('review', revealParams(path, Date.now()))
   }
   return (
     <div className="ph-files">

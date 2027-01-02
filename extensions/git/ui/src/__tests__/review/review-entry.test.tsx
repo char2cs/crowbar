@@ -64,7 +64,7 @@ describe('ReviewEntry', () => {
       name: 'opens the review of the page params, on the saved view, at the requested path',
       messages: [
         {
-          params: { threadId: 'ws-1', ...revealParams('src/a.ts') },
+          params: { threadId: 'ws-1', ...revealParams('src/a.ts', 1) },
           state: { diffStyle: 'unified' },
         },
       ],
@@ -74,7 +74,7 @@ describe('ReviewEntry', () => {
       name: 'reveals another path when the open pane is activated again',
       messages: [
         { params: { threadId: 'ws-1' } },
-        { event: 'activate', params: { ...revealParams('b.ts') } },
+        { event: 'activate', params: { ...revealParams('b.ts', 2) } },
       ],
       shown: 'ws-1 files split true b.ts',
     },
@@ -82,7 +82,7 @@ describe('ReviewEntry', () => {
       name: 'goes inactive when parked',
       messages: [
         { params: { threadId: 'ws-1' } },
-        { event: 'activate', params: { ...revealParams('b.ts') } },
+        { event: 'activate', params: { ...revealParams('b.ts', 2) } },
         { event: 'park' },
       ],
       shown: 'ws-1 files split false b.ts',
