@@ -245,7 +245,21 @@ mod tests {
         listed
     }
 
-    fn actions() -> [(Command, Vec<Outcome>); 5] {
+    fn space_named() -> Command {
+        Command::RenameProject {
+            project: ProjectId::from("p"),
+            name: "Renamed".into(),
+        }
+    }
+
+    fn space_themed() -> Command {
+        Command::SetSpaceTheme {
+            project: ProjectId::from("p"),
+            theme: "{}".into(),
+        }
+    }
+
+    fn actions() -> [(Command, Vec<Outcome>); 7] {
         let row = || RowId::from("t");
         let drop = Command::Drop {
             row: row(),
@@ -261,6 +275,8 @@ mod tests {
             (drop, vec![Outcome::MoveUnanswered(row())]),
             (rename, Vec::new()),
             (Command::KillAgent(RowId::from("bo")), Vec::new()),
+            (space_named(), Vec::new()),
+            (space_themed(), Vec::new()),
             (Command::CreateFolder(Some(RowId::from("f"))), Vec::new()),
         ]
     }

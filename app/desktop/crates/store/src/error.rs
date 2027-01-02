@@ -36,6 +36,10 @@ impl Error {
             other => other.to_string(),
         }
     }
+
+    pub(crate) fn answer_lost(&self) -> bool {
+        matches!(self, Self::Daemon(error) if error.answer_lost())
+    }
 }
 
 pub type Result<T> = std::result::Result<T, Error>;

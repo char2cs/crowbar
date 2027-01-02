@@ -42,7 +42,7 @@ pub(crate) enum PlanError {
 
 impl PlanError {
     pub(crate) fn is_unanswered(&self) -> bool {
-        matches!(self, Self::Daemon(Error::Daemon(error)) if error.answer_lost())
+        matches!(self, Self::Daemon(error) if error.answer_lost())
     }
 }
 

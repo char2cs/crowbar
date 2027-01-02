@@ -3,6 +3,7 @@ mod host_desk;
 mod host_dialling;
 pub(crate) mod host_stream;
 pub(crate) mod stream;
+pub(crate) mod turn;
 
 pub(crate) use catalog::{Provider, Surface, id_words};
 pub(crate) use host_desk::Roster;
