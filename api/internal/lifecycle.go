@@ -34,6 +34,7 @@ func (c *Container) shutdown(
 	httpCtx, cancelHTTP := context.WithTimeout(context.WithoutCancel(ctx), httpDrainGrace)
 	defer cancelHTTP()
 	c.exposure.Close()
+	c.silent.Close()
 	err := c.server.Shutdown(httpCtx)
 	if c.stack == nil {
 		return err
