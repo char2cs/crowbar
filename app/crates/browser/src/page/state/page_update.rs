@@ -11,6 +11,7 @@ pub enum PageUpdate {
     Loading { url: String },
     Loaded { url: String },
     Moved { url: String },
+    Unreached { reason: String },
     Title { title: String },
     Picked { report: PickReport },
     PickEnded,
@@ -23,6 +24,13 @@ impl PageUpdate {
     pub fn title(title: &str) -> Self {
         Self::Title {
             title: title.chars().take(MAX_TITLE_CHARS).collect(),
+        }
+    }
+
+    #[must_use]
+    pub fn unreached(reason: &str) -> Self {
+        Self::Unreached {
+            reason: reason.chars().take(MAX_FAILURE_CHARS).collect(),
         }
     }
 

@@ -1,25 +1,20 @@
-use gpui::prelude::FluentBuilder as _;
-use gpui::{
-    AppContext as _, Context, Entity, EventEmitter, Focusable as _, IntoElement, ParentElement,
-    Render, Styled, Subscription, Window, div, px,
-};
-use ui::{Button, ButtonVariant, IconName, Surface, TextInput, TextInputEvent, Theme, Tooltip};
+use gpui::{AppContext as _, Context, Entity, EventEmitter, Focusable as _, Subscription, Window};
+use ui::{Surface, TextInput, TextInputEvent};
 
 use crate::bar_form::BarForm;
 use crate::event::Event;
+use crate::progress::Progress;
 
 const PLACEHOLDER: &str = "Search or enter address";
-const PICK_TIP: &str = "Pick element (copy pointer)";
 const BLANK_PAGE: &str = "about:blank";
-const BAR_PADDING: f32 = 8.0;
-const BAR_GAP: f32 = 4.0;
 
 pub struct BrowserBar {
-    input: Entity<TextInput>,
-    picking: bool,
-    address: String,
+    pub(crate) input: Entity<TextInput>,
+    pub(crate) picking: bool,
+    pub(crate) address: String,
     in_use: bool,
-    form: BarForm,
+    pub(crate) progress: Progress,
+    pub(crate) form: BarForm,
     _input_events: Subscription,
 }
 
@@ -59,6 +54,7 @@ impl BrowserBar {
             picking: false,
             address: String::new(),
             in_use: false,
+            progress: Progress::default(),
             form,
             _input_events: subscription,
         }
@@ -80,6 +76,15 @@ impl BrowserBar {
         }
     }
 
+    pub fn set_progress(
+        &mut self,
+        progress: Progress,
+        cx: &mut Context<'_, Self>,
+    ) {
+        self.progress = progress;
+        cx.notify();
+    }
+
     #[must_use]
     pub const fn is_in_use(&self) -> bool {
         self.in_use
@@ -93,7 +98,7 @@ impl BrowserBar {
             .update(cx, |input, cx| input.set_text(&self.address, cx));
     }
 
-    fn follow_field(
+    pub(crate) fn follow_field(
         &mut self,
         window: &Window,
         cx: &mut Context<'_, Self>,
@@ -136,59 +141,12 @@ impl BrowserBar {
     }
 }
 
-impl Render for BrowserBar {
-    fn render(
-        &mut self,
-        window: &mut Window,
-        cx: &mut Context<'_, Self>,
-    ) -> impl IntoElement {
-        self.follow_field(window, cx);
-        let has_page = !self.address.is_empty();
-        let step = |id: &'static str, icon: IconName, event: Event| {
-            Button::icon_only(id, icon)
-                .size(self.form.button())
-                .on(Surface::Window)
-                .on_click(cx.listener(move |_, _, _, cx| cx.emit(event.clone())))
-                .when(!has_page, Button::disabled)
-        };
-        let pick = self.form.picks().then(|| {
-            let pick = step("browser-pick", IconName::Crosshair, Event::TogglePick)
-                .when(self.picking, |pick| pick.variant(ButtonVariant::Secondary));
-            Tooltip::new("browser-pick-tip", PICK_TIP, pick)
-        });
-        let palette = Theme::of(window, cx).palette(Surface::Window);
-        div()
-            .flex()
-            .flex_row()
-            .items_center()
-            .size_full()
-            .px(px(BAR_PADDING))
-            .gap(px(BAR_GAP))
-            .border_b_1()
-            .border_color(palette.border())
-            .bg(palette.background())
-            .child(step("browser-back", IconName::ArrowLeft, Event::Back))
-            .child(step(
-                "browser-forward",
-                IconName::ArrowRight,
-                Event::Forward,
-            ))
-            .child(step(
-                "browser-reload",
-                IconName::ArrowClockwise,
-                Event::Reload,
-            ))
-            .children(pick)
-            .child(div().flex_1().child(self.input.clone()))
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use std::cell::RefCell;
     use std::rc::Rc;
 
-    use gpui::{TestAppContext, VisualTestContext};
+    use gpui::{TestAppContext, VisualTestContext, px};
 
     use super::*;
 

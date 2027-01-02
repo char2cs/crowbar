@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::part::button::symbol::Symbol;
-use crate::request::glass::running::running_tone::RunningTone;
+use crate::request::glass::running::words::running_tone::RunningTone;
 use crate::shape::color::Color;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

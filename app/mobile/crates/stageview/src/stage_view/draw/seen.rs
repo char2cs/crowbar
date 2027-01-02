@@ -22,17 +22,16 @@ pub(crate) struct Seen {
 
 impl Seen {
     fn of(place: &PagePlace) -> Self {
-        let line = line_at(place.x);
         Self {
             page: place.page,
             x: place.x,
             width: place.width,
             sides: place.sides,
             shade: place.shade,
-            line,
+            line: 0.0,
             from: place.x,
             to: place.x + place.width,
-            body: (place.x + line, place.x + place.width),
+            body: (place.x, place.x + place.width),
             round: (0.0, 0.0),
             under: None,
         }
@@ -44,12 +43,21 @@ impl Seen {
     ) -> Self {
         let is_card = self.page != Page::Files && self.width >= screen;
         if !is_card {
+            self.line = line_at(self.x);
+            self.body.0 = self.x + self.line;
             return self;
         }
         self.round.0 = radius(self.x / screen);
         let files = files.filter(|_| self.page == Page::Code);
         self.round.1 = files.map_or_default(|files| radius(-self.x / files));
         self
+    }
+
+    pub(crate) fn reach(&self) -> f32 {
+        if self.under == Some(CardSide::Left) {
+            return CORNER;
+        }
+        0.0
     }
 
     pub(crate) fn is_card(&self) -> bool {
@@ -73,13 +81,15 @@ impl Seen {
         above: &Self,
     ) -> Self {
         let (from, to) = (above.x, above.x + above.width);
-        if to <= self.from || from >= self.to {
+        let is_beside = to <= self.from && above.round.1 <= 0.0;
+        if is_beside || from >= self.to {
             return self;
         }
         if from <= self.from {
             self.under = above.is_card().then_some(CardSide::Left);
             self.from = to - above.round.1;
             self.body.0 = to;
+            self.line = 0.0;
             return self;
         }
         self.under = above.is_card().then_some(CardSide::Right);
@@ -169,7 +179,7 @@ mod tests {
             (
                 (Threads, 0, 402.0),
                 Some((DEEPER, -100.0)),
-                &[(Threads, 0.0, 302.0), (Thread, 303.0, 402.0)],
+                &[(Threads, 0.0, 302.0), (Thread, 302.0, 402.0)],
             ),
             (
                 (Threads, 1, 402.0),
@@ -179,7 +189,7 @@ mod tests {
             (
                 (Files, 0, 402.0),
                 None,
-                &[(Code, 0.0, 50.0), (Files, 51.0, 402.0)],
+                &[(Code, 0.0, 50.0), (Files, 50.0, 402.0)],
             ),
             (
                 (Code, 0, 402.0),
@@ -189,7 +199,7 @@ mod tests {
             (
                 (Threads, 0, 402.0),
                 Some((Gesture::Strip, 88.0)),
-                &[(Threads, 89.0, 402.0)],
+                &[(Threads, 88.0, 402.0)],
             ),
             (
                 (Thread, 0, 834.0),

@@ -18,6 +18,10 @@ type Prompter interface {
 		agent.PromptSubmission,
 		error,
 	)
+	ReleaseQueue(
+		ctx context.Context,
+		threadID string,
+	) error
 	Retract(
 		ctx context.Context,
 		threadID string,

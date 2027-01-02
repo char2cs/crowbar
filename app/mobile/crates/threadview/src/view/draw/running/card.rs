@@ -2,7 +2,8 @@ use std::rc::Rc;
 
 use sheet::Running;
 
-type Drawn = (Option<usize>, Rc<Running>);
+type Key = (Option<usize>, f32);
+type Drawn = (Key, Rc<Running>);
 
 const LEAST: f32 = 84.0;
 const BELOW: f32 = 10.0;
@@ -40,28 +41,38 @@ impl Card {
     }
 
     pub(crate) fn turns(&self) -> bool {
-        matches!(self.drawn, Some((Some(_), _)))
+        matches!(self.drawn, Some(((Some(_), _), _)))
     }
 
     pub(crate) fn is_drawn_in(
         &self,
         turn: usize,
+        scale: f32,
     ) -> bool {
         let drawn = self.drawn.as_ref();
-        drawn.is_some_and(|(at, _)| at.is_none_or(|at| at == turn))
+        drawn.is_some_and(|(key, _)| is_current(*key, (turn, scale)))
     }
 
     pub(crate) fn draw(
         &mut self,
-        turn: Option<usize>,
+        key: Key,
         running: Running,
     ) {
-        self.drawn = Some((turn, Rc::new(running)));
+        self.drawn = Some((key, Rc::new(running)));
     }
+}
+
+fn is_current(
+    (at, drawn): Key,
+    (turn, scale): (usize, f32),
+) -> bool {
+    at.is_none_or(|at| at == turn) && (drawn - scale).abs() < f32::EPSILON
 }
 
 #[cfg(test)]
 mod tests {
+    use sheet::RunningText;
+
     use super::*;
 
     fn nothing() -> Running {
@@ -74,18 +85,23 @@ mod tests {
             empty: None,
             search: String::new(),
             new_thread: String::new(),
+            text: RunningText::default(),
         }
     }
 
     #[test]
-    fn it_is_drawn_again_when_a_line_turns_or_something_changed() {
+    fn it_is_drawn_again_when_a_line_turns_the_text_grows_or_something_changed() {
         let mut card = Card::default();
-        assert!(!card.is_drawn_in(0));
-        card.draw(None, nothing());
-        assert!(card.is_drawn_in(0) && card.is_drawn_in(7), "nothing turns");
-        card.draw(Some(7), nothing());
-        assert!(card.is_drawn_in(7) && !card.is_drawn_in(8) && card.turns());
+        assert!(!card.is_drawn_in(0, 1.0));
+        card.draw((None, 1.0), nothing());
+        assert!(
+            card.is_drawn_in(0, 1.0) && card.is_drawn_in(7, 1.0),
+            "nothing turns"
+        );
+        assert!(!card.is_drawn_in(0, 2.0), "the text grew");
+        card.draw((Some(7), 1.0), nothing());
+        assert!(card.is_drawn_in(7, 1.0) && !card.is_drawn_in(8, 1.0) && card.turns());
         card.forget();
-        assert!(!card.is_drawn_in(7) && card.told().is_none());
+        assert!(!card.is_drawn_in(7, 1.0) && card.told().is_none());
     }
 }

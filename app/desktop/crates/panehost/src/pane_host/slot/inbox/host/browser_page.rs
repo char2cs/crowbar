@@ -82,6 +82,7 @@ fn on_page(
         PageEvent::Loaded(url) if PageUrl::is_loadable(&url) => PageUpdate::Loaded { url },
         PageEvent::Moved(url) if PageUrl::is_loadable(&url) => PageUpdate::Moved { url },
         PageEvent::Title(title) => PageUpdate::title(&title),
+        PageEvent::Unreached(reason) => PageUpdate::unreached(&reason),
         PageEvent::Pressed => {
             owner.press();
             return true;
@@ -134,10 +135,14 @@ mod tests {
         owner.assign(PaneId::new("p1").unwrap());
         assert!(handler(PageEvent::Title("hi".into())));
         assert!(handler(PageEvent::Loaded("file:///etc/passwd".into())));
+        assert!(handler(PageEvent::Unreached("no such server".into())));
         assert_eq!(
             std::iter::from_fn(|| inbox.try_recv().ok()).collect::<Vec<_>>(),
-            [update_of("p1", PageUpdate::title("hi"))],
-            "the title, and no page the browser may not load"
+            [
+                update_of("p1", PageUpdate::title("hi")),
+                update_of("p1", PageUpdate::unreached("no such server")),
+            ],
+            "the title and the failure, and no page the browser may not load"
         );
         for url in [
             "file:///etc/passwd",

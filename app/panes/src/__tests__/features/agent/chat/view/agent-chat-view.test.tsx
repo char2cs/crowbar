@@ -48,7 +48,7 @@ const originalRect = HTMLElement.prototype.getBoundingClientRect
 let fetchSpy: MockInstance<typeof fetch>
 
 beforeEach(() => {
-  chatStore.setState({ feeds: {}, outbox: {} })
+  chatStore.setState({ feeds: {}, sending: {}, refused: {} })
   localStorage.clear()
   HTMLElement.prototype.getBoundingClientRect = function getBoundingClientRect() {
     return { ...rect, toJSON: () => rect } as DOMRect
@@ -171,7 +171,7 @@ describe('AgentChatView', () => {
     expect(screen.queryByText('Stopping…')).toBeNull()
   })
 
-  it('streams a reply ahead of its rows, and holds a prompt meanwhile', async () => {
+  it('streams a reply ahead of its rows, and shows a prompt sent meanwhile as queued', async () => {
     const submit = submitted()
     seedFeed('c1', spokenIn('c1'))
     draw('c1')
@@ -184,7 +184,7 @@ describe('AgentChatView', () => {
 
     expect(await screen.findByTestId('agent-queued-tray')).toHaveTextContent('next one')
     expect(screen.queryByTestId('queued-prompt')).not.toBeInTheDocument()
-    expect(submit).not.toHaveBeenCalled()
+    expect(submit).toHaveBeenCalledWith(plainSend('next one'))
   })
 
   it('sends a slash command the catalog cannot match, rather than swallowing Enter', async () => {
