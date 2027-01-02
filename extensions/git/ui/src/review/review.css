@@ -10,7 +10,7 @@
   --rv-radius: var(--radius, 8px);
   --rv-hover: color-mix(in srgb, var(--rv-foreground) 8%, transparent);
   --rv-tray: color-mix(in srgb, var(--rv-foreground) 4.5%, transparent);
-  --rv-card: light-dark(#ffffff, var(--rv-surface));
+  --rv-card: light-dark(var(--raised, #ffffff), var(--rv-surface));
   --rv-primary: var(--primary, #606c38);
   --rv-on-primary: var(--primary-foreground, #ffffff);
   --rv-heading: var(--font-heading, 'Instrument Serif', serif);
@@ -179,7 +179,10 @@
 
 .rv-button-outline {
   border-color: var(--rv-border);
-  background: light-dark(#ffffff, color-mix(in srgb, var(--rv-border) 32%, transparent));
+  background: light-dark(
+    var(--raised, #ffffff),
+    color-mix(in srgb, var(--rv-border) 32%, transparent)
+  );
 }
 
 .rv-button-destructive {
