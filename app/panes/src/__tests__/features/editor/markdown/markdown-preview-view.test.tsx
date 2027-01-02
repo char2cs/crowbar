@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const { openPreview, exists, openWorkspaceLinkInBrowserTab } = vi.hoisted(() => ({
   openPreview: vi.fn(async () => {}),
@@ -15,6 +15,9 @@ vi.mock('@/lib/workspace/workspace-link', async (importOriginal) => ({
 }))
 
 import { MarkdownPreviewView } from '@/features/editor/markdown/markdown-preview-view'
+import { getDefaultSettingsSnapshot } from '@/features/settings/config/default-settings'
+import { useSettingsStore } from '@/features/settings/stores/settings-store'
+import { setDevice } from '@/__tests__/__fixtures__/shell/set-device'
 import { toastManager } from '@/lib/interaction/toast-manager'
 import { workspaceRef } from '@/lib/api/document/documents'
 
@@ -28,11 +31,25 @@ beforeEach(() => {
   vi.clearAllMocks()
 })
 
+afterEach(() => setDevice('computer'))
+
 describe('MarkdownPreviewView', () => {
   it('renders the body and hides the frontmatter', async () => {
     view('---\ntitle: Secret\n---\n\n# Heading\n')
     expect(await screen.findByRole('heading', { name: 'Heading' })).toBeInTheDocument()
     expect(screen.queryByText(/Secret/)).toBeNull()
+  })
+
+  it.each([
+    { device: 'phone' as const, size: 'var(--md-base-font-size)' },
+    { device: 'computer' as const, size: '15px' },
+  ])('takes the size of its words on a $device', ({ device, size }) => {
+    setDevice(device)
+    const settings = { ...getDefaultSettingsSnapshot(), fontSize: 15 }
+    useSettingsStore.setState({ settings })
+    const { container } = view('words')
+    const preview = container.querySelector<HTMLElement>('.markdown-preview')
+    expect(preview?.style.fontSize).toBe(size)
   })
 
   it('renders nothing for an empty body', () => {

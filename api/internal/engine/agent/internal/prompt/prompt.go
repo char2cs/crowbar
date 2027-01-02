@@ -7,6 +7,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/guard"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/launch"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/lead"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/queue"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/reference"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/relay"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/retractor"
@@ -25,6 +26,7 @@ type Prompt struct {
 	retractor retractor.Retractor
 	settler   settler.Settler
 	reviver   reviver.Reviver
+	queue     queue.Queue
 }
 
 func New(
@@ -114,14 +116,32 @@ func New(
 	})
 	selector := newSelector(deps, pending)
 	reviving := newReviver(deps, pending, resolver, carrying, leading)
+	switching := newSwitcher(deps, selector, sending, reviving)
 	return &Prompt{
 		sender:    sending,
-		switcher:  newSwitcher(deps, selector, sending, reviving),
+		switcher:  switching,
 		selector:  selector,
 		retractor: newRetractor(deps),
 		settler:   settling,
 		reviver:   reviving,
+		queue:     newQueue(deps, pending, switching),
 	}
+}
+
+func newQueue(
+	deps Deps,
+	pending guard.Guard,
+	switching switcher.Switcher,
+) queue.Queue {
+	return queue.New(queue.Deps{
+		Ledger:           deps.Ledger,
+		Sweep:            deps.Sweep,
+		Record:           deps.Records.Get,
+		AtTerminal:       deps.AtTerminal,
+		RequireAccepting: pending.RequireAccepting,
+		Normalise:        sender.Normalise,
+		Deliver:          switching.Send,
+	})
 }
 
 func newTypist(

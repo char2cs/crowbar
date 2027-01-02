@@ -19,7 +19,8 @@ import (
 
 type running struct {
 	prompt interface {
-		SendWithSwitch(ctx context.Context, threadID, text, requestID, providerID string, chosen *selection.Chat) (submission.Submission, error)
+		SendOrQueue(ctx context.Context, threadID, text, requestID, providerID string, chosen *selection.Chat) (submission.Submission, error)
+		ReleaseQueue(ctx context.Context, threadID string) error
 		Retract(ctx context.Context, threadID, requestID string) (retractor.Result, error)
 	}
 	answer     promptanswer.Responder
@@ -47,7 +48,14 @@ func (r running) Send(
 	submission.Submission,
 	error,
 ) {
-	return r.prompt.SendWithSwitch(ctx, threadID, text, requestID, providerID, chosen)
+	return r.prompt.SendOrQueue(ctx, threadID, text, requestID, providerID, chosen)
+}
+
+func (r running) ReleaseQueue(
+	ctx context.Context,
+	threadID string,
+) error {
+	return r.prompt.ReleaseQueue(ctx, threadID)
 }
 
 func (r running) Retract(

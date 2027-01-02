@@ -6,7 +6,7 @@ import { ROOT_PANE_ID } from '@/features/panes/lib/pane-constants'
 import { fillPane } from '@/features/panes/lib/view/view-ops'
 import { initialViewState } from '@/features/panes/lib/view/view-state'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
-import { recordCarriedPrompt } from '@/features/agent/stores/outbox/chat-outbox'
+import { recordCarriedPrompt } from '@/features/agent/stores/sending/prompt-sender'
 import { enterSheetShell, leaveSheetShell } from '@/__tests__/__fixtures__/shell/sheet-shell'
 import { resetChatStore } from '@/__tests__/__fixtures__/chat/agent-chat'
 

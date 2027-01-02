@@ -3,7 +3,8 @@ import { report } from '@/lib/errors/report'
 import { UserFacingError } from '@/lib/errors/user-facing-error'
 import { stashPrompt } from '@/features/agent/composer/draft/stash/prompt-stash-persistence'
 import { promptStashRegistry } from '@/features/agent/stores/prompt/prompt-stash-registry'
-import { stopTurn } from '@/features/agent/stores/outbox/chat-outbox'
+import type { QueuedMessage } from '@/features/agent/stores/prompt/queue/queued-message'
+import { stopTurn, takeOut } from '@/features/agent/stores/sending/take-back/take-back'
 
 interface TakeBackDeps {
   wsId: string
@@ -70,5 +71,6 @@ export function usePromptTakeBack({
   return {
     stop: () => (working ? void stopTurn(wsId, chatId) : void putBack(withdraw())),
     retract: () => putBack(retract()),
+    editQueued: (message: QueuedMessage) => void putBack(takeOut(wsId, chatId, message)),
   }
 }

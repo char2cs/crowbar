@@ -13,7 +13,7 @@ func (c PreviewCaps) Of(kind Kind) int64 {
 		return c.Message
 	case KindTurnStarted, KindPromptSettled, KindSessionBound, KindSessionLost, KindMarker,
 		KindRunnerStarted, KindRunnerExited, KindTurnFailed, KindAsk, KindAskResolved,
-		KindPlan, KindMove, KindShell:
+		KindPlan, KindMove, KindShell, KindPromptQueued, KindQueue:
 		return 0
 	}
 	return 0

@@ -19,7 +19,7 @@ import {
   dropCarriedPrompt,
   recordCarriedPrompt,
   sendPrompt,
-} from '@/features/agent/stores/outbox/chat-outbox'
+} from '@/features/agent/stores/sending/prompt-sender'
 import { presetChatLandingPresentation } from '@/features/agent/hooks/chat/use-chat-presentation'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import type { ChatPlacement } from '@/features/panes/types/chat-placement'

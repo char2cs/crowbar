@@ -47,23 +47,48 @@ final class RunningCardTests: XCTestCase {
         spaces: [],
         empty: nil,
         search: "",
-        newThread: "New thread"
+        newThread: "New thread",
+        text: .usual
       )
     )
     XCTAssertEqual(card.rest, .closed)
   }
 
   @MainActor
-  func testAtTheLargestTextItGrowsNoFurtherThanTheGlassWordsDo() throws {
+  func testItFollowsTheTextSizeRustSendsAndItsButtonsStopWhereBarButtonsDo() throws {
     let stage = Stage.lit()
+    stage.window.isHidden = false
     let card = RunningCard(over: stage.view, symbols: SymbolShelf(.main), say: { _ in })
-    card.show(try Contract.read("requests", "running"))
-    stage.size(.extraExtraExtraLarge)
-    let tall = card.surface.frame.height
-    XCTAssertGreaterThan(tall, 245)
-    stage.size(.accessibilityExtraExtraExtraLarge)
-    XCTAssertEqual(card.surface.frame.height, tall, accuracy: 0.5)
-    XCTAssertLessThan(tall, stage.view.bounds.height / 2)
+    let usual: RunningContent = try Contract.read("requests", "running")
+    card.show(usual)
+    let plain = card.surface.frame.height
+    card.show(usual.lettered(.huge))
+    card.layoutIfNeeded()
+    XCTAssertGreaterThan(card.surface.frame.height, plain)
+    XCTAssertEqual(card.controls.frame.height, 50 * 23 / 17, accuracy: 0.5)
+    XCTAssertEqual(card.search.frame.height, 50 * 3, accuracy: 0.5)
+    XCTAssertLessThanOrEqual(card.controls.offer.frame.maxX, card.controls.bounds.width)
+    XCTAssertGreaterThanOrEqual(
+      card.controls.words.frame.width,
+      card.controls.words.intrinsicContentSize.width - 0.5
+    )
+  }
+
+  @MainActor
+  func testItsGroundIsThePagesOwnWhereverTheCardStands() throws {
+    let stage = Stage.lit()
+    stage.window.isHidden = false
+    let card = RunningCard(over: stage.view, symbols: SymbolShelf(.main), say: { _ in })
+    card.show(.idle)
+    let place: RunningPlace = try Contract.read("requests", "placeRunning")
+    card.move(place)
+    for rest in [CardPull.Rest.closed, .raised] {
+      card.settle(to: rest)
+      let seen = card.surface.ground.convert(card.surface.ground.bounds, to: card)
+      XCTAssertEqual(seen, place.page.rect, "\(rest)")
+    }
+    XCTAssertEqual(card.surface.ground.veil.backgroundColor, place.veil.ink)
+    XCTAssertEqual(card.surface.ground.above.alpha, CGFloat(place.come), accuracy: 0.001)
   }
 
   @MainActor

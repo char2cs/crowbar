@@ -12,7 +12,7 @@ import type { PromptMoment } from '@/features/agent/api/prompt/prompt-moment'
 import * as commands from '@/features/agent/api/chat/agent-chat-commands'
 import { chatStore } from '@/features/agent/stores/chat-store'
 import { useChatSend } from '@/features/agent/chat/send/use-chat-send'
-import { recordCarriedPrompt } from '@/features/agent/stores/outbox/chat-outbox'
+import { recordCarriedPrompt } from '@/features/agent/stores/sending/prompt-sender'
 import { ApiError } from '@/lib/errors/problem/api-error'
 import { toastManager } from '@/lib/interaction/toast-manager'
 
@@ -22,7 +22,6 @@ const underWay = {
   requestId: 'r9',
   wsId: 'w1',
   text: 'first',
-  state: 'sending' as const,
 }
 
 beforeEach(() => {
@@ -40,13 +39,13 @@ describe('useChatSend — sending', () => {
     },
     {
       name: 'a prompt the composer sent is under way',
-      record: () => chatStore.setState({ outbox: { c1: [underWay] } }),
+      record: () => chatStore.setState({ sending: { c1: [underWay] } }),
       sending: true,
     },
   ])('$name', ({ record, sending }) => {
     record()
     const send = renderHook(() => useChatSend('w1', 'c1', () => {})).result
-    expect(send.current.queued).toBe(1)
+    expect(send.current.isUnsettled).toBe(true)
     expect(send.current.sending).toBe(sending)
   })
 })
@@ -107,37 +106,17 @@ describe('useChatSend — while a turn runs', () => {
     })
   }
 
+  const waiting = { kind: 'trust' } as never
+
   it.each([
-    {
-      name: 'posts both without waiting for either row',
-      moments: MID_TURN,
-      posted: ['one', 'two'],
-    },
-    { name: 'holds both for a CLI that takes none then', moments: [], posted: [] },
-  ])('$name', async ({ moments, posted }) => {
+    { name: 'a CLI that takes one then', moments: MID_TURN, wait: null },
+    { name: 'a CLI that takes none then', moments: [], wait: null },
+    { name: 'a terminal question', moments: MID_TURN, wait: waiting },
+  ])('hands both to the daemon at once, in order: $name', async ({ moments, wait }) => {
     const submit = working(moments)
+    setChatTerminalWait('c1', wait)
 
     await sendTwo()
-
-    expect(submit.mock.calls.map(([sent]) => sent.text)).toEqual(posted)
-  })
-
-  it('hands over what it held once the provider list says the CLI takes it', async () => {
-    const submit = working([])
-    await sendTwo()
-
-    await act(async () => listed(MID_TURN))
-
-    expect(submit.mock.calls.map(([sent]) => sent.text)).toEqual(['one', 'two'])
-  })
-
-  it('keeps a message while a terminal question waits, mid-turn CLI or not', async () => {
-    const submit = working(MID_TURN)
-    setChatTerminalWait('c1', { kind: 'trust' } as never)
-    await sendTwo()
-    expect(submit).not.toHaveBeenCalled()
-
-    await act(async () => setChatTerminalWait('c1', null))
 
     expect(submit.mock.calls.map(([sent]) => sent.text)).toEqual(['one', 'two'])
   })

@@ -22,17 +22,16 @@ pub(crate) struct Seen {
 
 impl Seen {
     fn of(place: &PagePlace) -> Self {
-        let line = line_at(place.x);
         Self {
             page: place.page,
             x: place.x,
             width: place.width,
             sides: place.sides,
             shade: place.shade,
-            line,
+            line: 0.0,
             from: place.x,
             to: place.x + place.width,
-            body: (place.x + line, place.x + place.width),
+            body: (place.x, place.x + place.width),
             round: (0.0, 0.0),
             under: None,
         }
@@ -44,6 +43,8 @@ impl Seen {
     ) -> Self {
         let is_card = self.page != Page::Files && self.width >= screen;
         if !is_card {
+            self.line = line_at(self.x);
+            self.body.0 = self.x + self.line;
             return self;
         }
         self.round.0 = radius(self.x / screen);
@@ -178,7 +179,7 @@ mod tests {
             (
                 (Threads, 0, 402.0),
                 Some((DEEPER, -100.0)),
-                &[(Threads, 0.0, 302.0), (Thread, 303.0, 402.0)],
+                &[(Threads, 0.0, 302.0), (Thread, 302.0, 402.0)],
             ),
             (
                 (Threads, 1, 402.0),
@@ -198,7 +199,7 @@ mod tests {
             (
                 (Threads, 0, 402.0),
                 Some((Gesture::Strip, 88.0)),
-                &[(Threads, 89.0, 402.0)],
+                &[(Threads, 88.0, 402.0)],
             ),
             (
                 (Thread, 0, 834.0),

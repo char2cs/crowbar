@@ -1,17 +1,24 @@
 import UIKit
 
 final class RunningRowView: UIControl {
+  private enum Line {
+    case name, detail
+  }
+
   private static let side: CGFloat = 20
   private static let gap: CGFloat = 10
-  private static let spinning: CGFloat = 18
-  private static let names: CGFloat = 16
-  private static let details: CGFloat = 13
+  private static let usual: CGFloat = 52
+  private static let breath: CGFloat = 12
+  private static let glyph: CGFloat = 24
+  private static let drawn: CGFloat = 17
+  private static let lines = 2
   private static let half: CGFloat = 0.5
 
   let name = UILabel()
   let detail = UILabel()
   let spinner: DotSpinner
   private(set) var tile: RunningTileView?
+  private var text = RunningText.usual
 
   init(strip: DotStrip?) {
     spinner = DotSpinner(strip)
@@ -42,18 +49,41 @@ final class RunningRowView: UIControl {
     }
   }
 
+  static func height(
+    of row: RunningRow,
+    across width: CGFloat,
+    in text: RunningText
+  ) -> CGFloat {
+    let least = usual * CGFloat(text.scale)
+    guard text.huge else { return least }
+    let room = CGSize(width: room(across: width, beside: row, in: text), height: .infinity)
+    let name = written([row.name], size: .name, in: RunningStyle(colors: nil, text: text))
+    let detail = written(
+      row.detail + row.badges,
+      size: .detail,
+      in: RunningStyle(colors: nil, text: text)
+    )
+    let tall =
+      measured(name, in: room, line: text.nameLine)
+      + measured(detail, in: room, line: text.detailLine)
+    return max(least, tall + breath * CGFloat(text.scale))
+  }
+
   func show(
     _ row: RunningRow,
-    colors: Palette?,
+    in style: RunningStyle,
     symbols: SymbolShelf
   ) {
-    name.attributedText = written([row.name], size: Self.names, colors: colors)
-    detail.attributedText = written(row.detail + row.badges, size: Self.details, colors: colors)
+    text = style.text
+    name.numberOfLines = style.text.huge ? Self.lines : 1
+    detail.numberOfLines = name.numberOfLines
+    name.attributedText = Self.written([row.name], size: .name, in: style)
+    detail.attributedText = Self.written(row.detail + row.badges, size: .detail, in: style)
     tile?.removeFromSuperview()
-    tile = row.tile.map { RunningTileView($0, colors: colors, symbols: symbols) }
+    tile = row.tile.map { RunningTileView($0, colors: style.colors, symbols: symbols) }
     tile.map(addSubview)
     spinner.isHidden = !row.spins
-    spinner.ink = Self.ink(.muted, in: colors)
+    spinner.ink = Self.ink(.neutral, in: style.colors)
     row.spins ? spinner.turn() : spinner.rest()
     accessibilityLabel = row.name.text
     accessibilityValue = row.words
@@ -61,75 +91,110 @@ final class RunningRowView: UIControl {
   }
 
   func words(
-    _ text: String,
-    colors: Palette?
+    _ said: String,
+    in style: RunningStyle
   ) {
-    name.font = CrowbarFont.uiFont(size: Self.names, weight: .regular)
-    name.textColor = Self.ink(.muted, in: colors)
-    name.text = text
+    text = style.text
+    let size = CGFloat(style.text.name)
+    name.numberOfLines = style.text.huge ? Self.lines : 1
+    name.font = CrowbarFont.uiFont(size: size, weight: .regular)
+    name.textColor = Self.ink(.muted, in: style.colors)
+    name.text = said
     detail.text = nil
     spinner.isHidden = true
-    accessibilityLabel = text
+    accessibilityLabel = said
     setNeedsLayout()
   }
 
   override func layoutSubviews() {
     super.layoutSubviews()
     var left = Self.side
+    let grown = CGFloat(text.spinner) / Self.drawn
     if let tile {
-      tile.center = CGPoint(x: left + RunningTileView.side * Self.half, y: bounds.midY)
-      left += RunningTileView.side + Self.gap
+      let side = Self.glyph * grown
+      tile.transform = CGAffineTransform(scaleX: grown, y: grown)
+      tile.center = CGPoint(x: left + side * Self.half, y: bounds.midY)
+      left += side + CGFloat(text.gap)
     }
-    let right = bounds.width - Self.side - Self.spinning
+    let turning = CGFloat(text.spinner)
+    let right = bounds.width - Self.side - turning
     spinner.frame = CGRect(
       x: right,
-      y: bounds.midY - Self.spinning * Self.half,
-      width: Self.spinning,
-      height: Self.spinning
+      y: bounds.midY - turning * Self.half,
+      width: turning,
+      height: turning
     )
-    place(from: left, width: right - Self.gap - left)
+    place(from: left, width: right - CGFloat(text.gap) - left)
+  }
+
+  private static func room(
+    across width: CGFloat,
+    beside row: RunningRow,
+    in text: RunningText
+  ) -> CGFloat {
+    let grown = CGFloat(text.spinner) / drawn
+    let tile = row.tile == nil ? 0 : glyph * grown + CGFloat(text.gap)
+    return width - side - side - CGFloat(text.spinner) - CGFloat(text.gap) - tile
+  }
+
+  private static func measured(
+    _ written: NSAttributedString,
+    in room: CGSize,
+    line: Double
+  ) -> CGFloat {
+    guard written.length > 0 else { return 0 }
+    let bounds = written.boundingRect(with: room, options: .usesLineFragmentOrigin, context: nil)
+    let most = CGFloat(line) * CGFloat(lines)
+    return min(max(bounds.height.rounded(.up), CGFloat(line)), most)
   }
 
   private func place(
     from left: CGFloat,
     width: CGFloat
   ) {
-    let first = name.sizeThatFits(bounds.size).height
-    let second = (detail.text ?? "").isEmpty ? 0 : detail.sizeThatFits(bounds.size).height
+    let room = CGSize(width: width, height: bounds.height)
+    let first = name.sizeThatFits(room).height
+    let second = (detail.text ?? "").isEmpty ? 0 : detail.sizeThatFits(room).height
     let top = bounds.midY - (first + second) * Self.half
     name.frame = CGRect(x: left, y: top, width: width, height: first)
     detail.frame = CGRect(x: left, y: top + first, width: width, height: second)
   }
 
-  private func written(
+  private static func written(
     _ parts: [RunningPart],
-    size: CGFloat,
-    colors: Palette?
+    size: Line,
+    in style: RunningStyle
   ) -> NSAttributedString {
     let written = NSMutableAttributedString()
     for (index, part) in parts.enumerated() {
       let text = index == 0 ? part.text : " " + part.text
       let looks: [NSAttributedString.Key: Any] = [
-        .font: font(part.face, size: size),
-        .foregroundColor: Self.ink(part.tone, in: colors),
+        .font: font(part.face, on: size, in: style.text),
+        .foregroundColor: ink(part.tone, in: style.colors),
       ]
       written.append(NSAttributedString(string: text, attributes: looks))
     }
     return written
   }
 
-  private func font(
+  private static func font(
     _ face: RunningPart.Face,
-    size: CGFloat
+    on line: Line,
+    in text: RunningText
   ) -> UIFont {
-    let plain =
-      switch face {
-      case .text: CrowbarFont.uiFont(size: size, weight: .medium)
-      case .provisional: CrowbarFont.uiFont(size: size, weight: .regular)
-      case .mono: UIFont.monospacedSystemFont(ofSize: size, weight: .regular)
-      case .heading: CrowbarFont.headingFont(size: size)
-      }
-    let metrics = UIFontMetrics(forTextStyle: .body)
-    return metrics.scaledFont(for: plain, compatibleWith: traitCollection)
+    let size = CGFloat(line == .name ? text.name : text.detail)
+    let mono = CGFloat(line == .name ? text.monoName : text.monoDetail)
+    let weight: UIFont.Weight = line == .name ? .medium : .regular
+    return switch face {
+    case .text: CrowbarFont.uiFont(size: size, weight: weight)
+    case .provisional: slanted(CrowbarFont.uiFont(size: size, weight: weight))
+    case .mono: UIFont.monospacedSystemFont(ofSize: mono, weight: weight)
+    case .heading: CrowbarFont.headingFont(size: size)
+    }
+  }
+
+  private static func slanted(_ font: UIFont) -> UIFont {
+    let italic = font.fontDescriptor.withSymbolicTraits(.traitItalic)
+    return italic.map { UIFont(descriptor: $0, size: 0) } ?? font
   }
 }

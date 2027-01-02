@@ -87,7 +87,8 @@ type Deps struct {
 		Await(ctx context.Context, sessionID string, ready func(terminal.ScreenState) bool) error
 		AtWork(d *mapping.AliasDescriptor, sessionID string) bool
 	}
-	Dialogs interface {
+	AtTerminal func(threadID string) bool
+	Dialogs    interface {
 		DialogShowing(d *mapping.AliasDescriptor, screen string) bool
 	}
 	Commands interface {

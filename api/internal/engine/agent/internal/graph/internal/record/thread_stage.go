@@ -57,6 +57,7 @@ func NewThreadStage(
 			release func(),
 		)
 	},
+	inChat func(ctx context.Context, threadID string),
 	now func() time.Time,
 ) *thread.Thread {
 	return thread.New(thread.Deps{
@@ -80,6 +81,7 @@ func NewThreadStage(
 		Runners:    runners,
 		Parks:      parks,
 		Dormancy:   runners,
+		InChat:     inChat,
 		Now:        now,
 	})
 }

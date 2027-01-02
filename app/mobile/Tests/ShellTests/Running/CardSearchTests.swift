@@ -8,7 +8,8 @@ final class CardSearchTests: XCTestCase {
   func testRustHearsWhatIsSoughtAndThatItIsNoLonger() {
     let rust = Rust()
     let search = CardSearch(say: rust.say)
-    search.show("Search working threads")
+    search.show("Search working threads", at: 3)
+    XCTAssertEqual(search.field.font?.pointSize, 51)
     XCTAssertEqual(search.field.placeholder, "Search working threads")
     search.rest()
     XCTAssertEqual(rust.told, [])

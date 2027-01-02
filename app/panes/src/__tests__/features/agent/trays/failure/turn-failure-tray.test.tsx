@@ -17,6 +17,7 @@ function seed(rows: LedgerRow[]) {
 function show(providers = [provider('fake', 'Provider A')], actions = noRowActions) {
   return render(
     <TopTray
+      wsId="ws"
       chatId="chat-1"
       plan={undefined}
       providers={providers}
