@@ -85,7 +85,7 @@ export function BottomTray({
   const showFold = !grouped && (view.more || view.canCollapse)
   return (
     <div className="tray-bottom" data-testid="agent-bottom-tray">
-      <ul className="tray-list">
+      <ul className="tray-list tray-rows">
         {grouped && (
           <SummaryRow summary={summarizeRows(rows)} expanded={expanded} onToggle={toggle} />
         )}

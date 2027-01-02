@@ -16,6 +16,7 @@ const USER_CHROME = 28
 const TEXT_CHROME = 20
 const UNKNOWN_ROW_HEIGHT = 96
 const REACH_PX = 800
+const FARTHEST_PX = 4800
 const FENCE = '```'
 
 function textHeight(text: string, column: number): number {
@@ -52,15 +53,17 @@ export function rowHeightsMemo() {
   }
 }
 
-function reachedFrom(
-  sizeOf: (index: number) => number,
-  last: number,
-  from: number,
-  step: 1 | -1,
-): number {
+interface Reach {
+  sizeOf: (index: number) => number
+  last: number
+  overscan: number
+}
+
+function reachedFrom({ sizeOf, last, overscan }: Reach, from: number, step: 1 | -1): number {
   let i = from
   let reach = 0
-  const canStep = () => i + step >= 0 && i + step <= last && reach < REACH_PX
+  const isWanted = () => reach < REACH_PX || (Math.abs(i - from) < overscan && reach < FARTHEST_PX)
+  const canStep = () => i + step >= 0 && i + step <= last && isWanted()
   while (canStep()) {
     i += step
     reach += sizeOf(i)
@@ -70,15 +73,9 @@ function reachedFrom(
 
 export const reachRange =
   (sizeOf: (index: number) => number, overscan: number) =>
-  (range: Range): number[] => {
-    const last = range.count - 1
-    const first = Math.min(
-      Math.max(range.startIndex - overscan, 0),
-      reachedFrom(sizeOf, last, range.startIndex, -1),
-    )
-    const end = Math.max(
-      Math.min(range.endIndex + overscan, last),
-      reachedFrom(sizeOf, last, range.endIndex, 1),
-    )
+  ({ count, startIndex, endIndex }: Range): number[] => {
+    const reach = { sizeOf, last: count - 1, overscan }
+    const first = reachedFrom(reach, startIndex, -1)
+    const end = reachedFrom(reach, endIndex, 1)
     return Array.from({ length: end - first + 1 }, (_, k) => first + k)
   }

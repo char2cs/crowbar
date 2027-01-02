@@ -67,10 +67,12 @@ export class CdpDriver {
     return until(describe, () => this.eval(fn, arg), options)
   }
 
+  async picture() {
+    const { data } = await this.send('Page.captureScreenshot', { format: 'png' })
+    return data
+  }
+
   async screenshot(file) {
-    const { data } = await this.send('Page.captureScreenshot', {
-      format: 'png',
-    })
-    writeFileSync(file, Buffer.from(data, 'base64'))
+    writeFileSync(file, Buffer.from(await this.picture(), 'base64'))
   }
 }

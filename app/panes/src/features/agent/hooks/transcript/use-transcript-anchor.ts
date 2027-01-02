@@ -299,7 +299,7 @@ class AnchorEngine {
     this.judgeAway()
   }
 
-  private letGo() {
+  letGo = () => {
     if (!this.stuck) return
     this.setStuck(false)
     this.reading = true
@@ -362,6 +362,7 @@ export function useTranscriptAnchor(options: UseTranscriptAnchorOptions = {}): T
     notifyReflow: anchor.notifyReflow,
     noteScrollWrite: anchor.noteScrollWrite,
     stick: anchor.stick,
+    letGo: anchor.letGo,
     keepPlace: anchor.keepPlace,
     holdsBottom: anchor.holdsBottom,
     awayFromEnd: anchor.awayFromEnd,

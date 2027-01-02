@@ -1,6 +1,6 @@
+import { openDockPage } from '../lib/dock-page.mjs'
 import { assertEqual } from '../lib/wait.mjs'
 
-const PAGE = '/src/__tests__/__fixtures__/chat/dock-page.tsx'
 const behind = '#ff00ff'
 const TINTS = [
   { mode: 'light', behind, plain: '#fcfcfa', surface: '#cfe0ec', raised: '#e6eff6' },
@@ -67,13 +67,6 @@ const EDGES = {
   signpost: '[role="status"]',
   'new thread': 'output',
   'a terminal that waits': '[data-testid="agent-terminal-wait"]',
-}
-
-const load = (page) => {
-  import(page).then((loaded) => {
-    window.dockPage = loaded
-  })
-  return true
 }
 
 const dress = ({ mode, surface, raised, behind }) => {
@@ -191,9 +184,8 @@ async function checkShape(d, name, tint) {
 }
 
 export async function checkDock(d) {
-  await d.eval(load, PAGE)
+  await openDockPage(d)
   await d.eval(new Function(`window.paintedOf = ${painted}; return true`))
-  await d.until('the page of the dock', () => !!window.dockPage)
   const wrong = []
   for (const tint of TINTS) {
     for (const name of Object.keys(SURFACES)) wrong.push(...(await checkShape(d, name, tint)))

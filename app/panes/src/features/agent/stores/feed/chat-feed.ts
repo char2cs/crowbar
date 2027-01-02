@@ -308,7 +308,7 @@ export async function loadOlder(chatId: string) {
   }
 }
 
-export async function showFull(chatId: string, itemId: string) {
+export async function showFull(chatId: string, itemId: string, beforeDrawn: (() => void) | null) {
   const attachment = attachments.of(chatId)
   const item = chatStore.getState().feeds[chatId]?.items.get(itemId)
   const seq = item && 'fullSeq' in item ? item.fullSeq : undefined
@@ -316,7 +316,9 @@ export async function showFull(chatId: string, itemId: string) {
   const row = await readRow(attachment.hostId, chatId, seq)
   const now = chatStore.getState().feeds[chatId]?.items.get(itemId)
   const unchanged = now !== undefined && 'fullSeq' in now && now.fullSeq === seq
-  if (attachments.of(chatId) === attachment && unchanged) fillRow(chatId, itemId, row)
+  if (attachments.of(chatId) !== attachment || !unchanged) return
+  beforeDrawn?.()
+  fillRow(chatId, itemId, row)
 }
 
 function keepOrDrop(chatId: string, hostId: string) {
