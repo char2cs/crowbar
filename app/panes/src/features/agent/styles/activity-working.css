@@ -13,7 +13,9 @@
   display: flex;
   flex-direction: column;
   padding-bottom: 5px;
-  border-bottom: 1px solid var(--divider);
+  border-bottom-width: 1px;
+  border-bottom-style: solid;
+  border-bottom-color: var(--divider);
   color: var(--muted-foreground);
 }
 .agent-chat .activity .live-toggle {

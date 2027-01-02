@@ -13,7 +13,7 @@ export class Bench {
   constructor({ simulator, built, folder, makeComputer }) {
     this.simulator = simulator
     this.built = built
-    this.folder = join(folder, simulator.family)
+    this.folder = folder
     this.makeComputer = makeComputer
     this.driver = null
     this.warnings = new Set()

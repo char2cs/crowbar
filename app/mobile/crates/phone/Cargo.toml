@@ -1,6 +1,6 @@
 [package]
 name = "phone"
-description = "The Crowbar app for iPhone and iPad: a GPUI window that hosts pages as web views."
+description = "The Crowbar app for iPhone: a GPUI window that hosts pages as web views."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

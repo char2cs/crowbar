@@ -18,7 +18,6 @@ final class CommandTests: XCTestCase {
     let points = #"[{"x":1,"y":2,"rests":0.5},{"x":3,"y":4}]"#
     try check([
       (#"{"app":{"_0":{"launch":{"arguments":["-a"]}}}}"#, .app(.launch(arguments: ["-a"]))),
-      (#"{"app":{"_0":{"turn":{"way":"left"}}}}"#, .app(.turn(way: .left))),
       (#"{"touch":{"_0":{"tap":{"target":{"id":"back"}}}}}"#, .touch(.tap(target: back))),
       (
         #"{"touch":{"_0":{"carry":{"target":{"id":"back"},"end":{"x":1,"y":2,"lies":1}}}}}"#,

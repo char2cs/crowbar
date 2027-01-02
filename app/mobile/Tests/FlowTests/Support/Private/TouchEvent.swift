@@ -31,7 +31,7 @@ struct TouchEvent {
     let record = try PrivateObject.make(Self.name) { empty in
       let begin = "initWithName:interfaceOrientation:"
       let start = try PrivateObject.method(begin, of: empty, as: Named.self)
-      let way = XCUIDevice.shared.orientation.interface.rawValue
+      let way = UIInterfaceOrientation.portrait.rawValue
       return start.call(empty, start.selector, Self.title as NSString, way)
     }
     let add = try PrivateObject.method("addPointerEventPath:", of: record, as: Add.self)

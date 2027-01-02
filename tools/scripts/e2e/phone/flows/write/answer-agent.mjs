@@ -15,7 +15,6 @@ const DONE = 'The gate is open.'
 
 export default {
   name: 'answer-agent',
-  family: 'iPhone',
   async run(scene) {
     const { phone, agent, household } = scene
     await start(scene)

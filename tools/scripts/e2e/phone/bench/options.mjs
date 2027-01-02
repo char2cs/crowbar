@@ -1,7 +1,6 @@
 import { HERE } from '../computer/elsewhere/choice.mjs'
 
-const FAMILIES = ['iPhone', 'iPad']
-const KNOWN = ['device', 'family', 'only', 'built', 'daemon', 'keep']
+const KNOWN = ['device', 'only', 'built', 'daemon', 'keep']
 
 export function optionsFrom(args) {
   const given = Object.fromEntries(args.map(split))
@@ -10,7 +9,6 @@ export function optionsFrom(args) {
     throw new Error(`unknown: --${unknown.join(', --')}; known: --${KNOWN.join(', --')}`)
   return {
     udid: given.device ?? null,
-    families: given.family ? [oneOf(given.family, FAMILIES)] : FAMILIES,
     only: given.only?.split(',') ?? null,
     built: given.built ?? null,
     daemon: given.daemon ?? HERE,
@@ -18,21 +16,15 @@ export function optionsFrom(args) {
   }
 }
 
-export function flowsFor(flows, { only, family }) {
+export function flowsFor(flows, { only }) {
   const names = flows.map((flow) => flow.name)
   const unknown = (only ?? []).filter((name) => !names.includes(name))
   if (unknown.length)
     throw new Error(`no flow is named ${unknown.join(', ')}; known: ${names.join(', ')}`)
-  const wanted = flows.filter((flow) => !only || only.includes(flow.name))
-  return wanted.filter((flow) => !flow.family || flow.family === family)
+  return flows.filter((flow) => !only || only.includes(flow.name))
 }
 
 function split(arg) {
   const [name, value = 'true'] = arg.replace(/^--/, '').split('=')
   return [name, value]
-}
-
-function oneOf(value, known) {
-  if (known.includes(value)) return value
-  throw new Error(`“${value}” is none of ${known.join(', ')}`)
 }

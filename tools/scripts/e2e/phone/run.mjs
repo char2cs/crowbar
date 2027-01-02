@@ -18,9 +18,6 @@ const results = []
 const makeComputer = () => computerOn(options.daemon)
 
 async function playOn(simulator, built) {
-  const { family } = simulator
-  const flows = flowsFor(FLOWS, { ...options, family })
-  if (!flows.length) return
   console.log(`${simulator.name} (${simulator.udid})`)
   const bench = new Bench({
     simulator,
@@ -48,22 +45,15 @@ async function playOne(bench, flow) {
   if (story) console.log(story.replace(/^/gm, '    '))
 }
 
-async function simulators() {
-  const { udid, families } = options
-  if (udid) return [await findSimulator({ udid })]
-  return Promise.all(families.map((family) => findSimulator({ family })))
-}
-
-for (const family of options.families) flowsFor(FLOWS, { ...options, family })
+const flows = flowsFor(FLOWS, options)
 mkdirSync(artifacts, { recursive: true })
-const chosen = await simulators()
+const simulator = await findSimulator(options)
 if (options.daemon === DOCKER) await buildImage()
 const built = options.built ? takeApp(options.built) : await buildApp()
-for (const simulator of chosen)
-  await playOn(simulator, built).catch((error) => {
-    results.push(false)
-    console.log(`  FAIL ${simulator.name}: ${error.stack ?? error}`)
-  })
+await playOn(simulator, built).catch((error) => {
+  results.push(false)
+  console.log(`  FAIL ${simulator.name}: ${error.stack ?? error}`)
+})
 
 const passed = results.filter(Boolean).length
 const isGood = passed === results.length && results.length > 0

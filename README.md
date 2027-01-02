@@ -10,7 +10,7 @@ Crowbar is a local-first desktop IDE built around that gap. Import a repository 
 
 #### What's in this repo
 
-Everything. `api/` is the Go daemon that owns worktrees, agent sessions, terminals, LSP and search; `app/panes/` is the React frontend; `app/mobile/` is the app for iPhone and iPad; `tools/docker/` is the same daemon serving a prebuilt bundle for self-hosting. The daemon is the product — the desktop app is a window onto it, which is why the Docker image serves the identical thing with no desktop app involved.
+Everything. `api/` is the Go daemon that owns worktrees, agent sessions, terminals, LSP and search; `app/panes/` is the React frontend; `app/mobile/` is the app for iPhone; `tools/docker/` is the same daemon serving a prebuilt bundle for self-hosting. The daemon is the product — the desktop app is a window onto it, which is why the Docker image serves the identical thing with no desktop app involved.
 
 #### What it does
 

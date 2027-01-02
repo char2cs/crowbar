@@ -8,6 +8,7 @@ const SCHEME = 'crowbar'
 const ASKS_FIRST = 'com.apple.launchservices.schemeapproval'
 const OPENER = 'com.apple.CoreSimulator.CoreSimulatorBridge'
 const KEYBOARD = 'com.apple.keyboard.preferences'
+const IPHONE = 'iPhone'
 const STATE = 'Library/Application Support/Crowbar'
 const ASKED = ['camera', 'photos']
 const SAMPLED_SECONDS = '2'
@@ -24,7 +25,6 @@ export class Simulator {
   constructor({ udid, name }) {
     this.udid = udid
     this.name = name
-    this.family = familyOf(name)
   }
 
   async boot() {
@@ -87,21 +87,21 @@ export class Simulator {
   }
 }
 
-export async function findSimulator({ udid, family }) {
+export async function findSimulator({ udid }) {
   const listed = JSON.parse(await simctl('list', 'devices', 'available', '-j'))
-  const found = chosenFrom(listed, { udid, family })
+  const found = chosenFrom(listed, { udid })
   if (found) return new Simulator(found)
-  throw new Error(`no simulator here is ${udid ?? `an ${family}`}; see xcrun simctl list devices`)
+  throw new Error(`no iPhone simulator here${udid ? ` is ${udid}` : ''}; see xcrun simctl list devices`)
 }
 
-export function chosenFrom({ devices }, { udid, family }) {
+export function chosenFrom({ devices }, { udid }) {
   const newest = Object.keys(devices)
     .filter((runtime) => runtime.includes('SimRuntime.iOS-'))
     .toSorted((one, other) => versionOf(other) - versionOf(one))
   const all = newest.flatMap((runtime) => devices[runtime])
-  if (udid) return all.find((device) => device.udid === udid)
-  const fitting = all.filter((device) => familyOf(device.name) === family)
-  return fitting.find((device) => device.state === 'Booted') ?? fitting[0]
+  const phones = all.filter((device) => device.name.startsWith(IPHONE))
+  if (udid) return phones.find((device) => device.udid === udid)
+  return phones.find((device) => device.state === 'Booted') ?? phones[0]
 }
 
 export function pidIn(running) {
@@ -109,8 +109,6 @@ export function pidIn(running) {
   const pid = Number.parseInt(line ?? '', 10)
   return Number.isNaN(pid) ? null : pid
 }
-
-const familyOf = (name) => (name.startsWith('iPad') ? 'iPad' : 'iPhone')
 
 function versionOf(runtime) {
   const [major, minor = 0] = runtime.split('iOS-')[1].split('-').map(Number)

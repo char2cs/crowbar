@@ -20,7 +20,6 @@ const ASKED = { role: 'alert', says: REVOKE }
 
 export default {
   name: 'second-computer',
-  family: 'iPhone',
   async run(scene) {
     const { phone } = scene
     const attic = await furnish(scene)
