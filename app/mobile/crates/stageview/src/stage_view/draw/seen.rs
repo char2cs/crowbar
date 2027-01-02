@@ -52,6 +52,13 @@ impl Seen {
         self
     }
 
+    pub(crate) fn reach(&self) -> f32 {
+        if self.under == Some(CardSide::Left) {
+            return CORNER;
+        }
+        0.0
+    }
+
     pub(crate) fn is_card(&self) -> bool {
         self.round != (0.0, 0.0)
     }
@@ -73,13 +80,15 @@ impl Seen {
         above: &Self,
     ) -> Self {
         let (from, to) = (above.x, above.x + above.width);
-        if to <= self.from || from >= self.to {
+        let is_beside = to <= self.from && above.round.1 <= 0.0;
+        if is_beside || from >= self.to {
             return self;
         }
         if from <= self.from {
             self.under = above.is_card().then_some(CardSide::Left);
             self.from = to - above.round.1;
             self.body.0 = to;
+            self.line = 0.0;
             return self;
         }
         self.under = above.is_card().then_some(CardSide::Right);
@@ -179,7 +188,7 @@ mod tests {
             (
                 (Files, 0, 402.0),
                 None,
-                &[(Code, 0.0, 50.0), (Files, 51.0, 402.0)],
+                &[(Code, 0.0, 50.0), (Files, 50.0, 402.0)],
             ),
             (
                 (Code, 0, 402.0),

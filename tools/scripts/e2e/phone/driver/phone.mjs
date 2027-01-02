@@ -55,10 +55,6 @@ export class Phone {
     return this.order('app', 'comeBack', {}, options, 'come back to the app')
   }
 
-  turn(way, options = STILL) {
-    return this.order('app', 'turn', { way }, options, `turn the device ${way}`)
-  }
-
   answerAlert(label, options = STILL) {
     const words = `answer iOS with “${label}”`
     return this.order('app', 'answerAlert', { button: label }, options, words)

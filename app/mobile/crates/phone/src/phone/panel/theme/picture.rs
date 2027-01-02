@@ -2,7 +2,7 @@ use gpui::Pixels;
 use gradient::{
     Backing, ColorDot, ColorStep, PageTurn, Preset, Rgb, Texture, TextureKind, ThemeEdit, pages,
 };
-use sheet::{Amount, Choice, Color, Dot, Point, Scheme, Theme, ThemeStep};
+use sheet::{Amount, Choice, Color, Dot, Point, ThemeColors as Colors, ThemeStep};
 
 use crate::phone::panel::theme::picker::Picker;
 use crate::phone::panel::theme::texture_name::named;
@@ -10,22 +10,17 @@ use crate::phone::panel::theme::texture_name::named;
 const BYTE: f32 = 255.0;
 const KNOB_STEP: f32 = 1.0;
 
-pub(super) fn theme(
-    picker: &Picker,
-    (title, scheme): (&str, Scheme),
-) -> Theme {
+pub(super) fn colors(picker: &Picker) -> Colors {
     let edit = &picker.edit;
     let texture = edit.theme().texture();
     let dots = edit.theme().field().dots();
     let swatches = pages().get(picker.page).into_iter().flatten();
-    Theme {
-        title: title.to_owned(),
+    Colors {
         dots: dots.iter().map(dot).collect(),
         strength: strength(edit),
         textures: TextureKind::ALL.map(choice).into(),
         texture: Some(named(texture.kind()).to_owned()),
         depth: depth(texture),
-        scheme,
         swatches: swatches.filter_map(swatch).collect(),
         steps: steps(picker, dots.len()),
     }

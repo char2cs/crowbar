@@ -24,8 +24,13 @@ impl PhoneView {
             return false;
         }
         let (stage, threads) = (self.stage.read(cx), self.threads.read(cx));
-        let (across, along) = match stage.scene(window, cx).page_at(at.x.into()) {
-            Some(Page::Threads) => (Reach::default(), threads.reach(at)),
+        let page = stage.scene(window, cx).page_at(at.x.into());
+        if page == Some(Page::Threads) && threads.is_card_raised() {
+            self.chosen = None;
+            return false;
+        }
+        let (across, along) = match page {
+            Some(Page::Threads) => (Reach::default(), threads.reach()),
             Some(Page::Code) => self.work.beside.code.read(cx).reach(at, cx),
             _ => (Reach::default(), Reach::default()),
         };
@@ -48,18 +53,41 @@ impl PhoneView {
         if self.is_covered(cx) || self.is_carrying(cx) {
             return None;
         }
-        let scene = self.stage.read(cx).scene(window, cx);
-        let page = scene.page_at(at.x.into());
-        let row = match page? {
-            Page::Threads => self.threads.update(cx, |threads, _| threads.row_at(at)),
-            Page::Code => self.work.beside.code.read(cx).row_at(at, cx),
-            Page::Files => self.work.beside.files.read(cx).row_at(at, cx),
-            Page::Thread => None,
-        };
+        let row = self
+            .host_at(at, cx)
+            .or_else(|| self.page_row_at(at, window, cx));
         if row.is_some() {
             Fingertip::lift(cx);
         }
         row
+    }
+
+    pub(crate) fn running_row(
+        &self,
+        row: &str,
+        frame: sheet::Frame,
+        cx: &mut Context<'_, Self>,
+    ) -> Option<HeldRow> {
+        if self.is_covered(cx) || self.is_carrying(cx) {
+            return None;
+        }
+        self.threads
+            .update(cx, |threads, _| threads.running_row(row, frame))
+    }
+
+    fn page_row_at(
+        &self,
+        at: Point<Pixels>,
+        window: &Window,
+        cx: &mut Context<'_, Self>,
+    ) -> Option<HeldRow> {
+        let scene = self.stage.read(cx).scene(window, cx);
+        match scene.page_at(at.x.into())? {
+            Page::Threads => self.threads.update(cx, |threads, _| threads.row_at(at)),
+            Page::Code => self.work.beside.code.read(cx).row_at(at, cx),
+            Page::Files => self.work.beside.files.read(cx).row_at(at, cx),
+            Page::Thread => None,
+        }
     }
 
     fn is_carrying(

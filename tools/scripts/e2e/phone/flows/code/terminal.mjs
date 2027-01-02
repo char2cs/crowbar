@@ -18,7 +18,6 @@ const LINES = 5000
 
 export default {
   name: 'terminal',
-  family: 'iPhone',
   async run(scene) {
     const { phone } = scene
     await makeEar(scene)

@@ -4,8 +4,8 @@ use settings::{Line, Record};
 use sheet::{Icon, Tone};
 use ui::png_of;
 
+use crate::phone::panel::piece::glyph;
 use crate::phone::panel::settings::draw::drawing::Drawing;
-use crate::phone::panel::settings::draw::piece::glyph;
 
 const LINE: &str = "\n";
 const PICTURE: u16 = 72;

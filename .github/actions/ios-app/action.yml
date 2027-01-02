@@ -1,4 +1,4 @@
-name: Build Crowbar for iPhone and iPad
+name: Build Crowbar for iPhone
 description: Build the app; with every Apple secret sign it and send it to TestFlight, without them upload an unsigned simulator app. Needs the Rust toolchain of app/ and the pages (make -C app/mobile pages)
 inputs:
   version:

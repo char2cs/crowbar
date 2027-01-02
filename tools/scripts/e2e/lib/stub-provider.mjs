@@ -5,6 +5,9 @@ export const STUB_PROVIDER_ID = 'e2estub'
 
 export const STUB_BIN_NAME = 'e2e-stub-provider'
 
+const TOOL_KINDS =
+  '{ Read: read, Edit: edit, Write: edit, Bash: execute, Grep: search, Glob: search, WebFetch: fetch }'
+
 function descriptor(bin) {
   return `id: ${STUB_PROVIDER_ID}
 display_name: E2E Stub
@@ -50,19 +53,24 @@ events:
       final: final
       text: delta
   tool_pre:
+    kind_map: ${TOOL_KINDS}
     in: tool_pre
     map:
       session_id: session_id
       tool_id: tool_use_id
       tool_name: tool_name
-      tool_target: tool_input.command
+      tool_kind: tool_name
+      tool_target: { first_present: [tool_input.file_path, tool_input.command, tool_input.pattern, tool_input.url] }
       scope_id: agent_id
   tool_post:
+    kind_map: ${TOOL_KINDS}
     in: tool_post
     map:
       session_id: session_id
       tool_id: tool_use_id
       tool_name: tool_name
+      tool_kind: tool_name
+      tool_target: { first_present: [tool_input.file_path, tool_input.command, tool_input.pattern, tool_input.url] }
       scope_id: agent_id
   permission:
     ask: permission

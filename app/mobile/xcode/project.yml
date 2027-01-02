@@ -32,10 +32,10 @@ targets:
       - path: ../Sources/Metric
       - path: ../Sources/ModelPicker
       - path: ../Sources/Header
-      - path: ../Sources/NewThread
       - path: ../Sources/Notes
       - path: ../Sources/Part
       - path: ../Sources/Place
+      - path: ../Sources/Running
       - path: ../Sources/Setting
       - path: ../Sources/Shape
       - path: ../Sources/Sheet
@@ -74,7 +74,7 @@ targets:
         CODE_SIGN_ENTITLEMENTS: Crowbar.entitlements
         SWIFT_OBJC_BRIDGING_HEADER: crowbar.h
         ASSETCATALOG_COMPILER_APPICON_NAME: crowbar
-        TARGETED_DEVICE_FAMILY: "1,2"
+        TARGETED_DEVICE_FAMILY: "1"
         LIBRARY_SEARCH_PATHS[sdk=iphonesimulator*]: $(SRCROOT)/../../target/aarch64-apple-ios-sim/release
         LIBRARY_SEARCH_PATHS[sdk=iphoneos*]: $(SRCROOT)/../../target/aarch64-apple-ios/release
         OTHER_LDFLAGS: $(inherited) -lphone -liconv -lobjc
@@ -100,6 +100,7 @@ targets:
       base:
         GENERATE_INFOPLIST_FILE: true
         PRODUCT_BUNDLE_IDENTIFIER: software.rabbyte.crowbar.tests
+        TARGETED_DEVICE_FAMILY: "1"
         SWIFT_OBJC_BRIDGING_HEADER: crowbar.h
     dependencies:
       - target: Crowbar
@@ -113,7 +114,7 @@ targets:
       base:
         GENERATE_INFOPLIST_FILE: true
         PRODUCT_BUNDLE_IDENTIFIER: software.rabbyte.crowbar.flows
-        TARGETED_DEVICE_FAMILY: "1,2"
+        TARGETED_DEVICE_FAMILY: "1"
     dependencies:
       - target: Crowbar
 schemes:

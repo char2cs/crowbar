@@ -138,9 +138,7 @@ impl Drawing<'_> {
         text: &'static str,
     ) -> Div {
         let spinner = FlickerSpinner::new("waiting");
-        let spinner = spinner
-            .size(px(SPINNER * self.look.scale))
-            .color(self.look.bright);
+        let spinner = spinner.size(px(SPINNER * self.look.scale));
         let row = div()
             .flex()
             .flex_wrap()

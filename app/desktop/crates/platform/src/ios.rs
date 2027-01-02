@@ -6,8 +6,10 @@ mod motion_watch;
 mod page;
 mod swift;
 
+pub use ask::on_load::OnLoad;
 pub use ask::on_window::OnWindow;
 pub use ask::page_asks::PageAsks;
+pub use ask::page_load::PageLoad;
 pub(crate) use browser::open;
 pub use device_name::{device_machine, device_name};
 pub use fix::foreign_gesture::{allow_foreign_gestures, finds_gestures};

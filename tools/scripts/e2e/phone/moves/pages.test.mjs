@@ -1,16 +1,5 @@
 import { expect, test } from 'bun:test'
-import { isWhole, pagesBeside } from './pages.mjs'
-
-test.each([
-  ['thread', 402, ['thread']],
-  ['thread', 679, ['thread']],
-  ['thread', 680, ['threads', 'thread']],
-  ['code', 834, ['thread', 'code']],
-  ['files', 1210, ['thread', 'code', 'files']],
-  ['files', 1376, ['threads', 'thread', 'code', 'files']],
-])('beside the %s, %p wide, stand %p', (opened, width, names) => {
-  expect(pagesBeside(opened, width)).toEqual(names)
-})
+import { isWhole } from './pages.mjs'
 
 test.each([
   [10, 100, true],

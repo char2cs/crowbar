@@ -83,6 +83,7 @@ impl StageView {
             .readable(part)
             .on_click(pick)
             .child(holdless())
+            .child(self.host_frames().note(host.id.clone()))
             .into_any_element()
     }
 

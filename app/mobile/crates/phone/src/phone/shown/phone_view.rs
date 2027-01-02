@@ -48,7 +48,6 @@ pub struct PhoneView {
     rest: Rest,
     screen: Option<Screen>,
     look: ChosenLook,
-    button: Option<Request>,
     over: OverPages,
     shortcuts: Option<Request>,
     ground: Option<Appearance>,
@@ -92,7 +91,6 @@ impl PhoneView {
             rest: Rest::default(),
             screen: None,
             look: ChosenLook::among(&ui::font::FAMILIES),
-            button: None,
             over: OverPages::default(),
             shortcuts: None,
             ground: None,
@@ -200,7 +198,6 @@ impl Render for PhoneView {
         self.blend_the_spaces(window, cx);
         self.say_look(window, cx);
         self.keep_the_keyboard_with_a_field(window, cx);
-        self.say_new_thread(window, cx);
         self.say_shortcuts(cx);
         self.say_the_ground(cx);
         let (view, drawings) = (cx.weak_entity(), self.rest.drawings());
@@ -286,7 +283,8 @@ mod tests {
         let mut opened = open(cx, (Route::default(), px(402.0)));
         stands_between(&mut opened);
         opened.stand_on(DUO.0, DUO.1);
-        assert_eq!(opened.button_at(), Some(192.0));
+        let card = opened.card().expect("a card");
+        assert_eq!((card.page.x, card.page.width), (0.0, 382.0));
         opened.hear_outcome("chat");
         stands_between(&mut opened);
         opened.press("open-code-thread");
@@ -301,6 +299,6 @@ mod tests {
         assert_eq!((heading.left(), heading.right()), (px(480.0), px(815.0)));
         opened.stand_on(DUO.0, DUO.1);
         let heading = opened.part("files heading");
-        assert_eq!((heading.left(), heading.right()), (px(51.0), px(382.0)));
+        assert_eq!((heading.left(), heading.right()), (px(50.0), px(382.0)));
     }
 }

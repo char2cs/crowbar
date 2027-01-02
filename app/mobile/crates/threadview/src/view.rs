@@ -25,10 +25,10 @@ use crate::catalog::shelf::Shelf;
 use crate::look::along::along;
 use crate::look::sights::Sights;
 use crate::page::Page;
-use crate::page::roster::Roster;
 use crate::page::search::finder::Finder;
 use crate::view::carry::carried::Carried;
 use crate::view::carry::parting::Parting;
+use crate::view::draw::running::card::Card;
 use crate::view::event::Event;
 use crate::view::parts::{Opened, Parts};
 use crate::view::spot::Spot;
@@ -47,11 +47,10 @@ pub struct View {
     path: Vec<RowId>,
     path_in: Option<ProjectId>,
     spaces: Slide,
-    rosters: HashMap<ProjectId, Roster>,
     scrolls: HashMap<Spot, ScrollHandle>,
-    lots: HashMap<ProjectId, ScrollHandle>,
     pages: HashMap<Spot, Rc<Page>>,
     sights: Sights,
+    card: Card,
     asked: Option<(Asked, Alert)>,
     browse: Option<Browse>,
     pictured: Option<ProjectId>,
@@ -104,11 +103,10 @@ impl View {
             path: Vec::new(),
             path_in: None,
             spaces: Slide::resting(at, Spring::Page),
-            rosters: HashMap::new(),
             scrolls: HashMap::new(),
-            lots: HashMap::new(),
             pages: HashMap::new(),
             sights: Sights::default(),
+            card: Card::default(),
             asked: None,
             browse: None,
             pictured: None,
@@ -213,7 +211,7 @@ mod tests {
             screen.ids("row").first().map(String::as_str),
             Some("home t500")
         );
-        let reach = screen.view.update(screen.cx, |view, _| view.reach(at));
+        let reach = screen.view.update(screen.cx, |view, _| view.reach());
         assert!((reach.before - 27_000.0).abs() < 1.0, "{reach:?}");
         assert!(reach.after > 1.0);
     }

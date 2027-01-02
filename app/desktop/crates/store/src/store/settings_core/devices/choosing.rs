@@ -37,6 +37,7 @@ impl SettingsCore {
         for source in [AGENTS, DESCRIPTORS, settings::DEVICE_RECORDS, SESSIONS] {
             self.push(Change::Records(source.to_owned()));
         }
+        self.announce_extensions();
         self.refresh();
     }
 
@@ -111,7 +112,9 @@ mod tests {
         assert_eq!(cards, [card], "the old host's checks are forgotten");
         assert_eq!(level(&rig.core), None);
         let told = rig.core.take_changes();
-        assert!(told.contains(&Change::EngineHost), "{told:?}");
+        let pages = Change::Records(settings::EXTENSION_RECORDS.to_owned());
+        let news = [Change::EngineHost, Change::Extensions, pages];
+        assert!(news.iter().all(|news| told.contains(news)), "{told:?}");
         rig.until(|core| level(core).is_some() && ids(core, "agents").is_some())
             .await;
         assert_eq!(level(&rig.core).as_deref(), Some("guarded"));

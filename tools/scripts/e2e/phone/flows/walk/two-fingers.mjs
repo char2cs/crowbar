@@ -15,7 +15,6 @@ const UNTIL_IT_IS_OPEN = 1.8
 
 export default {
   name: 'two-fingers',
-  family: 'iPhone',
   async run(scene) {
     const { phone, agent, household } = scene
     await start(scene)

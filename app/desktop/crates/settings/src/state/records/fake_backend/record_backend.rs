@@ -6,6 +6,7 @@ use crate::state::records::RecordBackend;
 use crate::state::records::RecordCommand;
 use crate::state::records::Records;
 use crate::state::records::Review;
+use crate::state::records::fake_backend::REFUSAL_REASON;
 use crate::values::Change;
 use crate::values::Error;
 
@@ -50,6 +51,9 @@ impl RecordBackend for FakeBackend {
         record: &str,
         command: RecordCommand,
     ) -> Result<(), Error> {
+        if self.state.borrow().refusing {
+            return Err(Error::Unavailable(REFUSAL_REASON.to_owned()));
+        }
         let logged = (source.to_owned(), record.to_owned(), command);
         self.state.borrow_mut().commands.push(logged);
         self.notify(&Change::Records(source.to_owned()));

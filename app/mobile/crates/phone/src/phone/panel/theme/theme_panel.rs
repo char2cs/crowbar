@@ -1,14 +1,9 @@
 use std::rc::Rc;
 
 use gradient::{Backing, SpaceTheme};
-use settings::{Backend, Key, LookChoice};
-use sheet::{Answer, Request, Scheme, Sheet, Theme};
-use sidebar::{Command, ProjectId, Sink};
-use store::StoredTheme;
-use threadview::Source;
-use ui::ThemeMode;
+use sheet::{Answer, Request, Sheet, Theme};
 
-use crate::phone::panel::mode::{mode_of, scheme_of};
+use crate::phone::panel::theme::kept::Kept;
 use crate::phone::panel::theme::picker::Picker;
 use crate::phone::panel::theme::picture;
 use crate::phone::panel::theme::theme_event::ThemeEvent;
@@ -19,28 +14,24 @@ use crate::phone::swift::voice::Voice;
 const SHEET: &str = "theme";
 const NOT_SAVED: &str = "The theme was not saved";
 
+type Opened = (String, Option<(String, Picker)>);
+
 pub struct ThemePanel {
-    settings: Rc<dyn Backend>,
+    kept: Kept,
     voice: Rc<dyn Voice>,
-    places: Rc<dyn Source>,
-    sink: Rc<dyn Sink>,
-    opened: Option<(ThemeOpening, Picker)>,
+    opened: Option<Opened>,
     shown: Option<Theme>,
 }
 
 impl ThemePanel {
     #[must_use]
     pub fn new(
-        settings: Rc<dyn Backend>,
+        kept: Kept,
         voice: Rc<dyn Voice>,
-        places: Rc<dyn Source>,
-        sink: Rc<dyn Sink>,
     ) -> Self {
         Self {
-            settings,
+            kept,
             voice,
-            places,
-            sink,
             opened: None,
             shown: None,
         }
@@ -50,14 +41,17 @@ impl ThemePanel {
         &mut self,
         opening: ThemeOpening,
     ) {
-        let theme = self.stored(&opening.space);
-        let picker = Picker::new(theme, opening.backing);
-        let drawn = picture::theme(&picker, (&opening.title, self.scheme()));
+        let picker = |space: String| {
+            let picker = Picker::new(self.kept.theme(&space), opening.backing);
+            (space, picker)
+        };
+        let opened = (opening.title, opening.space.map(picker));
+        let drawn = self.drawn(&opened);
         self.voice.say(&Request::Show {
             id: SHEET.to_owned(),
             sheet: Sheet::Theme(drawn.clone()),
         });
-        self.opened = Some((opening, picker));
+        self.opened = Some(opened);
         self.shown = Some(drawn);
     }
 
@@ -66,82 +60,75 @@ impl ThemePanel {
         &self,
         space: &str,
     ) -> Option<&SpaceTheme> {
-        let (opening, picker) = self.opened.as_ref()?;
-        (opening.space == space).then(|| picker.edit.theme())
+        let (_, colored) = self.opened.as_ref()?;
+        let (colored, picker) = colored.as_ref()?;
+        (colored == space).then(|| picker.edit.theme())
     }
 
     pub fn hear(
         &mut self,
         answer: &Answer,
     ) -> Option<ThemeEvent> {
-        let (opening, picker) = self.opened.as_mut()?;
+        self.opened.as_ref()?;
         let is_other = matches!(answer, Answer::Closed { id } if id != SHEET);
         if is_other {
             return None;
         }
-        let before = picker.edit.theme().clone();
-        let unsaved = picker.hear(answer);
-        let is_worn = picker.edit.theme() != &before;
-        let space = opening.space.clone();
-        if let Some(theme) = unsaved {
-            self.tell(self.send(&space, &theme));
-        }
+        let is_worn = self.color(answer);
         if matches!(answer, Answer::Closed { .. }) {
             self.opened = None;
             return Some(ThemeEvent::Closed);
         }
         if let Answer::PickScheme { scheme } = answer {
-            self.pick(*scheme);
+            self.tell(self.kept.keep_scheme(*scheme));
         }
         self.show();
         is_worn.then_some(ThemeEvent::Worn)
+    }
+
+    fn color(
+        &mut self,
+        answer: &Answer,
+    ) -> bool {
+        let Some((space, picker)) = self.colored() else {
+            return false;
+        };
+        let before = picker.edit.theme().clone();
+        let unsaved = picker.hear(answer);
+        let is_worn = picker.edit.theme() != &before;
+        let space = space.clone();
+        if let Some(theme) = unsaved {
+            self.tell(self.kept.keep_theme(&space, &theme));
+        }
+        is_worn
+    }
+
+    fn colored(&mut self) -> Option<&mut (String, Picker)> {
+        self.opened.as_mut()?.1.as_mut()
     }
 
     pub fn follow(
         &mut self,
         backing: Backing,
     ) {
-        let Some((opening, _)) = self.opened.as_ref() else {
-            return;
-        };
-        let theme = self.stored(&opening.space);
-        if let Some((_, picker)) = self.opened.as_mut() {
+        let space = self.colored().map(|(space, _)| space.clone());
+        let theme = space.map(|space| self.kept.theme(&space));
+        if let (Some(theme), Some((_, picker))) = (theme, self.colored()) {
             picker.follow(theme, backing);
         }
         self.show();
     }
 
-    fn stored(
+    fn drawn(
         &self,
-        space: &str,
-    ) -> SpaceTheme {
-        let space = ProjectId::from(space);
-        let text = self.places.space_theme(&space);
-        StoredTheme::new(space, text).read()
-    }
-
-    fn send(
-        &self,
-        space: &str,
-        theme: &SpaceTheme,
-    ) -> Result<(), sidebar::Error> {
-        let theme = store::theme_text(theme)?;
-        let project = ProjectId::from(space);
-        self.sink
-            .dispatch(Command::SetSpaceTheme { project, theme })
-    }
-
-    fn scheme(&self) -> Scheme {
-        let look = LookChoice::read(&*self.settings);
-        scheme_of(ThemeMode::named(look.mode.as_deref()))
-    }
-
-    fn pick(
-        &self,
-        scheme: Scheme,
-    ) {
-        let mode = mode_of(scheme).name();
-        self.tell(self.settings.set(&Key::new(LookChoice::MODE), mode.into()));
+        (title, colored): &Opened,
+    ) -> Theme {
+        let colors = colored.as_ref();
+        Theme {
+            title: title.clone(),
+            scheme: self.kept.scheme(),
+            colors: colors.map(|(_, picker)| picture::colors(picker)),
+        }
     }
 
     fn tell(
@@ -154,10 +141,10 @@ impl ThemePanel {
     }
 
     fn show(&mut self) {
-        let Some((opening, picker)) = &self.opened else {
+        let Some(opened) = &self.opened else {
             return;
         };
-        let drawn = picture::theme(picker, (&opening.title, self.scheme()));
+        let drawn = self.drawn(opened);
         if self.shown.as_ref() == Some(&drawn) {
             return;
         }
@@ -183,9 +170,9 @@ impl std::fmt::Debug for ThemePanel {
 
 #[cfg(test)]
 mod tests {
-    use settings::{FakeBackend, Read as _, Snapshot, Values};
-    use sheet::{Phase, Point, ThemeStep};
-    use sidebar::DemoShell;
+    use settings::{FakeBackend, Key, LookChoice, Read as _, Snapshot, Values};
+    use sheet::{Phase, Point, Scheme, ThemeStep};
+    use sidebar::{Command, DemoShell};
 
     use super::*;
     use crate::phone::shown::test_support::desk::Desk;
@@ -201,17 +188,23 @@ mod tests {
     }
 
     fn studio() -> Studio {
+        studio_of(Some(SPACE))
+    }
+
+    fn studio_of(space: Option<&str>) -> Studio {
         let backend = FakeBackend::new(Snapshot::new(Values::default()));
         let spoken = Rc::new(Spoken::default());
         let desk = Rc::new(Desk::of(DemoShell::rich()));
         let mut panel = ThemePanel::new(
-            Rc::new(backend.clone()),
+            Kept {
+                settings: Rc::new(backend.clone()),
+                places: Rc::clone(&desk) as _,
+                sink: Rc::clone(&desk) as _,
+            },
             Rc::clone(&spoken) as _,
-            Rc::clone(&desk) as _,
-            Rc::clone(&desk) as _,
         );
         panel.open(ThemeOpening {
-            space: SPACE.into(),
+            space: space.map(str::to_owned),
             title: "Inventory".into(),
             backing: Backing::Opaque,
         });
@@ -260,7 +253,7 @@ mod tests {
     }
 
     fn kept(studio: &Studio) -> SpaceTheme {
-        studio.panel.stored(SPACE)
+        studio.panel.kept.theme(SPACE)
     }
 
     #[test]
@@ -335,6 +328,18 @@ mod tests {
                 "{answer:?}"
             );
         }
+    }
+
+    #[test]
+    fn without_a_space_only_the_scheme_is_chosen() {
+        let mut studio = studio_of(None);
+        let scheme = Scheme::Dark;
+        assert_eq!(studio.shown().colors, None);
+        assert_eq!(studio.panel.hear(&Answer::PickScheme { scheme }), None);
+        assert_eq!(studio.shown().scheme, scheme);
+        studio.panel.hear(&strength(Phase::Ended));
+        studio.panel.follow(Backing::Opaque);
+        assert_eq!(saves(&studio), 0);
     }
 
     #[test]

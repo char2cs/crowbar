@@ -1,6 +1,6 @@
 use std::rc::Rc;
 
-use gpui::ScrollHandle;
+use gpui::{ScrollHandle, px};
 use sidebar::RowId;
 
 use crate::look::thing::Thing;
@@ -21,15 +21,13 @@ impl View {
         let carried = self.carried.as_ref()?;
         let (at, subject) = (carried.at, &carried.row.id);
         let sight = self.sights.under(at).map(|sight| sight.thing);
-        if matches!(sight, Some(Thing::Working(..))) {
-            return None;
-        }
         if sight == Some(Thing::Back) {
             let rows = &self.shown()?.1.tree.rows;
             return Some(Aim::out_of(rows, subject, self.standing_in()?));
         }
         let (_, list) = self.listed_here()?;
-        if !list.bounds().contains(&at) {
+        let card = list.bounds().bottom() - px(self.room_of_the_card());
+        if !list.bounds().contains(&at) || at.y >= card {
             return None;
         }
         let Some((spot, page)) = self.shown() else {
@@ -360,7 +358,7 @@ mod tests {
         let target = frame(&mut screen, 18);
         let aim = move_to(&mut screen, "row home t14", target.center());
         assert_eq!(aim, Some(Room::Into(RowId::from("t18"))));
-        let edge = point(px(200.0), px(870.0));
+        let edge = point(px(200.0), px(770.0));
         let first = move_to(&mut screen, "row home t14", edge);
         for _ in 0..5 {
             screen.draw();

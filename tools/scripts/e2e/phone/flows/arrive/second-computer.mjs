@@ -3,6 +3,7 @@ import { Household, THREADS } from '../../computer/household.mjs'
 import { button, id, row, title } from '../../driver/target.mjs'
 import { assertEqual } from '../../../lib/wait.mjs'
 import { chosenSpace, comeToTheCode, start } from '../../moves/connect.mjs'
+import { answer } from '../../moves/alert.mjs'
 import { openHosts } from '../../moves/walk.mjs'
 
 const ATTIC = 'Attic'
@@ -11,10 +12,14 @@ const ADD = id('rail-add-host')
 const CANCEL = { id: 'back', label: 'Cancel' }
 const BACK = { id: 'back', label: 'Back' }
 const HOST = 'host-'
+const CHOOSER = id('root:engine/host')
+const RENAME = 'Rename…'
+const REVOKE = 'Revoke'
+const ADDED = ' up'
+const ASKED = { role: 'alert', says: REVOKE }
 
 export default {
   name: 'second-computer',
-  family: 'iPhone',
   async run(scene) {
     const { phone } = scene
     const attic = await furnish(scene)
@@ -24,6 +29,8 @@ export default {
     await cancelAtEachStep(scene, attic)
     await connectTheSecond(scene, attic)
     await landsInItsPlace(phone, first, attic)
+    await choosesWhoseEngine(phone, first, attic)
+    await renamesAndKeeps(phone, attic)
     await returnToTheFirst(scene, first)
   },
 }
@@ -88,6 +95,34 @@ async function landsInItsPlace(phone, first, { told }) {
   assertEqual(hosts.length, 2, 'the strip has both computers')
   assertEqual(hosts[0].id, first.id, 'the first one kept its place')
   assertEqual(hosts[1].label, told.name, 'the second one stands under it')
+}
+
+async function choosesWhoseEngine(phone, first, { told }) {
+  phone.step('the settings show the engine of the computer that is chosen')
+  await phone.tap(id('rail-settings'))
+  await phone.see({ ...CHOOSER, value: told.name })
+  await phone.tap(CHOOSER)
+  await phone.tap(button(first.label))
+  await phone.see({ ...CHOOSER, value: first.label })
+  await phone.tap(id('close'))
+  await phone.seeGone(id('close'))
+}
+
+async function renamesAndKeeps(phone, { told }) {
+  phone.step('hold a computer in the strip, rename it and keep it')
+  const [, second] = await hostsOn(phone)
+  await phone.hold(id(second.id))
+  await phone.see(REVOKE)
+  await phone.tap(RENAME)
+  await phone.type(ADDED)
+  await answer(phone, `Rename ${told.name}`, 'Rename')
+  await phone.see({ ...id(second.id), label: `${told.name}${ADDED}`, state: 'selected' })
+  await phone.hold(id(second.id))
+  await phone.tap(REVOKE)
+  await phone.see(ASKED)
+  await phone.tap(button('Cancel'))
+  await phone.seeGone(ASKED)
+  assertEqual((await hostsOn(phone)).length, 2, 'the computer stays until it is revoked')
 }
 
 async function returnToTheFirst({ phone }, first) {
