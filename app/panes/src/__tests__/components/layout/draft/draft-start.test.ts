@@ -233,7 +233,7 @@ describe('a first message sent again after it failed', () => {
     ['the answer got lost', lost, {}, true],
     ['the host went away', new ApiError('gone', 503, 'host_unreachable'), {}, true],
     ['the daemon refused it', new ApiError('no', 400, 'invalid_argument'), {}, false],
-    ['the answer got lost, but it says something else now', lost, { prompt: 'other' }, false],
+    ['the answer got lost, but it says something else now', lost, { prompt: 'other' }, true],
     ['the answer got lost, and the places came in only now', lost, { footers: [] }, true],
   ])('%s', async (_name, failure, over, isSameThread) => {
     calls.apiFetch.mockRejectedValueOnce(failure)

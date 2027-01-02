@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ApiError, isNotFoundError } from '@/lib/errors/problem/api-error'
+import { ApiError, isMissingRouteError, isNotFoundError } from '@/lib/errors/problem/api-error'
 
 describe('ApiError', () => {
   it.each([
@@ -33,5 +33,15 @@ describe('isNotFoundError', () => {
     { name: 'a plain error', error: new Error('m'), expected: false },
   ])('$name', ({ error, expected }) => {
     expect(isNotFoundError(error)).toBe(expected)
+  })
+})
+
+describe('isMissingRouteError', () => {
+  it.each([
+    { name: 'a daemon that has no such path', error: new ApiError('m', 404), expected: true },
+    { name: 'a thing that is gone', error: new ApiError('m', 404, 'not_found'), expected: false },
+    { name: 'a refusal', error: new ApiError('m', 409), expected: false },
+  ])('$name', ({ error, expected }) => {
+    expect(isMissingRouteError(error)).toBe(expected)
   })
 })

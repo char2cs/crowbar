@@ -114,17 +114,16 @@ async function posted(start: DraftStart, id: string): Promise<boolean> {
   }
 }
 
-function chosenIn({ draft, prompt, providerId, choice }: DraftStart, pressed: string): string {
+function placedIn({ draft, providerId, choice }: DraftStart): string {
   const { draftId, folderId, parentThreadId } = draft
-  const words = [pressed, prompt]
   const place = [folderId, parentThreadId]
-  return JSON.stringify([words, place, providerId, choice, heldFooterValues(draftId)])
+  return JSON.stringify([place, providerId, choice.permissionLevel, heldFooterValues(draftId)])
 }
 
 export async function startDraftThread(start: DraftStart): Promise<void> {
   const { draftId } = start.draft
   const pressed = readDraft(draftId)
-  const id = attemptDraft(draftId, chosenIn(start, pressed))
+  const id = attemptDraft(draftId, placedIn(start))
   const local = creating(start, id)
   putLocalOperation(local)
   const { sent, presentation, placement } = start

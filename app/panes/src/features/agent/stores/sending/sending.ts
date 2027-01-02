@@ -67,7 +67,7 @@ export function joinsQueue(feed: ChatFeed | undefined, moments: readonly PromptM
   return isBehind || openAsks.length > 0 || isBusy(feed, moments)
 }
 
-export const isShown = (requestId: string, facts: TurnFacts) =>
+const isShown = (requestId: string, facts: TurnFacts) =>
   requestId in facts.prompts || facts.queue.some((message) => message.requestId === requestId)
 
 const hasUserRow = (feed: ChatFeed) => feed.order.some((id) => feed.items.get(id)?.kind === 'user')

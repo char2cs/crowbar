@@ -39,6 +39,7 @@ import {
   saveFeed,
 } from '@/features/agent/stores/feed/feed-cache'
 import type { ChatFeed } from '@/features/agent/stores/prompt/chat-feed'
+import { askOutcomes } from '@/features/agent/stores/sending/unanswered/settling'
 import { forgetWithChat } from '@/features/agent/stores/chat-lifecycle'
 import { streamFailureWords } from '@/features/hosts/lib/host-failure-notice'
 
@@ -383,6 +384,7 @@ function startAttachment(hostId: string, chatId: string, fresh: Attachment) {
   const stopWatch = watchScope(hostId, scope, {
     refused: (problem) => refuse(chatId, fresh, problem),
     failed: () => answerCut(chatId, fresh),
+    synced: () => void askOutcomes(chatId),
   })
   let letGo = () => {}
   fresh.release = () => {

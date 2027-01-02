@@ -4,6 +4,7 @@ import type { StoredKind } from '@/core/entities/entity/stored-kind'
 import { isHostSynced } from '@/core/entities/sidebar/host-synced'
 import { splitHostKey } from '@/core/stream/scope/host-scope'
 import { forgetDraftFilesUnless } from '@/features/agent/composer/draft/persist/draft-file'
+import { forgetSendsBefore } from '@/features/agent/stores/sending/unanswered/saved-sends'
 import { isDraftChatId, placesOfDraft } from '@/features/agent/lib/chat/draft-chat'
 import { reportBackground } from '@/lib/errors/report'
 import { hostSources } from '@/lib/host/host-sources'
@@ -23,11 +24,12 @@ function idsOf(s: EntityState, ...kinds: StoredKind[]): Set<string> {
   return new Set(keys.map((key) => splitHostKey(key).id))
 }
 
-function sweep(s: EntityState, held: Set<string>): Promise<void> {
+function sweep(s: EntityState, held: Set<string>, openedAt: number): Promise<void> {
   const spaces = idsOf(s, 'space')
   const folders = idsOf(s, 'folder').add('')
   const threads = idsOf(s, 'thread', 'chat')
   const parents = new Set(threads).add('')
+  forgetSendsBefore(openedAt, (chatId) => threads.has(chatId))
   return forgetDraftFilesUnless((id) => {
     if (!isDraftChatId(id)) return threads.has(id)
     if (held.has(id)) return true
@@ -38,12 +40,13 @@ function sweep(s: EntityState, held: Set<string>): Promise<void> {
 }
 
 export function sweepDraftFiles(client: Pick<PaneClient, 'onChatsHeld'>): void {
+  const openedAt = Date.now()
   let held: Set<string> | undefined
   const sweepOnce = () => {
     const s = entityStore.getState()
     if (!held || !isEveryHostRead(s)) return
     stopFollowing.forEach((stop) => stop())
-    sweep(s, held).catch((err: unknown) =>
+    sweep(s, held, openedAt).catch((err: unknown) =>
       reportBackground(err, { action: 'Could not delete the files of drafts that are gone' }),
     )
   }
