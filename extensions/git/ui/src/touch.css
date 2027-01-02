@@ -4,6 +4,12 @@
     --finger-row: max(var(--finger), calc(16px * 1.618 * var(--app-ui-scale, 1)));
   }
 
+  html body:has(.dc-root),
+  main .rv-root,
+  main .dc-root {
+    background: none;
+  }
+
   main
     :is(
       .rv-button,
@@ -202,13 +208,37 @@
 
   main .rv-reply {
     display: flex;
-    flex: 1 1 110px;
+    flex: 1 1 calc(40px + 70px * var(--app-ui-scale, 1));
     min-width: 0;
   }
 
   main .rv-file-header {
+    line-height: 1.35;
     overflow: auto hidden;
     scrollbar-width: none;
+  }
+
+  main .rv-file-name {
+    min-width: 10ch;
+  }
+
+  main .rv-message-head {
+    position: relative;
+    flex-wrap: wrap;
+    min-height: 24px;
+    padding-right: 24px;
+  }
+
+  main .rv-message-head > :is(.rv-author, .rv-muted) {
+    min-width: 0;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+  }
+
+  main .rv-message-head .rv-menu-trigger {
+    position: absolute;
+    top: 0;
+    right: 0;
   }
 
   main .rv-file-header > :is(.rv-button, .rv-viewed-toggle, .rv-muted:has(.rv-button)) {

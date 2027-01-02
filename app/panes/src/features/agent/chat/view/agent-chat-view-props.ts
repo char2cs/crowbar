@@ -25,6 +25,7 @@ export interface AgentChatViewProps {
   headerClearancePx?: number
   transcriptHeaderClearancePx?: number
   blankSignpost?: ReactNode
+  terminalFoot?: HTMLElement | null
   provider: string
   model: string
   effort: string

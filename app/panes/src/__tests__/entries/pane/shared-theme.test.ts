@@ -11,10 +11,12 @@ describe('sharedTheme', () => {
     const heard = vi.fn()
 
     sharedTheme(
-      shellThatSends({ 'theme-type': 'dark', brand: '#98a86a', muted: '#a3a39e', radius: '10px' }),
+      shellThatSends({ brand: '#98a86a', surface: '#253a4d', raised: '#324558', muted: '#a3a39e' }),
     ).onTheme(heard)
 
-    expect(heard.mock.calls).toEqual([[{ 'theme-type': 'dark', brand: '#98a86a' }]])
+    expect(heard.mock.calls).toEqual([
+      [{ brand: '#98a86a', surface: '#253a4d', raised: '#324558' }],
+    ])
   })
 
   it('stops listening to the shell', () => {

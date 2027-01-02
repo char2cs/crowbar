@@ -24,6 +24,7 @@ const EXPANSION_LINE_COUNT = 20
 export function reviewCodeViewOptions(
   diffStyle: 'split' | 'unified',
   loadDiffFiles: (fileDiff: FileDiffMetadata) => Promise<FileDiffLoadedFiles>,
+  diffHeaderHeight: number,
 ): CodeViewOptions<ReviewThread, undefined> {
   return {
     stickyHeaders: true,
@@ -32,6 +33,7 @@ export function reviewCodeViewOptions(
     enableLineSelection: true,
     enableGutterUtility: true,
     diffStyle,
+    itemMetrics: { diffHeaderHeight },
     unsafeCSS: FILE_CARD_CSS,
     layout: { paddingTop: FILE_CARD_GAP, paddingBottom: FILE_CARD_GAP, gap: FILE_CARD_GAP },
     loadDiffFiles,

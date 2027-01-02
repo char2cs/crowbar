@@ -1,4 +1,4 @@
-use gpui::{Context, Window};
+use gpui::{App, Context, Window};
 use sheet::Answer;
 
 use crate::phone::shown::phone_view::PhoneView;
@@ -13,7 +13,7 @@ impl PhoneView {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
-        let is_kept = self.is_kept_from_the_pages(answer);
+        let is_kept = self.is_kept_from_the_pages(answer, cx);
         self.tell_what_covers(answer, window, cx);
         if is_kept {
             return;
@@ -29,6 +29,7 @@ impl PhoneView {
             },
             Answer::Surroundings { .. } => self.follow_the_device(answer, window, cx),
             Answer::NewThread | Answer::Picture { .. } => self.tell_threads(answer, cx),
+            Answer::ScrollToTop => self.scroll_to_the_top(window, cx),
             Answer::Escape => self.stage.update(cx, |stage, cx| stage.escape(window, cx)),
             Answer::DismissNote { id } => self.dismiss_note(id, cx),
             Answer::PressHeaderButton { id } => self.press_in_a_header(id, window, cx),
@@ -83,9 +84,13 @@ impl PhoneView {
     fn is_kept_from_the_pages(
         &self,
         answer: &Answer,
+        cx: &App,
     ) -> bool {
-        let is_for_a_page = matches!(answer, Answer::NewThread | Answer::Shortcut { .. });
-        let is_covered = is_for_a_page && self.is_covered();
+        let is_for_a_page = matches!(
+            answer,
+            Answer::NewThread | Answer::Shortcut { .. } | Answer::ScrollToTop
+        );
+        let is_covered = is_for_a_page && self.is_covered(cx);
         is_covered || self.is_for_a_panel(answer)
     }
 

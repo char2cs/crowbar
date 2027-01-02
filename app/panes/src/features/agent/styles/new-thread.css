@@ -78,7 +78,7 @@
   opacity: 0.6 !important;
 }
 
-.new-thread .thread-files {
+:is(.new-thread, .dock) .thread-files {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
@@ -86,7 +86,7 @@
   padding: 0 28px 14px;
   list-style: none;
 }
-.new-thread .thread-files li {
+:is(.new-thread, .dock) .thread-files li {
   display: flex;
   align-items: center;
   gap: 4px;
@@ -97,10 +97,19 @@
   border-radius: 99px;
   font-size: calc(12px * var(--app-ui-scale));
 }
-.new-thread .thread-files span {
+:is(.new-thread, .dock) .thread-files span {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.thread-files em {
+  flex: none;
+  font-style: normal;
+  color: var(--muted-foreground);
+}
+.agent-chat .dock .thread-files {
+  padding: 0 0 8px;
 }
 
 .new-thread .thread-bar {
@@ -116,6 +125,9 @@
 }
 .new-thread .thread-bar[data-touch] {
   row-gap: 8px;
+}
+.new-thread .thread-fields {
+  display: contents;
 }
 .new-thread .thread-actions {
   display: flex;

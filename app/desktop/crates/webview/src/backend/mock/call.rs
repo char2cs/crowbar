@@ -29,6 +29,10 @@ pub enum Call {
         id: Id,
         amount: f32,
     },
+    LieUnderACard {
+        id: Id,
+        side: Option<platform::CardSide>,
+    },
     SetTouches {
         id: Id,
         touches: platform::Touches,

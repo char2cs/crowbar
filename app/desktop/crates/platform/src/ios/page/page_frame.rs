@@ -1,3 +1,6 @@
+mod card_shadow;
+mod page_look;
+
 use block2::{RcBlock, StackBlock};
 use objc2::rc::Retained;
 use objc2::{MainThreadMarker, MainThreadOnly as _};
@@ -7,6 +10,7 @@ use raw_window_handle::{HandleError, HasWindowHandle, WindowHandle};
 
 use crate::intent::keyboard::keyboard_motion::KeyboardMotion;
 use crate::ios::page::keyboard_curve::options;
+use crate::ios::page::page_frame::card_shadow::CardShadow;
 use crate::ios::page::page_place::PagePlace;
 use crate::ios::page::uikit_parent::UikitParent;
 
@@ -15,6 +19,7 @@ pub struct PageFrame {
     pub(super) seen: Retained<UIView>,
     pub(in crate::ios) page: UikitParent,
     pub(super) shade: Retained<UIView>,
+    pub(super) card: CardShadow,
     pub(in crate::ios) main_thread: MainThreadMarker,
 }
 
@@ -25,7 +30,7 @@ impl PageFrame {
         main_thread: MainThreadMarker,
     ) -> Self {
         let bare = || UIView::initWithFrame(UIView::alloc(main_thread), CGRect::ZERO);
-        let (seen, page, shade) = (bare(), bare(), bare());
+        let (seen, page, shade, card) = (bare(), bare(), bare(), bare());
         seen.setClipsToBounds(true);
         shade.setBackgroundColor(Some(&UIColor::blackColor()));
         shade.setAlpha(0.0);
@@ -34,12 +39,14 @@ impl PageFrame {
             UIViewAutoresizing::FlexibleWidth | UIViewAutoresizing::FlexibleHeight,
         );
         seen.addSubview(&page);
+        seen.addSubview(&card);
         seen.addSubview(&shade);
         lay(&seen, parent.view());
         Self {
             seen,
             page: UikitParent::of(page),
             shade,
+            card: CardShadow::of(card),
             main_thread,
         }
     }

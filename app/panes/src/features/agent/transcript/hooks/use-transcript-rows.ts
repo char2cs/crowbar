@@ -13,6 +13,7 @@ import type { TranscriptItem } from '@/features/agent/stores/item/transcript-ite
 import type { UserItem } from '@/features/agent/stores/item/dialogue/user-item'
 import { placesOf, samePlace } from '@/features/agent/transcript/lib/layout/row-places'
 import type { RowPlace } from '@/features/agent/transcript/rows/row-place'
+import { isPhone } from '@/lib/shell/platform'
 
 export const NO_OUTBOX: OutboxItem[] = []
 
@@ -74,7 +75,7 @@ function reusedPlaces(next: Map<string, RowPlace>, cached: Map<string, RowPlace>
 }
 
 function useRowPlaces({ chatId, rows, itemOf, working }: PlacesQuery): Map<string, RowPlace> {
-  const fromStart = useChatStore((s) => !s.feeds[chatId]?.from)
+  const fromStart = useChatStore((s) => !s.feeds[chatId]?.from) && !isPhone()
   const cache = useRef(new Map<string, RowPlace>())
   return useMemo(() => {
     const next = placesOf({ ids: rows, itemOf, working, fromStart })

@@ -82,11 +82,7 @@ impl View {
             return vec![Line::Loading; LOADING];
         }
         let title = self.title(&spot.space, id, &tree.rows);
-        let is_heading = |line: &Line| matches!(line, Line::Heading { .. });
-        let empty = rows
-            .iter()
-            .all(is_heading)
-            .then(|| Line::Note(NO_THREADS.to_owned()));
+        let empty = rows.is_empty().then(|| Line::Note(NO_THREADS.to_owned()));
         title.into_iter().chain(rows).chain(empty).collect()
     }
 
@@ -186,19 +182,14 @@ mod tests {
     type Case = (Vec<Row>, &'static [&'static str]);
 
     #[gpui::test]
-    fn only_a_page_with_nothing_but_branches_says_there_are_no_threads(cx: &mut TestAppContext) {
-        let empty = vec![
-            repository("crowbar", "crowbar"),
-            branch("main", "main"),
-            branch("returns", "feature/returns"),
-        ];
-        let beneath = thread("refunds", 2, "Partial refunds");
-        let beside = thread("refunds", 1, "Partial refunds");
-        let held = |row| empty.iter().cloned().chain([row]).collect();
+    fn only_a_page_with_no_row_at_all_says_there_are_no_threads(cx: &mut TestAppContext) {
+        let empty = vec![repository("crowbar", "crowbar")];
+        let with = |row: Row| empty.iter().cloned().chain([row]).collect();
+        let refunds = |depth| thread("refunds", depth, "Partial refunds");
         let cases: [Case; 3] = [
             (empty.clone(), &[NO_THREADS]),
-            (held(beneath), &[]),
-            (held(beside), &[]),
+            (with(branch("main", "main")), &[]),
+            (with(refunds(1)), &[]),
         ];
         let mut screen = Screen::at_home(cx);
         screen.press("row home crowbar");

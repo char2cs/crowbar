@@ -64,7 +64,7 @@ impl CodePage {
             .overflow_x_scroll()
             .track_scroll(&self.bar.scroll)
             .children(tabs.map(|tab| tab.draw(window, cx)));
-        let bar = color_of(&Theme::of(window, cx).palette(Surface::Window));
+        let bar = color_of(&Theme::of(window, cx));
         let tabs = div()
             .relative()
             .flex_1()

@@ -41,6 +41,33 @@ final class CapsuleViewTests: XCTestCase {
     XCTAssertEqual(capsule.card.frame.midX, request.frame.rect.midX, accuracy: 0.5)
     let name = capsule.words.name
     XCTAssertGreaterThanOrEqual(name.frame.width, name.intrinsicContentSize.width)
+    let height = capsule.card.frame.height
+    stage.size(.accessibilityExtraExtraExtraLarge)
+    XCTAssertGreaterThan(capsule.card.frame.height, height)
+    XCTAssertEqual(capsule.card.frame.minY, request.frame.rect.minY, accuracy: 0.5)
+    XCTAssertLessThanOrEqual(capsule.card.frame.width, request.frame.rect.width)
+  }
+
+  @MainActor
+  func testItIsAsHighAsItsRoomUntilTheTextIsLargerThanUsual() throws {
+    let stage = Stage.lit()
+    let capsule = CapsuleView(over: stage.view, strip: nil)
+    let request: CapsuleRequest = try Contract.read("requests", "capsule")
+    capsule.show(request)
+    let usual: [UIContentSizeCategory] = [.extraSmall, .small, .medium, .large]
+    for size in usual {
+      stage.size(size)
+      XCTAssertEqual(capsule.card.frame.height, request.frame.rect.height, "\(size)")
+    }
+    let larger: [UIContentSizeCategory] = [
+      .extraLarge, .extraExtraLarge, .extraExtraExtraLarge, .accessibilityExtraLarge,
+    ]
+    var before = request.frame.rect.height
+    for size in larger {
+      stage.size(size)
+      XCTAssertGreaterThan(capsule.card.frame.height, before, "\(size)")
+      before = capsule.card.frame.height
+    }
   }
 
   @MainActor

@@ -10,8 +10,16 @@ import { isDraftThread } from '@/review/thread/composer/use-thread-draft'
 import type { ReviewThread } from '@/review/thread/review-thread'
 import type { PatchState } from '@/review/window/plan/patch-state'
 import { useReviewPatchWindow } from '@/review/window/use-review-patch-window'
+import { useFileHeaderHeight } from './use-file-header-height'
 import { useLoadDiffFiles } from './use-load-diff-files'
 import { useReviewPieces } from './use-review-pieces'
+
+interface OptionsSource {
+  wsId: string
+  commit: string | undefined
+  diffStyle: 'split' | 'unified'
+  headerHeight: number
+}
 
 interface HeaderSource extends FileHeaderActions {
   list: PieceList
@@ -43,13 +51,12 @@ function useHeaderRenderer({ list, patchStates, toggleViewed, reveal, retry }: H
   )
 }
 
-function useSurfaceOptions(
-  wsId: string,
-  commit: string | undefined,
-  diffStyle: 'split' | 'unified',
-) {
+function useSurfaceOptions({ wsId, commit, diffStyle, headerHeight }: OptionsSource) {
   const loadDiffFiles = useLoadDiffFiles(wsId, commit)
-  return useMemo(() => reviewCodeViewOptions(diffStyle, loadDiffFiles), [diffStyle, loadDiffFiles])
+  return useMemo(
+    () => reviewCodeViewOptions(diffStyle, loadDiffFiles, headerHeight),
+    [diffStyle, loadDiffFiles, headerHeight],
+  )
 }
 
 export function useReviewSurface(props: ReviewCodeViewProps) {
@@ -70,7 +77,8 @@ export function useReviewSurface(props: ReviewCodeViewProps) {
     onMeasured: measure,
   })
   const { patchStates, reveal, retry } = patchWindow
-  const options = useSurfaceOptions(wsId, commit, diffStyle)
+  const headerHeight = useFileHeaderHeight()
+  const options = useSurfaceOptions({ wsId, commit, diffStyle, headerHeight })
   const renderHeader = useHeaderRenderer({ list, patchStates, toggleViewed, reveal, retry })
-  return { binaries, annotations, patchWindow, options, renderHeader }
+  return { binaries, annotations, patchWindow, options, headerHeight, renderHeader }
 }

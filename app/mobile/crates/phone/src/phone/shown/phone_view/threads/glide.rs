@@ -8,7 +8,7 @@ use crate::phone::shown::phone_view::PhoneView;
 
 const NOBODY: TouchId = TouchId(u64::MAX);
 
-fn stop(
+pub(super) fn stop(
     window: &mut Window,
     cx: &mut App,
 ) {
@@ -55,7 +55,7 @@ impl PhoneView {
         if moved == Point::default() {
             return true;
         }
-        if self.is_covered() {
+        if self.is_covered(cx) {
             return false;
         }
         let across = event.position.x.into();

@@ -35,7 +35,7 @@ final class Interface {
     let say = wire.say
     let answers = Answers(ask: wire.ask)
     self.window = window
-    covers = Covers(over: host)
+    covers = Self.covers(over: host, say: say)
     camera = Camera(in: view, source: source, say: say)
     picks = Picks(over: covers, say: say)
     let art = SheetArt(look: look, symbols: symbols)
@@ -61,6 +61,16 @@ final class Interface {
       SurroundingsView(in: view, say: say),
       Presence(say: say),
     ]
+  }
+
+  private static func covers(
+    over host: UIViewController,
+    say: @escaping Message.Say
+  ) -> Covers {
+    let covers = Covers(over: host)
+    let statusBar = StatusBar(over: host.view, say: say)
+    covers.uncovered = { statusBar.scrollsToTop = $0 }
+    return covers
   }
 
   func follow(_ request: LookRequest) {

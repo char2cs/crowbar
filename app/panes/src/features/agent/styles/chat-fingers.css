@@ -20,6 +20,107 @@
   max-height: 132px;
 }
 
+.agent-chat-pane[data-touch] .agent-chat .bubble :is(h1, h2, h3) {
+  margin: 0;
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: 600;
+  line-height: inherit;
+}
+.agent-chat-pane[data-touch] .agent-chat .bubble .agent-prose > * + * {
+  margin-top: 8px;
+}
+
+.agent-chat-pane[data-touch] .agent-chat :is(.tools, .tools .tool-call-summary, .reasoning-toggle) {
+  font-size: calc(14.5px * var(--app-ui-scale));
+}
+.agent-chat-pane[data-touch]
+  .agent-chat
+  .tool-row:not(:has(> .tool-row-toggle))
+  .tool-call-summary {
+  min-height: calc(30px * var(--app-ui-scale));
+}
+.agent-chat-pane[data-touch] .agent-chat .tools .tool-call-subject {
+  font-size: calc(13px * var(--app-ui-scale));
+}
+.agent-chat-pane[data-touch] .agent-chat .tool-call-summary :is(.tool-glyph, .kind svg) {
+  width: calc(15px * var(--app-ui-scale));
+  height: calc(15px * var(--app-ui-scale));
+}
+
+.agent-chat-pane[data-touch] .agent-chat :is(.work-group, .activity) {
+  padding-bottom: 4px;
+}
+.agent-chat-pane[data-touch] .agent-chat .work-group-toggle,
+.agent-chat .activity[data-touch] .live-toggle {
+  height: auto;
+  min-height: calc(34px * var(--app-ui-scale));
+}
+.agent-chat-pane[data-touch] .agent-chat .work-group-toggle {
+  font-size: calc(15px * var(--app-ui-scale));
+  text-align: left;
+}
+.agent-chat-pane[data-touch] .agent-chat .work-group-toggle::after,
+.agent-chat .activity[data-touch] .live-toggle:enabled::after {
+  inset: -5px 0;
+}
+.agent-chat-pane[data-touch] .agent-chat .work-group-fold > div > :first-child {
+  margin-top: 5px;
+}
+.agent-chat-pane[data-touch] .agent-chat .work-group[data-handover] > .work-group-toggle {
+  animation-name: work-settle;
+}
+@keyframes work-settle {
+  from {
+    opacity: 0;
+  }
+}
+
+.agent-chat .activity .phone-line {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+  font-family: var(--font-heading);
+  font-size: calc(21px * var(--app-ui-scale));
+  line-height: calc(26px * var(--app-ui-scale));
+}
+.agent-chat .activity .phone-line .live-spinner {
+  --foreground: var(--primary);
+  width: calc(20px * var(--app-ui-scale));
+  height: calc(20px * var(--app-ui-scale));
+}
+.dark .agent-chat .activity .phone-line .live-spinner {
+  --foreground: color-mix(in srgb, var(--primary) 55%, white);
+}
+.agent-chat .activity .phone-line .verb {
+  background: none;
+  color: var(--foreground);
+  animation: none;
+}
+.agent-chat .activity .phone-line .verb:has(+ code) {
+  flex-shrink: 0;
+}
+.agent-chat .activity .phone-line code {
+  flex: 0 9 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: calc(13px * var(--app-ui-scale));
+}
+.agent-chat .activity .phone-line .timer {
+  flex: none;
+  font-family: var(--font-sans);
+  font-size: calc(15px * var(--app-ui-scale));
+  font-variant-numeric: tabular-nums;
+}
+.agent-chat .activity[data-touch] .reasoning-subtitle {
+  padding-left: calc(20px * var(--app-ui-scale) + 11px);
+  font-size: calc(14.5px * var(--app-ui-scale));
+}
+
 .agent-chat .docwrap[data-touch] {
   display: flex;
   flex-direction: column;
@@ -117,15 +218,14 @@
   font-size: calc(15px * var(--app-ui-scale));
   line-height: calc(21px * var(--app-ui-scale));
 }
-.new-thread .thread-actions {
+.new-thread .thread-bar[data-touch] {
   position: relative;
 }
 .new-thread .offline-reason {
   position: absolute;
-  right: 0;
+  inset-inline: 0;
   bottom: calc(100% + 14px);
-  width: max-content;
-  max-width: calc(100vw - 48px);
+  text-align: center;
   font-size: calc(13px * var(--app-ui-scale));
   color: var(--muted-foreground);
 }
@@ -147,11 +247,13 @@
 :root[data-platform='ios'] {
   overscroll-behavior: none;
 }
-@container chat (max-width: 500px) {
+@media (max-width: 500px) {
   :where(:root[data-platform='ios']) .agent-chat.new-thread {
     padding: 0;
     overflow: hidden;
   }
+}
+@container chat (max-width: 500px) {
   :where(:root[data-platform='ios']) .new-thread .thread-card {
     background: none;
     width: 100%;
@@ -181,7 +283,6 @@
     line-height: calc(38px * var(--app-ui-scale));
   }
   :where(:root[data-platform='ios']) .new-thread .thread-bar {
-    flex-wrap: nowrap;
     margin: 4px 12px 8px;
     min-height: 54px;
     padding: 4px;
@@ -204,8 +305,35 @@
   :where(:root[data-platform='ios']) .new-thread .thread-bar .selpos {
     max-width: 60%;
   }
+  :where(:root[data-platform='ios'])
+    .new-thread
+    .thread-fields:is(
+      :has([data-footer-field] ~ [data-footer-field]),
+      :has(> .chip):has([data-footer-field]),
+      :has([role='status'])
+    ) {
+    display: flex;
+    flex: 1 0 100%;
+    flex-wrap: wrap;
+    gap: 4px;
+    order: -1;
+  }
+  :where(:root[data-platform='ios']) .new-thread .thread-bar .thread-fields > .chip {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
 }
 @container chat (max-width: 360px) {
+  :where(:root[data-platform='ios']) .new-thread .thread-fields {
+    display: flex;
+    flex: 1 0 100%;
+    flex-wrap: wrap;
+    gap: 4px;
+    order: -1;
+  }
+  :where(:root[data-platform='ios']) .new-thread .thread-bar .selpos {
+    max-width: none;
+  }
   .agent-chat .underbar[data-touch] > .place {
     display: none;
   }

@@ -1,7 +1,7 @@
 import { createElement } from 'react'
 import { setDevice } from '@/__tests__/__fixtures__/shell/set-device'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { WorkspaceStoreContext } from '@/features/workspace/stores/registry/workspace-context'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { heldScopes } from '@/__tests__/__fixtures__/daemon/stream-daemon'
@@ -442,6 +442,51 @@ describe('AgentChatPane view toggle', () => {
       'true',
     )
     expect(screen.getByTestId('xterm')).toHaveAttribute('data-session-id', 'pty1')
+  })
+
+  describe('a thread’s terminal on a phone', () => {
+    const surface = (name: 'terminal' | 'chat') => screen.getByTestId(`agent-${name}-surface`)
+    const tab = (name: RegExp) => screen.getByRole('tab', { name })
+    const bars = () => [...document.querySelectorAll<HTMLElement>('.underbar')]
+
+    beforeEach(() => setDevice('phone'))
+    afterEach(() => setDevice('computer'))
+
+    it.each([
+      ['a running session', () => liveChat({ id: 'c1', runnerId: 'r1', pty: 'pty1' }), 'r1'],
+      ['a session that ended', () => dormantChat({ id: 'c1' }), ''],
+    ])(
+      'moves the chat’s bar under the terminal of %s, and back again',
+      async (_case, chat, runner) => {
+        seedFeed('c1', spokenIn('c1'))
+        const store = seedWorkspace([chat()])
+        await renderPane(store, openChatPane(store, 'c1', runner))
+        expect(surface('chat')).toContainElement(tab(/^chat$/i))
+
+        await act(async () => fireEvent.click(tab(/^terminal$/i)))
+
+        expect(bars()).toHaveLength(1)
+        expect(surface('terminal')).toContainElement(bars()[0])
+        expect(surface('terminal')).toContainElement(tab(/^terminal$/i))
+        expect(tab(/^terminal$/i)).toHaveAttribute('aria-selected', 'true')
+
+        await act(async () => fireEvent.click(tab(/^chat$/i)))
+
+        expect(bars()).toHaveLength(1)
+        expect(surface('chat')).toContainElement(bars()[0])
+      },
+    )
+
+    it('has its bar in place before anything was said or started', async () => {
+      const store = seedWorkspace([dormantChat({ id: 'c1' })])
+      await renderPane(store, openChatPane(store, 'c1', ''))
+
+      await act(async () => fireEvent.click(tab(/^terminal$/i)))
+
+      expect(screen.getByTestId('pane-resume')).toBeInTheDocument()
+      expect(surface('terminal')).toContainElement(bars()[0])
+      expect(surface('terminal')).toContainElement(tab(/^terminal$/i))
+    })
   })
 
   describe('React chat presentation', () => {

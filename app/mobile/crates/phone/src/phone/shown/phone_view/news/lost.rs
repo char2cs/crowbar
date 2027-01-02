@@ -16,7 +16,9 @@ impl PhoneView {
         &mut self,
         cx: &mut Context<'_, Self>,
     ) {
-        let host = self.chosen_host().filter(|_| self.arrival.is_none());
+        let host = self
+            .chosen_host()
+            .filter(|_| self.shown_arrival(cx).is_none());
         let was = self.outage.take();
         let is_told = was.as_ref().and_then(Outage::link).is_some();
         let said = was.as_ref().and_then(said);
