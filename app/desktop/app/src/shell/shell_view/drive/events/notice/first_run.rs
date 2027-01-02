@@ -266,6 +266,12 @@ mod tests {
             .collect()
     }
 
+    async fn created(daemon: &FakeDaemon) {
+        while created_with(daemon).is_empty() {
+            tokio::task::yield_now().await;
+        }
+    }
+
     fn primary(opened: &mut Opened) -> gpui::Hsla {
         opened.window.update(|window, cx| {
             ui::Theme::of(window, cx)
@@ -288,11 +294,7 @@ mod tests {
         let picked = primary(&mut opened);
         assert_ne!(picked, plain, "a colour was picked");
         click(&mut opened, "oobe-start");
-        opened.streams.block_on(async {
-            while created_with(&daemon).is_empty() {
-                tokio::task::yield_now().await;
-            }
-        });
+        opened.streams.block_on(created(&daemon));
         let themes = created_with(&daemon);
         assert_eq!(themes.len(), 1);
         let shell = opened.shell.clone();

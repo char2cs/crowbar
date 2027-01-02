@@ -154,20 +154,24 @@ impl ShellView {
         }
     }
 
+    fn send_theme(
+        &self,
+        space: &str,
+        theme: &SpaceTheme,
+    ) -> Result<(), sidebar::Error> {
+        let theme = store::theme_text(theme)?;
+        let project = ProjectId::from(space);
+        let commands = self.data.commands(store::Follower::MAIN);
+        commands.dispatch(Command::SetSpaceTheme { project, theme })
+    }
+
     fn keep_theme(
         &mut self,
         space: &str,
         theme: &SpaceTheme,
         cx: &mut Context<'_, Self>,
     ) {
-        let commands = self.data.commands(store::Follower::MAIN);
-        let sent = store::theme_text(theme).and_then(|theme| {
-            commands.dispatch(Command::SetSpaceTheme {
-                project: ProjectId::from(space),
-                theme,
-            })
-        });
-        if let Err(error) = sent {
+        if let Err(error) = self.send_theme(space, theme) {
             let notice = (ToastKind::Error, error.to_string());
             self.show_notice(NoticeKey::Command, notice, cx);
         }

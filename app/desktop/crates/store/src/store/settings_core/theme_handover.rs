@@ -23,17 +23,31 @@ impl SettingsCore {
 
     async fn hand_over_while_held(self: Arc<Self>) {
         let mut known = Roster::default();
-        while !held_themes::of(&locked(&self.values)).is_empty() {
-            let moved = self.hub.until(|state| known.moved_in(state)).await;
-            let Some(now) = moved else {
-                return;
-            };
-            for host in now.ready_since(&known) {
-                self.handle.spawn(Arc::clone(&self).hand_to(host));
-            }
-            self.forget_themes(|space| now.has_lost(space));
+        while let Some(now) = self.next_roster(&known).await {
+            self.serve(&now, &known);
             known = now;
         }
+    }
+
+    async fn next_roster(
+        &self,
+        known: &Roster,
+    ) -> Option<Roster> {
+        if held_themes::of(&locked(&self.values)).is_empty() {
+            return None;
+        }
+        self.hub.until(|state| known.moved_in(state)).await
+    }
+
+    fn serve(
+        self: &Arc<Self>,
+        now: &Roster,
+        known: &Roster,
+    ) {
+        for host in now.ready_since(known) {
+            self.handle.spawn(Arc::clone(self).hand_to(host));
+        }
+        self.forget_themes(|space| now.has_lost(space));
     }
 
     async fn hand_to(
@@ -46,23 +60,23 @@ impl SettingsCore {
         };
         let held = held_themes::of(&locked(&self.values));
         for (space, theme) in held.into_iter().filter(|held| spaces.contains(&held.0)) {
-            match client.send(offer(&space, &theme)).await {
-                Ok(_) => self.forget_themes(|held| held == space),
-                Err(refusal) => self.keep_or_drop(&space, &refusal),
-            }
+            let answer = client.send(offer(&space, &theme)).await;
+            self.settle(&space, answer.err().as_ref());
         }
     }
 
-    fn keep_or_drop(
+    fn settle(
         &self,
         space: &str,
-        refusal: &daemonapi::Error,
+        refusal: Option<&daemonapi::Error>,
     ) {
-        if is_final(refusal) {
-            tracing::warn!(%space, %refusal, "the theme of a space was dropped");
-            return self.forget_themes(|held| held == space);
+        let is_over = refusal.is_none_or(is_final);
+        if let Some(refusal) = refusal {
+            tracing::warn!(%space, %refusal, is_over, "the theme of a space was not taken");
         }
-        tracing::warn!(%space, %refusal, "the theme of a space was not handed over yet");
+        if is_over {
+            self.forget_themes(|held| held == space);
+        }
     }
 
     fn forget_themes(
@@ -155,16 +169,22 @@ mod tests {
         vec![(path.to_owned(), Some(json!({"offeredTheme": theme})))]
     }
 
+    async fn polled(is_so: impl Fn() -> bool) {
+        while !is_so() {
+            tokio::task::yield_now().await;
+        }
+    }
+
+    async fn until(is_so: impl Fn() -> bool) -> bool {
+        tokio::time::timeout(DEADLINE, polled(is_so)).await.is_ok()
+    }
+
     async fn kept_is(
         rig: &SettingsRig,
         wanted: &Value,
     ) {
-        let waited = tokio::time::timeout(DEADLINE, async {
-            while kept(rig) != *wanted {
-                tokio::task::yield_now().await;
-            }
-        });
-        assert!(waited.await.is_ok(), "{} is not {wanted}", kept(rig));
+        let is_kept = until(|| kept(rig) == *wanted).await;
+        assert!(is_kept, "{} is not {wanted}", kept(rig));
     }
 
     fn kept(rig: &SettingsRig) -> Value {
@@ -174,13 +194,23 @@ mod tests {
     }
 
     async fn heard(daemon: &FakeDaemon) {
-        let waited = tokio::time::timeout(DEADLINE, async {
-            while offered(daemon).is_empty() {
-                tokio::task::yield_now().await;
-            }
-        });
-        assert!(waited.await.is_ok(), "nothing was offered");
+        let is_offered = until(|| !offered(daemon).is_empty()).await;
+        assert!(is_offered, "nothing was offered");
         tokio::task::yield_now().await;
+    }
+
+    type Case = (&'static [(&'static str, &'static str)], u16);
+
+    async fn handed_over_from(
+        themes: &[(&str, &str)],
+        status: u16,
+    ) {
+        let far = FakeDaemon::shared();
+        far.answer(("PATCH", FAR), status, r#"{"success":false,"error":"no"}"#);
+        let rig = launch(&held(themes), vec![far_on(&far, LinkState::Live)]);
+        kept_is(&rig, &handed_over()).await;
+        assert_eq!(offered(&far).len(), themes.len());
+        assert_eq!(offered(&rig.daemon), []);
     }
 
     #[tokio::test]
@@ -220,23 +250,12 @@ mod tests {
         kept_is(&rig, &handed_over()).await;
     }
 
-    #[tokio::test]
-    async fn a_theme_no_computer_can_ever_take_is_dropped() {
-        for status in [400, 404] {
-            let far = FakeDaemon::shared();
-            far.answer(("PATCH", FAR), status, r#"{"success":false,"error":"no"}"#);
-            let hosts = vec![far_on(&far, LinkState::Live)];
-            let rig = launch(&held(&[("bp", FAINT)]), hosts);
-            kept_is(&rig, &handed_over()).await;
-        }
-    }
-
-    #[tokio::test]
-    async fn settings_without_themes_offer_nothing_and_an_empty_key_goes() {
-        for stored in [handed_over(), held(&[])] {
-            let rig = launch(&stored, Vec::new());
-            kept_is(&rig, &handed_over()).await;
-            assert_eq!(offered(&rig.daemon), []);
+    #[test]
+    fn what_no_computer_can_ever_take_is_dropped_and_an_empty_key_goes() {
+        const CASES: [Case; 3] = [(&[("bp", FAINT)], 400), (&[("bp", FAINT)], 404), (&[], 200)];
+        let runtime = tokio::runtime::Runtime::new().expect("a runtime");
+        for (themes, status) in CASES {
+            runtime.block_on(handed_over_from(themes, status));
         }
     }
 }

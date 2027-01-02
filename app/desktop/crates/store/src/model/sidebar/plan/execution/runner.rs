@@ -11,16 +11,12 @@ use crate::model::live::fleet::catalog as providers;
 use crate::model::live::{Outcome, OutcomeSink};
 use crate::model::sidebar::plan::Plan;
 use crate::model::sidebar::plan::execution::outcome::after::After;
+use crate::model::sidebar::plan::execution::runner::begun::Begun;
 
 mod approval;
+mod begun;
 mod hold;
 mod host_unanswered;
-
-#[derive(Debug)]
-pub(crate) struct Begun {
-    plan: Plan,
-    ticket: Option<u64>,
-}
 
 pub(crate) fn begin(
     hub: &Hub,

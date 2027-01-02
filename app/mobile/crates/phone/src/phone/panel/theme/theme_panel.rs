@@ -31,8 +31,10 @@ pub struct ThemePanel {
 impl ThemePanel {
     #[must_use]
     pub fn new(
-        (settings, voice): (Rc<dyn Backend>, Rc<dyn Voice>),
-        (places, sink): (Rc<dyn Source>, Rc<dyn Sink>),
+        settings: Rc<dyn Backend>,
+        voice: Rc<dyn Voice>,
+        places: Rc<dyn Source>,
+        sink: Rc<dyn Sink>,
     ) -> Self {
         Self {
             settings,
@@ -203,8 +205,10 @@ mod tests {
         let spoken = Rc::new(Spoken::default());
         let desk = Rc::new(Desk::of(DemoShell::rich()));
         let mut panel = ThemePanel::new(
-            (Rc::new(backend.clone()), Rc::clone(&spoken) as _),
-            (Rc::clone(&desk) as _, Rc::clone(&desk) as _),
+            Rc::new(backend.clone()),
+            Rc::clone(&spoken) as _,
+            Rc::clone(&desk) as _,
+            Rc::clone(&desk) as _,
         );
         panel.open(ThemeOpening {
             space: SPACE.into(),

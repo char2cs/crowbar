@@ -19,6 +19,7 @@ use crate::model::sidebar::plan::{
     mutation::edit as plan_edit,
     mutation::operation_retry as plan_retry,
     mutation::relocate as plan_move,
+    mutation::space_edit as plan_space,
     row_action as plan_row,
 };
 use crate::model::sidebar::reads::active_project;
@@ -121,6 +122,16 @@ fn creation(
             let row = within.as_ref().map(sidebar::RowId::as_str);
             plan_folder::named_folder(state, (row, Some(space)), id, name)
         },
+        other => space(files, other, id),
+    }
+}
+
+fn space(
+    files: &dyn Files,
+    command: &Command,
+    id: &str,
+) -> Result<Plan, PlanError> {
+    match command {
         Command::CreateSpace { name, folder, host } => {
             Ok(plan_create::space((name, folder), host, id))
         },
@@ -129,7 +140,10 @@ fn creation(
             folder,
             host,
             theme,
-        } => Ok(plan_create::themed_space((name, folder, theme), host, id)),
+        } => {
+            let plan = plan_create::space((name, folder), host, id);
+            Ok(plan_create::themed(plan, theme))
+        },
         Command::CreateSpaceWithIcon {
             name,
             folder,
@@ -150,13 +164,13 @@ fn edit(
     command: &Command,
 ) -> Result<Plan, PlanError> {
     match command {
-        Command::DeleteProject(project) => plan_edit::remove_project(state, project),
+        Command::DeleteProject(project) => plan_space::remove_project(state, project),
         Command::Rename { row, name } => plan_edit::rename(state, (row.as_str(), name)),
         Command::RenameProject { project, name } => {
-            plan_edit::rename_project(state, (project, name))
+            plan_space::rename_project(state, (project, name))
         },
         Command::SetSpaceTheme { project, theme } => {
-            plan_edit::theme_project(state, (project, theme))
+            plan_space::theme_project(state, (project, theme))
         },
         Command::CommitRemoval(row) => plan_edit::remove(state, row),
         Command::RetryOperation(operation) => plan_retry::retry_operation(state, operation),

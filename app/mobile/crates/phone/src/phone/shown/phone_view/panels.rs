@@ -27,8 +27,10 @@ impl Panels {
         Self {
             settings: SettingsPanel::new(source, Rc::clone(voice)),
             theme: ThemePanel::new(
-                (backend, Rc::clone(voice)),
-                (Rc::clone(&ports.places), Rc::clone(&ports.sink)),
+                backend,
+                Rc::clone(voice),
+                Rc::clone(&ports.places),
+                Rc::clone(&ports.sink),
             ),
             approval: None,
         }

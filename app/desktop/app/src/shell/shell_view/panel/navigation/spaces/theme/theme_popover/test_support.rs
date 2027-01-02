@@ -113,14 +113,12 @@ impl Rig {
 
     pub(super) fn hear_the_refusal(&mut self) {
         let said = self.notices();
-        for _ in 0..PATIENCE {
+        let is_said = (0..PATIENCE).any(|_| {
             self.opened.streams.block_on(tokio::task::yield_now());
             self.opened.window.run_until_parked();
-            if self.notices() > said {
-                return;
-            }
-        }
-        panic!("nothing was said");
+            self.notices() > said
+        });
+        assert!(is_said, "nothing was said");
     }
 
     pub(super) fn edit_theme(&mut self) {
