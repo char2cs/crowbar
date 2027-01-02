@@ -4,6 +4,7 @@ import { flushSync } from 'react-dom'
 import { PlateController } from 'platejs/react'
 import { Card } from '@/components/ui/card/card'
 import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
+import { AgentChatView } from '@/features/agent/chat/view/agent-chat-view'
 import { ChatDock } from '@/features/agent/chat/dock/chat-dock'
 import { DndScope } from '@/features/agent/chat/dock/dnd-scope'
 import { DraftAttachments } from '@/features/agent/composer/attach/staged/draft-attachments'
@@ -15,11 +16,14 @@ import { DraftChatPane } from '@/features/agent/pane/draft-chat-pane'
 import { applyFeedFrame } from '@/features/agent/stores/feed/feed-folds'
 import { chatStore } from '@/features/agent/stores/chat-store'
 import type { AskItem } from '@/features/agent/stores/item/work/ask-item'
+import { createWorkspaceStore } from '@/features/workspace/stores/workspace-store'
+import { WorkspaceStoreContext } from '@/features/workspace/stores/registry/workspace-context'
 import { AgentTerminalFoot } from '@/features/agent/terminal/agent-terminal-foot'
 import { AgentTerminalWaitBanner } from '@/features/agent/terminal/agent-terminal-wait-banner'
 import { FirstTurnDivider } from '@/features/agent/transcript/first-turn-divider'
 import { useAgentProvidersStore } from '@/features/settings/stores/agent-providers-store'
 import { getOrCreateHostRuntime } from '@/features/hosts/host-runtime-registry'
+import { projectDTO, putEntities } from '@/__tests__/__fixtures__/entities/sidebar-entities'
 import '@/features/agent/styles/agent-chat.css'
 import '@/features/agent/styles/terminal-foot.css'
 
@@ -256,9 +260,61 @@ function NewThreadList() {
   )
 }
 
+const isChat = (name: string) => name.startsWith('chat')
+
+function Chat({ chatId }: { chatId: string }) {
+  return (
+    <WorkspaceStoreContext.Provider value={createWorkspaceStore('w1')}>
+      <PlateController>
+        <div className="agent-chat-pane chat" data-touch style={{ height: '100%' }}>
+          <AgentChatView
+            wsId="w1"
+            chatId={chatId}
+            providerId="claude"
+            provider="claude"
+            providers={[provider]}
+            model=""
+            effort=""
+            presentation="chat"
+            live
+            canSend
+            active
+            visible
+            isActivePane
+            splitEnabled={false}
+            onOpenTerminal={noop}
+            onSelectionChange={noop}
+            onSelectPresentation={noop}
+          />
+        </div>
+      </PlateController>
+    </WorkspaceStoreContext.Provider>
+  )
+}
+
+function seedChat(chatId: string) {
+  putEntities('space', [projectDTO({ id: 'w1' })])
+  const row = ledger(chatId)
+  const message = { requestId: 'q1', text: 'and then the tests' }
+  const started = { ...message, requestId: 'p1', text: 'fix it', origin: 'crowbar' }
+  row('user_message', started)
+  row('turn_started', { provider: 'claude', requestId: 'p1' }, { turnId: 'turn-1' })
+  if (chatId === 'chat failed') {
+    row('turn_ended', { status: 'done' }, { turnId: 'turn-1' })
+    row('user_message', { ...message, origin: 'crowbar' })
+    row('prompt_settled', { requestId: 'q1', consumed: false, reason: 'lost' })
+  }
+  if (chatId === 'chat queued' || chatId === 'chat paused') row('prompt_queued', message)
+  if (chatId === 'chat paused') row('queue', { phase: 'held', reason: 'stopped' })
+  applyFeedFrame(chatId, { type: 'ready', epoch: 'page' })
+  const isUnanswered = chatId === 'chat unanswered'
+  chatStore.setState({ unanswered: { [chatId]: isUnanswered ? [{ ...message, wsId: 'w1' }] : [] } })
+}
+
 function shape(name: string, slot: HTMLElement): ReactNode {
   if (name === 'new thread') return <NewThread />
   if (name === 'new thread list') return <NewThreadList />
+  if (isChat(name)) return <Chat chatId={name} />
   if (name === 'wave') return <FirstTurnDivider />
   if (name === 'document') return <Page>{<DockOf name={name} dock={{}} blank />}</Page>
   if (name === 'terminal') return <AgentTerminalFoot chatId={name} slot={slot} footer={footer} />
@@ -284,7 +340,8 @@ export function showShape(name: string): void {
     providers: [provider],
     remote: { [AWAY]: [provider] },
   })
-  seed(name, name === 'queue paused')
+  if (isChat(name)) seedChat(name)
+  else seed(name, name === 'queue paused')
   getOrCreateHostRuntime(AWAY).getState().setStatus('down')
   const refused = { failure: { kind: 'failed', message: 'The agent refused it.' } }
   if (name === 'refused') chatStore.setState({ refused: { [name]: refused } } as never)

@@ -446,6 +446,7 @@ mod tests {
             saved_text: String::new(),
             detached: false,
             version: None,
+            sent: editor::SentTexts::default(),
         }
     }
 

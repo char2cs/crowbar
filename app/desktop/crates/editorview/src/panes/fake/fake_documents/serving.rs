@@ -19,22 +19,43 @@ impl FakeDocuments {
         &self,
         status: Result<(), u16>,
     ) {
-        let held = self
-            .held
-            .borrow_mut()
-            .as_mut()
-            .and_then(VecDeque::pop_front);
-        assert!(
-            held.is_some(),
-            "no write is held: hold the writes and save first"
-        );
-        let Some(held) = held else {
+        let Some(held) = self.next_held() else {
             return;
         };
         if let (Err(_), Some(before)) = (status, held.before) {
             self.files.borrow_mut().insert(held.path, before);
         }
         (held.done)(status.map(|()| held.version).map_err(refused));
+    }
+
+    pub fn lose_answer(&self) {
+        if let Some(held) = self.next_held() {
+            (held.done)(Err(lost()));
+        }
+    }
+
+    pub fn lose_write(&self) {
+        let Some(held) = self.next_held() else {
+            return;
+        };
+        if let Some(before) = held.before {
+            self.files.borrow_mut().insert(held.path, before);
+        }
+        (held.done)(Err(lost()));
+    }
+
+    fn next_held(&self) -> Option<Held> {
+        let mut writes = self.held.borrow_mut();
+        let held = writes.as_mut().and_then(VecDeque::pop_front);
+        assert!(
+            held.is_some(),
+            "no write is held: hold the writes and save first"
+        );
+        held
+    }
+
+    pub fn answer_writes(&self) {
+        self.held.borrow_mut().take();
     }
 }
 
@@ -101,6 +122,13 @@ impl DocumentSource for FakeDocuments {
         }
         Ok(())
     }
+}
+
+fn lost() -> FileError {
+    FileError::Daemon(store::Error::Daemon(daemonapi::Error::Request {
+        path: "/v1/documents/content".into(),
+        source: protocol::Error::Interrupted,
+    }))
 }
 
 fn refused(status: u16) -> FileError {

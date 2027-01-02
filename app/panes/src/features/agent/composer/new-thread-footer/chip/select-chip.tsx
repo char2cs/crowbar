@@ -1,11 +1,4 @@
-import {
-  useCallback,
-  useRef,
-  useState,
-  type MouseEvent,
-  type ReactNode,
-  type RefObject,
-} from 'react'
+import { useCallback, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { Dropdown } from '@/components/ui/dropdown/dropdown'
 import { report, UNREACHED } from '@/lib/errors/report'
 import type { SlotChoice } from '@/sdk/slot/slot-choice'
@@ -24,6 +17,7 @@ import {
   useOpensItself,
 } from '@/features/agent/composer/new-thread-footer/chip/use-list-focus'
 import { loadChoices } from '@/features/agent/composer/new-thread-footer/feed/load-choices'
+import { keepFocus } from '@/lib/interaction/keep-focus'
 
 type Loaded = SlotChoice[] | 'loading' | 'failed'
 type FocusRef = ReturnType<typeof useFocusOnShow>['show']
@@ -138,8 +132,6 @@ function Panel({
 function spoken(label: string, shown: string): string {
   return shown === label ? label : `${label}: ${shown}`
 }
-
-const keepFocus = (event: MouseEvent) => event.preventDefault()
 
 function Trigger({
   anchorRef,

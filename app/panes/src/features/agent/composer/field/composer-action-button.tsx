@@ -2,6 +2,7 @@ import { FlickerSpinner } from '@/components/ui/spinner/flicker-spinner'
 import { WithTooltip } from '@/components/ui/tooltip/with-tooltip'
 import { QueueIcon, StopIcon, UpIcon } from '@/features/agent/agent-icons'
 import { cn } from '@/lib/styling/class-names'
+import { keepFocus } from '@/lib/interaction/keep-focus'
 
 const ICON_SIZE = 16
 const MODE = {
@@ -97,7 +98,7 @@ export function ComposerActionButton({
           className={className}
           disabled={inert}
           aria-label={labelOf(mode, idleLabel)}
-          onMouseDown={(e) => e.preventDefault()}
+          onMouseDown={keepFocus}
           onClick={mode === MODE.stop ? onStop : onSend}
         >
           <ActionIcon mode={mode} />

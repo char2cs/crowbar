@@ -123,4 +123,34 @@ mod tests {
         assert!(screen.is_marked("a.rs"));
         assert_eq!(screen.toasts().len(), 1);
     }
+
+    const fn nothing_heard(_: &mut Screen<'_>) {}
+
+    fn files_heard(screen: &mut Screen<'_>) {
+        screen.hear(store::Outcome::FilesSynced {
+            thread: "t1".to_owned(),
+        });
+    }
+
+    #[gpui::test]
+    fn typing_on_after_a_lost_answer_saves_over_the_own_write_unasked(cx: &mut TestAppContext) {
+        const CASES: [fn(&mut Screen<'_>); 2] = [nothing_heard, files_heard];
+        for hear in CASES {
+            let mut screen = Screen::open(cx);
+            screen.open_file("a.rs");
+            screen.type_into_file("x");
+            screen.documents.hold_writes();
+            screen.save();
+            screen.documents.lose_answer();
+            screen.documents.answer_writes();
+            screen.type_into_file("y");
+            let told = screen.toasts().len();
+            hear(&mut screen);
+            screen.save();
+            assert_eq!(screen.toasts().len(), told, "told of no change by others");
+            let shown = screen.text_of("a.rs");
+            assert_eq!(screen.documents.text_of("a.rs"), shown);
+            assert!(!screen.is_marked("a.rs"));
+        }
+    }
 }

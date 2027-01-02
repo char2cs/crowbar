@@ -71,7 +71,7 @@ impl EditorPanes {
     pub(in crate::panes::editor_panes::save) fn write(
         &self,
         pane: &PaneId,
-        cx: &App,
+        cx: &mut App,
     ) {
         if self.refused(pane, cx) {
             return;
@@ -97,6 +97,9 @@ impl EditorPanes {
         let done = saved_into(Arc::clone(&self.requests), pane.clone(), text.clone());
         let target = (followed.target.chat.as_str(), &file);
         let document = followed.document(cx);
+        if let Some(document) = &document {
+            document.update(cx, |document, _| document.sends(&text));
+        }
         let base = document.and_then(|held| held.read(cx).base_version().map(str::to_owned));
         if let Err(error) = self.documents.write(target, (&text, base.as_deref()), done) {
             (self.requests)(save_failed(pane.clone(), &error));
@@ -133,7 +136,7 @@ impl EditorPanes {
     pub fn write_ended(
         &self,
         pane: &PaneId,
-        cx: &App,
+        cx: &mut App,
     ) {
         let mut waiting = self.waiting_on(pane).into_iter();
         let Some(writer) = waiting.find(|next| self.takes_over(next, cx)) else {
@@ -148,7 +151,7 @@ impl EditorPanes {
     fn takes_over(
         &self,
         next: &PaneId,
-        cx: &App,
+        cx: &mut App,
     ) -> bool {
         if !self.is_dirty(next, cx) {
             return false;
@@ -563,6 +566,7 @@ mod tests {
             saved_text: TEXT.to_owned(),
             detached: false,
             version: None,
+            sent: editor::SentTexts::default(),
         };
         panes.write_draft(draft).unwrap();
         panes.follow(&two_panes_on(PATH), None);
