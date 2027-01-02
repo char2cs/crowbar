@@ -3,6 +3,7 @@ use objc2::MainThreadMarker;
 use platform::UikitParent;
 use webview::ParentWindow;
 
+use crate::phone::boot::look;
 use crate::phone::shown::lost_finger::let_go;
 
 type Part<Parent> = (&'static str, fn(&Parent) -> bool);
@@ -30,6 +31,15 @@ pub(super) fn repair(
     platform::tell_lost_touches(&parent, letting_go(window, cx), main_thread);
     platform::draw_in_step(&parent);
     platform::let_fields_choose_the_keyboard();
+}
+
+pub(super) fn lay_the_ground(
+    window: &Window,
+    cx: &App,
+) {
+    if let Some((parent, _)) = drawn(window) {
+        platform::lay_ground(&parent, look::ground(cx));
+    }
 }
 
 fn drawn(window: &Window) -> Option<(UikitParent, MainThreadMarker)> {

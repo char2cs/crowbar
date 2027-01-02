@@ -16,7 +16,7 @@ pub(crate) const PILL: f32 = 40.0;
 const PILL_TOP: f32 = 2.0;
 const PILL_CORNER: f32 = 14.0;
 const PILL_SHADE: f32 = 0.15;
-const SHADE_ROOM: f32 = 4.0;
+pub(super) const SHADE_ROOM: f32 = 12.0;
 pub(super) const NAME: f32 = 23.0;
 const NAME_LINE: f32 = 26.0;
 const NAME_START: f32 = 1.0;
@@ -110,7 +110,7 @@ impl Chip {
         div()
             .absolute()
             .left(px(self.left))
-            .top_0()
+            .top(px(SHADE_ROOM))
             .w(px(self.width))
             .h(px(grown(CHIP, look)))
             .flex()
@@ -127,7 +127,7 @@ pub(super) fn pill(
         .absolute()
         .left(px(weighted(chips, |chip| chip.left)))
         .w(px(weighted(chips, |chip| chip.width)))
-        .top(px(grown(PILL_TOP, look)))
+        .top(px(grown(PILL_TOP, look) + SHADE_ROOM))
         .h(px(grown(PILL, look)))
         .rounded(px(PILL_CORNER))
         .bg(look.raised())
