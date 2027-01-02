@@ -63,6 +63,12 @@ mod tests {
         {"id":"git.lock","placement":"menu","on":"always","label":"Lock"}
     ]"#;
 
+    const IMPORTING: &str = r#"[
+        {"id":"git.import","placement":"hover","on":"always","label":"Import","opens":{"newThread":{"mode":"import"}}},
+        {"id":"git.branches","placement":"menu","on":"always","label":"Import branches","opens":{"newThread":{"mode":"import"}}},
+        {"id":"git.remove","placement":"menu","on":"always","label":"Delete Repo","hold":true}
+    ]"#;
+
     fn user_chat() -> Row {
         let mut row = Row::new("w", RowKind::Chat, 1, "feat");
         row.actions = Action::read_all(DECLARED).unwrap_or_default();
@@ -83,14 +89,8 @@ mod tests {
     }
 
     fn importing() -> Row {
-        let opens = r#""opens":{"newThread":{"mode":"import"}}"#;
-        let declared = format!(
-            r#"[{{"id":"git.import","placement":"hover","on":"always","label":"Import",{opens}}},
-                {{"id":"git.branches","placement":"menu","on":"always","label":"Import branches",{opens}}},
-                {{"id":"git.remove","placement":"menu","on":"always","label":"Delete Repo","hold":true}}]"#
-        );
         let mut row = repository();
-        row.actions = Action::read_all(&declared).unwrap_or_default();
+        row.actions = Action::read_all(IMPORTING).unwrap_or_default();
         row
     }
 

@@ -70,7 +70,10 @@ impl Picker {
         dot: usize,
     ) -> usize {
         let harmony = self.edit.theme().field().harmony();
-        if harmony == Harmony::Free { dot } else { 0 }
+        if harmony == Harmony::Free {
+            return dot;
+        }
+        0
     }
 
     fn led(
