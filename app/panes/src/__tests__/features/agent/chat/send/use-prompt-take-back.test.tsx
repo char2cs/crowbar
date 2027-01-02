@@ -2,6 +2,7 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ledger, seedFeed, spokenIn } from '@/__tests__/__fixtures__/transcript/ledger-rows'
 import {
+  box,
   drawChatView as draw,
   grabbed,
   markdown,
@@ -79,6 +80,26 @@ describe('usePromptTakeBack in the chat view', () => {
       expect.objectContaining({ requestId: 'q1', reach: 'queued' }),
     )
     expect(markdown()).toBe('see [notes](chats/c1/a.md)')
+  })
+
+  it.each([
+    { name: 'into an empty field', typed: '', landed: 'take back' },
+    { name: 'after what was typed', typed: 'new thought', landed: 'new thought\n\ntake back' },
+  ])('Edit holds the field from the tap on and puts the text $name', async ({ typed, landed }) => {
+    const answer = heldRetract()
+    seedFeed('c1', [...spokenIn('c1'), ledger('c1', 4).queue('q1', 'take back')])
+    draw('c1')
+    if (typed) await type(typed)
+    act(() => box().blur())
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit queued message' }))
+    expect(box()).toHaveFocus()
+    await act(async () => answer({ state: 'retracted', text: 'take back' }))
+
+    expect(markdown()).toBe(landed)
+    expect(box()).toHaveFocus()
+    const end = grabbed.editor!.api.end([])
+    expect(grabbed.editor!.selection).toEqual({ anchor: end, focus: end })
   })
 
   it('puts a message the daemon refused back in the composer, and says why', async () => {

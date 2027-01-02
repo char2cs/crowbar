@@ -11,6 +11,7 @@ interface TakeBackDeps {
   chatId: string
   working: boolean
   putBackInComposer: (text: string) => boolean
+  focusComposer: () => void
   withdraw: () => Promise<string | null> | null
   retract: () => Promise<string | null> | null
 }
@@ -55,22 +56,34 @@ export function usePromptTakeBack({
   chatId,
   working,
   putBackInComposer,
+  focusComposer,
   withdraw,
   retract,
 }: TakeBackDeps) {
   const shown = useShownChat(chatId)
 
   const putBack = useCallback(
-    (taken: Promise<string | null> | null) => {
-      void taken?.then(settleTakeBack(shown, chatId, { wsId, putBackInComposer }))
+    (taken: Promise<string | null> | null, put = putBackInComposer) => {
+      void taken?.then(settleTakeBack(shown, chatId, { wsId, putBackInComposer: put }))
       return taken !== null
     },
     [shown, wsId, chatId, putBackInComposer],
   )
 
+  const putBackToEdit = (text: string) => {
+    const isPut = putBackInComposer(text)
+    focusComposer()
+    return isPut
+  }
+
+  const editQueued = (message: QueuedMessage) => {
+    focusComposer()
+    putBack(takeOut(wsId, chatId, message), putBackToEdit)
+  }
+
   return {
     stop: () => (working ? void stopTurn(wsId, chatId) : void putBack(withdraw())),
     retract: () => putBack(retract()),
-    editQueued: (message: QueuedMessage) => void putBack(takeOut(wsId, chatId, message)),
+    editQueued,
   }
 }

@@ -146,6 +146,7 @@ export function useChatInput(props: AgentChatViewProps, state: ChatState) {
     chatId,
     working,
     putBackInComposer: composer.putBack,
+    focusComposer: composer.focus,
     withdraw: prompts.withdraw,
     retract: prompts.retract,
   })
