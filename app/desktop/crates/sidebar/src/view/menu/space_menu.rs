@@ -132,7 +132,7 @@ mod tests {
     use crate::test_support::DemoShell;
 
     const PLAIN: &str = r#"[
-        {"id":"x.first","placement":"menu","on":"always","label":"First"},
+        {"id":"x.first","placement":"menu","on":"always","label":"First","hold":true},
         {"id":"x.late","placement":"menu","on":"always","label":"Late","order":"before:delete"},
         {"id":"x.hover","placement":"hover","on":"always","label":"Hover"}
     ]"#;
@@ -214,6 +214,8 @@ mod tests {
         });
         let wanted = Intent::OwnerActionIn(ProjectId::from("p"), Box::new(items[0].clone()));
         assert_eq!(sent, Some(wanted));
+        let harm: Vec<bool> = entries.iter().map(MenuEntry::is_destructive).collect();
+        assert_eq!(harm, [false, false, false, false, false, true, false, true]);
     }
 
     const STATED_LIST: &str = r#"[

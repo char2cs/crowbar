@@ -86,14 +86,17 @@ impl MenuEntry {
     }
 
     pub(super) fn declared_by(
-        self,
+        mut self,
         action: &Action,
     ) -> Self {
-        let entry = self.with_tooltip(action.tooltip_text());
-        let Some(icon) = &action.icon else {
-            return entry;
-        };
-        entry.with_icon(icon)
+        self = self.with_tooltip(action.tooltip_text());
+        if let Some(icon) = &action.icon {
+            self = self.with_icon(icon);
+        }
+        if action.is_destructive() {
+            self = self.destructive();
+        }
+        self
     }
 
     #[must_use]

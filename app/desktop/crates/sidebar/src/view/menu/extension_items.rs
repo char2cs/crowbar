@@ -46,11 +46,7 @@ fn declared_entry(
         .enabled
         .then(|| MenuEntry::action(&action.label, Intent::row_item(row, action)));
     let entry = live.unwrap_or_else(|| MenuEntry::unavailable(&action.label));
-    let entry = entry.declared_by(action);
-    if !action.is_destructive() {
-        return entry;
-    }
-    entry.destructive()
+    entry.declared_by(action)
 }
 
 fn entry_key(entry: &MenuEntry) -> &str {
