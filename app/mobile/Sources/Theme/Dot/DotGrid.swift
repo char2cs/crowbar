@@ -5,12 +5,28 @@ struct DotGrid {
 
   let size: CGSize
 
+  private var room: CGRect {
+    let whole = CGRect(origin: .zero, size: size)
+    return whole.insetBy(
+      dx: min(DotMark.reach, whole.midX),
+      dy: min(DotMark.reach, whole.midY)
+    )
+  }
+
   func point(_ spot: Spot) -> CGPoint {
-    CGPoint(x: spot.across * size.width, y: spot.down * size.height)
+    CGPoint(
+      x: room.minX + spot.across * room.width,
+      y: room.minY + spot.down * room.height
+    )
   }
 
   func spot(_ point: CGPoint) -> Spot {
-    Spot(CGPoint(x: Self.share(point.x, size.width), y: Self.share(point.y, size.height)))
+    Spot(
+      CGPoint(
+        x: Self.share(point.x - room.minX, room.width),
+        y: Self.share(point.y - room.minY, room.height)
+      )
+    )
   }
 
   func dot(
