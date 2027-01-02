@@ -45,8 +45,9 @@ final class Sheets {
 
   func change(_ request: SheetRequest) {
     guard let sheet = open[request.id], sheet.model.content != request.sheet else { return }
+    let needsItsHeight = request.sheet.changesItsHeight(from: sheet.model.content)
     sheet.model.content = request.sheet
-    guard request.sheet.style == .fitting else { return }
+    guard needsItsHeight else { return }
     let shown = sheet.controller.sheetPresentationController
     shown?.animateChanges { shown?.invalidateDetents() }
   }
