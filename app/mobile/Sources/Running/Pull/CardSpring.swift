@@ -13,9 +13,10 @@ enum CardSpring {
     on view: UIView,
     _ change: () -> Void
   ) {
-    let old = view.window == nil ? nil : view.snapshotView(afterScreenUpdates: false)
+    let host = view.window == nil ? nil : view.superview
+    let old = host?.snapshotView(afterScreenUpdates: false)
     still(view, change)
-    guard let old, let host = view.superview else { return }
+    guard let old, let host else { return }
     old.isUserInteractionEnabled = false
     old.layer.zPosition = view.layer.zPosition
     host.insertSubview(old, aboveSubview: view)
