@@ -36,6 +36,7 @@ pub(crate) struct Entities {
     pub(crate) operations: Table<OperationRecord>,
     pub(crate) presence: Table<PresenceRecord>,
     trees: TreeScopes,
+    is_owing: bool,
     epoch: Option<String>,
     unread: Vec<String>,
     fresh: Option<HashSet<(EntityKind, String)>>,
@@ -71,6 +72,7 @@ impl Entities {
     pub(crate) fn abandon_snapshot(&mut self) -> bool {
         self.snapshot_rows.clear();
         self.trees.reopen_all();
+        self.is_owing = false;
         self.fresh.take().is_some()
     }
 

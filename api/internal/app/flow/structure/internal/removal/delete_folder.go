@@ -5,9 +5,19 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure/internal/removal/port"
+	"github.com/char2cs/crowbar/api/internal/app/flow/structure/internal/request"
 )
 
 func (d *deletion) Folder(
+	ctx context.Context,
+	req request.Delete,
+) error {
+	return d.recorded(ctx, folderSpec(req), func() error {
+		return d.folder(ctx, req.Space, req.ID)
+	})
+}
+
+func (d *deletion) folder(
 	ctx context.Context,
 	space string,
 	id string,

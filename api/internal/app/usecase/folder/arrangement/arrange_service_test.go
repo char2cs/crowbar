@@ -33,16 +33,17 @@ func (f *fakeMoves) MoveFolder(
 }
 
 type fakeDeletes struct {
-	deleted []string
-	err     error
+	deleted   []string
+	operation string
+	err       error
 }
 
 func (f *fakeDeletes) Folder(
 	_ context.Context,
-	_ string,
-	id string,
+	req structure.DeleteRequest,
 ) error {
-	f.deleted = append(f.deleted, id)
+	f.deleted = append(f.deleted, req.ID)
+	f.operation = req.Operation
 	return f.err
 }
 
@@ -100,10 +101,11 @@ func TestDelete(t *testing.T) {
 			t.Parallel()
 			deletes := &fakeDeletes{err: tc.fail}
 
-			err := arrangement.New(&fakeMoves{}, deletes).Delete(context.Background(), tc.space, tc.id)
+			err := arrangement.New(&fakeMoves{}, deletes).Delete(context.Background(), arrangement.DeleteInput{Space: tc.space, ID: tc.id, Operation: "op"})
 
 			require.ErrorIs(t, err, tc.wantErr)
 			assert.Equal(t, tc.wantDeleted, deletes.deleted)
+			assert.Equal(t, len(tc.wantDeleted) > 0, deletes.operation == "op")
 		})
 	}
 }

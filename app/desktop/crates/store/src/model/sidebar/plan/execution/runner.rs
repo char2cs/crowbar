@@ -26,12 +26,7 @@ pub(crate) fn begin(
     let ticket = hold::holds(&plan)
         .then(|| hub.edit(|state| hold::hold(state, &plan)))
         .flatten();
-    let recovery = hub.read(|state| lost_answer::last_recovery(state, &plan.host));
-    Begun {
-        plan,
-        ticket,
-        recovery,
-    }
+    Begun { plan, ticket }
 }
 
 pub(crate) async fn run(
@@ -47,7 +42,7 @@ pub(crate) async fn end(
     begun: Begun,
     outcome: &OutcomeSink,
 ) {
-    let Begun { plan, ticket, .. } = &begun;
+    let Begun { plan, ticket } = &begun;
     hold::show_locally(hub, plan);
     if plan.calls.is_empty() && plan.dropping.is_some() {
         return;

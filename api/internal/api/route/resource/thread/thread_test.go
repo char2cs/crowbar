@@ -188,12 +188,12 @@ func (f *fakeThreads) CancelMove(
 
 func (f *fakeThreads) Delete(
 	_ context.Context,
-	id string,
+	req structure.DeleteRequest,
 ) (
 	taken []string,
 	err error,
 ) {
-	f.deleted = id
+	f.deleted = req.ID
 	return f.taken, f.mutateErr
 }
 

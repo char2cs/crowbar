@@ -2,17 +2,18 @@ package removal
 
 import (
 	"context"
+
+	"github.com/char2cs/crowbar/api/internal/app/flow/structure/internal/request"
 )
 
 type Deleter interface {
 	Folder(
 		ctx context.Context,
-		space string,
-		id string,
+		req request.Delete,
 	) error
 	Thread(
 		ctx context.Context,
-		id string,
+		req request.Delete,
 	) (
 		deleted []string,
 		err error,

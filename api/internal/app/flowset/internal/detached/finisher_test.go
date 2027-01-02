@@ -7,6 +7,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
 	"github.com/char2cs/crowbar/api/internal/app/flowset/internal/detached"
 	"github.com/char2cs/crowbar/api/internal/app/flowset/internal/provisioning"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/owned"
@@ -39,20 +40,19 @@ func (f *steppedFlow) walk(
 
 func (f *steppedFlow) Folder(
 	ctx context.Context,
-	_ string,
-	_ string,
+	_ structure.DeleteRequest,
 ) error {
 	return f.walk(ctx)
 }
 
 func (f *steppedFlow) Thread(
 	ctx context.Context,
-	id string,
+	req structure.DeleteRequest,
 ) (
 	deleted []string,
 	err error,
 ) {
-	return []string{id}, f.walk(ctx)
+	return []string{req.ID}, f.walk(ctx)
 }
 
 func (f *steppedFlow) Delete(
