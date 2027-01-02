@@ -6,7 +6,6 @@ use crate::panes::editor_panes::EditorPanes;
 use crate::panes::editor_panes::editor_target::EditorTarget;
 use crate::panes::editor_panes::load::follow::document_key::DocumentKey;
 use crate::panes::editor_panes::load::follow::followed::Followed;
-use crate::panes::editor_panes::load::land::pane_phase::PanePhase;
 
 impl EditorPanes {
     pub fn uri_at(
@@ -63,15 +62,6 @@ impl EditorPanes {
     ) -> bool {
         let panes = self.panes.borrow();
         panes.get(pane).is_some_and(|followed| followed.told_gone)
-    }
-
-    pub fn never_read(
-        &self,
-        pane: &PaneId,
-    ) -> bool {
-        let panes = self.panes.borrow();
-        let followed = panes.get(pane);
-        followed.is_some_and(|followed| matches!(followed.phase, PanePhase::Waiting))
     }
 
     pub fn write_new(

@@ -44,6 +44,24 @@ impl EditorPanes {
         followed.phase = PanePhase::Read(landed);
     }
 
+    pub fn never_read(
+        &self,
+        pane: &PaneId,
+    ) -> bool {
+        let panes = self.panes.borrow();
+        let followed = panes.get(pane);
+        followed.is_some_and(|followed| matches!(followed.phase, PanePhase::Waiting))
+    }
+
+    pub fn is_unread(
+        &self,
+        pane: &PaneId,
+    ) -> bool {
+        let panes = self.panes.borrow();
+        let followed = panes.get(pane);
+        followed.is_some_and(|followed| followed.phase.is_unread())
+    }
+
     pub fn read_returned(
         &self,
         cx: &App,
@@ -78,7 +96,7 @@ impl EditorPanes {
         }
     }
 
-    fn ask(
+    pub(in crate::panes::editor_panes::save) fn ask(
         &self,
         uri: &str,
         state: Compare,
@@ -117,7 +135,7 @@ impl EditorPanes {
         Some((pane.clone(), chat, file, since.unwrap_or_default()))
     }
 
-    fn uri_shown(
+    pub(in crate::panes::editor_panes::save) fn uri_shown(
         &self,
         pane: &PaneId,
     ) -> Option<String> {
@@ -131,15 +149,6 @@ impl EditorPanes {
     ) -> Option<String> {
         let kept = followed.key.as_ref().map(|key| key.uri.clone());
         kept.or_else(|| self.document_uri(&followed.target))
-    }
-
-    pub fn compared(
-        &self,
-        pane: &PaneId,
-    ) {
-        if let Some(uri) = self.uri_shown(pane) {
-            self.compares.borrow_mut().remove(&uri);
-        }
     }
 
     pub fn heard_of_the_disk(
@@ -178,31 +187,6 @@ impl EditorPanes {
         let mut compares = self.compares.borrow_mut();
         let compare = compares.get_mut(&uri)?;
         Some(std::mem::replace(compare, Compare::Failed))
-    }
-
-    pub fn waits_for_compare(
-        &self,
-        pane: &PaneId,
-        cx: &App,
-    ) -> bool {
-        let Some(uri) = self.uri_shown(pane) else {
-            return false;
-        };
-        let resolves = self
-            .panes
-            .borrow()
-            .get(pane)
-            .is_some_and(|followed| (self.chats.workspaces)(&followed.target.chat).is_some());
-        let held = self.compares.borrow().get(&uri).copied();
-        let Some(held) = held.filter(|_| resolves) else {
-            return false;
-        };
-        let next = match held {
-            Compare::Failed | Compare::Again => Compare::Again,
-            Compare::Due | Compare::Asked => Compare::Asked,
-        };
-        self.ask(&uri, next, cx);
-        true
     }
 }
 

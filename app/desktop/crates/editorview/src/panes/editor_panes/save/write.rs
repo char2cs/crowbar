@@ -1,3 +1,4 @@
+mod comparing;
 mod disk;
 pub(crate) mod pending_writes;
 mod reloading;

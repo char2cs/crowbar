@@ -1,13 +1,18 @@
 use gpui::{
-    AnyElement, Context, IntoElement as _, ParentElement as _, Styled as _, Window, div, px,
+    AnyElement, App, Context, FontWeight, IntoElement as _, ParentElement as _, Styled as _,
+    Window, div, px,
 };
 use protocol::PaneId;
-use ui::text_size;
+use ui::{PartRole, ReadPart, Readable as _, Surface, Theme, text_size};
 
 use crate::code_page::CodePage;
 
 const BAR: f32 = 60.0;
 const BAR_ROOM: f32 = 16.0;
+const NOT_LOADED: &str = "This file can't be loaded now";
+const MESSAGE_TEXT: f32 = 15.0;
+const MESSAGE_PADDING: f32 = 32.0;
+const LINES_GAP: f32 = 4.0;
 
 impl CodePage {
     pub(super) fn body(
@@ -28,6 +33,9 @@ impl CodePage {
         if let Some(terminal) = terminal {
             return self.around(terminal.into_any_element());
         }
+        if self.workspace.read(cx).is_out_of_reach(&pane) {
+            return self.out_of_reach(window, cx);
+        }
         let file = self.workspace.update(cx, |workspace, cx| {
             workspace.editors.content(&pane, window, cx)
         });
@@ -39,6 +47,40 @@ impl CodePage {
                 .children(handles)
                 .into_any_element(),
         )
+    }
+
+    fn out_of_reach(
+        &self,
+        window: &Window,
+        cx: &App,
+    ) -> AnyElement {
+        let palette = Theme::of(window, cx).palette(Surface::Window);
+        let then = format!("It opens when {} is back.", self.workspace.read(cx).host());
+        div()
+            .relative()
+            .size_full()
+            .flex()
+            .flex_col()
+            .items_center()
+            .justify_center()
+            .text_center()
+            .gap(px(LINES_GAP))
+            .p(px(MESSAGE_PADDING))
+            .text_size(text_size::of(MESSAGE_TEXT))
+            .text_color(palette.muted_foreground())
+            .child(
+                div()
+                    .font_weight(FontWeight::MEDIUM)
+                    .text_color(palette.foreground())
+                    .child(NOT_LOADED),
+            )
+            .child(then.clone())
+            .readable(ReadPart::new(
+                "not loaded",
+                format!("{NOT_LOADED}, {then}"),
+                PartRole::Text,
+            ))
+            .into_any_element()
     }
 
     fn around(
