@@ -94,12 +94,18 @@ final class RunningCard: GlassLayer {
     list.show(content)
     isHidden = false
     setNeedsLayout()
-    guard isStanding else { return layoutIfNeeded() }
+    guard isStanding || isElsewhere else { return layoutIfNeeded() }
     settle(to: isElsewhere ? .closed : rest)
+  }
+
+  func withdraw() {
+    endEditing(true)
+    isHidden = true
   }
 
   func move(_ next: RunningPlace) {
     spot = next
+    isHidden = false
     alpha = next.opacity
     let cut = CALayer()
     cut.backgroundColor = UIColor.black.cgColor
