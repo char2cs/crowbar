@@ -34,9 +34,9 @@ func (r *rowDrafts) Observe(
 	defer r.mu.Unlock()
 	key := rowDraftKey{runnerID: runnerID, turnID: deltaValue.TurnID, scope: deltaValue.Scope, id: deltaValue.ID, kind: deltaValue.Kind}
 	draft := r.draft(chatID, key)
-	before := draft.join(deltaValue.Kind)
+	before := draft.shown(deltaValue.Kind)
 	draft.fold(deltaValue)
-	after := draft.join(deltaValue.Kind)
+	after := draft.shown(deltaValue.Kind)
 	if deltaValue.Kind == delta.KindToolOutput {
 		draft.trim()
 	}
@@ -45,7 +45,7 @@ func (r *rowDrafts) Observe(
 		return nil
 	}
 	draft.n++
-	frame := key.frame(draft.n, draft.text(deltaValue.Kind))
+	frame := key.frame(draft.n, after)
 	if strings.HasPrefix(after, before) {
 		frame.Text, frame.Replace = after[len(before):], false
 	}
@@ -63,7 +63,7 @@ func (r *rowDrafts) Snapshot(
 	for _, entry := range r.ordered(chatID, everyDraft) {
 		streaming := !entry.draft.numbered && entry.draft.n > 0
 		if streaming && !entry.key.recorded(st) {
-			frames = append(frames, entry.key.frame(entry.draft.n, entry.draft.text(entry.key.kind)))
+			frames = append(frames, entry.key.frame(entry.draft.n, entry.draft.latest(entry.key.kind)))
 		}
 	}
 	return frames
@@ -96,7 +96,7 @@ func (r *rowDrafts) Unrecorded(
 		return entry.key.runnerID == runnerID && entry.key.kind == kind && sameTurn && !entry.draft.numbered
 	}
 	for _, entry := range r.ordered(chatID, unrecorded) {
-		if text := entry.draft.text(kind); text != "" {
+		if text := entry.draft.text(kind, delta.ToolOutputWindow); text != "" {
 			texts = append(texts, delta.RowDraftText{
 				TurnID: entry.key.turnID, Scope: entry.key.scope, ID: entry.key.id, Text: text,
 			})

@@ -7,20 +7,27 @@ import (
 )
 
 type Place struct {
-	Folder       string `json:"folderId,omitempty"`
-	ParentThread string `json:"parentThreadId,omitempty"`
-	Order        int    `json:"order"`
+	Folder       string   `json:"folderId,omitempty"`
+	Following    []string `json:"following,omitempty"`
+	ParentThread string   `json:"parentThreadId,omitempty"`
+	Order        int      `json:"order"`
 }
 
 func placeOf(
 	from folderview.ThreadView,
-	to *folder.Placement,
+	drop *folder.Drop,
 ) *Place {
-	if to == nil {
+	if drop == nil {
 		return nil
 	}
+	to := drop.At
 	if to.Order != folder.NoPosition {
-		return &Place{Folder: to.Folder, ParentThread: to.ParentThread.String(), Order: max(0, to.Order)}
+		return &Place{
+			Folder:       to.Folder,
+			ParentThread: to.ParentThread.String(),
+			Order:        max(0, to.Order),
+			Following:    drop.Following,
+		}
 	}
 	kept := to.KeepingParent(folder.Placement{ParentThread: domainthread.ID(from.ParentThread)})
 	return &Place{Folder: kept.Folder, ParentThread: kept.ParentThread.String()}

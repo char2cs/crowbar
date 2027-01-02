@@ -6,4 +6,5 @@ type MoveThread struct {
 	Parent    string
 	Index     int
 	RequestID string
+	Following []string
 }

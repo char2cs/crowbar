@@ -9,7 +9,7 @@ final class RunningListTests: XCTestCase {
     let stage = Stage.lit()
     stage.window.isHidden = false
     let list = RunningList(symbols: SymbolShelf(.main), say: { _ in })
-    list.isStill = { true }
+    list.motion = { .fade }
     list.frame = CGRect(x: 0, y: 0, width: 380, height: 156)
     stage.view.addSubview(list)
     let content: RunningContent = try Contract.read("requests", "running")

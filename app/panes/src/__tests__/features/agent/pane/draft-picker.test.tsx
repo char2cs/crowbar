@@ -5,6 +5,8 @@ import * as promote from '@/components/layout/draft/draft-promote'
 import { useDraftSendingStore } from '@/features/agent/lib/chat/draft-chat'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import * as files from '@/features/files/file-tree-api'
+import * as reads from '@/features/agent/api/chat/agent-chat-reads'
+import { provider } from '@/__tests__/__fixtures__/chat/agent-chat'
 import * as status from '@/features/hosts/lib/probe/host-status'
 import {
   box,
@@ -24,7 +26,11 @@ import {
   seedProjects,
 } from '@/__tests__/__fixtures__/entities/sidebar-entities'
 
-vi.mock('@/features/agent/hooks/pane/use-pane-providers', () => ({ usePaneProviders: () => [] }))
+const providers = vi.hoisted(() => ({ list: [] as unknown[] }))
+
+vi.mock('@/features/agent/hooks/pane/use-pane-providers', () => ({
+  usePaneProviders: () => providers.list,
+}))
 
 const file = (path: string) => ({
   name: path,
@@ -57,6 +63,7 @@ beforeEach(() => {
   useDraftSendingStore.setState({}, true)
   resetWindowPaneStoreForTests()
   resetEntities()
+  providers.list = []
   seedProjects([projectDTO({ id: 'p1', name: 'Shop' })])
   seedHomeTree('p1', {
     chats: [{ id: 't1', title: 'Boats', order: 0, repoId: '', createdAt: '2026-01-01T00:00:00Z' }],
@@ -157,5 +164,88 @@ describe('mentions in a thread not yet started', () => {
     await caretBack()
     fireEvent.keyDown(box(), { key: 'Escape' })
     expect(screen.queryByText(words)).toBeNull()
+  })
+})
+
+describe('commands in a thread not yet started', () => {
+  const command = (name: string) => ({
+    id: name,
+    kind: 'builtin' as const,
+    label: `/${name}`,
+    description: `Does ${name}`,
+    insertText: `/${name} `,
+    source: '',
+  })
+  const answers = (completeness: 'declared' | 'complete', ...names: string[]) =>
+    vi.spyOn(reads, 'getPlaceSlashCatalog').mockResolvedValue({
+      providerId: 'agent-a',
+      completeness,
+      items: names.map(command),
+      warnings: [],
+    })
+  const keyable = () =>
+    Object.defineProperty(box(), 'isContentEditable', { value: true, configurable: true })
+
+  beforeEach(() => {
+    providers.list = [provider('agent-a', 'Agent A')]
+  })
+
+  it('lists the place’s commands on / and writes the one taken with Enter', async () => {
+    const asked = answers('declared', 'compact', 'ship')
+    render(pane())
+    keyable()
+
+    await type('/sh')
+    await option(/ship/)
+    await caretBack()
+    fireEvent.keyDown(box(), { key: 'Enter' })
+
+    expect(asked).toHaveBeenCalledWith('p1', 'agent-a', expect.any(AbortSignal))
+    expect(boxText()).toBe('/ship')
+    expect(screen.queryByRole('listbox')).toBeNull()
+  })
+
+  it('offers them from the plus', async () => {
+    answers('declared', 'compact')
+    render(pane())
+
+    await plus(/Run a command/)
+
+    expect(await option(/compact/)).toBeInTheDocument()
+  })
+
+  it.each([
+    ['there are more', answers.bind(null, 'declared', 'compact'), /more commands are listed once/i],
+    ['none is known yet', answers.bind(null, 'declared'), /^commands are listed once the thread/i],
+    ['the agent has none', answers.bind(null, 'complete'), /this agent has no commands/i],
+    [
+      'the list can’t be read',
+      () => vi.spyOn(reads, 'getPlaceSlashCatalog').mockRejectedValue(new Error('no')),
+      /couldn’t be listed/i,
+    ],
+    ['no place is chosen', () => void choose(''), /choose a place to list its commands/i],
+    [
+      'the computer is away',
+      () => void vi.spyOn(status, 'hostStatusOf').mockReturnValue('down'),
+      /can’t be reached/i,
+    ],
+  ])('says so when %s', async (_case, arrange, words) => {
+    arrange()
+    render(pane())
+
+    await type('/')
+
+    expect(await screen.findByText(words)).toBeInTheDocument()
+  })
+
+  it('sends a / it knows nothing of as it was typed', async () => {
+    answers('declared')
+    const sent = vi.spyOn(promote, 'promoteDraftThread').mockResolvedValue(true)
+    render(pane())
+    await type('/my-skill now')
+
+    await pressSend()
+
+    expect(sent.mock.calls[0]?.[1].text).toBe('/my-skill now')
   })
 })

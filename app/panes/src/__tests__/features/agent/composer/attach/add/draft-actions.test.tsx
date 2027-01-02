@@ -14,7 +14,7 @@ function draw() {
   const attached = deferred<void>()
   const onAttach = vi.fn(() => attached.promise)
   const onSend = vi.fn()
-  const mentions = { onMentionFile: vi.fn(), onMentionThread: vi.fn() }
+  const mentions = { onMentionFile: vi.fn(), onMentionThread: vi.fn(), onStartCommand: vi.fn() }
   const actions = { onAttach, onSend, ...mentions }
   render(<DraftActions hostId={LOCAL_HOST.id} sending={false} hasContent {...actions} />)
   return { ...actions, attached }
@@ -37,6 +37,7 @@ describe('DraftActions', () => {
       'camera',
       'files',
       'mention',
+      'command',
       'thread',
     ])
 
@@ -53,6 +54,7 @@ describe('DraftActions', () => {
   it.each([
     ['mention', 'onMentionFile'],
     ['thread', 'onMentionThread'],
+    ['command', 'onStartCommand'],
   ] as const)('goes and does what %s says', async (source, action) => {
     const shell = enterSheetShell('add')
     const actions = draw()
