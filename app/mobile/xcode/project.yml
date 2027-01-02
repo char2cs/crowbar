@@ -132,4 +132,6 @@ schemes:
         FlowTests: [test]
     test:
       config: Release
+      captureScreenshotsAutomatically: false
+      preferredScreenCaptureFormat: screenshots
       targets: [FlowTests]
