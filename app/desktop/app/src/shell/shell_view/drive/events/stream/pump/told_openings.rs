@@ -20,6 +20,19 @@ impl ShellView {
         }
     }
 
+    pub(in crate::shell::shell_view) fn pair(
+        &mut self,
+        told: &DataOutcome,
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) {
+        match told {
+            DataOutcome::PairHost => self.show_pairing(window, cx),
+            DataOutcome::AddDevice => self.show_device_offer(cx),
+            _ => {},
+        }
+    }
+
     pub(in crate::shell::shell_view) fn rows_told(
         &mut self,
         told: DataOutcome,

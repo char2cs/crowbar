@@ -28,7 +28,7 @@ pub(super) fn answered(
             state.intents.answer(ticket);
             false
         },
-        Err(refusal) => state.intents.refuse(ticket, &refusal.to_string()),
+        Err(refusal) => state.intents.refuse(ticket, Some(&refusal.to_string())),
     };
     if let Some(slot) = state.hosts.iter().find(|slot| slot.spec.id == host) {
         state.intents.settle((host, &slot.store));

@@ -3,6 +3,7 @@ use protocol::DaemonResponse;
 use crate::error::Error;
 
 pub(crate) const DAEMON_UNAVAILABLE_CODE: &str = "daemon_unavailable";
+pub(crate) const ANSWER_LOST_CODE: &str = "answer_lost";
 pub(crate) const HOST_UNREACHABLE_CODE: &str = "host_unreachable";
 pub(crate) const HOST_IDENTITY_CHANGED_CODE: &str = "host_identity_changed";
 pub(crate) const NO_CREDENTIAL_CODE: &str = "no_credential";
@@ -16,12 +17,18 @@ const SERVICE_UNAVAILABLE: u16 = 503;
 
 type Failure = (&'static str, u16, &'static str, &'static str);
 
-const FAILURES: [Failure; 6] = [
+const FAILURES: [Failure; 7] = [
     (
         protocol::DAEMON_UNAVAILABLE,
         SERVICE_UNAVAILABLE,
         DAEMON_UNAVAILABLE_CODE,
         "the daemon is not running yet",
+    ),
+    (
+        protocol::ANSWER_LOST,
+        BAD_GATEWAY,
+        ANSWER_LOST_CODE,
+        "the connection ended before the answer came",
     ),
     (
         protocol::HOST_UNREACHABLE,

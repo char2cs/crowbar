@@ -17,6 +17,7 @@ mod approval;
 mod begun;
 mod hold;
 mod host_unanswered;
+mod lost_answer;
 
 pub(crate) fn begin(
     hub: &Hub,
@@ -25,7 +26,12 @@ pub(crate) fn begin(
     let ticket = hold::holds(&plan)
         .then(|| hub.edit(|state| hold::hold(state, &plan)))
         .flatten();
-    Begun { plan, ticket }
+    let recovery = hub.read(|state| lost_answer::last_recovery(state, &plan.host));
+    Begun {
+        plan,
+        ticket,
+        recovery,
+    }
 }
 
 pub(crate) async fn run(
@@ -38,9 +44,10 @@ pub(crate) async fn run(
 
 pub(crate) async fn end(
     hub: &Hub,
-    Begun { plan, ticket }: Begun,
+    begun: Begun,
     outcome: &OutcomeSink,
 ) {
+    let Begun { plan, ticket, .. } = &begun;
     if let Some(id) = plan.dropping.as_deref() {
         hub.edit(|state| state.drop_local(id));
     }
@@ -50,26 +57,29 @@ pub(crate) async fn end(
     if let Some(row) = plan.pending.clone() {
         hub.edit(|state| state.add_local(row));
     }
-    let answer = carry_out(hub, &plan).await;
+    let answer = carry_out(hub, plan).await;
+    if matches!(&answer, Err(error) if error.is_unanswered()) {
+        return lost_answer::leave_to_the_list(hub, &begun, outcome).await;
+    }
     let shown_in_place = ticket.is_some_and(|ticket| {
         hub.edit(|state| hold::answered(state, (&plan.host, ticket), &answer))
     });
     match (answer, &plan.removal) {
         (Ok(answer), _) => {
-            finish(hub, (&plan, &answer), outcome);
-            hold::announce(&plan, outcome);
+            finish(hub, (plan, &answer), outcome);
+            hold::announce(plan, outcome);
         },
         (Err(PlanError::HostUnanswered(notice)), _) => {
-            host_unanswered::tell(hub, &plan, outcome, notice);
+            host_unanswered::tell(hub, plan, outcome, notice);
         },
         (Err(error), Some(row)) => keep(row, &error, outcome),
         (Err(error), None) if shown_in_place => approval::asked(&error)
             .into_iter()
             .for_each(|asked| outcome(asked)),
-        (Err(error), None) => fail(hub, &plan, outcome, &error),
+        (Err(error), None) => fail(hub, plan, outcome, &error),
     }
-    if hold::holds(&plan) {
-        hub.edit(|state| hold::release(state, &plan));
+    if hold::holds(plan) {
+        hub.edit(|state| hold::release(state, plan));
     }
 }
 
