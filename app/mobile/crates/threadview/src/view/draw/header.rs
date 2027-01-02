@@ -3,6 +3,8 @@ pub(crate) mod switcher;
 
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, Window, div, px};
 
+use ui::FittedText;
+
 use crate::look::Look;
 use crate::look::sight::Sight;
 use crate::look::thing::Thing;
@@ -13,7 +15,7 @@ pub(crate) const HOSTS: (&str, &str) = ("hosts", "Hosts, theme and settings");
 pub(crate) const BACK: &str = "Back";
 const SWITCHER: f32 = 66.0;
 const FADE: f32 = 2.2;
-const TITLE: f32 = 21.0;
+const TITLE: (f32, f32) = (21.0, 25.0);
 const TITLE_FROM: f32 = 26.0;
 const TITLE_OVER: f32 = 22.0;
 
@@ -74,6 +76,8 @@ impl View {
         let scrolled = -f32::from(self.scrolls.get(&spot)?.offset().y);
         let shown = ((scrolled - TITLE_FROM) / TITLE_OVER).clamp(0.0, 1.0) * seen;
         let row = self.shelf.row(&spot.space, &row)?;
+        let name = row.shown_label().to_owned();
+        let name = FittedText::line(name, TITLE, (grown(HEADER, look), look.scale));
         let title = div()
             .absolute()
             .left(px(SWITCHER))
@@ -84,8 +88,8 @@ impl View {
             .justify_center()
             .opacity(shown)
             .font_family(look.heading)
-            .text_size(Look::size(TITLE))
-            .child(div().truncate().child(row.shown_label().to_owned()));
+            .text_center()
+            .child(name.w_full());
         (shown > 0.0).then(|| title.into_any_element())
     }
 }

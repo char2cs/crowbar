@@ -15,7 +15,7 @@ use layout::Layout;
 use protocol::{PaneId, PaneTypeId, Params};
 use sidebar::{ExtensionPanel, FileRow, PanelEntry};
 use stage::Page;
-use ui::{ToastPlacement, ToastQueue};
+use ui::{Theme, ToastPlacement, ToastQueue};
 
 use crate::test_support::doubles::Doubles;
 use crate::test_support::folder::{TestFolder, some_files};
@@ -289,8 +289,10 @@ impl<'a> Screen<'a> {
         &mut self,
         scale: f32,
     ) {
-        self.cx
-            .update(|window, _| window.set_rem_size(px(REM * scale)));
+        self.cx.update(|window, cx| {
+            Theme::app(cx).with_text_scale(scale).install(cx);
+            window.set_rem_size(px(REM * scale));
+        });
         self.settle();
     }
 
