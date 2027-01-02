@@ -43,6 +43,7 @@ export function extensionRowActions(
   return rowActions(contributions, {
     label: row.label,
     owner: facts.owner,
+    plainThread: row.kind === 'chat' && facts.owner === null && !facts.thread?.pendingMove,
     retryable: daemonFailed && !facts.ownerOff,
     decorations: facts.decorations,
   })

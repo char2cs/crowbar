@@ -1,5 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { runExtensionRowAction } from '@/features/window/row-commands/extension-row-command'
+import {
+  closeRowDialog,
+  runExtensionRowAction,
+} from '@/features/window/row-commands/extension-row-command'
 import { rowActions } from '@/features/window/space-rows/extension-row-actions'
 import { entityStore } from '@/core/entities/entity/entity-store'
 import { useLocalOperationsStore } from '@/lib/store/local-operations'
@@ -19,6 +22,7 @@ const [detach, retry, discard, lock] = ['git.detach', 'git.retry', 'git.discard'
     rowActions([git], {
       label: 'feature',
       owner: 'git',
+      plainThread: false,
       retryable: false,
       decorations: pushed([{ id }]),
     })[0]!,
@@ -126,5 +130,56 @@ describe('runExtensionRowAction', () => {
     expect(sent().headers['Idempotency-Key']).toBeTruthy()
     await running
     expect(state()).toEqual(failed)
+  })
+})
+
+describe('closeRowDialog', () => {
+  const dialog = {
+    id: 'd1',
+    hostId: 'local',
+    spaceId: 's1',
+    extensionId: 'git',
+    extensionName: 'Git',
+    modal: { id: 'move-to-branch', title: 'Move', entry: 'ui/x', size: 'small' },
+    params: {},
+    row: { rowId: 't1' },
+    onClose: 'git.move-to-branch',
+    holds: false,
+    failed: 'Couldn’t Move t1',
+  }
+
+  it('posts the values of a dialog that takes nothing away and leaves the row in place', () => {
+    closeRowDialog(dialog, { value: { name: 'feat' } })
+
+    expect(sent()).toMatchObject({
+      path: '/v1/ext/git/action',
+      body: {
+        id: 'git.move-to-branch',
+        origin: 'user',
+        spaceId: 's1',
+        threadId: 't1',
+        values: { name: 'feat' },
+      },
+    })
+    expect(sent().body).not.toHaveProperty('consent')
+    expect(removals()).toEqual([])
+  })
+
+  it('hides the row of a dialog that takes it away and keeps work at risk', () => {
+    closeRowDialog({ ...dialog, holds: true }, {})
+
+    expect(sent().body).toMatchObject({ consent: 'keep-work-at-risk' })
+    expect(removals()).toHaveLength(1)
+  })
+
+  it('says why when a dialog that takes nothing away is refused', async () => {
+    const refusal = new Error('a turn is waiting')
+    fetched.apiFetch.mockRejectedValue(refusal)
+
+    closeRowDialog(dialog, {})
+
+    await vi.waitFor(() =>
+      expect(reported.report).toHaveBeenCalledWith(refusal, { action: dialog.failed }),
+    )
   })
 })

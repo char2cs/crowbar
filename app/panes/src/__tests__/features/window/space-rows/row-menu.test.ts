@@ -97,6 +97,17 @@ describe('rowMenu', () => {
     expect(ids(facts(), { kind: 'folder' }, { running })).not.toContain('kill-agent')
   })
 
+  it('offers a thread item on a plain thread, and not on a folder, a worktree or a thread moving', () => {
+    const move = { ...git, actions: [{ ...git.actions[4]!, id: 'git.move', on: 'thread' }] }
+    const offers = (held: RowFacts, over: Partial<SidebarRow> = {}) =>
+      ids(held, over, { contributions: [move] }).includes('git.move')
+    const moving = facts({ thread: threadRecord({ thread: 't', pendingMove: 'branch:/w' }) })
+    expect(offers(facts())).toBe(true)
+    expect(offers(facts({ folder: folderRecord({ id: 't' }) }), { kind: 'folder' })).toBe(false)
+    expect(offers(owned())).toBe(false)
+    expect(offers(moving)).toBe(false)
+  })
+
   it('leaves a worktree’s removal to its extension', () => {
     const held = owned({ decorations: pushed([{ id: 'git.discard' }, { id: 'git.lock' }]) })
     expect(ids(held)).toEqual(['new-thread', 'rename', 'new-folder', 'git.lock', 'git.discard'])

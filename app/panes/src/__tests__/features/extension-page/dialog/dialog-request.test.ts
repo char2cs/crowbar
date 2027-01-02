@@ -7,6 +7,8 @@ const target = {
   spaceId: 's1',
   row: { rowId: 't', folderId: 'f' },
   threadId: 't',
+  working: false,
+  holds: true,
   failed: 'Couldn’t',
 }
 
@@ -24,6 +26,8 @@ describe('declaredDialog', () => {
     [['folder'], { threadId: undefined }, { folder: 'f' }],
     [['folder', 'thread', 'space'], {}, { folder: 'f', thread: 't', space: 's1' }],
     [['folder'], { row: { rowId: 't' } }, {}],
+    [['working'], { working: true }, { working: 'true' }],
+    [['working'], {}, {}],
   ])('gives the params %j what the row has', (params, over, expected) => {
     const dialog = declaredDialog(declaring(...params), asked, { ...target, ...over })
 

@@ -73,9 +73,9 @@ function held(action: ResolvedAction, row: ActionRow): Promise<void> {
 }
 
 export function closeRowDialog(dialog: DialogRequest, result: ModalResult | undefined): void {
-  const { onClose, spaceId, hostId, extensionId, failed } = dialog
+  const { onClose, spaceId, hostId, extensionId, failed, holds } = dialog
   if (!result || !onClose) return
-  const consent = result.consent ?? KEEP
+  const refused = (err: unknown) => report(err, { action: failed })
   const call: Call = {
     extensionId,
     action: onClose,
@@ -84,12 +84,14 @@ export function closeRowDialog(dialog: DialogRequest, result: ModalResult | unde
     folderId: dialog.row.folderId,
     threadId: dialog.row.rowId === dialog.row.folderId ? undefined : dialog.row.rowId,
     values: result.value ?? undefined,
-    consent,
-    resumeConsent: result['resume-consent'] ?? consent,
   }
-  const space = { id: spaceId, hostId }
-  void removing({ ...dialog.row, space }, call, (err) => report(err, { action: failed }))
+  if (!holds) return void runAction(call).catch(refused)
+  const consent = result.consent ?? KEEP
+  const resumeConsent = result['resume-consent'] ?? consent
+  const row = { ...dialog.row, space: { id: spaceId, hostId } }
+  void removing(row, { ...call, consent, resumeConsent }, refused)
 }
+
 export async function runExtensionRowAction(action: ResolvedAction, row: ActionRow): Promise<void> {
   if (action.retry && row.folderId) return retry(action, row, row.folderId)
   if (action.hold) return held(action, row)
