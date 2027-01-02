@@ -84,6 +84,7 @@ mod tests {
             saved_text: "old".to_owned(),
             detached: false,
             version: None,
+            sent: editor::SentTexts::default(),
         };
         panes.write_draft(draft).unwrap();
         documents.depart("c1");

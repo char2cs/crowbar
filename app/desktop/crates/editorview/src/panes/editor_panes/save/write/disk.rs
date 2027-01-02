@@ -173,6 +173,9 @@ impl EditorPanes {
             self.autosave(pane, cx);
             return true;
         }
+        let read = (disk.text.as_str(), disk.version.as_deref());
+        document.update(cx, |document, cx| document.takes_as_written(read, cx));
+        let held = document.read(cx);
         let kept = !held.is_overtaken() && held.saved_text() == disk.text;
         let ours = kept || held.text(cx) == disk.text;
         let writing = self.is_writing_text((pane, &disk.text), cx);
@@ -197,6 +200,8 @@ impl EditorPanes {
         if let Some(PanePhase::Read(landed)) = phase {
             landed.disk = Some(disk.text.clone());
             landed.version.clone_from(&disk.version);
+            let read = (disk.text.as_str(), disk.version.as_deref());
+            landed.draft = landed.draft.take().map(|draft| draft.over(read));
         }
     }
 
@@ -670,6 +675,7 @@ mod tests {
             saved_text: TEXT.to_owned(),
             detached: false,
             version: None,
+            sent: editor::SentTexts::default(),
         };
         panes.write_draft(draft).unwrap();
         panes.follow(&layout_with(json!({"path": PATH})), None);

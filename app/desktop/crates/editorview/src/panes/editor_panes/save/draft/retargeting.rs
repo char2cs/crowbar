@@ -249,6 +249,7 @@ mod tests {
             saved_text: String::new(),
             detached: false,
             version: None,
+            sent: editor::SentTexts::default(),
         };
         panes.write_draft(theirs).unwrap();
         let layout = with_pane(
@@ -283,6 +284,7 @@ mod tests {
             saved_text: String::new(),
             detached: true,
             version: None,
+            sent: editor::SentTexts::default(),
         };
         panes.write_draft(rescued).unwrap();
         let layout = layout_in("c1", json!({"path": FILE}));
@@ -312,6 +314,7 @@ mod tests {
             saved_text: String::new(),
             detached: true,
             version: None,
+            sent: editor::SentTexts::default(),
         };
         panes.write_draft(rescued).unwrap();
         let layout = layout_in("c1", json!({"path": FILE}));
