@@ -101,9 +101,8 @@ func (r *treeRepo) Put(
 	_ string,
 	id thread.ID,
 	at domainfolder.Placement,
-	working threadview.Working,
 ) error {
-	moved, err := r.tree.MoveThread(id, at, at.Order, working)
+	moved, err := r.tree.MoveThread(id, at, at.Order)
 	if err != nil {
 		return err
 	}
