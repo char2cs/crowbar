@@ -79,6 +79,43 @@ body:has(.dc-root) {
   overflow-wrap: anywhere;
 }
 
+.dc-root [data-field] {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.dc-root [data-field] label {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+}
+
+.dc-root [data-field] [role='alert'] {
+  color: var(--dc-negative);
+  overflow-wrap: anywhere;
+}
+
+.dc-root input[type='text'],
+.dc-root select {
+  width: 100%;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--dc-border);
+  border-radius: calc(var(--dc-radius) - 2px);
+  background: var(--dc-surface);
+  color: inherit;
+  font: inherit;
+}
+
+.dc-root input[type='text']::placeholder {
+  color: var(--dc-muted);
+}
+
+.dc-root input[aria-invalid='true'] {
+  border-color: var(--dc-negative);
+}
+
 .dc-root footer {
   display: flex;
   flex-wrap: wrap;
@@ -110,6 +147,15 @@ body:has(.dc-root) {
 
 .dc-root button[data-destructive]:hover {
   background: color-mix(in srgb, var(--dc-negative) 20%, transparent);
+}
+
+.dc-root button[data-primary] {
+  background: color-mix(in srgb, var(--dc-accent) 12%, transparent);
+  color: var(--dc-accent);
+}
+
+.dc-root button[data-primary]:hover {
+  background: color-mix(in srgb, var(--dc-accent) 20%, transparent);
 }
 
 .dc-root button:disabled {

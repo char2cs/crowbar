@@ -70,7 +70,8 @@ func (e *contributionBook) HeldAction(
 		return false
 	}
 	return slices.ContainsFunc(entry.Contributions.Actions, func(held contribution.Action) bool {
-		return (held.ID == action && held.Hold) || (held.Opens != nil && held.Opens.OnClose == action)
+		closes := held.Opens != nil && held.Opens.OnClose == action
+		return held.Hold && (held.ID == action || closes)
 	})
 }
 

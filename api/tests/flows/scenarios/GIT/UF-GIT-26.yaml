@@ -1,0 +1,138 @@
+id: UF-GIT-26
+surfaces: [api]
+variants: [steady]
+given:
+  - provider: claude-echo
+  - space: main
+  - repo: {name: app, commits: 2}
+when:
+  - id: space
+    post:
+      action: space.create
+      args: {name: place, path: "${workdir}/repos"}
+      expect: {status: 201}
+    capture: {placeSpace: /id}
+  - wait-for: {event: entity, scope: spaces, deadline: 30s, match: {/kind: space, /id: "${placeSpace}"}}
+  - post:
+      action: thread.create
+      args:
+        projectId: "${placeSpace}"
+        id: 7a130000-0000-4000-8000-002600000001
+        provider: claude
+      expect: {status: 201}
+  - post:
+      action: thread.create
+      args:
+        projectId: "${placeSpace}"
+        id: 7a130000-0000-4000-8000-002600000002
+        parentThreadId: 7a130000-0000-4000-8000-002600000001
+        provider: claude
+      expect: {status: 201}
+  - post:
+      action: thread.create
+      args:
+        projectId: "${placeSpace}"
+        id: 7a130000-0000-4000-8000-002600000003
+        parentThreadId: 7a130000-0000-4000-8000-002600000002
+        provider: claude
+      expect: {status: 201}
+  - get-until:
+      action: operation.list
+      deadline: 30s
+      contains: {/: [{kind: thread.create, threadId: 7a130000-0000-4000-8000-002600000001, state: succeeded}, {kind: thread.create, threadId: 7a130000-0000-4000-8000-002600000002, state: succeeded}, {kind: thread.create, threadId: 7a130000-0000-4000-8000-002600000003, state: succeeded}]}
+  - get:
+      action: git.action
+      args:
+        actionId: git.move-to-branch-options
+        origin: user
+        spaceId: "${placeSpace}"
+        threadId: 7a130000-0000-4000-8000-002600000002
+        values: {}
+      expect: {status: 200, /value/@json/inRepository: false, /value/@json/repositories/0: null}
+  - id: repo
+    post:
+      action: git.action
+      args:
+        actionId: git.add-repo
+        origin: user
+        spaceId: "${placeSpace}"
+        values: {path: "${repo.app.path}", name: app}
+      expect: {status: 200}
+  - get:
+      action: home.folder.list
+      args: {projectId: "${placeSpace}"}
+      expect:
+        status: 200
+    capture: {mainFolder: "/folders/[style.label=main]/id"}
+  - get:
+      action: git.action
+      args:
+        actionId: git.move-to-branch-options
+        origin: user
+        spaceId: "${placeSpace}"
+        threadId: 7a130000-0000-4000-8000-002600000002
+        values: {}
+      expect: {status: 200, /value/@json/inRepository: false, /value/@json/repositories/0/label: app, /value/@json/repositories/1: null}
+    capture: {repository: /value/@json/repositories/0/key}
+  - post:
+      action: document.put
+      args: {workspaceId: 7a130000-0000-4000-8000-002600000002, path: draft.txt, content: unsaved}
+      expect: {status: 200}
+  - id: move
+    post:
+      action: git.action
+      args:
+        actionId: git.move-to-branch
+        origin: user
+        spaceId: "${placeSpace}"
+        threadId: 7a130000-0000-4000-8000-002600000002
+        values: {name: feature/moved, repository: "${repository}"}
+      expect: {status: 200}
+  - wait-for: {event: entity, scope: operations, deadline: 30s, match: {/data/kind: git.worktree-add, /data/threadId: 7a130000-0000-4000-8000-002600000002, /data/state: succeeded}}
+  - get:
+      action: home.folder.list
+      args: {projectId: "${placeSpace}"}
+      expect:
+        status: 200
+    capture: {movedFolder: "/folders/[forThread=7a130000-0000-4000-8000-002600000002]/id", movedPath: "/folders/[forThread=7a130000-0000-4000-8000-002600000002]/path"}
+  - get-until:
+      action: home.folder.list
+      args: {projectId: "${placeSpace}"}
+      deadline: 30s
+      expect:
+        "/threads/[thread=7a130000-0000-4000-8000-002600000002]/folderId": "${movedFolder}"
+        "/threads/[thread=7a130000-0000-4000-8000-002600000003]/folderId": "${movedFolder}"
+  - post:
+      action: thread.prompt
+      args:
+        projectId: "${placeSpace}"
+        id: 7a130000-0000-4000-8000-002600000003
+        text: where now
+        clientRequestId: 7a130000-0000-4000-8000-a02600000003
+      expect: {status: 200}
+  - get-until:
+      action: home.thread.get
+      args: {projectId: "${placeSpace}", id: 7a130000-0000-4000-8000-002600000003}
+      deadline: 60s
+      expect: {/conversation/state: bound, working: false}
+  - get:
+      action: home.thread.get
+      args: {projectId: "${placeSpace}", id: 7a130000-0000-4000-8000-002600000003}
+      expect: {status: 200}
+    capture: {childSession: /conversation/sessionId}
+then:
+  - get:
+      action: home.folder.list
+      args: {projectId: "${placeSpace}"}
+      expect:
+        status: 200
+        "/threads/[thread=7a130000-0000-4000-8000-002600000002]/parentThreadId": 7a130000-0000-4000-8000-002600000001
+        "/threads/[thread=7a130000-0000-4000-8000-002600000003]/parentThreadId": 7a130000-0000-4000-8000-002600000002
+        "/folders/[forThread=7a130000-0000-4000-8000-002600000002]/id": "${movedFolder}"
+        "/folders/[forThread=7a130000-0000-4000-8000-002600000002]/parentThreadId": 7a130000-0000-4000-8000-002600000001
+        "/folders/[forThread=7a130000-0000-4000-8000-002600000002]/parentId": "${mainFolder}"
+  - file: {path: "${workdir}/provider/claude-home/fake-claude-launches/${childSession}", contains: "cwd: ${movedPath}"}
+  - file: {path: "${movedPath}/file-2.txt"}
+  - file: {path: "${movedPath}/draft.txt", absent: true}
+  - file: {path: "${workdir}/repos/draft.txt", contains: unsaved}
+  - file: {path: "${repo.app.path}/.git/refs/heads/feature/moved"}

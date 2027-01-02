@@ -10,6 +10,7 @@ import (
 	branchoutowner "github.com/char2cs/crowbar/extensions/git/internal/branchout/owner"
 	"github.com/char2cs/crowbar/extensions/git/internal/branchout/record"
 	"github.com/char2cs/crowbar/extensions/git/internal/branchout/rename"
+	"github.com/char2cs/crowbar/extensions/git/internal/branchout/repository"
 	"github.com/char2cs/crowbar/extensions/git/internal/branchout/thread"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
@@ -34,7 +35,7 @@ func (s *branchOut) BranchOut(
 	if err != nil {
 		return answer.ToolOutcome{}, err
 	}
-	if err = s.schedule(call, name); err != nil {
+	if err = s.schedule(call, branchoutcutting.CutValues{Branch: name}); err != nil {
 		return answer.ToolOutcome{}, err
 	}
 	return answer.ToolOutcome{Result: answer.ToolResult{Text: scheduledText(name)}}, nil
@@ -108,19 +109,18 @@ func hintOf(branch string) string {
 }
 
 const (
-	notInRepository = "this thread is not in a repository"
-	ownsBranch      = "This conversation already has its own branch; rename it with set_branch_name instead"
-	needsThread     = "a branch needs a thread"
+	ownsBranch  = "This conversation already has its own branch; rename it with set_branch_name instead"
+	needsThread = "a branch needs a thread"
 )
 
 func (s *branchOut) schedule(
 	call invocation.Call,
-	name string,
+	wanted branchoutcutting.CutValues,
 ) error {
 	if call.ThreadID == "" {
 		return problem.Invalid(needsThread)
 	}
-	owner, err := s.repository(call)
+	target, err := s.target(call, wanted.Repository)
 	if err != nil {
 		return err
 	}
@@ -134,16 +134,16 @@ func (s *branchOut) schedule(
 	if err = s.requireNoBranch(call); err != nil {
 		return err
 	}
-	return s.request(call, owner, name, branchThread)
+	return s.request(call, target, wanted.Branch, branchThread)
 }
 
 func (s *branchOut) request(
 	call invocation.Call,
-	owner branchoutowner.Owner,
+	target repository.Repository,
 	name string,
 	branchThread thread.Thread,
 ) error {
-	branch, err := s.branchFor(owner.Root, name)
+	branch, err := s.branchFor(target.Root, name)
 	if err != nil {
 		return err
 	}
@@ -151,32 +151,40 @@ func (s *branchOut) request(
 	if err != nil {
 		return fmt.Errorf("branchout: allocate path: %w", err)
 	}
-	values, err := branchoutcutting.CutValues{Branch: branch}.Encode()
+	values, err := branchoutcutting.CutValues{Branch: branch, Repository: target.Key}.Encode()
 	if err != nil {
 		return err
 	}
-	target := s.deps.Keys.Worktree(owner.Root, path)
-	if err = s.deps.Threads.Move(call.ThreadID, target, notice.CutAction, values); err != nil {
+	folder := s.deps.Keys.Worktree(target.Root, path)
+	if err = s.deps.Threads.Move(call.ThreadID, folder, notice.CutAction, values); err != nil {
 		return fmt.Errorf("branchout: queue move: %w", err)
 	}
-	if err = s.deps.Notices.Set(call.ThreadID, notice.Becoming(branch, branchThread.LastTurn).In(call.SpaceID)); err != nil {
+	becoming := notice.Becoming(notice.Wanted{Branch: branch, Repository: target.Key}, branchThread.LastTurn)
+	if err = s.deps.Notices.Set(call.ThreadID, becoming.In(call.SpaceID)); err != nil {
 		return fmt.Errorf("branchout: set notice: %w", err)
 	}
 	return nil
 }
 
-func (s *branchOut) repository(call invocation.Call) (
-	owner branchoutowner.Owner,
+func (s *branchOut) target(
+	call invocation.Call,
+	requested string,
+) (
+	target repository.Repository,
 	err error,
 ) {
-	owner, _, err = s.ownerAt(call)
+	owner, listed, err := s.ownerAt(call)
 	if err != nil {
-		return branchoutowner.Owner{}, err
+		return repository.Repository{}, err
 	}
-	if owner.Kind == branchoutowner.KindPlaceholder {
-		return branchoutowner.Owner{}, problem.Refused(notInRepository)
+	if checkedOut(owner) {
+		return repository.Repository{Root: owner.Root}, nil
 	}
-	return owner, nil
+	return repository.Of(listed, s.deps.Keys).Pick(requested)
+}
+
+func checkedOut(owner branchoutowner.Owner) bool {
+	return owner.Kind == branchoutowner.KindRepo || owner.Kind == branchoutowner.KindWorktree
 }
 
 func (s *branchOut) requireNoBranch(call invocation.Call) error {
@@ -199,10 +207,7 @@ func (s *branchOut) ownerAt(call invocation.Call) (
 	err error,
 ) {
 	key := ownedKey(call)
-	owner, found := s.deps.Keys.Parse(key)
-	if !found {
-		return branchoutowner.Owner{}, nil, problem.Refused(notInRepository)
-	}
+	owner, _ = s.deps.Keys.Parse(key)
 	listed, err = s.deps.Folders.List(call.SpaceID)
 	if err != nil {
 		return branchoutowner.Owner{}, nil, fmt.Errorf("branchout: list folders: %w", err)

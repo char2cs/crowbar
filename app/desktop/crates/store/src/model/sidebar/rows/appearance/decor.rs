@@ -1,7 +1,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::Value;
-use slotview::{Action, ActionState};
+use slotview::{Action, ActionState, Standing};
 
 use crate::model::live::HostSlot;
 use crate::model::live::IconCache;
@@ -84,7 +84,7 @@ impl<'a> Decor<'a> {
     pub(crate) fn actions(
         &self,
         targets: &[Target],
-        owner: Option<&str>,
+        standing: Standing<'_>,
     ) -> Vec<Action> {
         let states = self.pushed(targets, ACTIONS_SURFACE);
         self.declared
@@ -96,7 +96,7 @@ impl<'a> Decor<'a> {
                     .filter(|(extension, _)| *extension == action.extension)
                     .map(|(_, state)| state.clone())
                     .collect();
-                Action::resolve_all(std::slice::from_ref(action), &own, owner)
+                Action::resolve_all(std::slice::from_ref(action), &own, standing)
                     .into_iter()
                     .next()
             })
@@ -203,7 +203,7 @@ mod tests {
             .map(|extension| (*extension).to_owned())
             .collect();
         with_actions(off)
-            .actions(&targets, owner)
+            .actions(&targets, owner.map_or(Standing::Unowned, Standing::Owned))
             .into_iter()
             .map(|action| format!("{}={}", action.id, action.enabled))
             .collect()

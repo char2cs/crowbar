@@ -78,7 +78,7 @@ impl<C> Menu<C> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ActionState;
+    use crate::{ActionState, Standing};
 
     const ROW_MENU: &[&str] = &["rename", "new-folder", "move-to", "separator", "kill"];
 
@@ -122,10 +122,14 @@ mod tests {
         keep: &[&str],
     ) -> Vec<String> {
         let states: Vec<ActionState> = pushed.iter().map(|id| state(id)).collect();
-        let shown: Vec<Action> = Action::resolve_all(&declared(), &states, owner)
-            .into_iter()
-            .filter(|action| keep.contains(&action.id.as_str()))
-            .collect();
+        let shown: Vec<Action> = Action::resolve_all(
+            &declared(),
+            &states,
+            owner.map_or(Standing::Unowned, Standing::Owned),
+        )
+        .into_iter()
+        .filter(|action| keep.contains(&action.id.as_str()))
+        .collect();
         Menu::compose(core.to_vec(), &shown, |entry| entry)
             .into_iter()
             .map(|entry| match entry {

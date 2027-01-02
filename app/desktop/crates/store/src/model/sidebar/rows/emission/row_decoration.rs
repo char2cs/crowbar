@@ -1,6 +1,6 @@
 use serde_json::json;
-use sidebar::Row;
-use slotview::{Badge, Item, Subtitle};
+use sidebar::{Row, RowKind};
+use slotview::{Badge, Item, Standing, Subtitle};
 
 use crate::model::sidebar::rows::appearance::decor::Decor;
 use crate::slots::{Decoration, DecorationKind, Target};
@@ -21,7 +21,17 @@ pub(crate) fn decorate(
         .into_iter()
         .filter_map(badge_of)
         .collect();
-    row.actions = decor.actions(targets, row.owner.as_deref());
+    row.actions = decor.actions(targets, standing_of(row));
+}
+
+fn standing_of(row: &Row) -> Standing<'_> {
+    if let Some(owner) = &row.owner {
+        return Standing::Owned(owner);
+    }
+    if row.kind == RowKind::Chat && row.pending_move.is_none() {
+        return Standing::PlainThread;
+    }
+    Standing::Unowned
 }
 
 fn items_on(
@@ -58,7 +68,6 @@ mod tests {
     use std::collections::BTreeSet;
 
     use serde_json::{Value, json};
-    use sidebar::RowKind;
 
     use super::*;
     use crate::model::live::IconCache;
@@ -96,6 +105,39 @@ mod tests {
             entry("row.badges", &badges),
         ];
         serde_json::from_value(json!({"revision": 1, "entries": entries})).unwrap()
+    }
+
+    fn standing(
+        (kind, owner): (RowKind, Option<&str>),
+        pending_move: Option<&str>,
+    ) -> Row {
+        let mut row = Row::new("r", kind, 0, "r");
+        row.owner = owner.map(str::to_owned);
+        row.pending_move = pending_move.map(str::to_owned);
+        row
+    }
+
+    #[test]
+    fn only_a_thread_with_no_worktree_and_no_move_on_its_way_is_a_plain_one() {
+        let cases = [
+            (standing((RowKind::Chat, None), None), Standing::PlainThread),
+            (
+                standing((RowKind::Chat, None), Some("feat")),
+                Standing::Unowned,
+            ),
+            (
+                standing((RowKind::Chat, Some("git")), None),
+                Standing::Owned("git"),
+            ),
+            (
+                standing((RowKind::Folder, Some("git")), None),
+                Standing::Owned("git"),
+            ),
+            (standing((RowKind::Folder, None), None), Standing::Unowned),
+        ];
+        for (row, expected) in &cases {
+            assert_eq!(standing_of(row), *expected, "{row:?}");
+        }
     }
 
     fn decorated(targets: &[Target]) -> Row {

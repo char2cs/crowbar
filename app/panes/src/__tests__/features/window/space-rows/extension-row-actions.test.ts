@@ -7,6 +7,7 @@ type ActionSubject = Parameters<typeof rowActions>[1]
 const subject = (over: Partial<ActionSubject> = {}): ActionSubject => ({
   label: 'feature',
   owner: 'git',
+  plainThread: false,
   retryable: false,
   decorations: [],
   ...over,
@@ -74,6 +75,14 @@ describe('rowActions', () => {
     expect(shown('owned', 'flow')).toEqual([])
     expect(shown('owned', null)).toEqual([])
     expect(shown('always', null)).toEqual(['git.lock'])
+  })
+
+  it('shows a thread action only on a thread with no worktree and none on its way', () => {
+    const move = { ...git, actions: [{ ...git.actions[4]!, on: 'thread' }] }
+    const shown = (over: Partial<ActionSubject>) => rowActions([move], subject(over))
+    expect(shown({ owner: null, plainThread: true })).toHaveLength(1)
+    expect(shown({ owner: null })).toEqual([])
+    expect(shown({ owner: 'git' })).toEqual([])
   })
 
   it('takes the pushed label and enabled, and fills the confirm from the params', () => {

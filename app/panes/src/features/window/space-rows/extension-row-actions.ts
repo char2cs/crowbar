@@ -20,6 +20,7 @@ interface ResolvedAction {
 interface ActionSubject {
   label: string
   owner: string | null
+  plainThread: boolean
   retryable: boolean
   decorations: RowFacts['decorations']
 }
@@ -105,27 +106,25 @@ function resolved(
   }
 }
 
-interface Ownership {
-  extensionId: string
-  owner: string | null
-}
+type Standing = Pick<ActionSubject, 'owner' | 'plainThread'> & { extensionId: string }
 
 function isShown(
   declared: Declared,
   state: State | undefined,
-  { extensionId, owner }: Ownership,
+  { extensionId, owner, plainThread }: Standing,
 ): boolean {
   if (declared.on === 'always') return true
   if (declared.on === 'owned') return extensionId === owner
+  if (declared.on === 'thread') return plainThread
   return state !== undefined
 }
 
 function actionsOf(
   extension: ExtensionContribution,
-  { label, owner, retryable }: ActionSubject,
+  { label, owner, plainThread, retryable }: ActionSubject,
   states: readonly Pushed[],
 ): ResolvedAction[] {
-  const at = { extensionId: extension.id, owner }
+  const at = { extensionId: extension.id, owner, plainThread }
   const ownerSpeaks = states.some((pushed) => pushed.owner === owner)
   const retries = retryable && extension.id === owner && !ownerSpeaks
   return extension.actions.flatMap((declared) => {

@@ -8,6 +8,7 @@ import (
 	branchoutowner "github.com/char2cs/crowbar/extensions/git/internal/branchout/owner"
 	"github.com/char2cs/crowbar/extensions/git/internal/branchout/record"
 	"github.com/char2cs/crowbar/extensions/git/internal/branchout/rename"
+	"github.com/char2cs/crowbar/extensions/git/internal/branchout/repository"
 	"github.com/char2cs/crowbar/extensions/git/internal/cli"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/answer"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/invocation"
@@ -111,8 +112,9 @@ func requireWorktree(owner branchoutowner.Owner) error {
 	case branchoutowner.KindPlaceholder:
 		return problem.Refused(unbornReason)
 	case branchoutowner.KindRepo:
+		return problem.Refused(adoptedReason)
 	}
-	return problem.Refused(adoptedReason)
+	return problem.Refused(repository.NotInRepository)
 }
 
 func (s *branchOut) currentBranch(path string) (
@@ -137,24 +139,39 @@ func (s *branchOut) requireFree(
 	current string,
 	name string,
 ) error {
-	result, err := s.deps.Git.Run(root, "rev-parse", "--verify", "--quiet", "refs/heads/"+name)
+	taken, err := s.taken(root, current, name)
 	if err != nil {
-		return fmt.Errorf("branchout: resolve %s: %w", name, err)
+		return err
 	}
-	if result.ExitCode == 0 {
-		return problem.Refused(fmt.Sprintf(takenReason, name))
-	}
-	if result.ExitCode != missingExit {
-		return fmt.Errorf("branchout: resolve %s: %w", name, cli.RequireSuccess("rev-parse", result))
-	}
-	twin, err := s.deps.Worktrees.CaseTwin(root, name)
-	if err != nil {
-		return fmt.Errorf("branchout: resolve %s: %w", name, err)
-	}
-	if twin != "" && twin != current {
+	if taken {
 		return problem.Refused(fmt.Sprintf(takenReason, name))
 	}
 	return nil
+}
+
+func (s *branchOut) taken(
+	root string,
+	current string,
+	name string,
+) (
+	taken bool,
+	err error,
+) {
+	result, err := s.deps.Git.Run(root, "rev-parse", "--verify", "--quiet", "refs/heads/"+name)
+	if err != nil {
+		return false, fmt.Errorf("branchout: resolve %s: %w", name, err)
+	}
+	if result.ExitCode == 0 {
+		return true, nil
+	}
+	if result.ExitCode != missingExit {
+		return false, fmt.Errorf("branchout: resolve %s: %w", name, cli.RequireSuccess("rev-parse", result))
+	}
+	twin, err := s.deps.Worktrees.CaseTwin(root, name)
+	if err != nil {
+		return false, fmt.Errorf("branchout: resolve %s: %w", name, err)
+	}
+	return twin != "" && twin != current, nil
 }
 
 func (s *branchOut) moveBranch(

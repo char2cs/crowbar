@@ -21,4 +21,5 @@ type Info struct {
 	LastTurn     *Turn
 	PendingMove  folder.Key
 	MoveFailed   string
+	MovedBy      extension.ID
 }

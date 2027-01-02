@@ -85,7 +85,12 @@ function dialogFrom(context: RowContext, picked: Picked): boolean {
   const target = { hostId: space.hostId, spaceId: space.id, threadId, failed }
   const extension = contributions.find((held) => held.id === action.extensionId)
   try {
-    const at = { ...target, row: { rowId: row.id, folderId } }
+    const at = {
+      ...target,
+      row: { rowId: row.id, folderId },
+      working: row.working,
+      holds: action.hold,
+    }
     const dialog = declaredDialog(extension, action.opens, at)
     const opened = useExtensionDialogStore.getState().open(dialog)
     context.closeList()

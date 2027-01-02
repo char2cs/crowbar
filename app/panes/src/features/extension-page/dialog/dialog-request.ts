@@ -12,6 +12,7 @@ export interface DialogRequest {
   params: PaneParams
   row: { rowId: string; folderId?: string }
   onClose: string | null
+  holds: boolean
   failed: string
 }
 
@@ -20,15 +21,17 @@ interface Asked {
   onClose: string
 }
 
-type Target = Pick<DialogRequest, 'hostId' | 'spaceId' | 'row' | 'failed'> & {
+type Target = Pick<DialogRequest, 'hostId' | 'spaceId' | 'row' | 'holds' | 'failed'> & {
   threadId?: string
+  working: boolean
 }
 
 function paramOf(name: string, target: Target): string | undefined {
-  const { spaceId, row, threadId } = target
+  const { spaceId, row, threadId, working } = target
   if (name === 'folder') return row.folderId
   if (name === 'thread') return threadId
   if (name === 'space') return spaceId
+  if (name === 'working') return working ? 'true' : undefined
   throw new UserFacingError(`the modal parameter "${name}" is not known`)
 }
 
@@ -43,7 +46,7 @@ export function declaredDialog(
     const value = paramOf(name, target)
     return value ? [[name, value] as const] : []
   })
-  const { hostId, spaceId, row, failed } = target
+  const { hostId, spaceId, row, holds, failed } = target
   return {
     id: crypto.randomUUID(),
     hostId,
@@ -54,6 +57,7 @@ export function declaredDialog(
     params: Object.fromEntries(params),
     row,
     onClose: onClose || null,
+    holds,
     failed,
   }
 }

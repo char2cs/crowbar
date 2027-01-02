@@ -5,15 +5,16 @@ import (
 )
 
 type Cutting struct {
-	Space  string
-	Thread string
-	Turn   string
-	Cwd    string
-	Branch string
-	Key    string
-	Path   string
-	Root   string
-	Parent string
+	Space      string
+	Thread     string
+	Turn       string
+	Cwd        string
+	Branch     string
+	Repository string
+	Key        string
+	Path       string
+	Root       string
+	Parent     string
 }
 
 func (c Cutting) Spec() record.Spec {

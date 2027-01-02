@@ -177,6 +177,24 @@ func TestValidateActions(t *testing.T) {
 	})
 }
 
+func TestParse_AcceptsARowItemForPlainThreadsAndItsDialog(t *testing.T) {
+	tests := []struct {
+		name        string
+		old         string
+		replacement string
+	}{
+		{name: "an item on plain threads", old: "label: Retry,  on: stated", replacement: "label: Retry,  on: thread"},
+		{name: "a dialog that asks whether the thread is working", old: "params: [folder] }\n    - { id: remove-repo", replacement: "params: [thread, working] }\n    - { id: remove-repo"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			_, err := manifest.Parse(edited(t, tc.old, tc.replacement))
+
+			require.NoError(t, err)
+		})
+	}
+}
+
 func TestValidateAttachments(t *testing.T) {
 	requireRejections(t, []rejection{
 		{name: "attachment without mime", old: "views:    []", replacement: `views:    []

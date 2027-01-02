@@ -17,6 +17,7 @@ const (
 	onAlways          = "always"
 	onOwned           = "owned"
 	onStated          = "stated"
+	onThread          = "thread"
 	orderBefore       = "before:"
 	reasonOrderForm   = "must be before:<core entry>"
 	reasonOrderSpace  = "only a Space menu item has an order"
@@ -98,7 +99,7 @@ func checkActionEnums(
 	if err := check.OneOf(check.Member(key, "placement"), action.Placement, placementHover, placementMenu); err != nil {
 		return err
 	}
-	return check.OneOf(check.Member(key, "on"), action.On, onAlways, onOwned, onStated)
+	return check.OneOf(check.Member(key, "on"), action.On, onAlways, onOwned, onStated, onThread)
 }
 
 func checkActionParts(

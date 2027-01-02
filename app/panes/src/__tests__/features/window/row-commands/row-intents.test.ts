@@ -171,6 +171,7 @@ describe('an item that opens a dialog', () => {
       params: { folder: 'w' },
       row: { rowId: 'w', folderId: 'w' },
       onClose: 'git.remove-done',
+      holds: true,
       failed: 'Couldn’t Delete Repo w',
     })
     expect(daemon.apiFetch).not.toHaveBeenCalled()

@@ -130,7 +130,7 @@ mod tests {
     use super::*;
     use gpui::TestAppContext;
     use sidebar::{DemoShell, RowId};
-    use slotview::{Action, ActionState};
+    use slotview::{Action, ActionState, Standing};
     use slotview::{Badge, Tone};
     use ui::AlertRequest;
 
@@ -471,7 +471,7 @@ mod tests {
         let declared = Action::read_all(&format!("[{declared}]")).unwrap_or_default();
         let states = ActionState::read_all(&format!(r#"[{{"id":"{id}"}}]"#)).unwrap_or_default();
         let mut row = Row::new("r", RowKind::Folder, 0, "demo");
-        let resolved = Action::resolve_all(&declared, &states, None).into_iter();
+        let resolved = Action::resolve_all(&declared, &states, Standing::Unowned).into_iter();
         row.actions = resolved
             .map(|action| action.of_extension("git", "Git"))
             .collect();

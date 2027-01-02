@@ -87,6 +87,14 @@ func TestCheck_AcceptsAFullSet(t *testing.T) {
 	require.NoError(t, contribution.Check(validSet()))
 }
 
+func TestCheck_AcceptsARowItemForPlainThreadsAndItsDialog(t *testing.T) {
+	set := validSet()
+	set.Actions[1].On = "thread"
+	set.Modals[0].Params = []string{"thread", "working"}
+
+	require.NoError(t, contribution.Check(set))
+}
+
 func TestCheck_AcceptsAnEmptySet(t *testing.T) {
 	require.NoError(t, contribution.Check(contribution.Set{}))
 }

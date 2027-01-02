@@ -77,8 +77,9 @@ func owner() contribution.Entry {
 			{ID: "alpha.retry", Surface: "row", Placement: "menu", Label: "Retry", On: "always", Retry: true},
 			{ID: "alpha.discard", Surface: "row", Placement: "menu", Label: "Discard", On: "always", Hold: true, Opens: &contribution.Opens{Modal: "discard", OnClose: "alpha.discard-done"}},
 			{ID: "alpha.detach", Surface: "row", Placement: "menu", Label: "Detach", On: "always"},
+			{ID: "alpha.move", Surface: "row", Placement: "menu", Label: "Move", On: "thread", Opens: &contribution.Opens{Modal: "discard", OnClose: "alpha.move-done"}},
 		},
-		Handlers: []string{"alpha.discard-done", "alpha.rename", "alpha.change-icon"},
+		Handlers: []string{"alpha.discard-done", "alpha.move-done", "alpha.rename", "alpha.change-icon"},
 		Modals:   []contribution.Modal{{ID: "discard", Title: "Discard", Entry: "discard.html", Size: "small"}},
 	}}
 }
@@ -131,6 +132,7 @@ func TestHeldAction(t *testing.T) {
 	tests := []testHeldActionCase{
 		{"a hold action", false, "alpha", "alpha.discard", true},
 		{"the on-close action of an opening action", false, "alpha", "alpha.discard-done", true},
+		{"the on-close action of an item that does not hold its row", false, "alpha", "alpha.move-done", false},
 		{"a plain action", false, "alpha", "alpha.detach", false},
 		{"an unknown action", false, "alpha", "alpha.nothing", false},
 		{"a disabled extension", true, "alpha", "alpha.discard", false},

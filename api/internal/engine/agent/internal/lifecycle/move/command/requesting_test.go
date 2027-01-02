@@ -61,6 +61,10 @@ func TestMoveRequestRequest(t *testing.T) {
 	tests := []moveRequestCase{
 		{name: "an idle thread is ready at once", move: first, wantReady: true, wantKinds: 1, wantID: "m1"},
 		{name: "a CLI still at work on what it was handed applies it later", move: first, owed: true, wantLater: []string{"t1"}, wantKinds: 1, wantID: "m1"},
+		{
+			name: "an idle thread whose move needs its action first is moved by that action", move: runner.Move{RequestID: "m1", To: "f1", Prepare: "cut"},
+			wantLater: []string{"t1"}, wantKinds: 1, wantID: "m1",
+		},
 		{name: "a running turn makes the move wait", Rows: command.RunningTurnRows(t, "r1"), move: first, wantKinds: 2, wantID: "m1"},
 		{
 			name: "a newer request replaces the pending one", Rows: []ledger.Row{prior}, move: second,

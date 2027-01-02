@@ -410,3 +410,35 @@ type recorder struct {
 func (r *recorder) Warn(message string) {
 	r.messages = append(r.messages, message)
 }
+
+type fixedOrigins struct {
+	parent  string
+	start   string
+	failure error
+}
+
+func (o *fixedOrigins) Parent(
+	_ string,
+	_ string,
+) (
+	key string,
+	err error,
+) {
+	return o.parent, o.failure
+}
+
+func (o *fixedOrigins) Start(string) string {
+	return o.start
+}
+
+type countedChanges struct {
+	files   map[string]int
+	failure error
+}
+
+func (c *countedChanges) Count(dir string) (
+	files int,
+	err error,
+) {
+	return c.files[dir], c.failure
+}

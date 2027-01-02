@@ -46,8 +46,7 @@ func serveAddRepo(w *world.World) error {
 }
 
 func serveBranchOut(w *world.World) error {
-	turnInfo := turn.Info{ID: "turn-1"}
-	w.Host.Threads.Seed(fakethread.Info{ID: "t1", SpaceID: world.Space, State: "idle", LastTurn: &turnInfo}, "")
+	seedThread(w, nil)
 	call := invocation.Call{SpaceID: world.Space, FolderKey: w.RepoKey(), ThreadID: "t1", CWD: w.Repo.Dir()}
 	_, err := w.Router.Tool("branch_out", call, `{"name":"feat-x"}`)
 	return err
@@ -302,8 +301,7 @@ func foreignKey(*world.World) string {
 
 func TestBranchOutQueuesTheMoveOfTheThreadIntoANewWorktree(t *testing.T) {
 	w := world.New(t)
-	turnInfo := turn.Info{ID: "turn-1"}
-	w.Host.Threads.Seed(fakethread.Info{ID: "t1", SpaceID: world.Space, State: "idle", LastTurn: &turnInfo}, "")
+	seedThread(w, nil)
 	call := invocation.Call{SpaceID: world.Space, FolderKey: w.RepoKey(), ThreadID: "t1", CWD: w.Repo.Dir()}
 	if _, err := w.Router.Tool("branch_out", call, `{"name":"feat-x"}`); err != nil {
 		t.Fatalf("branch_out: %v", err)
@@ -315,6 +313,39 @@ func TestBranchOutQueuesTheMoveOfTheThreadIntoANewWorktree(t *testing.T) {
 	if *moves[0].Prepare != "git.branch-out-cut" {
 		t.Fatalf("prepare = %q", *moves[0].Prepare)
 	}
+}
+
+func TestAThreadFromOutsideMovesToABranchUnderTheDefaultBranch(t *testing.T) {
+	w := world.New(t)
+	if err := serveAddRepo(w); err != nil {
+		t.Fatalf("add repo: %v", err)
+	}
+	seedThread(w, nil)
+	call := invocation.Call{SpaceID: world.Space, ThreadID: "t1", CWD: t.TempDir()}
+	values := `{"name":"feat-x","repository":"` + w.RepoKey() + `"}`
+	if _, err := w.Router.Action("git.move-to-branch", call, values); err != nil {
+		t.Fatalf("move: %v", err)
+	}
+	moves := w.Host.Threads.Moves()
+	if len(moves) != 1 {
+		t.Fatalf("moves = %+v", moves)
+	}
+	seedThread(w, &moves[0].Folder)
+	if _, err := w.Router.Action(*moves[0].Prepare, call, *moves[0].PrepareValues); err != nil {
+		t.Fatalf("cut: %v", err)
+	}
+	cut, found := w.Host.Folders.Find(world.Space, moves[0].Folder)
+	if !found || *cut.Spec.Parent != w.RepoKey()+"/branch:main" {
+		t.Fatalf("folder = %+v, found %v", cut.Spec, found)
+	}
+}
+
+func seedThread(
+	w *world.World,
+	pending *string,
+) {
+	lastTurn := turn.Info{ID: "turn-1"}
+	w.Host.Threads.Seed(fakethread.Info{ID: "t1", SpaceID: world.Space, State: "idle", LastTurn: &lastTurn, PendingMove: pending}, "")
 }
 
 func TestNewThreadFooterOffersTheBranchChoiceOnARepository(t *testing.T) {

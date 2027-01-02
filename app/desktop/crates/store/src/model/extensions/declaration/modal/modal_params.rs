@@ -1,3 +1,5 @@
+use sidebar::Activity;
+
 use crate::extensions::declaration::modal::modal_decl::ModalDecl;
 use crate::extensions::declaration::modal::modal_params_refused::ModalParamsRefused;
 use crate::extensions::invocation::actions::request::action_target::ActionTarget;
@@ -8,10 +10,11 @@ pub type ModalParams = Vec<Pair>;
 
 const MAX_PAIRS: usize = 8;
 const MAX_BYTES: usize = 256;
+const WORKING: &str = "true";
 
 pub(crate) fn resolve(
     decl: &ModalDecl,
-    target: &ActionTarget,
+    asked: (&ActionTarget, Activity),
 ) -> Result<ModalParams, ModalParamsRefused> {
     if decl.params.len() > MAX_PAIRS {
         return Err(ModalParamsRefused::TooMany);
@@ -19,28 +22,29 @@ pub(crate) fn resolve(
     let named = decl
         .params
         .iter()
-        .map(|name| pair(name, target))
+        .map(|name| pair(name, asked))
         .collect::<Result<Vec<_>, _>>()?;
     Ok(named.into_iter().flatten().collect())
 }
 
 fn pair(
     name: &str,
-    target: &ActionTarget,
+    (target, activity): (&ActionTarget, Activity),
 ) -> Result<Option<Pair>, ModalParamsRefused> {
-    let id = match name {
-        "folder" => &target.folder,
-        "thread" => &target.thread,
-        "space" => &target.space,
+    let value = match name {
+        "folder" => target.folder.as_deref(),
+        "thread" => target.thread.as_deref(),
+        "space" => target.space.as_deref(),
+        "working" => (activity == Activity::Working).then_some(WORKING),
         other => return Err(ModalParamsRefused::Unknown(other.to_owned())),
     };
-    let Some(id) = id else {
+    let Some(value) = value else {
         return Ok(None);
     };
-    if id.len() > MAX_BYTES {
+    if value.len() > MAX_BYTES {
         return Err(ModalParamsRefused::TooLong);
     }
-    Ok(Some((name.to_owned(), id.clone())))
+    Ok(Some((name.to_owned(), value.to_owned())))
 }
 
 #[cfg(test)]
@@ -80,7 +84,24 @@ mod tests {
                 .into_iter()
                 .map(|(key, id)| (key.to_owned(), id.to_owned()))
                 .collect();
-            assert_eq!(resolve(&decl(&names), &target()), Ok(expected), "{names:?}");
+            assert_eq!(
+                resolve(&decl(&names), (&target(), Activity::Idle)),
+                Ok(expected),
+                "{names:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_dialog_is_told_that_the_thread_is_working_only_while_it_is() {
+        let working = ("working".to_owned(), "true".to_owned());
+        let cases = [
+            (Activity::Working, vec![working]),
+            (Activity::Idle, Vec::new()),
+        ];
+        for (activity, expected) in cases {
+            let passed = resolve(&decl(&["working"]), (&target(), activity));
+            assert_eq!(passed, Ok(expected), "{activity:?}");
         }
     }
 
@@ -92,15 +113,15 @@ mod tests {
             ..ActionTarget::default()
         };
         assert_eq!(
-            resolve(&decl(&nine), &target()),
+            resolve(&decl(&nine), (&target(), Activity::Idle)),
             Err(ModalParamsRefused::TooMany)
         );
         assert_eq!(
-            resolve(&decl(&["folder"]), &long),
+            resolve(&decl(&["folder"]), (&long, Activity::Idle)),
             Err(ModalParamsRefused::TooLong)
         );
         assert_eq!(
-            resolve(&decl(&["branch"]), &target()),
+            resolve(&decl(&["branch"]), (&target(), Activity::Idle)),
             Err(ModalParamsRefused::Unknown("branch".into()))
         );
     }
@@ -113,7 +134,7 @@ mod tests {
             ..ActionTarget::default()
         };
         assert_eq!(
-            resolve(&decl(&eight), &largest).map(|pairs| pairs.len()),
+            resolve(&decl(&eight), (&largest, Activity::Idle)).map(|pairs| pairs.len()),
             Ok(8)
         );
     }

@@ -387,6 +387,12 @@ flows:
   - id: UF-GIT-24
     area: GIT
     destination: "git ext"
+  - id: UF-GIT-25
+    area: GIT
+    destination: "git ext"
+  - id: UF-GIT-26
+    area: GIT
+    destination: "git ext"
   - id: UF-REV-01
     area: REV
     destination: "git ext"

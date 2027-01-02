@@ -1,5 +1,5 @@
 use sidebar::{Intent, ProjectId};
-use slotview::{Action, ActionState, Menu, SpaceAction};
+use slotview::{Action, ActionState, Menu, SpaceAction, Standing};
 
 use crate::chrome::MenuEntry;
 
@@ -30,7 +30,8 @@ fn resolved_item(
         .filter(|(extension, _)| *extension == item.action.extension)
         .map(|(_, state)| state.clone())
         .collect();
-    let action = Action::resolve_all(std::slice::from_ref(&item.action), &own, None).pop()?;
+    let action =
+        Action::resolve_all(std::slice::from_ref(&item.action), &own, Standing::Unowned).pop()?;
     let mut shown = item.clone();
     shown.action = action;
     Some(shown)

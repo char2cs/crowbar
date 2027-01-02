@@ -118,12 +118,12 @@ func TestChangedReportsUnwritableNotices(t *testing.T) {
 
 func TestActionsAndEventsAreRouted(t *testing.T) {
 	r := newRig(t)
-	actions := make([]string, 0, 2)
+	actions := make([]string, 0, 5)
 	for id := range r.service.Actions() {
 		actions = append(actions, id)
 	}
 	slices.Sort(actions)
-	if !slices.Equal(actions, []string{"git.branch-out-cut", "git.branch-out-retry"}) {
+	if !slices.Equal(actions, []string{"git.branch-out-cut", "git.branch-out-retry", moveAction, checkAction, optionsAction}) {
 		t.Fatalf("actions = %v", actions)
 	}
 	events := r.service.Events()

@@ -1815,6 +1815,41 @@ func TestExtensionThreadsMove_AMoveWithAnActionWaitsWithItsOwnerAndValues(t *tes
 	assert.Equal(t, owner.String(), pending.Owner)
 }
 
+func TestRegression_AnExtensionStillKnowsTheThreadItsCancelledMoveWasFor(t *testing.T) {
+	w := newWorld(t)
+	w.ownedFolders()
+	w.create(t, "t1")
+	w.busy(t, "t1")
+	require.NoError(t, w.agent.ExtensionThreads.Move(t.Context(), owner, "t1", branchKey, prepareFor, nil))
+	require.NoError(t, w.agent.ThreadRelocator.CancelMove(t.Context(), "t1", "withdrawn"))
+
+	info, err := w.agent.ExtensionThreads.Get(t.Context(), "t1")
+
+	require.NoError(t, err)
+	assert.Empty(t, info.PendingMove)
+	assert.Equal(t, owner, info.MovedBy)
+}
+
+func TestRegression_AMoveWithAnActionOfAQuietThreadIsDueAtOnce(t *testing.T) {
+	w := newWorld(t)
+	w.ownedFolders()
+	w.create(t, "t1")
+	due := make(chan event.Fact, 1)
+	announced := func(fact event.Fact) {
+		if fact.Name == event.ThreadMoveDue {
+			due <- fact
+		}
+	}
+	w.onEmit.Store(&announced)
+
+	err := w.agent.ExtensionThreads.Move(t.Context(), owner, "t1", branchKey, prepareFor, nil)
+
+	require.NoError(t, err)
+	require.NoError(t, w.agent.Lifecycle.Shutdown(t.Context()))
+	require.Len(t, due, 1)
+	assert.Equal(t, "t1", (<-due).Target)
+}
+
 func TestExtensionThreadsMove_AMoveWithAnActionMayNameAKeyItsOwnerWillCreate(t *testing.T) {
 	w := newWorld(t)
 	w.ownedFolders()

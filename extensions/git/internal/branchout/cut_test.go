@@ -1,6 +1,7 @@
 package branchout_test
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"strings"
@@ -136,6 +137,59 @@ func TestRetryQueuesAFreshCutOnANewPath(t *testing.T) {
 	requireEqual(t, moves[0].Folder, r.repoKey()+worktreeMark+allocations[0].Path)
 	requireEqual(t, allocations[0].Path == first, false)
 	requireEqual(t, r.notice().Text, "Becoming a branch after this turn")
+}
+
+func TestCutFromOutsideStartsAtTheRepositorysDefaultBranch(t *testing.T) {
+	r := newRig(t)
+	key, path := r.queue()
+	first := r.head()
+	r.repo.Git("commit", "--allow-empty", "-m", "later")
+	r.origins.start = first
+	r.origins.parent = r.repoKey() + branchMark + mainBranch
+	if _, err := r.service.Cut(r.outside(), r.outsideValues(cutBranch)); err != nil {
+		t.Fatalf("Cut: %v", err)
+	}
+	requireEqual(t, r.repo.Git("-C", path, "rev-parse", "HEAD"), first)
+	folder, found := r.folder(key)
+	requireEqual(t, found, true)
+	requireEqual(t, *folder.Spec.Parent, r.repoKey()+branchMark+mainBranch)
+	requireEqual(t, *folder.Spec.ForThread, threadID)
+}
+
+func TestCutFromOutsideReportsAParentThatCannotBeRead(t *testing.T) {
+	r := newRig(t)
+	r.queue()
+	r.origins.failure = errors.New("no list")
+	if _, err := r.service.Cut(r.outside(), r.outsideValues(cutBranch)); err == nil {
+		t.Fatal("Cut should report the failure")
+	}
+	requireEqual(t, len(r.host.Operations.Started()), 0)
+}
+
+func TestRetryKeepsTheRepository(t *testing.T) {
+	r := newRig(t)
+	r.drawTwoRepositories()
+	r.queue()
+	takeBranch(r)
+	r.origins.start = mainBranch
+	if _, err := r.service.Cut(r.outside(), r.outsideValues(cutBranch)); err == nil {
+		t.Fatal("cut should have failed")
+	}
+	requireEqual(t, *r.notice().Action, retryAction)
+	requireEqual(t, r.notice().Params[1].Value, r.repoKey())
+	delete(r.threads.pending, threadID)
+	if _, err := r.service.Retry(r.outside(), r.outsideValues(cutBranch)); err != nil {
+		t.Fatalf("Retry: %v", err)
+	}
+	r.requireQueuedFromOutside(cutBranch)
+}
+
+func TestRetryRefusesARepositoryThatIsGone(t *testing.T) {
+	r := newRig(t)
+	r.drawOtherRepository()
+	_, err := r.service.Retry(r.outside(), r.outsideValues(cutBranch))
+	requireKind(t, err, problem.KindRefused)
+	r.requireNothingQueued()
 }
 
 func TestRetryRefusesOutsideARepository(t *testing.T) {

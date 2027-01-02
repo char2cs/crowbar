@@ -36,6 +36,7 @@ const request: DialogRequest = {
   params: { folder: 'f1' },
   row: { rowId: 't1', folderId: 'f1' },
   onClose: 'git.discard-done',
+  holds: true,
   failed: 'Couldn’t Discard feature',
 }
 

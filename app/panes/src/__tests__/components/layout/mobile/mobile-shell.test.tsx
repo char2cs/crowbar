@@ -102,6 +102,7 @@ describe('MobileShell', () => {
         params: { folder: 'w' },
         row: { rowId: 'w', folderId: 'w' },
         onClose: null,
+        holds: true,
         failed: '',
       }),
     )

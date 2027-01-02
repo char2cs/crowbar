@@ -11,6 +11,7 @@ pub(crate) struct ModalRun {
     pub(crate) extension: String,
     on_close: Option<String>,
     space: Option<String>,
+    pub(crate) holds: bool,
 }
 
 impl ModalRun {
@@ -24,6 +25,7 @@ impl ModalRun {
             extension: opening.extension.clone(),
             on_close: opening.on_close.clone(),
             space: opening.space.clone(),
+            holds: opening.holds,
         }
     }
 
@@ -44,6 +46,7 @@ impl ModalRun {
             values: result.value.filter(|value| !Value::is_null(value)),
             consent: result.consent.map(wire),
             resume_consent: result.resume_consent.map(wire),
+            holds: self.holds,
         }));
         Closing::Post {
             command,
@@ -75,6 +78,7 @@ mod tests {
             extension: "git".into(),
             on_close: on_close.map(str::to_owned),
             space: Some("p".into()),
+            holds: true,
         }
     }
 
@@ -107,6 +111,7 @@ mod tests {
             values: Some(json!({"alsoBranch": true})),
             consent: Some("discard-work-at-risk".into()),
             resume_consent: Some("keep-work-at-risk".into()),
+            holds: true,
         }));
         let post = Closing::Post {
             command: expected,
