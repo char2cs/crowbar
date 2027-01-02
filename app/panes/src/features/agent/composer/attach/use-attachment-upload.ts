@@ -1,6 +1,6 @@
 import { useCallback } from 'react'
 import type { UploadChatAttachmentInput } from '@/features/agent/api/upload/upload-chat-attachment-input'
-import { uploadAttachmentMarkdown } from '@/features/agent/composer/attach/attachment-upload'
+import { uploadOrWait } from '@/features/agent/composer/attach/upload-or-wait'
 import {
   holdDraftPicture,
   settleDraftPicture,
@@ -53,7 +53,7 @@ async function uploadPreviewed(
   holdDraftPicture(objectUrl)
   target.insert(objectUrl, target.file.name)
   try {
-    settle(await uploadAttachmentMarkdown(scope.wsId, scope.chatId, input))
+    settle(await uploadOrWait(scope.wsId, scope.chatId, input))
   } catch (err) {
     settle(null)
     reportFailure(err)
@@ -62,7 +62,8 @@ async function uploadPreviewed(
 
 async function uploadPlain(scope: AttachmentUploadScope, input: UploadChatAttachmentInput) {
   try {
-    scope.onInsert(await uploadAttachmentMarkdown(scope.wsId, scope.chatId, input))
+    const markdown = await uploadOrWait(scope.wsId, scope.chatId, input)
+    if (markdown !== null) scope.onInsert(markdown)
   } catch (err) {
     reportFailure(err)
   }

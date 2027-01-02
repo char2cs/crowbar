@@ -6,6 +6,7 @@ export const LIMIT_MB = 25
 
 function statusNote(item: Staged): string | undefined {
   if (item.status === UPLOAD_STATUS.done) return 'Uploaded'
+  if (item.status === UPLOAD_STATUS.waiting) return 'Waiting for the computer'
   return item.status === UPLOAD_STATUS.uploading ? 'Uploading…' : item.problem
 }
 
@@ -25,12 +26,13 @@ export function percentOf(item: Staged): number | null {
 
 export function summarize(items: Staged[]): AttachSummary {
   const done = items.filter((item) => item.status === UPLOAD_STATUS.done).length
+  const sending = items.filter((item) => item.status === UPLOAD_STATUS.uploading).length
   const worth = items.filter((item) => item.status !== UPLOAD_STATUS.bad).length
-  const uploading = worth > done
+  const uploading = sending > 0
   return {
-    ready: done > 0 && !uploading,
+    ready: worth > 0 && !uploading,
     attachLabel: worth === 0 ? 'Attach files' : `Attach ${worth} ${worth === 1 ? 'file' : 'files'}`,
-    hint: uploading ? `Uploading ${done} of ${worth}…` : null,
+    hint: uploading ? `Uploading ${done} of ${done + sending}…` : null,
   }
 }
 

@@ -9,7 +9,13 @@ function keyOf(keys: WeakMap<DraftFile, string>, file: DraftFile): string {
   return key
 }
 
-export function DraftAttachments(props: { files: DraftFile[]; onRemove: (index: number) => void }) {
+interface DraftAttachmentsProps {
+  files: DraftFile[]
+  note?: string
+  onRemove: (index: number, file: DraftFile) => void
+}
+
+export function DraftAttachments(props: DraftAttachmentsProps) {
   const [keys] = useState(() => new WeakMap<DraftFile, string>())
   if (props.files.length === 0) return null
   return (
@@ -17,13 +23,14 @@ export function DraftAttachments(props: { files: DraftFile[]; onRemove: (index: 
       {props.files.map((file, index) => (
         <li key={keyOf(keys, file)}>
           <span>{file.name}</span>
+          {props.note && <em>{props.note}</em>}
           <Button
             variant="ghost"
             size="icon-xs"
             className="rounded-full"
             aria-label={`Remove ${file.name}`}
             tooltip={`Remove ${file.name}`}
-            onClick={() => props.onRemove(index)}
+            onClick={() => props.onRemove(index, file)}
           >
             <CloseIcon />
           </Button>
