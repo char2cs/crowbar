@@ -112,7 +112,7 @@ impl Screen<'_> {
     ) -> Option<HeldRow> {
         let at = self.middle_of(id);
         let code = self.stand.read_with(self.cx, |stand, _| stand.code.clone());
-        code.read_with(self.cx, |code, _| code.row_at(at))
+        code.read_with(self.cx, |code, cx| code.row_at(at, cx))
     }
 
     pub(crate) fn carry(
