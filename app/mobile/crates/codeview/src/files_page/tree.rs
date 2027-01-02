@@ -5,6 +5,8 @@ use gpui::{
     Window, div, px,
 };
 use sidebar::{FileDrop, FolderPhase};
+use stage::Page;
+use stageview::Rise;
 use ui::{
     Extents, PartRole, ReadPart, Readable as _, ScrollArea, Surface, Theme, VirtualRows, text_size,
 };
@@ -24,6 +26,19 @@ const NO_MATCH: &str = "No matching files";
 impl FilesPage {
     pub(super) fn forget_unstamped(&mut self) {
         self.listed = self.listed.take().filter(|listed| listed.stamp.is_some());
+    }
+
+    pub fn scroll_to_top(
+        &self,
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) {
+        if self.workspace.read(cx).shown_panel().is_none() {
+            return Rise::begin(self.scroll.clone(), window, cx);
+        }
+        self.workspace.update(cx, |workspace, cx| {
+            workspace.scroll_to_top(Page::Files, cx);
+        });
     }
 
     pub(super) fn tree(
@@ -128,6 +143,7 @@ impl FilesPage {
 mod tests {
     use gpui::TestAppContext;
 
+    use super::*;
     use crate::test_support::folder::many_files;
     use crate::test_support::screen::Screen;
 
@@ -144,5 +160,7 @@ mod tests {
         let last = screen.files();
         assert_eq!(last.last().map(String::as_str), Some("file-09999.rs"));
         assert!(last.len() < 30, "{} rows are drawn", last.len());
+        screen.tap_the_status_bar(Page::Files);
+        assert_eq!(screen.files(), first);
     }
 }

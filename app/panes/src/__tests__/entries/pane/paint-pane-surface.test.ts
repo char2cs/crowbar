@@ -9,9 +9,9 @@ describe('paintPaneSurface', () => {
     ['macos', 'core.editor', 'var(--background)'],
     ['macos', 'core.chat', 'transparent'],
     ['macos', 'core.console', 'var(--code)'],
-    ['ios', 'core.editor', 'var(--background)'],
-    ['ios', 'core.chat', 'var(--pane-background)'],
-    ['ios', 'core.console', 'var(--pane-background)'],
+    ['ios', 'core.editor', 'transparent'],
+    ['ios', 'core.chat', 'transparent'],
+    ['ios', 'core.console', 'transparent'],
   ] as const)(
     'fills a %s %s page with the surface develop paints under it',
     (os, typeId, colour) => {

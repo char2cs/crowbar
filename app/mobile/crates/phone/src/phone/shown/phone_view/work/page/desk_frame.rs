@@ -2,7 +2,7 @@ use codeview::Workspace;
 use gpui::{App, Corners, Entity, Pixels};
 use stage::Page;
 use stageview::{WebFrame, WebPlace};
-use webview::{KeyboardMotion, Touches};
+use webview::{CardSide, KeyboardMotion, Touches};
 
 #[derive(Debug)]
 pub(super) struct DeskFrame(pub(super) Entity<Workspace>, pub(super) Page);
@@ -35,6 +35,15 @@ impl WebFrame for DeskFrame {
         cx: &mut App,
     ) {
         self.0.update(cx, |desk, _| desk.darken(self.1, shade));
+    }
+
+    fn lie_under_a_card(
+        &self,
+        side: Option<CardSide>,
+        cx: &mut App,
+    ) {
+        self.0
+            .update(cx, |desk, _| desk.lie_under_a_card(self.1, side));
     }
 
     fn round(

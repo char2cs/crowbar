@@ -36,6 +36,8 @@ export function fakePorts(over: Partial<WsHostPorts> = {}): WsHostPorts {
     mayDial: () => true,
     hasLocalDaemon: () => true,
     onHostReady: () => () => {},
+    isHostLost: () => false,
+    onHostLost: () => () => {},
     onHostOutdated: () => () => {},
     ...over,
   }

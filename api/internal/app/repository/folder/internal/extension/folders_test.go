@@ -191,7 +191,7 @@ func BenchmarkListFoldersInABusySpace(b *testing.B) {
 	repo := Seeded(b, Roots{Space: "/work"})
 	for index := range 500 {
 		id := thread.ID(fmt.Sprintf("busy-%d", index))
-		require.NoError(b, repo.Place(ctx, Space, id, domainfolder.Placement{Folder: Loose}, Idle{}))
+		require.NoError(b, repo.Place(ctx, Space, id, domainfolder.Placement{Folder: Loose}))
 	}
 	b.ReportAllocs()
 	for b.Loop() {

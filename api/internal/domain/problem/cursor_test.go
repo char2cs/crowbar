@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"testing"
 
+	asynxmodels "github.com/char2cs/asynx/models"
 	"github.com/stretchr/testify/assert"
 
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
@@ -55,4 +56,39 @@ func TestOf_PrefersAToolsDetail(t *testing.T) {
 			assert.Equal(t, tc.want, problem.Of(tc.err).Message)
 		})
 	}
+}
+
+func TestOf_SaysNothingOfThePipelineARefusalPassedThrough(t *testing.T) {
+	refusal := problem.New(problem.TreeSubtreeWorking, "Stop the chat first")
+	wrapped := fmt.Errorf("folder: move: %w", refusal)
+	tests := []struct {
+		name string
+		err  error
+		want string
+	}{
+		{"a refusal inside a failed pipeline", fmt.Errorf("%w: %w", asynxmodels.ErrPipelineFailed, wrapped), "Stop the chat first"},
+		{"a refusal that failed validation", fmt.Errorf("send: %w", fmt.Errorf("%w: %w", asynxmodels.ErrValidation, wrapped)), "Stop the chat first"},
+		{"a refusal that holds the failure", &problem.Error{Code: problem.Conflict, Message: "Stop the chat first", Err: asynxmodels.ErrPipelineFailed}, "Stop the chat first"},
+		{"a tool's words", fmt.Errorf("%w: %w", asynxmodels.ErrPipelineFailed, detailed{detail: "fatal: gone"}), "fatal: gone"},
+		{"two writers at once", fmt.Errorf("%w: version conflict (x, v3)", asynxmodels.ErrPipelineFailed), "That did not go through. Try again."},
+		{"a refusal kept only as text", fmt.Errorf("%w: %s", asynxmodels.ErrValidation, "folder: move: no"), "That is not possible here."},
+		{"nothing there", fmt.Errorf("thread t1: %w", asynxmodels.ErrNotFound), "That is no longer there."},
+		{"a full queue", asynxmodels.ErrQueueFull, "Crowbar is busy. Try again."},
+		{"a shutdown", fmt.Errorf("send: %w", asynxmodels.ErrShuttingDown), "Crowbar is shutting down."},
+		{"a parked delivery", asynxmodels.ErrDeliveryParked, "Crowbar is still catching up. Try again."},
+		{"a second delete", asynxmodels.ErrForgetInProgress, "That is already being deleted."},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			assert.Equal(t, tc.want, problem.Of(tc.err).Message)
+		})
+	}
+}
+
+func TestOf_KeepsTheCodeOfAFailureItPutsInItsOwnWords(t *testing.T) {
+	err := fmt.Errorf("%w: %w", asynxmodels.ErrPipelineFailed, errors.New("sql: database is locked"))
+
+	got := problem.Of(err)
+
+	assert.Equal(t, problem.Problem{Code: problem.Conflict, Message: "That did not go through. Try again."}, got)
 }

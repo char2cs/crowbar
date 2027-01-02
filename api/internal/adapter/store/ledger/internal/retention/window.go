@@ -3,7 +3,7 @@ package retention
 import (
 	"context"
 	"fmt"
-	"math"
+	"strings"
 
 	"gorm.io/gorm"
 
@@ -13,6 +13,8 @@ import (
 const rowOverhead = 200
 
 const scanRowLimit = 4096
+
+const wholeTurnsStretch = 2
 
 type window struct {
 	db *gorm.DB
@@ -28,7 +30,6 @@ func (s *window) Window(
 	ctx context.Context,
 	chatID string,
 	spec ledgerrow.WindowSpec,
-	keep []string,
 ) (
 	after int64,
 	err error,
@@ -44,7 +45,7 @@ func (s *window) Window(
 	if after <= 0 {
 		return 0, nil
 	}
-	return s.widen(ctx, chatID, after, upto, keep)
+	return s.wholeTurns(ctx, chatID, after, upto, spec)
 }
 
 func (s *window) windowHead(
@@ -89,50 +90,81 @@ func (s *window) windowFloor(
 	return min(after, upto-1), nil
 }
 
+func (s *window) wholeTurns(
+	ctx context.Context,
+	chatID string,
+	after int64,
+	upto int64,
+	spec ledgerrow.WindowSpec,
+) (
+	whole int64,
+	err error,
+) {
+	var reach int64
+	if spec.Bytes > 0 {
+		spec.Bytes *= wholeTurnsStretch
+		if reach, err = s.bytesCut(ctx, chatID, upto, spec); err != nil {
+			return 0, err
+		}
+	}
+	whole, err = s.widen(ctx, chatID, after, upto, reach)
+	if err != nil {
+		return 0, err
+	}
+	if whole < reach {
+		return after, nil
+	}
+	return whole, nil
+}
+
 func (s *window) widen(
 	ctx context.Context,
 	chatID string,
 	after int64,
 	upto int64,
-	keep []string,
+	reach int64,
 ) (
 	widened int64,
 	err error,
 ) {
 	held := map[string]struct{}{}
-	want, err := s.turnsAfter(ctx, chatID, after, upto, held)
-	if err != nil {
-		return 0, err
-	}
-	want = append(want, keep...)
-	for len(want) > 0 {
-		first, err := s.firstOf(ctx, chatID, want)
+	for after >= reach {
+		missing, err := s.turnsAfter(ctx, chatID, after, upto, held)
 		if err != nil {
 			return 0, err
 		}
-		for _, id := range want {
+		if len(missing) == 0 {
+			return after, nil
+		}
+		first, err := s.firstOf(ctx, chatID, missing)
+		if err != nil {
+			return 0, err
+		}
+		for _, id := range missing {
 			held[id] = struct{}{}
 		}
 		after = min(after, first-1)
-		if want, err = s.turnsAfter(ctx, chatID, after, upto, held); err != nil {
-			return 0, err
-		}
 	}
-	return max(after, 0), nil
+	return after, nil
 }
 
-func previewBudget(spec ledgerrow.WindowSpec) (
-	previewCap int64,
-	kinds []string,
+func sentSize(caps ledgerrow.PreviewCaps) (
+	expression string,
+	args []any,
 ) {
-	if spec.PreviewCap <= 0 {
-		return math.MaxInt64, []string{""}
+	var sized strings.Builder
+	for _, kind := range ledgerrow.PreviewKinds() {
+		limit := caps.Of(kind)
+		if limit <= 0 {
+			continue
+		}
+		sized.WriteString(" WHEN kind = ? THEN MIN(length(body), ?)")
+		args = append(args, string(kind), limit)
 	}
-	kinds = []string{}
-	for _, k := range ledgerrow.PreviewKinds() {
-		kinds = append(kinds, string(k))
+	if len(args) == 0 {
+		return "length(body)", nil
 	}
-	return spec.PreviewCap, kinds
+	return "CASE" + sized.String() + " ELSE length(body) END", args
 }
 
 func (s *window) bytesCut(
@@ -145,14 +177,15 @@ func (s *window) bytesCut(
 	err error,
 ) {
 	floor := max(upto-scanRowLimit, 0)
-	previewCap, kinds := previewBudget(spec)
+	size, args := sentSize(spec.Preview)
+	args = append(args, rowOverhead, chatID, floor, upto, spec.Bytes)
 	var oldest *int64
 	err = s.db.WithContext(ctx).Raw(
 		`SELECT MIN(seq) FROM (
-			SELECT seq, SUM(CASE WHEN kind IN ? THEN MIN(length(body), ?) ELSE length(body) END + ?)
+			SELECT seq, SUM(`+size+` + ?)
 				OVER (ORDER BY seq DESC) AS size FROM chat_ledger
 			WHERE chat_id = ? AND seq > ? AND seq <= ?) WHERE size <= ?`,
-		kinds, previewCap, rowOverhead, chatID, floor, upto, spec.Bytes,
+		args...,
 	).Scan(&oldest).Error
 	if err != nil {
 		return 0, fmt.Errorf("ledger: window %s: bytes: %w", chatID, err)

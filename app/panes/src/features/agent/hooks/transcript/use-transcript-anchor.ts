@@ -137,7 +137,8 @@ class AnchorEngine {
     if (keep === null || keep <= el.scrollHeight + this.shortfall(el)) {
       if (keep !== null) this.write(el, Math.max(0, el.scrollHeight - keep))
       this.fromBottom = distanceFromBottomOf(el)
-      this.place = readRowAnchor(el)
+      const awaited = this.wasMeasuring && this.place !== null
+      if (!awaited) this.place = readRowAnchor(el)
       return true
     }
     if (this.wasMeasuring) {

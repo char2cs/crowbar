@@ -36,6 +36,21 @@ describe('createParkedHosts', () => {
     expect(unwatch).toHaveBeenCalledOnce()
   })
 
+  it('tells those who wait on a parked channel that its host was lost', () => {
+    const reject = vi.fn()
+    const ch = fakeChannel({ socket: null, endpoint: '/p', hostId: 'h1' })
+    ch.waiters.push({ resolve: vi.fn(), reject })
+    let lost = () => {}
+    const onHostLost = (_host: string, listener: () => void) => {
+      lost = listener
+      return () => {}
+    }
+    createParkedHosts(new Map([['/p', ch]]), fakePorts({ onHostLost }), vi.fn()).watch('h1')
+    lost()
+    expect(reject).toHaveBeenCalledOnce()
+    expect(ch.waiters).toHaveLength(0)
+  })
+
   it.each([
     [false, 0],
     [true, 1],

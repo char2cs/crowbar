@@ -39,6 +39,7 @@ enum Message: Encodable, Equatable {
   case picture(id: String, file: PickedFile)
   case newThread
   case escape
+  case scrollToTop
   case pressHeaderButton(id: String)
   case dismissNote(id: String)
   case keyboard(KeyboardMove)

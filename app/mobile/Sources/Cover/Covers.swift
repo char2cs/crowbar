@@ -7,6 +7,7 @@ final class Covers: NSObject {
     let left: @MainActor () -> Void
   }
 
+  var uncovered: @MainActor (Bool) -> Void = { _ in }
   private var plan = CoverPlan()
   private var covers: [Int: Cover] = [:]
   private let moves: CoverMoves
@@ -73,6 +74,7 @@ final class Covers: NSObject {
   }
 
   private func step() {
+    defer { uncovered(plan.shown.isEmpty) }
     if plan.isDue { loseWhatIsGone() }
     guard plan.isDue, !waits() else { return forget() }
     switch plan.next() {

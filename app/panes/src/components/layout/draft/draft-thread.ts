@@ -1,6 +1,7 @@
 import { isOffline, report, reportBackground, UNREACHED } from '@/lib/errors/report'
 import { UserFacingError } from '@/lib/errors/user-facing-error'
 import {
+  dropDraftFiles,
   forgetDraftFiles,
   moveDraftFiles,
   openDraftFiles,
@@ -112,7 +113,7 @@ async function finishLeftFiles(chatId: string): Promise<void> {
     const links = await uploadOrReport(chatId, files)
     if (!links) return
     writeDraft(chatId, paragraphs([readDraft(chatId), ...links]))
-    await forgetDraftFiles(chatId)
+    await dropDraftFiles(chatId, files)
   })
 }
 
@@ -131,7 +132,7 @@ async function handOverPrompt(chatId: string, prompt: DraftPrompt): Promise<void
   const unsent = sendOrKeep(chatId, message, links)
   const parts = prompt.presentation === TERMINAL ? [before, ...unsent] : [...unsent, before]
   writeDraft(chatId, paragraphs(parts))
-  if (links?.length) await forgetDraftFiles(chatId)
+  if (links?.length) await dropDraftFiles(chatId, files)
 }
 
 function paragraphs(parts: string[]): string {
@@ -140,7 +141,7 @@ function paragraphs(parts: string[]): string {
 
 function uploadOrReport(chatId: string, files: DraftFile[]): Promise<string[] | null> {
   return uploadDraftFiles(chatId, chatId, files).catch(async (err: unknown) => {
-    if (!isOffline(err)) await forgetDraftFiles(chatId)
+    if (!isOffline(err)) await dropDraftFiles(chatId, files)
     report(err, { action: 'Could not attach that file', fallback: UNREACHED })
     return null
   })

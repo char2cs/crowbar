@@ -100,7 +100,7 @@ func (p *placementsPass) place(
 		return err
 	}
 	at := domainfolder.Placement{Folder: target, Order: len(layout.Children(target))}
-	if err := p.rows.Place(ctx, spaceID, thread.ID(held.ID), at, p.working); err != nil {
+	if err := p.rows.Place(ctx, spaceID, thread.ID(held.ID), at); err != nil {
 		return fmt.Errorf("reconcile: placements: place thread %s: %w", held.ID, err)
 	}
 	return nil

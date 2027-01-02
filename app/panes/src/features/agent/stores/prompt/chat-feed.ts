@@ -4,6 +4,7 @@ import type { ItemMap } from '@/features/agent/stores/item/item-map'
 export interface ChatFeed {
   status: 'connecting' | 'live' | 'error'
   error?: string
+  older?: 'missing'
   epoch: string
   seq: number
   from: number

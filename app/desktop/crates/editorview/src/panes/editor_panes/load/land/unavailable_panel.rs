@@ -3,7 +3,7 @@ use gpui::{
     AnyElement, App, FontWeight, InteractiveElement as _, IntoElement as _, ParentElement as _,
     Styled as _, div, px,
 };
-use ui::{Button, ButtonSize, ButtonVariant, Palette, text_size};
+use ui::{Button, ButtonSize, ButtonVariant, Surface, Theme, text_size};
 
 use crate::panes::editor_panes::load::follow::retry::Retry;
 
@@ -19,8 +19,9 @@ const MESSAGE_TEXT: f32 = 12.0;
 pub(crate) fn panel(
     (failure, retry): (&editor::OpenFailure, Retry),
     on_retry: impl Fn(&mut App) + 'static,
-    palette: &Palette,
+    theme: &Theme,
 ) -> AnyElement {
+    let palette = theme.palette(Surface::Window);
     let button = Button::new(BUTTON_ID, TRY_AGAIN)
         .variant(ButtonVariant::Outline)
         .size(ButtonSize::Xs)
@@ -43,7 +44,7 @@ pub(crate) fn panel(
         .justify_center()
         .gap(px(GAP))
         .p(px(PADDING))
-        .bg(palette.pane_background())
+        .bg(theme.behind_code())
         .child(title)
         .child(message)
         .child(
@@ -60,10 +61,8 @@ mod tests {
     use std::cell::Cell;
     use std::rc::Rc;
 
-    use gpui::{Context, IntoElement, Modifiers, Render, TestAppContext, Window};
-    use ui::{Surface, Theme};
-
     use super::*;
+    use gpui::{Context, IntoElement, Modifiers, Render, TestAppContext, Window};
 
     struct Shown(Rc<Cell<u32>>);
 
@@ -78,7 +77,7 @@ mod tests {
             panel(
                 (&failure, Retry::Idle),
                 move |_| asked.set(asked.get() + 1),
-                &Theme::of(window, cx).palette(Surface::Window),
+                &Theme::of(window, cx),
             )
         }
     }

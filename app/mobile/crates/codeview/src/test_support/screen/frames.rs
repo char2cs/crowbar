@@ -5,11 +5,14 @@ use sheet::Frame;
 use stage::Page;
 use stageview::WebPlace;
 use ui::Theme;
-use webview::{Call, Corners, KeyboardMotion, Touches};
+use webview::{Call, CardSide, Corners, KeyboardMotion, Touches};
 
 use crate::test_support::hole::uncovered;
 use crate::test_support::screen::Screen;
 use crate::workspace::Workspace;
+use crate::workspace::pane::page::pages::Cover;
+
+type Covered = (Option<f32>, Option<Touches>, Option<Option<CardSide>>);
 
 const HEADER: f32 = 56.0;
 const WIDTH: f32 = 402.0;
@@ -90,18 +93,19 @@ impl Screen<'_> {
     pub(crate) fn cover(
         &mut self,
         page: Page,
-        (shade, touches): (f32, Touches),
+        (shade, touches, side): Cover,
     ) {
         self.workspace.update(self.cx, |workspace, _| {
             workspace.darken(page, shade);
             workspace.set_touches(page, touches);
+            workspace.lie_under_a_card(page, side);
         });
     }
 
     pub(crate) fn cover_of(
         &self,
         pane: &PaneId,
-    ) -> (Option<f32>, Option<Touches>) {
+    ) -> Covered {
         let view = self.view_of(pane);
         let calls = self.doubles.mock.calls();
         let last = || calls.iter().rev();
@@ -113,7 +117,11 @@ impl Screen<'_> {
             Call::SetTouches { id, touches } => (Some(*id) == view).then_some(*touches),
             _ => None,
         });
-        (shade, touches)
+        let side = last().find_map(|call| match call {
+            Call::LieUnderACard { id, side } => (Some(*id) == view).then_some(*side),
+            _ => None,
+        });
+        (shade, touches, side)
     }
 
     pub(crate) fn frame_in(

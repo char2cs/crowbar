@@ -28,7 +28,7 @@ func DropThread(
 			if _, placed := tree.Placement(thread); !placed {
 				return tree, nil
 			}
-			lifted, err := liftSubThreads(tree, thread, working)
+			lifted, err := liftSubThreads(tree, thread)
 			if err != nil {
 				return domaintree.Tree{}, err
 			}
@@ -41,7 +41,6 @@ func DropThread(
 func liftSubThreads(
 	tree domaintree.Tree,
 	thread domainthread.ID,
-	working threadview.Working,
 ) (
 	lifted domaintree.Tree,
 	err error,
@@ -52,7 +51,7 @@ func liftSubThreads(
 	for offset, row := range subThreadRows(tree, thread) {
 		child, _ := tree.Placement(domainthread.ID(row.ID))
 		child.ParentThread = dropped.ParentThread
-		lifted, err = lifted.MoveThread(domainthread.ID(row.ID), child, position+offset, working)
+		lifted, err = lifted.MoveThread(domainthread.ID(row.ID), child, position+offset)
 		if err != nil {
 			return domaintree.Tree{}, err
 		}

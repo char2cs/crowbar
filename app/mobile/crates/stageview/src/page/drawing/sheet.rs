@@ -1,7 +1,8 @@
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
-    AnyElement, App, Context, Corners, Div, InteractiveElement as _, IntoElement as _,
-    ParentElement as _, Pixels, StatefulInteractiveElement as _, Styled as _, Window, div, px,
+    AnyElement, App, BoxShadow, Context, Corners, Div, InteractiveElement as _, IntoElement as _,
+    ParentElement as _, Pixels, Point, StatefulInteractiveElement as _, Styled as _, Window, div,
+    px,
 };
 use stage::{Page, Scene, Sides};
 use ui::{Surface, Theme};
@@ -16,6 +17,8 @@ use crate::stage_view::StageView;
 use crate::stage_view::draw::seen::Seen;
 
 const WAY_TO_CODE: &str = "way-to-code";
+const SHADOW: f32 = 0.18;
+const SPREAD: f32 = 20.0;
 
 impl StageView {
     pub(crate) fn sheet(
@@ -57,6 +60,19 @@ impl StageView {
             .child(page)
     }
 
+    pub(crate) fn shadow(seen: &Seen) -> Option<Div> {
+        let shadow = BoxShadow {
+            color: gpui::black().opacity(SHADOW),
+            offset: Point::default(),
+            blur_radius: px(SPREAD),
+            spread_radius: Pixels::ZERO,
+            inset: false,
+        };
+        let card = over().left(px(seen.x)).right_auto().w(px(seen.width));
+        let card = round(card, corners_of(seen.round)).shadow(vec![shadow]);
+        seen.is_card().then_some(card)
+    }
+
     fn contents(
         &mut self,
         (seen, scene): (Seen, &Scene),
@@ -72,6 +88,7 @@ impl StageView {
             let touches = self.touches_of(seen.page);
             page.update(cx, |page, cx| page.darken(seen.shade, cx));
             page.update(cx, |page, cx| page.set_touches(touches, cx));
+            page.update(cx, |page, cx| page.lie_under_a_card(seen.under, cx));
             let (left, right) = seen.round;
             let left = (left - seen.sides.left).max(0.0);
             let right = (right - seen.sides.right).max(0.0);
@@ -214,6 +231,7 @@ mod tests {
 
     use gpui::{Bounds, TestAppContext};
     use stage::{Gesture, Layer};
+    use webview::CardSide;
 
     use super::*;
     use crate::test_support::list::List;
@@ -401,5 +419,44 @@ mod tests {
             assert!(apart.abs() < 0.01, "{slide:?} at {width}: {apart}");
             assert_eq!(opened.bounds("list").size, page.size, "the whole page");
         }
+    }
+
+    fn shadows(opened: &mut Opened) -> Vec<(f32, f32)> {
+        opened.window.update(|window, _| {
+            let scale = window.scale_factor();
+            let shadows = window.rendered_scene().shadows.iter();
+            let seen = shadows.filter(|shadow| shadow.bounds.size.height.0 >= 800.0 * scale);
+            let left = |from: f32| from / scale + 3.0 * SPREAD;
+            seen.map(|shadow| (left(shadow.bounds.origin.x.0), shadow.color.a))
+                .collect()
+        })
+    }
+
+    #[gpui::test]
+    fn a_card_throws_its_shadow_on_what_lies_beneath(cx: &mut TestAppContext) {
+        let right = Some(CardSide::Right);
+        for (width, want, told) in [
+            (PHONE, vec![(PHONE - 150.0, SHADOW)], vec![right, None]),
+            (834.0, Vec::new(), Vec::new()),
+        ] {
+            let mut opened = open(cx, (Page::Thread, px(width)));
+            let web = with_a_web_page(Page::Thread, &mut opened);
+            assert_eq!(shadows(&mut opened), [], "nothing lies over another");
+            let deeper = Gesture::Deeper(Layer::Pages);
+            opened.change(|view, window, cx| view.begin(deeper, window, cx));
+            opened.change(|view, window, cx| view.follow(-150.0, window, cx));
+            assert_eq!(shadows(&mut opened), want, "{width}");
+            opened.settle(|view, window, cx| view.open(Page::Thread, window, cx));
+            assert_eq!(shadows(&mut opened), [], "{width}");
+            assert_eq!(web.cards(), told, "{width}");
+        }
+    }
+
+    #[gpui::test]
+    fn the_threads_beside_the_hosts_are_a_card(cx: &mut TestAppContext) {
+        let mut opened = open(cx, (Page::Threads, px(PHONE)));
+        opened.settle(|view, window, cx| view.open_strip(window, cx));
+        assert_eq!(shadows(&mut opened), [(88.0, SHADOW)]);
+        assert_eq!(opened.bounds("page-threads").size.width, px(PHONE));
     }
 }

@@ -4,6 +4,11 @@ import { enterSheetShell, leaveSheetShell } from '@/__tests__/__fixtures__/shell
 import { AddSheet } from '@/features/agent/composer/attach/picker/add-sheet'
 import { uploadChatAttachment } from '@/features/agent/api/upload/upload-chat-attachment'
 import type { UploadedChatAttachment } from '@/features/agent/api/upload/uploaded-chat-attachment'
+import {
+  forgetDraftFiles,
+  storedDraftFiles,
+} from '@/features/agent/composer/draft/persist/draft-file'
+import { ApiError } from '@/lib/errors/problem/api-error'
 import { useSlotFeed } from '@/features/agent/composer/slot/slot-feed'
 import type { WishAnswer } from '@/sdk/wish/answer/wish-answer'
 
@@ -13,6 +18,11 @@ vi.mock('@/features/agent/api/upload/upload-chat-attachment', () => ({
 
 const PICTURE = { name: 'shot.png', path: '/tmp/shot.png', mime: 'image/png', bytes: 10 }
 const SHOT: WishAnswer = { kind: 'addFiles', files: [PICTURE] }
+const WAITING = {
+  name: 'shot.png',
+  detail: '10 bytes · Waiting for the computer',
+  state: { kind: 'waiting' },
+}
 const UPLOADED: UploadedChatAttachment = {
   ref: 'chats/c1/attachments/shot.png',
   filename: 'shot.png',
@@ -33,7 +43,8 @@ function open() {
   return { shell, ...actions }
 }
 
-beforeEach(() => {
+beforeEach(async () => {
+  await forgetDraftFiles('c1')
   vi.mocked(uploadChatAttachment).mockReset().mockResolvedValue(UPLOADED)
 })
 
@@ -76,6 +87,24 @@ describe('AddSheet', () => {
 
     expect(sheet[action]).toHaveBeenCalledOnce()
     expect(sheet.onClose).toHaveBeenCalledOnce()
+  })
+
+  it('says a file waits for the computer, and keeps it when the sheet goes', async () => {
+    const away = new ApiError('the remote host is unreachable', 503, 'host_unreachable')
+    vi.mocked(uploadChatAttachment).mockRejectedValue(away)
+    const { shell, onInsertMarkdown } = open()
+
+    await shell.answer(SHOT)
+
+    await vi.waitFor(() =>
+      expect(shell.wishOf('add')).toMatchObject({
+        files: [WAITING],
+        attach: { title: 'Attach 1 file', enabled: true },
+      }),
+    )
+    await shell.answer({ kind: 'closed' })
+    expect(onInsertMarkdown).not.toHaveBeenCalled()
+    await expect(storedDraftFiles('c1')).resolves.toHaveLength(1)
   })
 
   it('puts a picked file into the message once it is attached', async () => {

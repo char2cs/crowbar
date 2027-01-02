@@ -27,7 +27,7 @@ describe('row anchor', () => {
   it('holds the deepest element crossing the top edge', () => {
     const { scroller, atEdge } = transcript()
 
-    expect(readRowAnchor(scroller)).toEqual({ held: atEdge, offset: -10 })
+    expect(readRowAnchor(scroller)).toMatchObject({ held: atEdge, offset: -10 })
   })
 
   it.each([0, 25, -5])('reports that the held element moved by %i', (moved) => {
@@ -44,6 +44,31 @@ describe('row anchor', () => {
     atEdge.remove()
 
     expect(rowDrift(scroller, anchor)).toBeNull()
+  })
+
+  it('goes by the row below once the row at the edge was replaced', () => {
+    const { scroller, atEdge, move } = transcript()
+    const next = scroller.appendChild(document.createElement('div'))
+    next.dataset.index = '1'
+    let top = 240
+    place(next, () => top, 80)
+    const anchor = readRowAnchor(scroller)
+    atEdge.parentElement?.remove()
+    move(500)
+    top = 300
+    expect(rowDrift(scroller, anchor)).toBe(60)
+  })
+
+  it('finds its row again after the row was drawn anew', () => {
+    const { scroller, atEdge } = transcript()
+    const row = atEdge.parentElement as HTMLElement
+    row.dataset.row = 'm:t1:m1'
+    const anchor = readRowAnchor(scroller)
+    row.remove()
+    const again = scroller.appendChild(document.createElement('div'))
+    again.dataset.row = 'm:t1:m1'
+    place(again, () => 73, 200)
+    expect(rowDrift(scroller, anchor)).toBe(33)
   })
 
   it('holds nothing in an empty transcript', () => {

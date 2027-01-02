@@ -1,5 +1,5 @@
 import { events, request } from '@crowbar/pane-sdk'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { listed } from '@/__tests__/__fixtures__/listed'
 import { BOX } from '@/__tests__/__fixtures__/phone/merge-card-state'
@@ -67,5 +67,33 @@ describe('PhoneChanges', () => {
     render(<PhoneChanges folderId="f1" />)
     expect(await screen.findByRole('button', { name: 'Merge into main' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Commit' })).toBeTruthy()
+  })
+
+  function cut() {
+    const heard: (() => void)[] = []
+    vi.mocked(events.on).mockImplementation((name, handler) => {
+      if (name === 'computer.back') heard.push(() => handler(null))
+      return () => {}
+    })
+    requestMock.mockRejectedValue(Object.assign(new Error('down'), { code: 'Unavailable' }))
+    return () => act(() => heard.forEach((back) => back()))
+  }
+
+  it('says that the computer cannot be reached, not that git failed', async () => {
+    cut()
+    render(<PhoneChanges folderId="f1" />)
+    expect(await screen.findByText('Your computer can’t be reached.')).toBeTruthy()
+    expect(screen.queryByText(/git|changes could not/i)).toBeNull()
+  })
+
+  it('loads by itself when the computer is back', async () => {
+    const back = cut()
+    render(<PhoneChanges folderId="f1" />)
+    await screen.findByRole('button', { name: 'Try again' })
+
+    serve(() => STATUS)
+    back()
+    expect(await screen.findByText('a.ts')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull()
   })
 })

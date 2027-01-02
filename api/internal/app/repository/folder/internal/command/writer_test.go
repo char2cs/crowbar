@@ -179,7 +179,7 @@ func (w writing) everyCommand(
 		},
 		func(i int) error {
 			thread := domainthread.ID(fmt.Sprintf("t-%d", i))
-			return w.writer.Place(ctx, TestSpace, thread, folder.Placement{Folder: "home", Order: EndOfLevel}, WorkingSet{})
+			return w.writer.Place(ctx, TestSpace, thread, folder.Placement{Folder: "home", Order: EndOfLevel})
 		},
 		func(i int) error {
 			_, err := w.writer.Allocate(ctx, TestSpace, Extension, "work", fmt.Sprintf("call-%d", i))
@@ -247,7 +247,7 @@ func TestWriter_ForgetRemovesOnlyThatSpacesData(t *testing.T) {
 	image := []byte("space icon")
 	for _, space := range []string{TestSpace, OtherSpace} {
 		w.upsertOwned(t, space, space+"-own", "key")
-		require.NoError(t, w.writer.Place(ctx, space, domainthread.ID("t-"+space), folder.Placement{Folder: space + "-own"}, WorkingSet{}))
+		require.NoError(t, w.writer.Place(ctx, space, domainthread.ID("t-"+space), folder.Placement{Folder: space + "-own"}))
 	}
 	_, err := w.writer.PutIcon(ctx, TestSpace, ExtensionOwner(t, GitOwner), TestSpace+"-own", image)
 	require.NoError(t, err)

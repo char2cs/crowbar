@@ -1,5 +1,5 @@
 use gpui::{Corners, Pixels};
-use webview::Touches;
+use webview::{CardSide, Touches};
 
 use crate::web::web_place::WebPlace;
 
@@ -8,6 +8,7 @@ pub(crate) enum Said {
     Place(WebPlace),
     Rise(WebPlace),
     Darken(f32),
+    UnderACard(Option<CardSide>),
     Round(Corners<Pixels>),
     Touches(Touches),
     Hide,

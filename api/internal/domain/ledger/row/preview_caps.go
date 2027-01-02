@@ -1,0 +1,20 @@
+package row
+
+type PreviewCaps struct {
+	Detail  int64
+	Message int64
+}
+
+func (c PreviewCaps) Of(kind Kind) int64 {
+	switch kind {
+	case KindToolCall, KindTurnEnded, KindReasoning, KindSubagent:
+		return c.Detail
+	case KindAssistantText, KindUserMessage:
+		return c.Message
+	case KindTurnStarted, KindPromptSettled, KindSessionBound, KindSessionLost, KindMarker,
+		KindRunnerStarted, KindRunnerExited, KindTurnFailed, KindAsk, KindAskResolved,
+		KindPlan, KindMove, KindShell:
+		return 0
+	}
+	return 0
+}
