@@ -55,7 +55,7 @@ impl Render for OffPage {
         cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
         let theme = Theme::of(window, cx);
-        let palette = theme.palette(Surface::Window);
+        let palette = theme.palette(Surface::Ground);
         let (id, name) = SETTINGS;
         let line = div()
             .text_color(palette.muted_foreground())

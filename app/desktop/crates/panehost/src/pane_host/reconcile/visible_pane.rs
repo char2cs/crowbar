@@ -4,6 +4,7 @@ use webview::{Bounds, Corners, Placement};
 use crate::error::Result;
 use crate::pane_host::panel::modal_page::ModalPage;
 use crate::pane_host::panel::sidebar_panel::SidebarPanel;
+use crate::pane_host::reconcile::Ground;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct VisiblePane {
@@ -16,6 +17,7 @@ pub struct VisiblePane {
     pub panel: Option<SidebarPanel>,
     pub modal: Option<ModalPage>,
     pub header: WindowHeader,
+    pub ground: Ground,
 }
 
 impl VisiblePane {
@@ -35,6 +37,7 @@ impl VisiblePane {
             panel: None,
             modal: None,
             header: WindowHeader::default(),
+            ground: Ground::Window,
         }
     }
 

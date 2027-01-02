@@ -17,7 +17,7 @@ use gpui::{
 use sheet::Frame;
 use stage::{Slide, Spring};
 use transport::PairingLink;
-use ui::{CubicBezier, Glide, TextInput, TextInputStyle};
+use ui::{CubicBezier, Glide, Surface, TextInput, TextInputStyle};
 
 use crate::event::Event;
 use crate::journey::Journey;
@@ -78,7 +78,8 @@ impl View {
         cx: &mut Context<'_, Self>,
     ) -> Self {
         let field = |hint: &'static str, cx: &mut Context<'_, TextInput>| {
-            TextInput::new(hint, cx).style(TextInputStyle::Typed)
+            let field = TextInput::new(hint, cx).style(TextInputStyle::Typed);
+            field.on(Surface::Ground)
         };
         let address = cx.new(|cx| field(PLACEHOLDER, cx));
         let code = cx.new(|cx| field("", cx));
