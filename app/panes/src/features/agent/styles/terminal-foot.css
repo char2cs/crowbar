@@ -12,3 +12,10 @@
   order: -1;
   padding-inline: 12px;
 }
+.agent-chat-pane[data-touch] [data-testid='pane-resume'] {
+  height: auto;
+  min-height: 44px;
+  max-width: 100%;
+  padding-inline: 20px;
+  white-space: normal;
+}
