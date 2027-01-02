@@ -1,7 +1,7 @@
 import { entityStore } from '@/core/entities/entity/entity-store'
 import { operationsState } from '@/core/entities/operation/list/operations'
 import { splitHostKey } from '@/core/stream/scope/host-scope'
-import { hostSources } from '@/lib/host/host-sources'
+import { recalledThread } from '@/lib/host/thread-recall'
 
 const heldId = (records: object, id: string) =>
   Object.keys(records).find((key) => splitHostKey(key).id === id)
@@ -21,7 +21,7 @@ export function spaceOfKey(key: string): string | undefined {
   const created = Object.values(operationsState().ops).find(
     (op) => op.kind === 'thread.create' && op.threadId === key,
   )
-  return created?.spaceId ?? hostSources().recalledThread(key)?.spaceId
+  return created?.spaceId ?? recalledThread(key)?.spaceId
 }
 
 export function isAwaitingCreate(threadId: string): boolean {

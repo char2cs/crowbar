@@ -2,6 +2,7 @@ import { entityStore, type EntityState } from '@/core/entities/entity/entity-sto
 import { entityKey, splitHostKey } from '@/core/stream/scope/host-scope'
 import { isHostSynced } from '@/core/entities/sidebar/host-synced'
 import { onHostRemoved } from '@/features/hosts/host-config-store'
+import { registerThreadRecall } from '@/lib/host/thread-recall'
 import { commit, getDB } from '@/lib/persistence/idb/idb'
 import type { PlacementRecord } from '@/lib/persistence/layout/placement-record'
 import { WriteQueue } from '@/lib/persistence/idb/write-queue'
@@ -144,7 +145,7 @@ export function persistedHostOf(kind: Placed, id: string): string | null {
   return placements.hostOf(kind, id)
 }
 
-export function persistedThread(id: string): { hostId: string; spaceId: string } | null {
+function persistedThread(id: string): { hostId: string; spaceId: string } | null {
   const hostId = placements.hostOf(THREAD, id)
   const spaceId = placements.spaceOf(id)
   return hostId === null || spaceId === null ? null : { hostId, spaceId }
@@ -152,6 +153,7 @@ export function persistedThread(id: string): { hostId: string; spaceId: string }
 
 export function startHostPlacementCache(): () => void {
   const sync = (s: EntityState, prev: EntityState) => placements.sync(s, prev)
+  registerThreadRecall(persistedThread)
   sync(entityStore.getState(), entityStore.getInitialState())
   return entityStore.subscribe(sync)
 }

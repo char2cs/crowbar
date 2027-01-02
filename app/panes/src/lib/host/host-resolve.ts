@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { createStore } from 'zustand'
 import { hostSources } from '@/lib/host/host-sources'
+import { recalledThread } from '@/lib/host/thread-recall'
 import { LOCAL_HOST_ID } from '@/lib/ws/daemon/local-host-id'
 import { HostNotResolvedError } from '@/lib/host/host-not-resolved-error'
 import type { HostUnavailable } from '@/lib/host/availability/host-unavailable'
@@ -113,7 +114,7 @@ function heldOwner(kind: Placed, id: string): Resolution | null {
 }
 
 function recalledOwner(wsId: string): Resolution | null {
-  const recalled = hostSources().recalledThread(wsId)
+  const recalled = recalledThread(wsId)
   if (!recalled || listed(entityStore.getState(), recalled.hostId)) return null
   return ownerOf(THREAD, [recalled.hostId], recalled.spaceId)
 }
