@@ -27,7 +27,7 @@ impl Face<'_> {
                 .child(text)
                 .into_any_element()
         });
-        let spinner = self.is_busy().then(|| {
+        let spinner = self.turns().then(|| {
             FlickerSpinner::new(format!("spin-{}", self.row.id.as_str()))
                 .pattern(self.dots())
                 .size(look.picture(SPINNER))
@@ -45,7 +45,7 @@ impl Face<'_> {
         let badges = Badges::new(&self.row.badges);
         let texts = badges.trailing().filter_map(|badge| badge.text.clone());
         let texts = texts.map(|text| look.width(&text, mono.clone(), MONO_DETAIL));
-        let spinner = self.is_busy().then(|| look.picture(SPINNER).into());
+        let spinner = self.turns().then(|| look.picture(SPINNER).into());
         let end = (end > 0.0).then_some(end - SHELL_GAP);
         texts.chain(spinner).chain(end).collect()
     }

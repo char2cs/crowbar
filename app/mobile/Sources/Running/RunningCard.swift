@@ -2,10 +2,9 @@ import UIKit
 
 final class RunningCard: GlassLayer {
   private static let dimmed: CGFloat = 0.22
-  private static let searchTop: CGFloat = 6
+  private static let searchTop: CGFloat = 20
   private static let searchSide: CGFloat = 14
   private static let underSearch: CGFloat = 4
-  private static let searched: CGFloat = 50
   private static let carded: CGFloat = 20
 
   let surface = CardSurface(frame: .zero)
@@ -15,6 +14,7 @@ final class RunningCard: GlassLayer {
   let dim = UIControl()
   let floor = UIView()
   var order = CardOrder(header: nil)
+  var moves: () -> RunningMotion = { .chosen() }
   private(set) var progress: CGFloat = 0
   private(set) var rest = CardPull.Rest.closed
   private let say: Message.Say
@@ -50,7 +50,7 @@ final class RunningCard: GlassLayer {
     self.say = say
     controls = CardControls(symbols: symbols, say: say)
     list = RunningList(symbols: symbols, say: say)
-    search = CardSearch(say: say)
+    search = CardSearch(symbols: symbols, say: say)
     super.init(over: host)
     layer.zPosition = 0
     host.insertSubview(self, at: 0)
@@ -81,7 +81,7 @@ final class RunningCard: GlassLayer {
     super.layoutSubviews()
     dim.frame = page
     guard motion?.state != .active else { return }
-    stand(at: rest.rawValue)
+    stand(at: progress)
   }
 
   func show(_ content: RunningContent) {
@@ -94,7 +94,8 @@ final class RunningCard: GlassLayer {
     list.show(content)
     isHidden = false
     setNeedsLayout()
-    guard isStanding || isElsewhere else { return layoutIfNeeded() }
+    let isHeld = drag?.isHeld == true
+    guard !isHeld, isStanding || isElsewhere else { return layoutIfNeeded() }
     settle(to: isElsewhere ? .closed : rest)
   }
 
@@ -107,10 +108,7 @@ final class RunningCard: GlassLayer {
     spot = next
     isHidden = false
     alpha = next.opacity
-    let cut = CALayer()
-    cut.backgroundColor = UIColor.black.cgColor
-    cut.frame = next.clip.rect
-    layer.mask = next.clip == next.page ? nil : cut
+    layer.mask = CardCut.mask(for: next)
     surface.ground.weigh(come: next.come, veil: next.veil)
     setNeedsLayout()
     layoutIfNeeded()
@@ -120,6 +118,7 @@ final class RunningCard: GlassLayer {
     surface.ground.backgroundColor = colors.surface.ink
     controls.follow(colors.onAccent.ink)
     list.follow(colors)
+    search.follow(colors)
   }
 
   func grab() -> CardPull {
@@ -150,7 +149,7 @@ final class RunningCard: GlassLayer {
     if next == .closed { search.rest() }
     tell()
     if next == .raised { order.raise(self) }
-    motion = CardSpring.run(on: self, push: push) { [weak self] in
+    motion = CardSpring.run(on: self, push: push, motion: moves()) { [weak self] in
       self?.place(next.rawValue)
       self?.controls.fade(from: from, to: next.rawValue)
     }
@@ -197,7 +196,7 @@ final class RunningCard: GlassLayer {
     raised: CGFloat
   ) {
     let (width, height) = (surface.bounds.width, surface.bounds.height)
-    let tall = Self.searched * CGFloat(list.text.scale)
+    let tall = CardControls.height(at: CGFloat(list.text.scale))
     let under = Self.searchTop + tall + Self.underSearch
     let top = CardShape.above + (under - CardShape.above) * raised
     let bottom = height - (isTyping ? CardShape.edge : shape.control + CardShape.below)
@@ -209,7 +208,9 @@ final class RunningCard: GlassLayer {
       width: width - Self.searchSide - Self.searchSide,
       height: tall
     )
-    search.alpha = raised
+    let found = CardFade.late(raised)
+    CardFade.set(search, to: found)
+    search.accessibilityElementsHidden = found == 0
   }
 
   private func layTheControls(tall control: CGFloat) {

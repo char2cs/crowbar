@@ -3,10 +3,13 @@ import UIKit
 final class CardSurface: UIView {
   private static let thinnest: CGFloat = 0.92
   private static let rim: CGFloat = 1
+  private static let lit: CGFloat = 0.18
+  private static let half: CGFloat = 0.5
 
   let shadow = UIImageView(image: CardShadow.picture())
   let glass = UIVisualEffectView(effect: UIGlassEffect())
   let bed = UIView()
+  let edge = UIView()
   let ground = CardGround(frame: .zero)
 
   override init(frame: CGRect) {
@@ -24,6 +27,13 @@ final class CardSurface: UIView {
     bed.isUserInteractionEnabled = false
     bed.addSubview(ground)
     glass.contentView.addSubview(bed)
+    edge.layer.borderWidth = Self.rim
+    edge.layer.cornerCurve = .continuous
+    edge.isUserInteractionEnabled = false
+    glass.contentView.addSubview(edge)
+    registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (view: CardSurface, _) in
+      view.setNeedsLayout()
+    }
   }
 
   @available(*, unavailable)
@@ -41,6 +51,10 @@ final class CardSurface: UIView {
     )
     bed.frame = room
     bed.bounds.origin = room.origin
+    edge.frame = bounds
+    edge.layer.cornerRadius = min(CardShape.corner, bounds.height * Self.half)
+    let lit = traitCollection.userInterfaceStyle == .dark ? Self.lit : 0
+    edge.layer.borderColor = UIColor.white.withAlphaComponent(lit).cgColor
   }
 
   func fill(_ progress: CGFloat) {

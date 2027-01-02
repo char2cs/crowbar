@@ -1,7 +1,7 @@
 mod parts;
 mod told;
 
-use sidebar::{Activity, Attention, OperationPhase};
+use sidebar::{Activity, Attention, OperationPhase, RowKind};
 
 use slotview::{Badges, Tone};
 use ui::{FlickerSpinner, IconName};
@@ -35,6 +35,11 @@ impl Face<'_> {
 
     pub(super) fn dots(&self) -> &'static str {
         FlickerSpinner::pattern_for(self.row.id.as_str())
+    }
+
+    pub(super) fn turns(&self) -> bool {
+        let asks = self.row.kind == RowKind::Chat && self.attention == Attention::Needed;
+        self.is_busy() && !asks
     }
 
     pub(super) fn is_busy(&self) -> bool {

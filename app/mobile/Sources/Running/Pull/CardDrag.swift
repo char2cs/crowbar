@@ -7,6 +7,8 @@ final class CardDrag: NSObject, UIGestureRecognizerDelegate {
   private var pull: CardPull?
   private var scrolled: CGFloat = 0
 
+  var isHeld: Bool { pull != nil }
+
   init(
     on card: RunningCard,
     pan: UIPanGestureRecognizer = UIPanGestureRecognizer()
