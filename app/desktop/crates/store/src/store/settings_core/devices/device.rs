@@ -34,9 +34,7 @@ fn revoke(device: &Device) -> RecordAction {
         ),
         "Revoke",
     );
-    RecordAction::new(REVOKE_DEVICE, "trash", format!("Revoke {}", device.name))
-        .labelled("Revoke")
-        .confirm(confirm)
+    RecordAction::new(REVOKE_DEVICE, "trash", format!("Revoke {}", device.name)).confirm(confirm)
 }
 
 pub(crate) fn records(devices: &[Device]) -> Vec<Record> {
@@ -83,9 +81,10 @@ mod tests {
     }
 
     #[test]
-    fn the_name_of_a_device_stands_in_its_row_and_not_on_its_button() {
+    fn a_device_is_revoked_by_an_icon_whose_name_says_which() {
         let records = records(&[device("Pixel", "2026-11-20T12:00:00Z", None)]);
-        let revoke = records[0].offered_action().map(RecordAction::name);
-        assert_eq!((records[0].title(), revoke), ("Pixel", Some("Revoke")));
+        let revoke = records[0].offered_action().unwrap();
+        assert_eq!((revoke.label(), revoke.icon()), (None, Some("trash")));
+        assert_eq!(revoke.name(), "Revoke Pixel");
     }
 }
