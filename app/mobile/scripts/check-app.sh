@@ -17,16 +17,25 @@ expect() {
   [[ $got == "$2" ]] || die "$1 is $got, expected $2"
 }
 
-expect_loads() {
+expect_json() {
   local got
-  got=$(plutil -extract NSAppTransportSecurity json -o - "$app/Info.plist" | jq -c .)
-  [[ $got == "$1" ]] || die "NSAppTransportSecurity is $got, expected $1"
+  got=$(plutil -extract "$1" json -o - "$app/Info.plist" | jq -c .)
+  [[ $got == "$2" ]] || die "$1 is $got, expected $2"
+}
+
+expect_iphone_only() {
+  local others
+  expect_json UIDeviceFamily '[1]'
+  expect_json UISupportedInterfaceOrientations '["UIInterfaceOrientationPortrait"]'
+  others=$(plutil -convert json -o - "$app/Info.plist" | jq -r 'keys[] | select(endswith("~ipad"))' | xargs)
+  [[ -z $others ]] || die "the app is for iPhone only, and Info.plist has $others"
 }
 
 [[ -d $app ]] || die "no app at $app"
 expect CFBundleShortVersionString "$version"
 expect CFBundleVersion "$build"
-expect_loads '{"NSAllowsArbitraryLoadsInWebContent":true}'
+expect_json NSAppTransportSecurity '{"NSAllowsArbitraryLoadsInWebContent":true}'
+expect_iphone_only
 bash "$(dirname "$0")/check-pages.sh" "$app/dist-panes"
 bash "$(dirname "$0")/check-privacy.sh" "$app"
 [[ ! -e $app/dist ]] || die "$app still packs the old single page (dist)"
