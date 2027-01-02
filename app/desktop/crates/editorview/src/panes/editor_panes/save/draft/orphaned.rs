@@ -225,6 +225,7 @@ mod tests {
             saved_text: TEXT.to_owned(),
             detached: false,
             version,
+            sent: editor::SentTexts::default(),
         }
     }
 
@@ -381,6 +382,7 @@ mod tests {
             saved_text: TEXT.to_owned(),
             detached: false,
             version: None,
+            sent: editor::SentTexts::default(),
         };
         panes.write_draft(draft).unwrap();
         let (layout, _) = layout::load(TWO_TABS.as_bytes()).unwrap().into_parts();
@@ -426,6 +428,7 @@ mod tests {
             saved_text: TEXT.to_owned(),
             detached: false,
             version: None,
+            sent: editor::SentTexts::default(),
         };
         panes.write_draft(draft).unwrap();
         let state = json!({"path": HOSTS, "absolute": true});

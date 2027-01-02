@@ -13,6 +13,7 @@ pub use buffer::line_edit::LineEdit;
 pub use buffer::line_edit::vertical::Vertical;
 pub use buffer::whitespace_mode::{WhitespaceMode, marked_whitespace};
 pub use draft::drafts::draft::Draft;
+pub use draft::drafts::sent_texts::SentTexts;
 pub use draft::drafts::{DiskDraftFile, DraftFile, Drafts};
 pub use draft::open_failure::OpenFailure;
 pub use editor::{host_uri, workspace_uri};

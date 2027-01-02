@@ -121,6 +121,19 @@ fn failure_of(
     editor::OpenFailure::of(file.as_str(), status, code)
 }
 
+pub(in crate::panes) fn missing(
+    pane: PaneId,
+    path: &str,
+    since: crate::SaveMark,
+) -> DocumentRequest {
+    let failure = editor::OpenFailure::of(path, NOT_FOUND, None);
+    DocumentRequest::DiskMissing {
+        pane,
+        failure,
+        since,
+    }
+}
+
 #[must_use]
 pub fn save_failed(
     pane: PaneId,

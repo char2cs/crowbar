@@ -23,6 +23,7 @@ pub struct Document {
     text: Entity<SharedText>,
     path: String,
     saved: Rope,
+    sent: editor::SentTexts,
     version: Option<String>,
     format: DiskFormat,
     save_mark: SaveMark,
@@ -63,6 +64,7 @@ impl Document {
             text: shared,
             path,
             saved,
+            sent: editor::SentTexts::default(),
             version: None,
             format,
             save_mark: SaveMark::default(),
@@ -127,6 +129,7 @@ impl Document {
         cx: &mut Context<'_, Self>,
     ) {
         self.saved = self.held_as(text, cx);
+        self.sent = editor::SentTexts::default();
         self.save_mark = disk::disk_text::next_mark(self.save_mark);
         if let Some(link) = &self.lsp {
             link.saved(cx);

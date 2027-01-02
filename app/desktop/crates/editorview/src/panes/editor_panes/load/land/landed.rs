@@ -42,10 +42,11 @@ impl Landed {
         cx: &mut App,
     ) {
         let kept = self.draft.as_ref().and_then(|d| d.version.as_deref());
+        let sent = self.draft.as_ref().map(|d| d.sent.clone());
         let read = self.disk.as_deref().zip(self.version.as_deref());
         document.update(cx, |document, _| {
             read.map(|(disk, version)| document.note_version((disk, Some(version))));
-            document.keep_version(kept);
+            document.keep_version((kept, sent.unwrap_or_default()));
         });
     }
 

@@ -74,6 +74,7 @@ mod tests {
             saved_text: String::new(),
             detached: false,
             version: None,
+            sent: editor::SentTexts::default(),
         };
         let cases = [
             (read_with(Some(typed)), true),

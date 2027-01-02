@@ -19,9 +19,7 @@ impl Document {
         (disk, version, since): (&str, Option<&str>, SaveMark),
         cx: &mut Context<'_, Self>,
     ) -> DiskTake {
-        let dirty = since.same_save(self.save_mark) && self.is_dirty(cx);
-        if dirty && self.text(cx) == disk {
-            self.mark_saved_at((disk, version), cx);
+        if since.same_save(self.save_mark) && self.takes_as_written((disk, version), cx) {
             return DiskTake::Kept;
         }
         let took = self.take_disk_text((disk, since), cx);
@@ -30,6 +28,29 @@ impl Document {
             return DiskTake::Conflicted;
         }
         took
+    }
+
+    pub(crate) fn takes_as_written(
+        &mut self,
+        (disk, version): (&str, Option<&str>),
+        cx: &mut Context<'_, Self>,
+    ) -> bool {
+        let written = self.sent.holds(disk) || (self.is_dirty(cx) && self.text(cx) == disk);
+        if written {
+            self.mark_saved_at((disk, version), cx);
+        }
+        written
+    }
+
+    pub(crate) fn sends(
+        &mut self,
+        text: &str,
+    ) {
+        self.sent.add(text);
+    }
+
+    pub(crate) const fn sent(&self) -> &editor::SentTexts {
+        &self.sent
     }
 
     pub fn note_version(
@@ -49,8 +70,9 @@ impl Document {
 
     pub fn keep_version(
         &mut self,
-        kept: Option<&str>,
+        (kept, sent): (Option<&str>, editor::SentTexts),
     ) {
+        self.sent = sent;
         self.version = kept.map(str::to_owned).or_else(|| self.version.take());
     }
 

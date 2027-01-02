@@ -7,6 +7,7 @@ mod adapters {
 }
 pub(crate) mod draft;
 mod draft_file;
+pub(crate) mod sent_texts;
 
 pub use adapters::disk_draft_file::DiskDraftFile;
 pub use draft_file::DraftFile;
@@ -173,6 +174,7 @@ mod tests {
             saved_text: "saved".to_owned(),
             detached: false,
             version: None,
+            sent: crate::SentTexts::default(),
         }
     }
 

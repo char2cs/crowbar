@@ -47,6 +47,7 @@ fn unsaved_draft() -> editor::Draft {
         saved_text: "saved".to_owned(),
         detached: false,
         version: None,
+        sent: editor::SentTexts::default(),
     }
 }
 

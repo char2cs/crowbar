@@ -59,6 +59,7 @@ impl EditorPanes {
             saved_text,
             detached: false,
             version,
+            sent: document.sent().clone(),
         })
     }
 
@@ -96,9 +97,9 @@ impl EditorPanes {
         let draft = self.draft_over(target, on_disk);
         match (read, draft) {
             (Ok(disk), draft) => Ok(Landed {
+                draft: draft.map(|draft| draft.over((&disk.text, disk.version.as_deref()))),
                 disk: Some(disk.text),
                 version: disk.version,
-                draft,
                 sealed: false,
             }),
             (Err(failure), None) => Err(failure),

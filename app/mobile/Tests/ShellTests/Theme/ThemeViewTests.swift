@@ -27,7 +27,7 @@ final class ThemeViewTests: XCTestCase {
   }
 
   @MainActor
-  func testEveryPartIsInsideTheLowSheetWithColoursAndWithout() async throws {
+  func testTheLowSheetIsAsHighAsItsPartsWithColoursAndWithout() async throws {
     let theme: ThemeContent = try Contract.read("sheets", "theme")
     let bare = ThemeContent(title: theme.title, scheme: theme.scheme, colors: nil)
     let cases = [theme, bare].flatMap { theme in Self.sizes.map { (theme, $0) } }
@@ -37,12 +37,12 @@ final class ThemeViewTests: XCTestCase {
       defer { sheet.close() }
       let kind = theme.colors == nil ? "without colours" : "with colours"
       let list = try XCTUnwrap(sheet.scroller, "\(kind), \(pose)")
-      assertHoldsAll(list, "\(kind), \(pose), sheet \(sheet.view.bounds.size)")
+      assertHoldsNoMoreAndNoLess(list, "\(kind), \(pose), sheet \(sheet.view.bounds.size)")
     }
   }
 
   @MainActor
-  private func assertHoldsAll(
+  private func assertHoldsNoMoreAndNoLess(
     _ list: UIScrollView,
     _ sheet: String
   ) {
@@ -51,6 +51,7 @@ final class ThemeViewTests: XCTestCase {
     let words = "\(sheet), list \(list.bounds.size), insets \(insets)"
     XCTAssertGreaterThan(list.contentSize.height, 0, words)
     XCTAssertLessThanOrEqual(list.contentSize.height.rounded(.down), room, words)
+    XCTAssertEqual(list.contentSize.height, room, accuracy: 1, "\(words): room is left over")
   }
 
   @MainActor
@@ -58,7 +59,7 @@ final class ThemeViewTests: XCTestCase {
     in picture: Picture,
     _ sheet: String
   ) throws {
-    let column = Int(Spacing.large + Self.cornerRoom)
+    let column = Int(picture.image.size.width - Spacing.large - Self.cornerRoom)
     let down = try XCTUnwrap(picture.longestRun(down: column), sheet)
     let across = try XCTUnwrap(picture.longestRun(across: down.lowerBound + down.count / 4), sheet)
     let width = picture.image.size.width - Spacing.large - Spacing.large
