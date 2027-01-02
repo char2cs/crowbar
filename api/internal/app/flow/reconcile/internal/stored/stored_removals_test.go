@@ -112,7 +112,7 @@ func (f *storedFake) Finish(
 	return domainoperation.Operation{ID: id}, f.finishErr
 }
 
-func (f *storedFake) Fail(
+func (f *storedFake) Refuse(
 	_ context.Context,
 	id string,
 	cause error,
