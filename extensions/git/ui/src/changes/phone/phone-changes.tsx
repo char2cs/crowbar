@@ -1,3 +1,4 @@
+import type { ChangesFeed } from '@/changes/feed/changes-feed'
 import { useChanges } from '@/changes/feed/use-changes'
 import { GitError } from '@/changes/panel/git-error'
 import { ReadProblem } from '@/changes/panel/read-problem'
@@ -7,14 +8,20 @@ import { PhonePage } from './phone-page'
 
 const LOADING = 'Loading changes…'
 const UNREAD = 'The changes could not be read.'
+const AWAY = 'Your computer can’t be reached.'
 
-function Waiting({ failed, onRetry }: { failed: boolean; onRetry(): void }) {
+function Waiting({ problem, onRetry }: { problem: string | null; onRetry(): void }) {
   return (
     <div className="ph">
-      {failed && <ReadProblem said={UNREAD} onRetry={onRetry} />}
-      {!failed && <p className="ph-note">{LOADING}</p>}
+      {problem !== null && <ReadProblem said={problem} onRetry={onRetry} />}
+      {problem === null && <p className="ph-note">{LOADING}</p>}
     </div>
   )
+}
+
+function problemOf({ failed, away }: ChangesFeed): string | null {
+  if (!failed) return null
+  return away ? AWAY : UNREAD
 }
 
 interface UnreadableProps {
@@ -36,8 +43,9 @@ function Unreadable({ branch, reason, onRetry }: UnreadableProps) {
 }
 
 export function PhoneChanges({ folderId }: { folderId: string }) {
-  const { status, failed, refresh } = useChanges(folderId)
-  if (status === null) return <Waiting failed={failed} onRetry={refresh} />
+  const feed = useChanges(folderId)
+  const { status, refresh } = feed
+  if (status === null) return <Waiting problem={problemOf(feed)} onRetry={refresh} />
   const { error, merge, branch } = status
   if (error !== null) return <Unreadable branch={branch} reason={error} onRetry={refresh} />
   if (merge === null) return <PhonePage folderId={folderId} status={status} ticks={null} />

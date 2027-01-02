@@ -96,7 +96,8 @@ fn shown(
 
 #[cfg(test)]
 mod tests {
-    use sidebar::{Command, MenuContext, MoveTarget, RowId, RowKind, row_menu};
+    use sidebar::{Command, MenuContext, MoveTarget, RowId, RowKind, row_menu, whole_row_menu};
+    use slotview::Action;
 
     use super::*;
     use crate::test_support::rows::thread;
@@ -112,6 +113,25 @@ mod tests {
             running: Some("Sync".to_owned()),
         };
         row_menu(&thread("a", 0, "Sync"), &context)
+    }
+
+    #[test]
+    fn an_extensions_held_action_is_red_and_last() {
+        const DECLARED: &str = r#"[{"id":"git.discard","placement":"hover","on":"always","label":"Discard…","hold":true}]"#;
+        let mut row = thread("a", 0, "Sync");
+        row.actions = Action::read_all(DECLARED).expect("the declaration is read");
+        let context = MenuContext {
+            targets: Vec::new(),
+            running: None,
+        };
+        let entries = MenuEntry::destructive_last(whole_row_menu(&row, &context));
+        let groups = groups(&entries);
+        let last = groups.last().and_then(|group| group.entries.last());
+        let last = last.expect("the menu has entries");
+        assert_eq!(
+            (last.title.as_str(), last.role),
+            ("Discard…", Role::Dangerous)
+        );
     }
 
     fn titles(groups: &[Group<Entry>]) -> Vec<Vec<&str>> {
