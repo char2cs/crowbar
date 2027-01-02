@@ -24,6 +24,7 @@ impl PhoneView {
         match answer {
             Answer::Slide { .. } => self.slide(answer, window, cx),
             Answer::Keyboard { .. } => self.follow_the_keyboard(answer, window, cx),
+            Answer::KeyboardPutAway => self.take_the_keyboard_from_the_pages(cx),
             Answer::Surroundings { .. } => self.follow_the_device(answer, window, cx),
             Answer::NewThread
             | Answer::OpenRunning { .. }
@@ -38,8 +39,8 @@ impl PhoneView {
             | Answer::PressButton { .. }
             | Answer::PickPlace { .. }
             | Answer::Closed { .. }
-            | Answer::Carry { .. }
             | Answer::Landed => self.tell_both(answer, window, cx),
+            Answer::Carry { row, at, phase } => drop(self.carry(row, (*at, *phase), cx)),
             Answer::MenuClosed { .. }
             | Answer::Press { .. }
             | Answer::AddFiles { .. }

@@ -103,6 +103,7 @@ var errBusy = problem.New(problem.ChatBusy, "chat is busy")
 
 type fakeRuns struct {
 	sends     []domainprompt.SendRequest
+	released  string
 	retracted [2]string
 	answered  domainanswer.AnswerRequest
 	waited    [2]string
@@ -124,6 +125,14 @@ func (f *fakeRuns) Send(
 ) {
 	f.sends = append(f.sends, req)
 	return promptview.SubmissionView{RunnerID: "runner-1", TerminalSessionID: "term-1"}, f.err
+}
+
+func (f *fakeRuns) SendQueued(
+	_ context.Context,
+	id string,
+) error {
+	f.released = id
+	return f.err
 }
 
 func (f *fakeRuns) Retract(

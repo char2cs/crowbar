@@ -4,18 +4,15 @@ import {
   useDisplayRows,
   useLiveTail,
 } from '@/features/agent/hooks/chat/use-chat-feed'
-import { useFollowingSend } from '@/features/agent/hooks/chat/use-following-send'
+import { useInFlight } from '@/features/agent/hooks/chat/use-in-flight'
 import { useChatStore } from '@/features/agent/stores/chat-store'
 import type { ItemMap } from '@/features/agent/stores/item/item-map'
-import { openingPrompt } from '@/features/agent/stores/outbox/outbox'
-import type { OutboxItem } from '@/features/agent/stores/item/work/outbox-item'
+import type { SendingItem } from '@/features/agent/stores/item/work/sending-item'
 import type { TranscriptItem } from '@/features/agent/stores/item/transcript-item'
 import type { UserItem } from '@/features/agent/stores/item/dialogue/user-item'
 import { placesOf, samePlace } from '@/features/agent/transcript/lib/layout/row-places'
 import type { RowPlace } from '@/features/agent/transcript/rows/row-place'
 import { isPhone } from '@/lib/shell/platform'
-
-export const NO_OUTBOX: OutboxItem[] = []
 
 type ItemOf = (id: string) => TranscriptItem | undefined
 
@@ -29,14 +26,7 @@ interface PlacesQuery extends RowsQuery {
   itemOf: ItemOf
 }
 
-interface UnsentQuery {
-  outbox: OutboxItem[]
-  opening: string | undefined
-  following: string[]
-  items: ItemMap | undefined
-}
-
-const asUser = (item: OutboxItem): UserItem => ({
+const asUser = (item: SendingItem): UserItem => ({
   kind: 'user',
   id: `p:${item.requestId}`,
   seq: 0,
@@ -46,25 +36,14 @@ const asUser = (item: OutboxItem): UserItem => ({
   requestId: item.requestId,
 })
 
-function unsentUsers({ outbox, opening, following, items }: UnsentQuery): Map<string, UserItem> {
-  const byId = new Map<string, UserItem>()
-  const next = new Set([opening, ...following])
-  for (const item of outbox) {
-    const onItsWay = item.state === 'sending' || next.has(item.requestId)
-    const user = asUser(item)
-    if (onItsWay && !items?.has(user.id)) byId.set(user.id, user)
-  }
-  return byId
+function unsentUsers(sending: SendingItem[], items: ItemMap | undefined): Map<string, UserItem> {
+  const users = sending.map(asUser)
+  return new Map(users.flatMap((user) => (items?.has(user.id) ? [] : [[user.id, user]])))
 }
 
 function useUnsent(chatId: string, items: ItemMap | undefined): Map<string, UserItem> {
-  const outbox = useChatStore((s) => s.outbox[chatId] ?? NO_OUTBOX)
-  const opening = useChatStore((s) => openingPrompt(s.outbox[chatId], s.feeds[chatId])?.requestId)
-  const following = useFollowingSend(chatId)
-  return useMemo(
-    () => unsentUsers({ outbox, opening, following, items }),
-    [outbox, opening, following, items],
-  )
+  const { rows } = useInFlight(chatId)
+  return useMemo(() => unsentUsers(rows, items), [rows, items])
 }
 
 const keepOrTake = (prev: RowPlace | undefined, place: RowPlace) =>

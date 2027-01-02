@@ -69,10 +69,12 @@ final class Keyboard: NSObject, UIGestureRecognizerDelegate {
     say(.keyboard(move))
   }
 
-  @objc private func pulled() {
+  @objc func pulled(_ pull: UIPanGestureRecognizer) {
     guard let host, let told, told.height > 0, pull.state == .began else { return }
     let speed = pull.velocity(in: host)
-    if speed.y > abs(speed.x) { hide() }
+    guard speed.y > abs(speed.x) else { return }
+    hide()
+    say(.keyboardPutAway)
   }
 
   func gestureRecognizer(

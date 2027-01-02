@@ -1,5 +1,6 @@
-use sheet::{Entry, Group, Role};
-use sidebar::{FileAction, FileEntry, Intent};
+use sheet::{Entry, Group, Icon, Role};
+use sidebar::{ClipMode, Command, FileAction, FileEntry, Intent, NewEntry};
+use ui::IconName;
 
 pub(crate) const SHARE: &str = "Share…";
 
@@ -15,11 +16,8 @@ pub(crate) fn groups(entries: &[Option<FileEntry>]) -> Vec<Group<Entry>> {
     groups.filter(|group| !group.entries.is_empty()).collect()
 }
 
-pub(crate) fn share_group() -> Group<Entry> {
-    Group {
-        title: None,
-        entries: vec![plain(SHARE)],
-    }
+pub(crate) fn share() -> Entry {
+    plain((SHARE, Some(IconName::ShareNetwork)))
 }
 
 fn shown((at, entry): &Placed<'_>) -> Option<Entry> {
@@ -49,19 +47,62 @@ fn entry_of(
     Entry {
         id: id_of(place),
         role: role_of(action),
-        ..plain(place.1)
+        ..plain((place.1, icon_of(action)))
     }
 }
 
-fn plain(title: &str) -> Entry {
+fn plain((title, icon): (&str, Option<IconName>)) -> Entry {
     Entry {
         id: title.to_owned(),
         title: title.to_owned(),
         detail: None,
-        icon: None,
+        icon: icon.map(Icon::of),
         role: Role::Plain,
         enabled: true,
         groups: Vec::new(),
+    }
+}
+
+const fn icon_of(action: &FileAction) -> Option<IconName> {
+    match action {
+        FileAction::CopyText(..) => Some(IconName::Link),
+        FileAction::Do(Intent::Send(command)) => icon_of_command(command),
+        FileAction::Do(intent) => icon_of_intent(intent),
+    }
+}
+
+const fn icon_of_command(command: &Command) -> Option<IconName> {
+    match command {
+        Command::OpenFile(_) => Some(IconName::FileText),
+        Command::CopyFileContent { .. } => Some(IconName::Copy),
+        Command::CreateEnvTemplate { .. } => Some(IconName::FilePlus),
+        Command::UploadFile { .. } => Some(IconName::UploadSimple),
+        Command::RefreshDirectory { .. } => Some(IconName::ArrowClockwise),
+        Command::OpenAllFiles { .. } => Some(IconName::FolderOpen),
+        Command::CollapseDirectory { .. } => Some(IconName::CaretDoubleUp),
+        Command::OpenTerminalAt { .. } => Some(IconName::TerminalWindow),
+        Command::GenerateImage { .. } => Some(IconName::Image),
+        Command::RemoveFolderFromWorkspace { .. } => Some(IconName::FolderMinus),
+        Command::DuplicateFile { .. } => Some(IconName::CopySimple),
+        _ => None,
+    }
+}
+
+const fn icon_of_intent(intent: &Intent) -> Option<IconName> {
+    match intent {
+        Intent::StartFileCreate { entry, .. } => Some(match entry {
+            NewEntry::File => IconName::FilePlus,
+            NewEntry::Folder => IconName::FolderPlus,
+        }),
+        Intent::StageFile { mode, .. } => Some(match mode {
+            ClipMode::Copy => IconName::Copy,
+            ClipMode::Cut => IconName::Scissors,
+        }),
+        Intent::PasteFiles { .. } => Some(IconName::DownloadSimple),
+        Intent::ShowProperties(_) => Some(IconName::Info),
+        Intent::StartFileRename(_) => Some(IconName::PencilSimple),
+        Intent::RequestFileDelete { .. } => Some(IconName::Trash),
+        _ => None,
     }
 }
 

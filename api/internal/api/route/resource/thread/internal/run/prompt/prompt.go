@@ -13,6 +13,7 @@ const (
 
 	pathPrompts      = scope.Thread + "/prompts"
 	pathRetract      = pathPrompts + "/:requestId/retract"
+	pathQueueSend    = scope.Thread + "/queue/send"
 	pathChoiceAnswer = scope.Thread + "/choices/:choiceId/answer"
 	pathTerminalWait = scope.Thread + "/terminal-wait/answer"
 )
@@ -23,6 +24,7 @@ func Register(
 ) {
 	guarded.POST(pathPrompts, prompt(threads.Reads, threads.Prompts))
 	guarded.POST(pathRetract, retract(threads.Reads, threads.Prompts))
+	guarded.POST(pathQueueSend, sendQueued(threads.Reads, threads.Prompts))
 	guarded.POST(pathChoiceAnswer, answerChoice(threads.Reads, threads.Answers))
 	guarded.POST(pathTerminalWait, answerTerminalWait(threads.Reads, threads.Answers))
 }

@@ -13,8 +13,7 @@ import type { ToolItem } from '@/features/agent/stores/item/work/tool-item'
 import type { TranscriptItem } from '@/features/agent/stores/item/transcript-item'
 import type { WorkingLineProps } from '@/features/agent/activity/working-line-props'
 
-export const isBlankChat = (facts: ComposerFacts, queued: number) =>
-  facts.empty && queued === 0 && facts.status === 'live'
+export const isBlankChat = (facts: ComposerFacts) => facts.empty && facts.status === 'live'
 
 const lastOf = (feed: ChatFeed | undefined) => feed?.items.get(feed.order.at(-1) ?? '')
 
@@ -108,8 +107,7 @@ export function useWorkingLineFacts(chatId: string): WorkingLineProps {
     return feed && turn ? runningTool(feed.order, feed.items, turn) : undefined
   })
   const enteredAt = useChatStore((s) => {
-    const newest = s.outbox[chatId]?.at(-1)
-    return newest?.state === 'sending' ? newest.enteredAt : undefined
+    return s.sending[chatId]?.at(-1)?.enteredAt
   })
   const held = useHeldSince(chatId)
   const working = running != null || liveTail > 0 || agents > 0

@@ -15,6 +15,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/graph/internal/watch"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/late"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/due"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/finish"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/halt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/native"
@@ -67,6 +68,8 @@ type Built struct {
 	Native       native.View
 	Compact      relocate.CompactStages
 	Moves        relocate.MoveStages
+	Queue        due.Drive
+	Queued       late.Late[due.Drive]
 	Handed       finish.Finish
 	Unviewed     unviewed.Unviewing
 	Prompt       dispatch.PromptStages

@@ -58,7 +58,8 @@ type Deps struct {
 			err error,
 		)
 	}
-	Now func() time.Time
+	InChat func(ctx context.Context, threadID string)
+	Now    func() time.Time
 }
 
 func (d Deps) declaresFooter(

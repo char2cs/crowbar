@@ -6099,6 +6099,7 @@ dependencies = [
  "gpui-pre-ios",
  "gpui-pre-platform",
  "gradient",
+ "image",
  "keymap",
  "layout",
  "objc2 0.6.5",

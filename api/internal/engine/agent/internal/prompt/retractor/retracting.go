@@ -8,6 +8,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	modelprompt "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/prompt"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/queue"
 )
 
 type retracting struct {
@@ -28,6 +29,10 @@ func (r *retracting) Retract(
 	Result,
 	error,
 ) {
+	taken, out, err := r.takeOut(ctx, threadID, requestID)
+	if out || err != nil {
+		return taken, err
+	}
 	var plan retraction
 	hold, _, err := r.deps.Holds.Acquire(ctx, threadID)
 	if err != nil {
@@ -52,6 +57,34 @@ func (r *retracting) Retract(
 		return Result{}, fmt.Errorf("prompt: retract: %w", err)
 	}
 	return plan.result, nil
+}
+
+func (r *retracting) takeOut(
+	ctx context.Context,
+	threadID string,
+	requestID string,
+) (
+	taken Result,
+	out bool,
+	err error,
+) {
+	_, _, err = r.deps.Ledger.Do(ctx, threadID, func(
+		st ledger.State,
+	) (
+		[]ledger.Row,
+		error,
+	) {
+		var message queue.Message
+		if message, out = st.Queue().Of(requestID); !out {
+			return nil, nil
+		}
+		taken = Result{State: OutcomeRetracted, Text: message.Text}
+		return queue.Withdraw(requestID)
+	})
+	if err != nil {
+		return Result{}, false, fmt.Errorf("prompt: retract: %w", err)
+	}
+	return taken, out, nil
 }
 
 func (r *retracting) signal(

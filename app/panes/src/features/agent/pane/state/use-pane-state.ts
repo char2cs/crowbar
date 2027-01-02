@@ -17,12 +17,13 @@ import {
   useTerminalGridSlack,
 } from '@/features/agent/hooks/chat/use-chat-presentation'
 import { usePaneProviders } from '@/features/agent/hooks/pane/use-pane-providers'
-import { holdForTerminal } from '@/features/agent/stores/outbox/chat-outbox'
+import type { QueuedMessage } from '@/features/agent/stores/prompt/queue/queued-message'
 import { useChatStore } from '@/features/agent/stores/chat-store'
 import {
   deliveryPending as promptOnItsWay,
+  hasUnsettled,
   pendingPromptMemo,
-} from '@/features/agent/stores/outbox/outbox'
+} from '@/features/agent/stores/sending/sending'
 import { isChatRecalled } from '@/features/hosts/lib/placement/host-resolve-cached'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 import { useZoomStore } from '@/features/window/stores/viewport/zoom-store'
@@ -69,21 +70,19 @@ function usePanePresentation(chatId: string, surfaces: ReturnType<typeof usePane
     surfaces.heldSurface,
     surfaces.recordedSurface,
   )
-  const terminalOnly = presentation.presentation === TERMINAL_VIEW && !presentation.splitting
-  useEffect(() => (terminalOnly ? holdForTerminal(chatId) : undefined), [terminalOnly, chatId])
   return { ...presentation, splitContainerRef }
 }
 
-function usePaneOutbox(chatId: string) {
-  const queuedPromptCount = useChatStore((s) => s.outbox[chatId]?.length ?? 0)
-  const cancelablePromptCount = useChatStore(
-    (s) => s.outbox[chatId]?.filter((item) => item.state !== 'sending').length ?? 0,
-  )
+const NO_QUEUE: QueuedMessage[] = []
+
+function usePanePrompts(chatId: string) {
+  const queue = useChatStore((s) => s.feeds[chatId]?.facts.queue ?? NO_QUEUE)
+  const sendingCount = useChatStore((s) => s.sending[chatId]?.length ?? 0)
   const [promptPending] = useState(pendingPromptMemo)
   const deliveryPending = useChatStore((s) =>
-    promptOnItsWay(s.outbox[chatId], s.feeds[chatId]?.facts, promptPending),
+    promptOnItsWay(s.sending[chatId], s.feeds[chatId]?.facts, promptPending),
   )
-  return { queuedPromptCount, cancelablePromptCount, deliveryPending }
+  return { queue, waitingCount: queue.length + sendingCount, deliveryPending }
 }
 
 function usePaneRefs() {
@@ -166,16 +165,17 @@ export function usePaneState(props: AgentChatPaneBodyProps) {
   const fields = usePaneChatFields(shownChatId)
   const surfaces = usePaneSurfaces(shownChatId, props.hostId, fields)
   const view = usePanePresentation(shownChatId, surfaces)
-  const outbox = usePaneOutbox(shownChatId)
-  const blank = isBlankChat(useComposerFacts(shownChatId), outbox.queuedPromptCount)
+  const prompts = usePanePrompts(shownChatId)
+  const isUnsettled = useChatStore((s) => hasUnsettled(s, shownChatId))
+  const blank = isBlankChat(useComposerFacts(shownChatId)) && !isUnsettled
   const { providers } = surfaces
   const { presentation } = view
-  const attach = usePaneAttach(props, shownChatId, { fields, providers, presentation, ...outbox })
+  const attach = usePaneAttach(props, shownChatId, { fields, providers, presentation, ...prompts })
   useRunnerSync(props, shownChatId, attach)
   const refs = usePaneRefs()
   const attachmentState = attach.attachment.state
   const waiting = fields.waitKind !== undefined
-  const deliveryPending = outbox.deliveryPending
+  const deliveryPending = prompts.deliveryPending
   const banners = bannerFlags({ blank, waiting, presentation, attachmentState, deliveryPending })
   const measuring = attachmentState === ATTACHED && presentation === TERMINAL_VIEW
   const gridSlack = useTerminalGridSlack(measuring ? refs.column : null)
@@ -188,7 +188,7 @@ export function usePaneState(props: AgentChatPaneBodyProps) {
     waiting,
     ...surfaces,
     view,
-    outbox,
+    prompts,
     attach,
     refs,
     ...banners,

@@ -7,6 +7,9 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	ledgerask "github.com/char2cs/crowbar/api/internal/domain/ledger/ask"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger/prompt"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger/queue"
+	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
 	ledgershell "github.com/char2cs/crowbar/api/internal/domain/ledger/shell"
 )
 
@@ -33,4 +36,31 @@ func TestOpenTrail_WantsWhereWhatIsStillOpenBegan(t *testing.T) {
 
 func TestOpenTrail_AChatAtRestHangsOnNothing(t *testing.T) {
 	assert.True(t, ledger.State{}.OpenTrail().Complete())
+}
+
+func TestOpenTrail_WantsTheFailureThatStoppedTheQueue(t *testing.T) {
+	rows := sequenced(t,
+		crowbarPrompt(t, "failed", "a", "T1"),
+		queuedPrompt(t, "q1"),
+		row(t, ledgerrow.KindPromptSettled, "", prompt.Settled{RequestID: "failed", Reason: prompt.ReasonNotStarted}),
+	)
+
+	trail := ledger.Fold("c1", rows).OpenTrail()
+
+	assert.True(t, trail.Wants(rows[2]))
+}
+
+func TestOpenTrail_WantsTheQueueAndWhyItIsHeld(t *testing.T) {
+	rows := sequenced(t,
+		queuedPrompt(t, "gone"),
+		queuedPrompt(t, "q1"),
+		row(t, ledgerrow.KindPromptSettled, "", prompt.Settled{RequestID: "gone", Reason: prompt.ReasonRetracted}),
+		row(t, ledgerrow.KindQueue, "", queue.Hold{Phase: queue.Held}),
+	)
+
+	trail := ledger.Fold("c1", rows).OpenTrail()
+
+	assert.False(t, trail.Wants(rows[0]))
+	assert.True(t, trail.Wants(rows[1]))
+	assert.True(t, trail.Wants(rows[3]))
 }
