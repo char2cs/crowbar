@@ -13,6 +13,7 @@ final class MessageTests: XCTestCase {
     .pickEffort(effort: "low"),
     .pickPermission(permission: "ask"),
     .pickPlace(place: "branch"),
+    .retryPlaces,
     .addFrom(source: "command"),
     .addFiles(
       files: [

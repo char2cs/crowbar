@@ -45,4 +45,5 @@ pub use wish::part::menu::wish_entry::WishEntry;
 pub use wish::part::menu::wish_group::WishGroup;
 pub use wish::part::wish_choice::WishChoice;
 pub use wish::part::wish_icon::WishIcon;
+pub use wish::part::wish_note::WishNote;
 pub use wish::part::wish_provider::WishProvider;

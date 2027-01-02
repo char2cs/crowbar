@@ -306,6 +306,53 @@ describe('a select chip where the shell draws the places', () => {
     expect(shell.wishOf('places').places).toHaveLength(2)
   })
 
+  const remote = { kind: 'fromAction', value: 'git.remote-branches' } as const
+  const retried = { retry: 'Try again' }
+
+  it('says in the sheet that it is still loading', async () => {
+    loads.loadChoices.mockReturnValue(new Promise<SlotChoice[]>(() => {}))
+    const shell = enterSheetShell('places')
+    draw({ source: remote })
+    await open()
+
+    expect(shell.wishOf('places').note).toEqual({ text: 'Pick a branch', busy: true })
+  })
+
+  it.each([
+    {
+      name: 'the load failed',
+      load: () => Promise.reject(new Error('down')),
+      text: 'Could not load options',
+    },
+    {
+      name: 'the list is only words',
+      load: () => Promise.resolve([{ value: '', label: 'No branches.', enabled: false }]),
+      text: 'No branches.',
+    },
+    {
+      name: 'nothing listed can be picked',
+      load: () => Promise.resolve([{ value: 'main', label: 'main', enabled: false }]),
+      text: 'Nothing here can be picked.',
+    },
+    {
+      name: 'nothing is listed',
+      load: () => Promise.resolve([]),
+      text: 'Nothing here can be picked.',
+    },
+  ])('says so in the sheet and tries again when $name', async ({ load, text }) => {
+    loads.loadChoices.mockImplementation(load)
+    const shell = enterSheetShell('places')
+    draw({ source: remote })
+    await open()
+    await waitFor(() => expect(shell.wishOf('places').note).toEqual({ text, ...retried }))
+
+    loads.loadChoices.mockResolvedValue(choices)
+    await shell.answer({ kind: 'retryPlaces' })
+
+    await waitFor(() => expect(shell.wishOf('places').places).toHaveLength(2))
+    expect(shell.wishOf('places').note).toBeUndefined()
+  })
+
   it.each([
     { selection: 'single', value: 'a', place: 'b', becomes: 'b', stays: false },
     { selection: 'multiple', value: ['a'], place: 'b', becomes: ['a', 'b'], stays: true },
