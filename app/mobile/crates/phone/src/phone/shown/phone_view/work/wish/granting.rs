@@ -44,9 +44,9 @@ impl PhoneView {
                 wish(name, &held.wish, |anchor| desk.frame_in(&held.pane, anchor))
             })
             .collect();
-        requests
-            .into_iter()
-            .for_each(|request| self.say_or_tell(request));
+        for request in requests {
+            self.say_or_tell(request);
+        }
     }
 
     pub(crate) fn change_wish(

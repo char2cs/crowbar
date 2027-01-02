@@ -39,6 +39,7 @@ pub enum Answer {
     PickPlace {
         place: String,
     },
+    RetryPlaces,
     AddFrom {
         source: String,
     },

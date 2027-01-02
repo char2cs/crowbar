@@ -52,6 +52,7 @@ pub use sheet::add::opens::Opens;
 pub use sheet::add::source::Source;
 pub use sheet::models::Models;
 pub use sheet::places::Places;
+pub use sheet::places_note::PlacesNote;
 pub use sheet::provider::Provider;
 pub use sheet::settings::Settings;
 pub use sheet::settings::control::Control;
