@@ -6,7 +6,7 @@
   padding-bottom: 0;
 }
 .agent-chat-pane[data-touch] :has(> .xterm-container) {
-  padding-inline: 8px;
+  padding-inline: 16px;
 }
 .agent-chat-pane[data-touch] > :not(:first-child) {
   order: -1;

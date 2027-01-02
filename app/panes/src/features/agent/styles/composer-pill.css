@@ -299,12 +299,12 @@
   :is(.pill, .dochandle, .thread-bar)[data-touch]
   :is(.send, .plusbtn)
   svg:not([class*='size-']) {
-  width: 18px;
-  height: 18px;
+  width: calc(18px * min(var(--app-ui-scale, 1), 1.6));
+  height: calc(18px * min(var(--app-ui-scale, 1), 1.6));
 }
 .agent-chat :is(.pill, .dochandle, .thread-bar)[data-touch] .send.queue svg:not([class*='size-']) {
-  width: 19px;
-  height: 19px;
+  width: calc(19px * min(var(--app-ui-scale, 1), 1.6));
+  height: calc(19px * min(var(--app-ui-scale, 1), 1.6));
 }
 .agent-chat .pill[data-touch][data-multi] .handle {
   top: auto;
