@@ -8,7 +8,7 @@ const AFTER = [String.raw`\n`, String.raw`\s`, ''].map((end) => new RegExp(end +
 
 const BLANK_LINE = /\n[ \t]*\r?\n/
 const OTHER_BLOCK =
-  /^ {0,3}(?:#{1,6}(?:\s|$)|>|[-+*](?:\s|$)|\d{1,9}[.)]\s|=+\s*$|`{3}|~{3}|<[a-z!/?]|[-*_|: ]{3,}$)/im
+  /^ {0,3}(?:#{1,6}(?:\s|$)|>|[-+*](?:\s|$)|\d{1,9}[.)]\s|=+\s*$|`{3}|~{3}|<|[-*_|: ]{3,}$)/im
 
 const INDENTED = /^(?: {4}|\t)/
 

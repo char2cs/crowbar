@@ -33,11 +33,7 @@ function textHeight(text: string, column: number): number {
     .reduce((sum, height) => sum + height, 0)
 }
 
-function estimateRowHeight(
-  id: string,
-  item: TranscriptItem | undefined,
-  box = MAX_BOX,
-): number {
+function estimateRowHeight(id: string, item: TranscriptItem | undefined, box = MAX_BOX): number {
   if (id.startsWith('g:') || item?.kind === 'tool') return GROUP_ROW_HEIGHT
   const column = Math.min(box, MAX_BOX) - GUTTER
   if (item?.kind === 'user') return USER_CHROME + textHeight(item.text, column * USER_COLUMN_RATIO)

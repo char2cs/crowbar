@@ -25,7 +25,7 @@ function isCode({ info }: Fence): boolean {
 function placesIn(text: string): Cut[] {
   const places = cutPlaces(`${text}\n`)
   if (!places) return []
-  const starts = [0, ...places.filter(({ fence }) => !fence).map(({ at }) => at)]
+  const starts = [0, ...places.flatMap(({ at, fence }) => (fence ? [] : [at]))]
   const inner = starts.flatMap((start, order) =>
     paragraphCuts(text.slice(start, starts[order + 1])).map((cut): Cut => ({
       at: start + cut,
