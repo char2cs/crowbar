@@ -5,6 +5,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"github.com/char2cs/crowbar/api/internal/api/middleware/idempotency"
 	"github.com/char2cs/crowbar/api/internal/api/route/response"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/folder/arrangement"
 )
@@ -16,7 +17,8 @@ func remove(
 ) {
 	return func(c *gin.Context) {
 		id := c.Param(folderParam)
-		if err := arranger.Delete(c.Request.Context(), c.Param(spaceParam), id); err != nil {
+		in := arrangement.DeleteInput{Space: c.Param(spaceParam), ID: id, Operation: c.GetHeader(idempotency.Header)}
+		if err := arranger.Delete(c.Request.Context(), in); err != nil {
 			response.Fail(c, err)
 			return
 		}

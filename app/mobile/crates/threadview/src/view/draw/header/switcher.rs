@@ -14,7 +14,9 @@ use crate::view::draw::fade::Fade;
 use crate::view::draw::fade::edge::Edge;
 use crate::view::draw::fade::faded::Faded;
 use crate::view::draw::header::SWITCHER;
-use crate::view::draw::header::chip::{CHIP, Chip, NAME, NAME_ROOM, in_a_row, picture, pill};
+use crate::view::draw::header::chip::{
+    CHIP, Chip, NAME, NAME_ROOM, SHADE_ROOM, in_a_row, picture, pill,
+};
 use crate::view::draw::{HEADER, grown};
 
 const END: f32 = 8.0;
@@ -59,8 +61,8 @@ impl View {
             .absolute()
             .left(px(SWITCHER))
             .right(px(END))
-            .top(px(grown(HEADER - CHIP, look) / 2.0))
-            .h(px(grown(CHIP, look)))
+            .top(px(grown(HEADER - CHIP, look) / 2.0 - SHADE_ROOM))
+            .h(px(grown(CHIP, look) + 2.0 * SHADE_ROOM))
             .opacity((1.0 - self.stand.depth() * 2.0).max(0.0))
             .child(faded)
             .into_any_element()
@@ -119,6 +121,7 @@ mod tests {
     use gpui::TestAppContext;
 
     use stage::Gesture;
+    use ui::testing::shadow_cuts;
     use ui::{Theme, ThemeMode};
 
     use super::*;
@@ -140,6 +143,22 @@ mod tests {
         assert_eq!(screen.raised(), [PILL], "the chosen space");
         screen.pull_search();
         assert_eq!(screen.raised(), [FIELD], "the search field");
+    }
+
+    #[gpui::test]
+    fn the_shadow_of_the_chosen_space_and_of_the_search_runs_out(cx: &mut TestAppContext) {
+        let spaces = ["home", "work", "play"].map(|name| (project("here", name), Vec::new()));
+        let mut screen = Screen::open(cx, Shell::new(spaces.to_vec()));
+        let cuts = |screen: &mut Screen<'_>| {
+            let mut cuts = screen.cx.update(|window, _| shadow_cuts(window));
+            cuts.dedup();
+            cuts
+        };
+        assert_eq!(cuts(&mut screen), [px(0.0)], "the chosen space");
+        on_the_way(&mut screen, 0.4);
+        assert_eq!(cuts(&mut screen), [px(0.0)], "between two spaces");
+        screen.pull_search();
+        assert_eq!(cuts(&mut screen), [px(0.0)], "the search field");
     }
 
     #[gpui::test]

@@ -9,7 +9,6 @@ type Arranger interface {
 	) error
 	Delete(
 		ctx context.Context,
-		space string,
-		id string,
+		in DeleteInput,
 	) error
 }

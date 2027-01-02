@@ -10,6 +10,14 @@
       font: 15px/1.4 system-ui, sans-serif;
       text-align: center;
     }
+    @supports (-webkit-touch-callout: none) {
+      body {
+        box-sizing: border-box;
+        min-height: 100vh;
+        display: grid;
+        place-content: center;
+      }
+    }
   </style>
   <p role="status">{words}</p>
 </html>

@@ -3,12 +3,14 @@
 mod contrast;
 mod keyboard_log;
 mod menu_answers;
+mod shadow_cut;
 #[cfg(test)]
 pub(crate) mod test_support;
 
 pub use contrast::contrast_ratio;
 pub use keyboard_log::keyboard_news;
 pub use menu_answers::{Popped, answer_menus, entry_labelled};
+pub use shadow_cut::shadow_cuts;
 
 use gpui::{App, Bounds, Pixels, VisualTestContext};
 use raw_window_handle::RawWindowHandle;

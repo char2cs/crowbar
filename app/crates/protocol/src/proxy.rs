@@ -11,8 +11,8 @@ pub use daemon::daemon_transport::{DaemonTransport, Responder};
 pub use hello::{Handshake, UPDATE_THIS_HOST, hello_target, is_hello};
 pub use http_method::HttpMethod;
 pub use proxy_marker::{
-    DAEMON_UNAVAILABLE, HOST_IDENTITY_CHANGED, HOST_UNREACHABLE, KEY_REFUSED, NO_CREDENTIAL,
-    NO_HOST_NAMED, PROXY_HEADER, UNKNOWN_HOST,
+    ANSWER_LOST, DAEMON_UNAVAILABLE, HOST_IDENTITY_CHANGED, HOST_UNREACHABLE, KEY_REFUSED,
+    NO_CREDENTIAL, NO_HOST_NAMED, PROXY_HEADER, UNKNOWN_HOST,
 };
 pub use relay::relay_endpoint::RelayEndpoint;
 pub use relay::relay_scope::RelayScope;

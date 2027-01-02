@@ -61,17 +61,6 @@ pub(crate) fn session_title(
     )
 }
 
-pub(crate) fn session_space(
-    state: &State,
-    chat: &str,
-) -> Option<String> {
-    state
-        .hosts
-        .iter()
-        .find_map(|slot| slot.store.threads.get(chat))
-        .map(|record| record.space_id.clone())
-}
-
 fn session_tone(chat: &ThreadRecord) -> Tone {
     if chat.is_running() {
         return Tone::Pending;

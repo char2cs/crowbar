@@ -16,7 +16,7 @@ final class SheetStyleTests: XCTestCase {
       Case(style: .half, heights: 2, dims: true),
       Case(style: .fitting, heights: 2, dims: true),
       Case(style: .full, heights: 1, dims: true),
-      Case(style: .clear, heights: 2, dims: false),
+      Case(style: .low, heights: 2, dims: false),
     ]
     let model = SheetModel(
       try Contract.read("sheets", "add"),
@@ -33,7 +33,6 @@ final class SheetStyleTests: XCTestCase {
       XCTAssertEqual(controller.modalPresentationStyle, .formSheet)
       XCTAssertEqual(sheet?.detents.count, item.heights)
       XCTAssertEqual(sheet?.largestUndimmedDetentIdentifier == nil, item.dims)
-      XCTAssertEqual(controller.view.backgroundColor == .clear, !item.dims)
     }
   }
 }

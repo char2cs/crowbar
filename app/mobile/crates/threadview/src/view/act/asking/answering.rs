@@ -158,7 +158,7 @@ mod tests {
             ("row home locks", "Rename", renamed),
             (
                 "row home ideas",
-                "New folder",
+                "New Folder",
                 folder(Some(RowId::from("ideas"))),
             ),
             ("space home", "New Folder", folder(None)),

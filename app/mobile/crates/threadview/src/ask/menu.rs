@@ -148,7 +148,7 @@ mod tests {
         assert_eq!(
             titles(&groups),
             [
-                vec!["Rename", "New folder", "New thread", "Move to…"],
+                vec!["Rename", "New Folder", "New thread", "Move to…"],
                 vec!["Kill agent", "Remove"],
             ]
         );
@@ -163,7 +163,7 @@ mod tests {
     fn every_entry_of_a_row_has_its_icon() {
         const ICONS: [(&str, IconName); 9] = [
             ("Rename", IconName::PencilSimple),
-            ("New folder", IconName::FolderPlus),
+            ("New Folder", IconName::FolderPlus),
             ("New thread", IconName::ChatsCircle),
             ("Move to…", IconName::FolderOpen),
             ("Ideas", IconName::Folder),

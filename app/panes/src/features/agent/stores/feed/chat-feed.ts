@@ -138,8 +138,7 @@ function flush(chatId: string, attachment: Attachment) {
 
 function persist(chatId: string, attachment: Attachment) {
   const feed = chatStore.getState().feeds[chatId]
-  const worthSaving = feed?.status === 'live' && feed.seq > 0
-  if (worthSaving && !attachment.cached) saveFeed(attachment.hostId, chatId, feed)
+  if (feed?.status === 'live' && !attachment.cached) saveFeed(attachment.hostId, chatId, feed)
 }
 
 function flushAll() {
@@ -383,7 +382,6 @@ function startAttachment(hostId: string, chatId: string, fresh: Attachment) {
   const keptOn = kept.release(chatId)
   if (keptOn && keptOn !== hostId) dropFeed(chatId)
   const unseen = !chatStore.getState().feeds[chatId]
-  openFeed(chatId)
   const stopWatch = watchScope(hostId, scope, {
     refused: (problem) => refuse(chatId, fresh, problem),
     failed: () => answerCut(chatId, fresh),
@@ -399,13 +397,15 @@ function startAttachment(hostId: string, chatId: string, fresh: Attachment) {
     letGo = holdScope(hostId, scope)
   }
   fresh.hold = hold
-  const holdAfterStored = (stored: ChatFeed | undefined) => {
+  const begin = (stored?: ChatFeed) => {
+    if (attachments.of(chatId) !== fresh) return
+    openFeed(chatId)
     showStored(chatId, fresh, stored)
     hold()
+    followOpening(chatId, fresh)
   }
-  if (!unseen) hold()
-  if (unseen) void loadFeed(hostId, chatId).then(holdAfterStored)
-  followOpening(chatId, fresh)
+  if (!unseen) return begin()
+  void loadFeed(hostId, chatId).then(begin)
 }
 
 function openAttachment(hostId: string, chatId: string): Attachment {

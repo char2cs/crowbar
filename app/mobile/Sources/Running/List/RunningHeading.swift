@@ -9,6 +9,7 @@ final class RunningHeading: UIView {
 
   let name = UILabel()
   private(set) var tile: RunningTileView?
+  private var margin: CGFloat = 0
 
   override init(frame: CGRect) {
     super.init(frame: frame)
@@ -37,6 +38,7 @@ final class RunningHeading: UIView {
       y: Self.mark / RunningTileView.side
     )
     tile = drawn
+    margin = drawn.margin * Self.mark / RunningTileView.side
     addSubview(drawn)
     accessibilityLabel = space.name
     setNeedsLayout()
@@ -44,7 +46,8 @@ final class RunningHeading: UIView {
 
   override func layoutSubviews() {
     super.layoutSubviews()
-    tile?.center = CGPoint(x: Self.side + Self.mark * Self.half, y: bounds.midY)
+    let middle = Self.side + Self.mark * Self.half - margin
+    tile?.center = CGPoint(x: middle, y: bounds.midY)
     let left = Self.side + Self.mark + Self.gap
     let width = bounds.width - left - Self.side
     name.frame = CGRect(x: left, y: 0, width: width, height: bounds.height)

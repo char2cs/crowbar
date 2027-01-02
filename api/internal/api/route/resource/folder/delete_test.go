@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
+	"github.com/char2cs/crowbar/api/internal/app/usecase/folder/arrangement"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
@@ -27,7 +28,7 @@ func TestDeleteAnswers(t *testing.T) {
 			rec := serve(t, newEngine(t, tt.fake), http.MethodDelete, "/spaces/s1/folders/f1", "")
 			require.Equal(t, tt.wantStatus, rec.Code)
 			require.Contains(t, rec.Body.String(), tt.wantBody)
-			require.Equal(t, []string{"s1/f1"}, tt.fake.deleted)
+			require.Equal(t, []arrangement.DeleteInput{{Space: "s1", ID: "f1", Operation: "op"}}, tt.fake.deleted)
 		})
 	}
 }

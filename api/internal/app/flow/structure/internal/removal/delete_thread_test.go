@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure/internal/removal"
+	"github.com/char2cs/crowbar/api/internal/app/flow/structure/internal/request"
 	threadstructure "github.com/char2cs/crowbar/api/internal/app/usecase/thread/structure"
 )
 
@@ -33,7 +34,7 @@ func runDeleteThread(
 ) {
 	t.Helper()
 	threads := &deleteThreads{deleteErr: failure, cascade: map[string][]string{"t1": cascade}}
-	got, err := removal.New(&deleteFolders{}, threads, threads).Thread(context.Background(), "t1")
+	got, err := removal.New(&deleteFolders{}, threads, threads, &deleteRecord{}, &deleteRecord{}).Thread(context.Background(), request.Delete{ID: "t1"})
 	if !errors.Is(err, failure) {
 		t.Fatalf("err = %v, want %v", err, failure)
 	}

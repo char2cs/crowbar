@@ -12,8 +12,26 @@ struct SheetFit {
     within width: CGFloat,
     at textSize: UIContentSizeCategory
   ) -> CGFloat {
+    height(of: view, within: width, at: textSize)
+  }
+
+  func growth(
+    within width: CGFloat,
+    at textSize: UIContentSizeCategory
+  ) -> CGFloat {
+    guard case .theme(let theme) = view.model.content else { return 0 }
+    let parts = view.dressed(ThemeParts(theme: theme, say: view.model.say))
+    let usual = height(of: parts, within: width, at: .large)
+    return max(0, height(of: parts, within: width, at: textSize) - usual)
+  }
+
+  private func height(
+    of page: some View,
+    within width: CGFloat,
+    at textSize: UIContentSizeCategory
+  ) -> CGFloat {
     let content =
-      view
+      page
       .dynamicTypeSize(DynamicTypeSize(textSize) ?? .large)
       .fixedSize(horizontal: false, vertical: true)
     let measured = UIHostingController(rootView: content)

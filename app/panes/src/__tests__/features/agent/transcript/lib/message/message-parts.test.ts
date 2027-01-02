@@ -11,9 +11,12 @@ const paragraphs = (count: number) =>
   )
 const lines = 'let a = 1\n\n'.repeat(20_000)
 
-const WORDS = 'with some *words* in it'
-const many = (line: (n: number) => string) =>
-  Array.from({ length: 2400 }, (_, n) => line(n)).join('')
+const WORDS = `with some *words* in it ${'and then more '.repeat(15)}on`
+const LENGTH = 95_000
+const many = (line: (n: number) => string) => {
+  const count = Math.ceil(LENGTH / line(1).length)
+  return Array.from({ length: count }, (_, n) => line(n)).join('')
+}
 const nested = (n: number) => `  - below ${n}\n    - deeper ${n}\n`
 
 const asDrawn = (text: string) =>

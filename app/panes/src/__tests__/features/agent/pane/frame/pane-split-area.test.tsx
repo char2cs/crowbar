@@ -79,14 +79,17 @@ function setSplitSetting(mode: 'on' | 'off') {
   useSettingsStore.setState({ settings })
 }
 
-function pane(store: Store, opts: { isActivePane?: boolean; isVisible?: boolean } = {}) {
+function pane(
+  store: Store,
+  opts: { isActivePane?: boolean; isVisible?: boolean; wsId?: string } = {},
+) {
   return createElement(
     WorkspaceStoreContext.Provider,
     { value: store },
     createElement(AgentChatPane, {
       chatId: 'c1',
       runnerId: 'r1',
-      wsId: 'w1',
+      wsId: opts.wsId ?? 'w1',
       paneId: 'b1',
       isActivePane: opts.isActivePane ?? true,
       isVisible: opts.isVisible ?? true,
@@ -175,6 +178,16 @@ describe('PaneSplitArea — with the split view switched off', () => {
     expect(chatView()).toHaveAttribute('data-active', row.chat)
     expect(xterm()).toHaveAttribute('data-visible', row.terminal)
     expect(xterm()).toHaveAttribute('data-active', row.terminal)
+  })
+})
+
+describe('PaneSplitArea — a thread the list names late', () => {
+  it('keeps its chat view when the workspace it is read through changes', async () => {
+    const store = seed()
+    const view = await act(async () => render(pane(store, { wsId: 's1' })))
+    const before = chatView()
+    await act(async () => view.rerender(pane(store, { wsId: 'w1' })))
+    expect(chatView()).toBe(before)
   })
 })
 

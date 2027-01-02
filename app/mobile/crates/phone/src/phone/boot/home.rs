@@ -12,7 +12,7 @@ use ui::{Theme, ToastPlacement, ToastQueue, font};
 use webview::ParentWindow;
 
 use crate::phone::boot::device_model::name_of;
-use crate::phone::boot::{places, repairs, status_bar};
+use crate::phone::boot::{look, places, repairs, status_bar};
 use crate::phone::cover::Cover;
 use crate::phone::link::connection::Connection;
 use crate::phone::link::error::Result;
@@ -40,15 +40,18 @@ impl Home {
         &self,
         cx: &mut App,
     ) -> anyhow::Result<()> {
-        let window = cx.open_window(WindowOptions::default(), |window, cx| {
+        let opened = cx.open_window(WindowOptions::default(), |window, cx| {
             repairs::repair(window, cx);
+            look::stand_in(window, cx);
             cx.new(|_| Cover::default())
         })?;
+        let window = AnyWindowHandle::from(opened);
         voice(&self.shell).put_the_bar_on(Theme::app(cx).appearance());
-        if let Err(error) = self.furnish(window.into(), cx) {
+        if let Err(error) = self.furnish(window, cx) {
             tracing::error!(%error, "the app has no hosts to show");
             voice(&self.shell).say(&problem((NOT_STARTED, &error.to_string())));
         }
+        window.update(cx, |_, window, cx| repairs::lay_the_ground(window, cx))?;
         Ok(())
     }
 

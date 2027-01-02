@@ -80,13 +80,18 @@ impl HostStream {
             refusal,
         } = connection;
         let mut files = None;
-        self.hub.edit(|state| state.begin_snapshot(&self.host));
+        let owing = self.hub.edit(|state| {
+            state.begin_snapshot(&self.host);
+            let slot = state.host_mut(&self.host);
+            slot.map_or_default(|slot| Arc::clone(&slot.owing))
+        });
         loop {
-            match next_step(&mut incoming, controls).await {
+            match next_step(&mut incoming, controls, &owing).await {
                 Step::Frame(None) => return self.ended_by(refusal).await,
                 Step::Frame(Some(text)) => self.on_text(&text, (&outgoing, &mut files), backoff),
                 Step::Control(Some(control)) => self.steer(control, (&outgoing, &mut files)),
                 Step::Control(None) => return Ended::Stopped,
+                Step::Owing => ScopeHold::ask_anew((&self.hub, &self.host), &outgoing),
             }
         }
     }

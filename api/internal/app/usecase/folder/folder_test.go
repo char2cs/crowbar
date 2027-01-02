@@ -65,8 +65,7 @@ func (f *fakePorts) MoveFolder(
 
 func (f *fakePorts) Folder(
 	context.Context,
-	string,
-	string,
+	structure.DeleteRequest,
 ) error {
 	return nil
 }

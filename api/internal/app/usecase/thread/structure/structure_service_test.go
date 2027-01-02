@@ -30,7 +30,7 @@ func TestStructure(t *testing.T) {
 	}
 	remove := func(id string) func(structure.Structure) error {
 		return func(usecase structure.Structure) error {
-			_, err := usecase.Delete(t.Context(), id)
+			_, err := usecase.Delete(t.Context(), structure.DeleteRequest{Space: "s1", ID: id, Operation: "op"})
 			return err
 		}
 	}
@@ -44,7 +44,7 @@ func TestStructure(t *testing.T) {
 		{Name: "move without id", Run: move(structure.MoveRequest{Space: "s1"}), Fail: threadargument.ErrThreadRequired},
 		{Name: "cancel move", Run: cancel("t1"), Calls: []string{"cancel-move t1 changed my mind"}},
 		{Name: "cancel move without id", Run: cancel(""), Fail: threadargument.ErrThreadRequired},
-		{Name: "delete", Run: remove("t1"), Calls: []string{"delete t1"}},
+		{Name: "delete", Run: remove("t1"), Calls: []string{"delete s1/t1 op"}},
 		{Name: "delete without id", Run: remove(""), Fail: threadargument.ErrThreadRequired},
 	})
 }
@@ -54,7 +54,7 @@ func TestDeleteReturnsTheTakenThreads(t *testing.T) {
 
 	usecase := newService(&fakeEngine{Taken: []string{"t2", "t3"}})
 
-	taken, err := usecase.Delete(t.Context(), "t1")
+	taken, err := usecase.Delete(t.Context(), structure.DeleteRequest{ID: "t1"})
 
 	require.NoError(t, err)
 	assert.Equal(t, []string{"t2", "t3"}, taken)
@@ -85,12 +85,12 @@ func (f *fakeEngine) MoveThread(
 
 func (f *fakeEngine) Thread(
 	_ context.Context,
-	id string,
+	req flowstructure.DeleteRequest,
 ) (
 	[]string,
 	error,
 ) {
-	return f.Taken, f.record("delete %s", id)
+	return f.Taken, f.record("delete %s/%s %s", req.Space, req.ID, req.Operation)
 }
 
 func (f *fakeEngine) CancelMove(

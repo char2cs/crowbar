@@ -22,6 +22,14 @@ final class CardDrag: NSObject, UIGestureRecognizerDelegate {
     card.surface.addGestureRecognizer(pan)
   }
 
+  func hold(
+    at progress: CGFloat,
+    travel: CGFloat
+  ) {
+    let moved = pan.translation(in: card).y - scrolled
+    pull = pull?.caught(at: progress, moved: moved, travel: travel)
+  }
+
   @objc func drag() {
     guard let card else { return }
     switch pan.state {

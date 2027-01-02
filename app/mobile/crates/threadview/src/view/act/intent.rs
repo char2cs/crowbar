@@ -9,7 +9,7 @@ use crate::view::View;
 use crate::view::event::Event;
 
 const RENAME: &str = "Rename";
-const NEW_FOLDER: (&str, &str) = ("New folder", "Create");
+const NEW_FOLDER: (&str, &str) = ("New Folder", "Create");
 
 impl View {
     pub(crate) fn perform(
@@ -200,7 +200,7 @@ mod tests {
                 "Lock files",
             ),
             (Intent::RenameSpace(space.clone()), "Rename space", "home"),
-            (Intent::NewFolderIn(space.clone()), "New folder", ""),
+            (Intent::NewFolderIn(space.clone()), "New Folder", ""),
             (Intent::ChangeSpaceIcon(space), "Change icon", ""),
         ];
         for (intent, title, text) in cases {

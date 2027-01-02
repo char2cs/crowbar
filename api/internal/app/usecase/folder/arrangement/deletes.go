@@ -1,11 +1,14 @@
 package arrangement
 
-import "context"
+import (
+	"context"
+
+	"github.com/char2cs/crowbar/api/internal/app/flow/structure"
+)
 
 type Deletes interface {
 	Folder(
 		ctx context.Context,
-		space string,
-		id string,
+		req structure.DeleteRequest,
 	) error
 }

@@ -2,19 +2,21 @@ import CoreGraphics
 
 struct CardShape: Equatable {
   static let corner: CGFloat = 42
-  static let inset: CGFloat = 17
+  static let inset: CGFloat = 20
   static let edge: CGFloat = 10
   private static let top: CGFloat = 58
   private static let sides: CGFloat = 2
-  static let above: CGFloat = 14
-  static let below: CGFloat = 25
+  static let above: CGFloat = 10
+  static let below = inset + 8
 
   let screen: CGSize
   let control: CGFloat
   var rows: CGFloat = 0
+  var head: CGFloat = 0
 
   var closed: CGFloat {
-    rows == 0 ? control + Self.inset * Self.sides : Self.above + rows + control + Self.below
+    let listed = Self.above + head + rows + control + Self.below
+    return rows == 0 ? control + Self.inset * Self.sides : listed
   }
   var travel: CGFloat { screen.height - Self.top - Self.edge - closed }
 

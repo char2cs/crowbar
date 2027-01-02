@@ -37,9 +37,8 @@ const props = {
 } as unknown as AgentChatViewProps
 
 const phases = {
-  history: { blank: false, settling: false },
-  blank: { blank: true, settling: false },
-  settling: { blank: false, settling: true },
+  history: { blank: false },
+  blank: { blank: true },
 }
 
 const stateOf = (phase: keyof typeof phases) =>
@@ -56,7 +55,6 @@ describe('ChatBody', () => {
   it.each([
     { phase: 'history' as const, transcript: true, dock: true },
     { phase: 'blank' as const, transcript: false, dock: true },
-    { phase: 'settling' as const, transcript: true, dock: false },
   ])('$phase: transcript $transcript, dock $dock', ({ phase, transcript, dock }) => {
     render(<ChatBody props={props} state={stateOf(phase)} input={input} surface={null} />)
     expect(screen.queryByText('transcript') !== null).toBe(transcript)

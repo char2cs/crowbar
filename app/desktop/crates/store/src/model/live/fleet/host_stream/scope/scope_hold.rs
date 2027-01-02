@@ -50,6 +50,20 @@ impl ScopeHold {
         }
     }
 
+    pub(crate) fn ask_anew(
+        (hub, host): (&Hub, &str),
+        outgoing: &mpsc::UnboundedSender<String>,
+    ) {
+        let asked = hub.edit(|state| {
+            let wanted = wanted_scopes(state, host);
+            let slot = state.host_mut(host);
+            slot.map_or_default(|slot| slot.store.relist(&wanted))
+        });
+        for scope in &asked {
+            send(outgoing, ("sub", scope));
+        }
+    }
+
     pub(crate) fn hear(
         &self,
         frame: &Frame,

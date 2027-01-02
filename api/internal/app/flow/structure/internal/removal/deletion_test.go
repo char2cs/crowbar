@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure/internal/removal"
+	"github.com/char2cs/crowbar/api/internal/app/flow/structure/internal/request"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
 	domainextension "github.com/char2cs/crowbar/api/internal/domain/extension"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
@@ -148,7 +149,7 @@ func runDeleteCase(
 		deleteErr: tt.deleteErr,
 	}
 	threads := &deleteThreads{states: tt.states, stateErr: tt.stateErr, deleteErr: tt.threadErr}
-	err := removal.New(held, threads, threads).Folder(context.Background(), spaceID, tt.target)
+	err := removal.New(held, threads, threads, &deleteRecord{}, &deleteRecord{}).Folder(context.Background(), request.Delete{Space: spaceID, ID: tt.target})
 	if !errors.Is(err, tt.wantErr) {
 		t.Fatalf("err = %v, want %v", err, tt.wantErr)
 	}

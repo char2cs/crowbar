@@ -58,6 +58,7 @@ final class RunningPlanTests: XCTestCase {
     let content = RunningContent(
       computer: "studio",
       space: "home",
+      heading: nil,
       rows: [],
       more: "3 in Quiver and Asynx",
       spaces: [],

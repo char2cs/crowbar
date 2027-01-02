@@ -10,6 +10,7 @@ import permissionFrame from './scenarios/permission-frame.mjs'
 import threadSwitch from './scenarios/thread-switch.mjs'
 import narrowTable from './scenarios/narrow-table.mjs'
 import fullMessage from './scenarios/full-message.mjs'
+import plainDock from './scenarios/plain-dock.mjs'
 
 const SCENARIOS = [
   subagent,
@@ -19,6 +20,7 @@ const SCENARIOS = [
   threadSwitch,
   narrowTable,
   fullMessage,
+  plainDock,
 ]
 
 const flags = Object.fromEntries(

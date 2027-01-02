@@ -5,30 +5,28 @@ import XCTest
 
 final class CardSpringTests: XCTestCase {
   @MainActor
-  func testTheChangeStandsAtOnceAndASpringCarriesItThere() {
-    let stage = Stage.lit()
-    stage.window.isHidden = false
+  func testASpringHasTheChangeStandingAtOnce() {
     let view = UIView()
-    stage.view.addSubview(view)
-    let motion = CardSpring.run(on: view, push: 0, motion: .spring) { view.frame.size.height = 40 }
+    CardSpring.settle { view.frame.size.height = 40 }
     XCTAssertEqual(view.frame.height, 40)
-    XCTAssertEqual(motion?.state, .active)
-    motion?.stopAnimation(true)
   }
 
   @MainActor
-  func testWithReducedMotionTheChangeFadesInAndNothingMoves() {
+  func testFadedTheOldPictureLeavesAboveTheNewOneAndNothingMoves() {
     let stage = Stage.lit()
     stage.window.isHidden = false
-    let view = UIView()
+    let view = UIView(frame: CGRect(x: 0, y: 0, width: 100, height: 100))
+    view.backgroundColor = .red
     let part = UIView()
     view.addSubview(part)
     stage.view.addSubview(view)
-    let motion = CardSpring.run(on: view, push: 0, motion: .fade) {
+    CATransaction.flush()
+    CardSpring.fade(on: view) {
       part.frame = CGRect(x: 0, y: 30, width: 10, height: 10)
     }
-    XCTAssertNil(motion)
     XCTAssertEqual(part.frame.minY, 30)
     XCTAssertFalse(part.layer.animationKeys()?.contains("position") ?? false)
+    XCTAssertEqual(stage.view.subviews.count, 2)
+    XCTAssertEqual(stage.view.subviews.last?.isUserInteractionEnabled, false)
   }
 }
