@@ -1,10 +1,11 @@
 use sheet::{Answer, DeviceTrait};
-use ui::{Appearance, Motion};
+use ui::{Appearance, Contrast, Motion};
 
 #[derive(Debug, Clone, Copy)]
 pub struct Surroundings {
     pub system: Appearance,
     pub motion: Motion,
+    pub contrast: Contrast,
     pub text_scale: f32,
 }
 
@@ -23,6 +24,7 @@ impl Surroundings {
         let light = Self {
             system: Appearance::Light,
             motion: motion(traits),
+            contrast: contrast(traits),
             text_scale: *text_scale,
         };
         if !dark {
@@ -40,9 +42,26 @@ fn motion(traits: &[DeviceTrait]) -> Motion {
     Motion::default()
 }
 
+fn contrast(traits: &[DeviceTrait]) -> Contrast {
+    if traits.contains(&DeviceTrait::IncreasedContrast) {
+        return Contrast::Increased;
+    }
+    Contrast::Usual
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn more_contrast_is_heard() {
+        for (traits, wanted) in [
+            (&[DeviceTrait::IncreasedContrast][..], Contrast::Increased),
+            (&[DeviceTrait::BoldText], Contrast::Usual),
+        ] {
+            assert_eq!(contrast(traits), wanted);
+        }
+    }
 
     #[test]
     fn what_ios_says_of_the_device_becomes_what_the_app_wears() {

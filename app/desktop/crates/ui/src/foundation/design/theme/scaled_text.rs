@@ -37,6 +37,7 @@ impl ScaledText {
 
 impl Theme {
     pub const LARGEST_TEXT_SCALE: f32 = 53.0 / 17.0;
+    pub const ACCESSIBILITY_TEXT_SCALE: f32 = 28.0 / 17.0 - 0.01;
 
     #[must_use]
     pub fn with_text_scale(

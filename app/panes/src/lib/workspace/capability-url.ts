@@ -15,13 +15,19 @@ const spaceThreads = (spaceId: string) => `/v1/spaces/${encodeURIComponent(space
 
 const threadPath = (threadId: string) => `/v1/threads/${encodeURIComponent(threadId)}`
 
-function rootBase(key: string, leaf: 'files' | 'terminals'): string {
+type CapabilityLeaf = 'files' | 'terminals' | 'slash-catalog'
+
+function rootBase(key: string, leaf: CapabilityLeaf): string {
   const root = isSpaceKey(key) ? `/v1/spaces/${encodeURIComponent(key)}` : threadPath(key)
   return qualify(hostIdForWorkspace(key), `${root}/${leaf}`)
 }
 
 export function filesBaseForWorkspace(wsId: string): string {
   return rootBase(wsId, 'files')
+}
+
+export function slashCatalogForWorkspace(wsId: string): string {
+  return rootBase(wsId, 'slash-catalog')
 }
 
 export function terminalsBaseForWorkspace(wsId: string): string {
