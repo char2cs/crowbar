@@ -208,14 +208,17 @@ mod tests {
         ),
     ];
 
+    fn followed((row, under, rows): &(&str, &str, &[&str])) -> Placing {
+        Placing {
+            following: rows.iter().map(ToString::to_string).collect(),
+            ..placing((row, under, usize::MAX))
+        }
+    }
+
     #[test]
     fn what_waits_stands_above_the_first_row_it_was_dropped_above() {
         for (name, waits, expected) in FOLLOWED {
-            let waits = waits.iter().map(|(row, under, rows)| Placing {
-                following: rows.iter().map(ToString::to_string).collect(),
-                ..placing((row, under, usize::MAX))
-            });
-            let waits: Vec<Placing> = waits.collect();
+            let waits: Vec<Placing> = waits.iter().map(followed).collect();
             let stands = standing(trees(), (&Owners::new(), &HashSet::new()), &waits);
             assert_eq!(drawn(&stands), expected, "{name}");
         }

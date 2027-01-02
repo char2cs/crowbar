@@ -45,8 +45,9 @@ pub(crate) fn slot_at_the_top(
 fn slot(
     recorded: &[Row],
     (moved, parent): (&str, &str),
-    (index, below): (usize, &[&str]),
+    cut: (usize, &[&str]),
 ) -> Option<Slot> {
+    let (index, below) = cut;
     let from = RowTree::new(recorded).parent(at(recorded, moved)?);
     Some(Slot {
         parent: parent.to_owned(),
@@ -72,56 +73,44 @@ mod tests {
         ]
     }
 
-    fn slotted(
-        rows_moved: (&str, &str),
-        mode: DropMode,
-    ) -> Option<(String, usize)> {
-        let rows = rows();
-        let levels = Levels {
-            drawn: &rows,
-            recorded: &rows,
-        };
-        slot_for(levels, rows_moved, mode).map(|slot| (slot.parent, slot.index))
-    }
+    type Cut = (&'static str, usize, &'static [&'static str]);
+    type Dropped = (&'static str, DropMode, &'static str, Option<Cut>);
 
-    #[test]
-    fn before_and_after_count_among_the_siblings_with_the_moved_row_lifted_out() {
-        let top = |index| Some((String::new(), index));
-        assert_eq!(slotted(("a", "r"), DropMode::Before), top(1));
-        assert_eq!(
-            slotted(("a", "r"), DropMode::After),
-            top(2),
-            "a folder counts"
-        );
-        assert_eq!(slotted(("r", "a"), DropMode::After), top(1));
-        assert_eq!(slotted(("a", "g"), DropMode::After), Some(("f".into(), 1)));
-    }
+    const DROPS: [Dropped; 9] = [
+        ("a", DropMode::Before, "r", Some(("", 1, &["r"]))),
+        ("a", DropMode::After, "r", Some(("", 2, &[]))),
+        ("r", DropMode::After, "a", Some(("", 1, &["f"]))),
+        ("g", DropMode::Before, "a", Some(("", 0, &["a", "f", "r"]))),
+        ("g", DropMode::After, "f", Some(("", 2, &["r"]))),
+        ("a", DropMode::After, "g", Some(("f", 1, &[]))),
+        ("a", DropMode::Into, "f", Some(("f", 1, &[]))),
+        ("f", DropMode::Into, "g", Some(("g", 0, &[]))),
+        ("a", DropMode::Before, "missing", None),
+    ];
 
-    #[test]
-    fn a_slot_names_the_rows_that_follow_it() {
-        let rows = rows();
-        let levels = Levels {
-            drawn: &rows,
-            recorded: &rows,
-        };
-        const CASES: [((&str, &str), DropMode, &[&str]); 4] = [
-            (("g", "a"), DropMode::Before, &["a", "f", "r"]),
-            (("g", "f"), DropMode::After, &["r"]),
-            (("f", "a"), DropMode::After, &["r"]),
-            (("a", "f"), DropMode::Into, &[]),
-        ];
-        for (pair, mode, following) in CASES {
-            let slot = slot_for(levels, pair, mode).unwrap();
-            assert_eq!(slot.following, following, "{mode:?} {pair:?}");
+    fn origin(moved: &str) -> &'static str {
+        match moved {
+            "g" => "f",
+            _ => "",
         }
-        let top = slot_at_the_top(levels, "a").unwrap();
-        assert_eq!(top.following, [""; 0]);
     }
 
     #[test]
-    fn into_appends_to_the_container_and_an_unknown_row_has_no_slot() {
-        assert_eq!(slotted(("a", "f"), DropMode::Into), Some(("f".into(), 1)));
-        assert_eq!(slotted(("f", "g"), DropMode::Into), Some(("g".into(), 0)));
-        assert_eq!(slotted(("a", "missing"), DropMode::Before), None);
+    fn a_drop_has_a_place_among_its_new_siblings_and_names_those_that_follow() {
+        let rows = rows();
+        let levels = Levels {
+            drawn: &rows,
+            recorded: &rows,
+        };
+        for (moved, mode, target, wanted) in DROPS {
+            let slot = slot_for(levels, (moved, target), mode);
+            let wanted = wanted.map(|(parent, index, following)| Slot {
+                parent: parent.to_owned(),
+                from: origin(moved).to_owned(),
+                index,
+                following: following.iter().map(ToString::to_string).collect(),
+            });
+            assert_eq!(slot, wanted, "{moved} {mode:?} {target}");
+        }
     }
 }
