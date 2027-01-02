@@ -1,21 +1,17 @@
-import { Agent } from '../../computer/agent.mjs'
-import { Household, THREADS } from '../../computer/household.mjs'
+import { THREADS } from '../../computer/household.mjs'
 import { button, id, row, title } from '../../driver/target.mjs'
 import { assertEqual } from '../../../lib/wait.mjs'
 import { chosenSpace, comeToTheCode, start } from '../../moves/connect.mjs'
 import { answer } from '../../moves/alert.mjs'
+import { ATTIC, DUSTY, furnish, hostsOn } from '../../moves/hosts.mjs'
 import { openHosts } from '../../moves/walk.mjs'
 
-const ATTIC = 'Attic'
-const DUSTY = 'Dust the beams'
 const ADD = id('rail-add-host')
 const CANCEL = { id: 'back', label: 'Cancel' }
 const BACK = { id: 'back', label: 'Back' }
-const HOST = 'host-'
 const CHOOSER = id('root:engine/host')
 const RENAME = 'Rename…'
 const REVOKE = 'Revoke'
-const ADDED = ' up'
 const ASKED = { role: 'alert', says: REVOKE }
 
 export default {
@@ -33,20 +29,6 @@ export default {
     await renamesAndKeeps(phone, attic)
     await returnToTheFirst(scene, first)
   },
-}
-
-async function furnish({ makeComputer }) {
-  const computer = makeComputer()
-  await computer.start()
-  const agent = new Agent(computer)
-  const spaceId = await new Household(computer, agent).space(ATTIC)
-  await agent.rest({ spaceId }, DUSTY)
-  return { computer, spaceId, told: await computer.code() }
-}
-
-async function hostsOn(phone) {
-  const { parts } = await phone.list()
-  return parts.filter((part) => part.id.startsWith(HOST)).toSorted((a, b) => a.area.y - b.area.y)
 }
 
 async function cancelAtEachStep({ phone }, { computer, told }) {
@@ -110,13 +92,14 @@ async function choosesWhoseEngine(phone, first, { told }) {
 
 async function renamesAndKeeps(phone, { told }) {
   phone.step('hold a computer in the strip, rename it and keep it')
+  const renamed = `${told.name} up`
   const [, second] = await hostsOn(phone)
   await phone.hold(id(second.id))
   await phone.see(REVOKE)
   await phone.tap(RENAME)
-  await phone.type(ADDED)
+  await phone.type(renamed)
   await answer(phone, `Rename ${told.name}`, 'Rename')
-  await phone.see({ ...id(second.id), label: `${told.name}${ADDED}`, state: 'selected' })
+  await phone.see({ ...id(second.id), label: renamed, state: 'selected' })
   await phone.hold(id(second.id))
   await phone.tap(REVOKE)
   await phone.see(ASKED)

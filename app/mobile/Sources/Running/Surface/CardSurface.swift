@@ -14,6 +14,7 @@ final class CardSurface: UIView {
     ground.alpha = Self.thinnest
     accessibilityContainerType = .semanticGroup
     accessibilityLabel = "Working"
+    accessibilityIdentifier = "running"
     addSubview(shadow)
     addSubview(glass)
     glass.contentView.addSubview(ground)
