@@ -7,8 +7,11 @@ import (
 	"os"
 	"os/exec"
 	"slices"
+	"syscall"
 
+	"github.com/charmbracelet/x/term"
 	"github.com/creack/pty"
+	"golang.org/x/sys/unix"
 )
 
 const minDimension = 1
@@ -37,9 +40,9 @@ func Start(
 	*os.File,
 	error,
 ) {
-	blocking, err := pty.Start(cmd)
+	blocking, err := startUTF8(cmd)
 	if err != nil {
-		return nil, fmt.Errorf("tty: pty start: %w", err)
+		return nil, err
 	}
 	ptmx, err := pollable(blocking)
 	if err != nil {
@@ -50,6 +53,44 @@ func Start(
 		return nil, abort(cmd, err)
 	}
 	return ptmx, nil
+}
+
+func startUTF8(
+	cmd *exec.Cmd,
+) (
+	*os.File,
+	error,
+) {
+	ptmx, terminal, err := pty.Open()
+	if err != nil {
+		return nil, fmt.Errorf("tty: pty open: %w", err)
+	}
+	defer Close(terminal)
+	if err := carryUTF8(terminal); err != nil {
+		Close(ptmx)
+		return nil, err
+	}
+	cmd.Stdin, cmd.Stdout, cmd.Stderr = terminal, terminal, terminal
+	cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true, Setctty: true}
+	if err := cmd.Start(); err != nil {
+		Close(ptmx)
+		return nil, fmt.Errorf("tty: pty start: %w", err)
+	}
+	return ptmx, nil
+}
+
+func carryUTF8(
+	terminal *os.File,
+) error {
+	state, err := term.GetState(terminal.Fd())
+	if err != nil {
+		return fmt.Errorf("tty: read terminal state: %w", err)
+	}
+	state.Iflag |= unix.IUTF8
+	if err := term.SetState(terminal.Fd(), state); err != nil {
+		return fmt.Errorf("tty: set terminal state: %w", err)
+	}
+	return nil
 }
 
 func Dimension(

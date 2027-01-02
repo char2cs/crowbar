@@ -1,6 +1,8 @@
 package tty
 
 import (
+	"bufio"
+	"io"
 	"math"
 	"testing"
 
@@ -45,4 +47,27 @@ func TestStart(t *testing.T) {
 	require.NoError(t, err)
 	t.Cleanup(func() { Close(ptmx) })
 	assert.Equal(t, 3, Reap(cmd))
+}
+
+func TestStartErasesWholeCharacters(t *testing.T) {
+	for _, letter := range []string{"a", "é", "ñ", "\u00a0", "語", "😀"} {
+		t.Run(letter, func(t *testing.T) {
+			cmd, err := Command("/bin/sh", []string{"-c", "stty -echo; echo ready; exec head -n 1"}, t.TempDir(), nil)
+			require.NoError(t, err)
+			ptmx, err := Start(cmd, 80, 24)
+			require.NoError(t, err)
+			t.Cleanup(func() {
+				Reap(cmd)
+				Close(ptmx)
+			})
+			written := bufio.NewScanner(ptmx)
+			require.True(t, written.Scan())
+
+			_, err = io.WriteString(ptmx, "git"+letter+"\x7f status\n")
+
+			require.NoError(t, err)
+			require.True(t, written.Scan())
+			assert.Equal(t, "git status", written.Text())
+		})
+	}
 }
