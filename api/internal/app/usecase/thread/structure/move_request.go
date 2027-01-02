@@ -6,4 +6,5 @@ type MoveRequest struct {
 	Parent    string
 	Index     int
 	RequestID string
+	Following []string
 }

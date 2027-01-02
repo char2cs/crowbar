@@ -76,15 +76,15 @@ func TestMoveThread_RequestedMoveCarriesTheDrop(t *testing.T) {
 			w := threadWorld("/r")
 			w.threads.ready = tc.ready
 
-			err := w.mover().MoveThread(context.Background(), request.MoveThread{Space: spaceID, ID: "t1", Parent: tc.parent, Index: 2, RequestID: "r1"})
+			err := w.mover().MoveThread(context.Background(), request.MoveThread{Space: spaceID, ID: "t1", Parent: tc.parent, Index: 2, RequestID: "r1", Following: []string{"below"}})
 
 			require.NoError(t, err)
 			require.Len(t, w.threads.moves, 1)
 			got := w.threads.moves[0]
 			require.NotNil(t, got.Order)
 			assert.Equal(t, 2, *got.Order)
-			got.Order = nil
-			assert.Equal(t, tc.wantMove, got)
+			assert.Equal(t, []string{"below"}, got.Following)
+			assert.Equal(t, tc.wantMove, unordered([]ledgermove.Move{got})[0])
 			assert.Equal(t, tc.wantApplied, w.threads.applied)
 		})
 	}
@@ -150,6 +150,7 @@ func familyWorld(
 	placements["own"] = domainfolder.Placement{Folder: "repo", ParentThread: "t1"}
 	w.repo.tree = tree.Load(spaceID, w.repo.tree.Folders(), placements)
 	w.threads.waiting = map[string]string{"t1": "r1", "near": "r1-near", "own": "other"}
+	w.threads.with = map[string]string{"near": "t1"}
 	return w
 }
 
@@ -362,8 +363,8 @@ func TestMoveThread_ItsSubThreadsLeaveTheFolderWithIt(t *testing.T) {
 	}{
 		{"into another repo", "elsewhere", []ledgermove.Move{
 			{RequestID: "r1", To: "elsewhere", By: event.OriginKindUser},
-			{RequestID: "r1-sub", To: "elsewhere", ParentID: "t1", By: event.OriginKindUser},
-			{RequestID: "r1-grandchild", To: "elsewhere", ParentID: "sub", By: event.OriginKindUser},
+			{RequestID: "r1-sub", To: "elsewhere", ParentID: "t1", With: "t1", By: event.OriginKindUser},
+			{RequestID: "r1-grandchild", To: "elsewhere", ParentID: "sub", With: "t1", By: event.OriginKindUser},
 		}},
 		{"reordered where it is", "repo", []ledgermove.Move{
 			{RequestID: "r1", To: "repo", By: event.OriginKindUser},
@@ -401,7 +402,7 @@ func TestMoveThread_ItsSubThreadsKeepTheirPositions(t *testing.T) {
 	for _, move := range w.threads.moves[1:] {
 		positions[move.RequestID] = *move.Order
 	}
-	assert.Equal(t, map[string]int{"r1-first": 0, "r1-second": 1, "r1-third": 3}, positions)
+	assert.Equal(t, map[string]int{"r1-first": 0, "r1-second": 1, "r1-third": domainfolder.LastPosition}, positions)
 }
 
 func unordered(
@@ -409,7 +410,7 @@ func unordered(
 ) []ledgermove.Move {
 	got := slices.Clone(moves)
 	for i := range got {
-		got[i].Order = nil
+		got[i].Order, got[i].Following = nil, nil
 	}
 	return got
 }

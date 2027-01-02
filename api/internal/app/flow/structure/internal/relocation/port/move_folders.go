@@ -43,6 +43,6 @@ type MoveFolders interface {
 		ctx context.Context,
 		space string,
 		thread thread.ID,
-		at domainfolder.Placement,
+		drop domainfolder.Drop,
 	) error
 }

@@ -22,9 +22,10 @@ func place(
 			return
 		}
 		var in struct {
-			Parent    string `json:"parentId"`
-			Index     int    `json:"index"`
-			RequestID string `json:"requestId"`
+			Parent    string   `json:"parentId"`
+			Index     int      `json:"index"`
+			RequestID string   `json:"requestId"`
+			Following []string `json:"following"`
 		}
 		if err := c.ShouldBindJSON(&in); err != nil {
 			response.WriteErr(c, http.StatusBadRequest, err.Error())
@@ -37,6 +38,7 @@ func place(
 			Parent:    in.Parent,
 			Index:     in.Index,
 			RequestID: in.RequestID,
+			Following: in.Following,
 		}
 		if err := moves.Move(c.Request.Context(), req); err != nil {
 			response.Fail(c, err)

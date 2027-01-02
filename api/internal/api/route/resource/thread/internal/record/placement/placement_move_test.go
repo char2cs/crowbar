@@ -19,8 +19,8 @@ func TestPlace(t *testing.T) {
 	}{
 		{
 			"moves the thread within the space",
-			`{"parentId":"f2","index":3,"requestId":"r1"}`, nil, http.StatusOK,
-			structure.MoveRequest{Space: spaceID, ID: threadID, Parent: "f2", Index: 3, RequestID: "r1"},
+			`{"parentId":"f2","index":3,"requestId":"r1","following":["t4","f5"]}`, nil, http.StatusOK,
+			structure.MoveRequest{Space: spaceID, ID: threadID, Parent: "f2", Index: 3, RequestID: "r1", Following: []string{"t4", "f5"}},
 		},
 		{"malformed body is refused", `{`, nil, http.StatusBadRequest, structure.MoveRequest{}},
 		{

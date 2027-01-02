@@ -1,11 +1,13 @@
 package draft_test
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/domain/ledger/row"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ingest/delta"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
@@ -46,9 +48,9 @@ func mustRow(
 	body any,
 ) ledger.Row {
 	t.Helper()
-	row, err := ledger.NewRow(kind, turnID, "", body)
+	made, err := ledger.NewRow(kind, turnID, "", body)
 	require.NoError(t, err)
-	return row
+	return made
 }
 
 func TestRowDraftsAnswerStreams(t *testing.T) {
@@ -193,6 +195,60 @@ func TestRowDraftsSnapshotHasOneReplacePerLiveStream(t *testing.T) {
 		{ID: "m2", TurnID: "T1", Scope: "agent-1", Stream: delta.StreamAnswer, N: 1, Text: "two", Replace: true},
 	}, drafts.Snapshot(TestChat, ledger.State{}), "in the order they began")
 	assert.Empty(t, drafts.Snapshot("chat-3", ledger.State{}))
+}
+
+func TestRegression_RowDraftsSendsNoMoreOfAHugeOutputThanItsPreview(t *testing.T) {
+	long := strings.Repeat("é line\n", 200_000)
+	const limit = int(row.DetailPreview)
+	cases := []struct {
+		name  string
+		steps []delta.RowDraftDelta
+	}{
+		{"an output that comes at once", []delta.RowDraftDelta{{ID: "t", Kind: delta.KindToolOutput, Text: long}}},
+		{"an output that grows", []delta.RowDraftDelta{
+			{ID: "t", Kind: delta.KindToolOutput, Text: long[:5000]},
+			{ID: "t", Kind: delta.KindToolOutput, Text: long[5000:]},
+			{ID: "t", Kind: delta.KindToolOutput, Text: long},
+		}},
+		{"a diff that is told again and again", []delta.RowDraftDelta{
+			{ID: "t", Kind: delta.KindDiff, Replace: true, Text: long},
+			{ID: "t", Kind: delta.KindDiff, Replace: true, Text: long + "+a"},
+			{ID: "t", Kind: delta.KindDiff, Replace: true, Text: long + "+b"},
+		}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			drafts := NewDrafts()
+			sent := sentOf(drafts, tc.steps)
+			assert.NotEmpty(t, sent)
+			assert.LessOrEqual(t, len(sent), limit)
+			assert.True(t, strings.HasPrefix(long, sent), "what is shown is how it begins")
+
+			again := drafts.Snapshot(TestChat, ledger.State{})
+			require.Len(t, again, 1)
+			assert.LessOrEqual(t, len(again[0].Text), limit+len("[… 9999999 earlier bytes not shown]\n"))
+		})
+	}
+}
+
+func TestRowDraftsAnswerIsSentWholeHoweverLong(t *testing.T) {
+	long := strings.Repeat("line\n", 20_000)
+
+	assert.Equal(t, long, sentOf(NewDrafts(), []delta.RowDraftDelta{{ID: "m", Text: long}}))
+}
+
+func sentOf(
+	drafts Drafts,
+	steps []delta.RowDraftDelta,
+) (
+	sent string,
+) {
+	for _, step := range steps {
+		if frame := framed(drafts, TestRunner, step); frame != nil {
+			sent += frame.Text
+		}
+	}
+	return sent
 }
 
 func lastWhole(

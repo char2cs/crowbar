@@ -44,6 +44,11 @@ type WindowSpec = ledgerrow.WindowSpec
 
 type PreviewCaps = ledgerrow.PreviewCaps
 
+const (
+	DetailPreview  = ledgerrow.DetailPreview
+	MessagePreview = ledgerrow.MessagePreview
+)
+
 type Trail = conversation.Trail
 
 type EarlierWork = work.Earlier

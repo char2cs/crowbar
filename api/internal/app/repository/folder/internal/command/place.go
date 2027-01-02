@@ -23,9 +23,9 @@ func (w *Writer) Put(
 	ctx context.Context,
 	space string,
 	thread domainthread.ID,
-	at folder.Placement,
+	drop folder.Drop,
 ) error {
-	_, err := w.send(ctx, place.Exact(space, thread, at))
+	_, err := w.send(ctx, place.Exact(space, thread, drop))
 	return err
 }
 

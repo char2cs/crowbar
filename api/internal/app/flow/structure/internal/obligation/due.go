@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure/internal/obligation/port"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
@@ -23,7 +24,6 @@ import (
 const (
 	dueSubscriber    = "structure-due"
 	prepareKeySuffix = "/prepare"
-	targetGone       = "The folder this chat was moving to is gone"
 )
 
 type due struct {
@@ -33,6 +33,7 @@ type due struct {
 	extensions port.DueExtensions
 	folders    port.DueFolders
 	spaces     port.DueSpaces
+	family     port.DueFamily
 
 	reactions map[event.Name]func(ctx context.Context, fact event.Fact) error
 }
@@ -44,6 +45,7 @@ func New(
 	extensions port.DueExtensions,
 	folders port.DueFolders,
 	spaces port.DueSpaces,
+	family port.DueFamily,
 ) (
 	follower Follower,
 ) {
@@ -54,10 +56,12 @@ func New(
 		extensions: extensions,
 		folders:    folders,
 		spaces:     spaces,
+		family:     family,
 	}
 	d.reactions = map[event.Name]func(ctx context.Context, fact event.Fact) error{
 		event.ThreadMoveDue: d.runDue,
 		event.FolderChanged: d.applyWaiting,
+		event.FolderDeleted: d.failWaiting,
 	}
 	return d
 }
@@ -128,6 +132,9 @@ func (d *due) applyWaiting(
 	if err != nil {
 		return fmt.Errorf("structure: due: moves waiting for folder %s: %w", fact.Target, err)
 	}
+	waiting = slices.DeleteFunc(waiting, func(move extension.DueMove) bool {
+		return !move.Parked
+	})
 	if len(waiting) == 0 {
 		return nil
 	}
@@ -141,6 +148,21 @@ func (d *due) applyWaiting(
 	var failures []error
 	for _, move := range waiting {
 		failures = append(failures, d.resolve(ctx, move, state))
+	}
+	return errors.Join(failures...)
+}
+
+func (d *due) failWaiting(
+	ctx context.Context,
+	fact event.Fact,
+) error {
+	waiting, err := d.moves.Waiting(ctx, fact.Space, fact.Target)
+	if err != nil {
+		return fmt.Errorf("structure: due: moves waiting for folder %s: %w", fact.Target, err)
+	}
+	var failures []error
+	for _, move := range waiting {
+		failures = append(failures, d.fail(ctx, move, goneReason()))
 	}
 	return errors.Join(failures...)
 }
@@ -202,6 +224,10 @@ func (d *due) fail(
 	if err := d.threads.FailMove(ctx, move.Thread, move.RequestID, reason); err != nil {
 		return fmt.Errorf("structure: due: fail move %s of thread %s: %w", move.RequestID, move.Thread, err)
 	}
+	failed := ledgermove.Move{RequestID: move.RequestID, To: move.Target, Reason: reason}
+	if err := d.family.CallBack(ctx, move.Thread, failed); err != nil {
+		return fmt.Errorf("structure: due: fail move %s of thread %s: %w", move.RequestID, move.Thread, err)
+	}
 	return nil
 }
 
@@ -222,7 +248,7 @@ func (d *due) targetState(
 	}
 	held, found := snapshot.Tree.Folder(target)
 	if !found {
-		return domainfolder.Failed(targetGone), nil
+		return domainfolder.Failed(goneReason()), nil
 	}
 	return held.State, nil
 }
@@ -307,4 +333,8 @@ func (d *due) placed(
 	owned, _ := snapshot.Tree.NearestOwnedBy(domainfolder.ExtensionOwner(move.Owner), held.ID)
 	call.OwnedFolder = shape.FolderKey(owned.OwnerKey)
 	return call, nil
+}
+
+func goneReason() string {
+	return problem.Of(agent.ErrMoveTargetGone).Message
 }

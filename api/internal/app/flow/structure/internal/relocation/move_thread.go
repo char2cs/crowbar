@@ -8,13 +8,10 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure/internal/refusal"
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure/internal/request"
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure/internal/rule"
-	"github.com/char2cs/crowbar/api/internal/domain/event"
 
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
-	"github.com/char2cs/crowbar/api/internal/domain/folder/row"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 
-	ledgermove "github.com/char2cs/crowbar/api/internal/domain/ledger/move"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
@@ -38,90 +35,69 @@ func (m *treeMover) MoveThread(
 	if err != nil {
 		return fmt.Errorf("structure: move thread %s: %w", req.ID, err)
 	}
-	at := destinationOf(held.Tree, req.Parent, req.Index)
-	if err := m.relocate(ctx, held.Tree, record, req, at); err != nil {
+	to, err := m.errandOf(ctx, held.Tree, req)
+	if err != nil {
+		return fmt.Errorf("structure: move thread %s: %w", req.ID, err)
+	}
+	leader, err := m.family.Heading(ctx, held.Tree, moved)
+	if err != nil {
+		return fmt.Errorf("structure: move thread %s: %w", req.ID, err)
+	}
+	followers, err := m.family.Followers(ctx, held.Tree, leader)
+	if err != nil {
+		return fmt.Errorf("structure: move thread %s: %w", req.ID, err)
+	}
+	if err := m.relocate(ctx, held.Tree, record, to); err != nil {
 		return err
 	}
-	return m.bringCompanions(ctx, held.Tree, req, at.Folder)
+	if err := m.waits.LetIn(ctx, req.Space, to.at.Parent(), req.ID, to.Following); err != nil {
+		return fmt.Errorf("structure: move thread %s: %w", req.ID, err)
+	}
+	stands, _ := held.Tree.Placement(moved)
+	if slices.Contains([]string{stands.Folder, leader.Folder}, to.at.Folder) {
+		return nil
+	}
+	return m.bringAll(ctx, held.Tree, to, followers)
+}
+
+func (m *treeMover) errandOf(
+	ctx context.Context,
+	layout tree.Tree,
+	req request.MoveThread,
+) (
+	to errand,
+	err error,
+) {
+	to = errand{MoveThread: req, at: domainfolder.Placement{Folder: req.Parent, Order: req.Index}}
+	above := thread.ID(req.Parent)
+	if _, underThread := layout.Placement(above); !underThread {
+		return to.seenIn(layout), nil
+	}
+	parent, err := m.family.Heading(ctx, layout, above)
+	if err != nil {
+		return errand{}, err
+	}
+	to.at.Folder, to.at.ParentThread = parent.Folder, above
+	if parent.Move.Open() {
+		to.with = above
+	}
+	return to.seenIn(layout), nil
 }
 
 func (m *treeMover) relocate(
 	ctx context.Context,
 	layout tree.Tree,
 	record agent.Thread,
-	req request.MoveThread,
-	at domainfolder.Placement,
+	to errand,
 ) error {
-	keeps, err := m.keepsCwd(ctx, layout, record, at)
+	keeps, err := m.keepsCwd(ctx, layout, record, to.at)
 	if err != nil {
-		return fmt.Errorf("structure: move thread %s: %w", req.ID, err)
+		return fmt.Errorf("structure: move thread %s: %w", to.ID, err)
 	}
 	if keeps {
-		return m.placeInPlace(ctx, layout, req, at)
+		return m.placeInPlace(ctx, layout, to)
 	}
-	return m.requestMove(ctx, layout, req, at)
-}
-
-func (m *treeMover) bringCompanions(
-	ctx context.Context,
-	layout tree.Tree,
-	req request.MoveThread,
-	folderID string,
-) error {
-	moved := thread.ID(req.ID)
-	if from, _ := layout.Placement(moved); from.Folder == folderID {
-		return nil
-	}
-	for _, companion := range layout.Companions(moved) {
-		if err := m.bring(ctx, layout, req, companion, folderID); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-func (m *treeMover) bring(
-	ctx context.Context,
-	layout tree.Tree,
-	req request.MoveThread,
-	companion thread.ID,
-	folderID string,
-) error {
-	at, _ := layout.Placement(companion)
-	at.Folder, at.Order = folderID, positionOf(layout, companion, at.Parent())
-	record, err := m.records.Get(ctx, companion.String())
-	if err != nil {
-		return fmt.Errorf("structure: move thread %s: %w", companion, err)
-	}
-	return m.relocate(ctx, layout, record, request.MoveThread{
-		Space:     req.Space,
-		ID:        companion.String(),
-		Parent:    at.ParentThread.String(),
-		Index:     at.Order,
-		RequestID: companionRequest(req.RequestID, companion),
-	}, at)
-}
-
-func positionOf(
-	layout tree.Tree,
-	stays thread.ID,
-	parent string,
-) int {
-	return slices.IndexFunc(layout.Drawn(parent), func(item row.Row) bool {
-		return item.ID == stays.String()
-	})
-}
-
-func destinationOf(
-	layout tree.Tree,
-	parent string,
-	index int,
-) domainfolder.Placement {
-	above, underThread := layout.Placement(thread.ID(parent))
-	if underThread {
-		return domainfolder.Placement{Folder: above.Folder, ParentThread: thread.ID(parent), Order: index}
-	}
-	return domainfolder.Placement{Folder: parent, Order: index}
+	return m.requestMove(ctx, layout, to)
 }
 
 func (m *treeMover) keepsCwd(
@@ -163,28 +139,26 @@ func (m *treeMover) destinationCwd(
 func (m *treeMover) placeInPlace(
 	ctx context.Context,
 	layout tree.Tree,
-	req request.MoveThread,
-	at domainfolder.Placement,
+	to errand,
 ) error {
-	moved := thread.ID(req.ID)
-	if _, err := layout.MoveThread(moved, at, at.Order); err != nil {
-		return fmt.Errorf("structure: move thread %s: %w", req.ID, err)
+	if _, err := layout.MoveThread(to.thread(), to.at, to.at.Order); err != nil {
+		return fmt.Errorf("structure: move thread %s: %w", to.ID, err)
 	}
-	if err := m.checkDestination(layout, moved, at); err != nil {
-		return fmt.Errorf("structure: move thread %s: %w", req.ID, err)
+	if err := m.checkDestination(layout, to.thread(), to.at); err != nil {
+		return fmt.Errorf("structure: move thread %s: %w", to.ID, err)
 	}
-	if err := m.withdraw(ctx, layout, moved, droppedBackReason); err != nil {
-		return fmt.Errorf("structure: keep thread %s: %w", req.ID, err)
+	if err := m.withdraw(ctx, layout, to.thread(), droppedBackReason); err != nil {
+		return fmt.Errorf("structure: keep thread %s: %w", to.ID, err)
 	}
-	landed, err := m.movedMeanwhile(ctx, layout, req, at)
+	landed, err := m.movedMeanwhile(ctx, layout, to)
 	if err != nil {
 		return err
 	}
 	if landed {
-		return m.requestMove(ctx, layout, req, at)
+		return m.requestMove(ctx, layout, to)
 	}
-	if err := m.folders.Put(ctx, req.Space, moved, at); err != nil {
-		return fmt.Errorf("structure: place thread %s: %w", req.ID, err)
+	if err := m.folders.Put(ctx, to.Space, to.thread(), to.drop()); err != nil {
+		return fmt.Errorf("structure: place thread %s: %w", to.ID, err)
 	}
 	return nil
 }
@@ -192,19 +166,18 @@ func (m *treeMover) placeInPlace(
 func (m *treeMover) movedMeanwhile(
 	ctx context.Context,
 	layout tree.Tree,
-	req request.MoveThread,
-	at domainfolder.Placement,
+	to errand,
 ) (
 	moved bool,
 	err error,
 ) {
-	record, err := m.records.Get(ctx, req.ID)
+	record, err := m.records.Get(ctx, to.ID)
 	if err != nil {
-		return false, fmt.Errorf("structure: move thread %s: %w", req.ID, err)
+		return false, fmt.Errorf("structure: move thread %s: %w", to.ID, err)
 	}
-	keeps, err := m.keepsCwd(ctx, layout, record, at)
+	keeps, err := m.keepsCwd(ctx, layout, record, to.at)
 	if err != nil {
-		return false, fmt.Errorf("structure: move thread %s: %w", req.ID, err)
+		return false, fmt.Errorf("structure: move thread %s: %w", to.ID, err)
 	}
 	return !keeps, nil
 }
@@ -212,54 +185,43 @@ func (m *treeMover) movedMeanwhile(
 func (m *treeMover) requestMove(
 	ctx context.Context,
 	layout tree.Tree,
-	req request.MoveThread,
-	at domainfolder.Placement,
+	to errand,
 ) error {
-	if err := m.checkRequested(layout, req, at); err != nil {
-		return fmt.Errorf("structure: move thread %s: %w", req.ID, err)
+	if err := m.checkRequested(layout, to); err != nil {
+		return fmt.Errorf("structure: move thread %s: %w", to.ID, err)
 	}
-	if req.RequestID == "" {
-		return fmt.Errorf("structure: move thread %s: %w", req.ID, refusal.ErrRequestIDRequired)
+	if to.RequestID == "" {
+		return fmt.Errorf("structure: move thread %s: %w", to.ID, refusal.ErrRequestIDRequired)
 	}
-	moved := thread.ID(req.ID)
-	if from, _ := layout.Placement(moved); from.Folder == at.Folder {
-		if err := m.withdraw(ctx, layout, moved, droppedBackReason); err != nil {
-			return fmt.Errorf("structure: keep thread %s: %w", req.ID, err)
+	if from, _ := layout.Placement(to.thread()); from.Folder == to.at.Folder {
+		if err := m.withdraw(ctx, layout, to.thread(), droppedBackReason); err != nil {
+			return fmt.Errorf("structure: keep thread %s: %w", to.ID, err)
 		}
 	}
-	order := req.Index
-	ready, err := m.threads.Move(ctx, req.ID, ledgermove.Move{
-		RequestID: req.RequestID,
-		To:        at.Folder,
-		ParentID:  at.ParentThread.String(),
-		Order:     &order,
-		By:        event.OriginKindUser,
-	})
+	ready, err := m.threads.Move(ctx, to.ID, to.move())
 	if err != nil {
-		return fmt.Errorf("structure: request move of thread %s: %w", req.ID, err)
+		return fmt.Errorf("structure: request move of thread %s: %w", to.ID, err)
 	}
 	if !ready {
 		return nil
 	}
-	if err = m.threads.ApplyMove(ctx, req.ID, req.RequestID, ""); err != nil {
-		return fmt.Errorf("structure: apply move of thread %s: %w", req.ID, err)
+	if err = m.threads.ApplyMove(ctx, to.ID, to.RequestID, ""); err != nil {
+		return fmt.Errorf("structure: apply move of thread %s: %w", to.ID, err)
 	}
 	return nil
 }
 
 func (m *treeMover) checkRequested(
 	layout tree.Tree,
-	req request.MoveThread,
-	at domainfolder.Placement,
+	to errand,
 ) error {
-	moved := thread.ID(req.ID)
-	if _, err := layout.MoveThread(moved, at, at.Order); err != nil {
+	if _, err := layout.MoveThread(to.thread(), to.at, to.at.Order); err != nil {
 		return err
 	}
-	if err := m.checkDestination(layout, moved, at); err != nil {
+	if err := m.checkDestination(layout, to.thread(), to.at); err != nil {
 		return err
 	}
-	target, isFolder := layout.Folder(at.Folder)
+	target, isFolder := layout.Folder(to.at.Folder)
 	if isFolder && target.State.Kind == domainfolder.StateFailed {
 		return refusal.ErrMoveElsewhere
 	}
