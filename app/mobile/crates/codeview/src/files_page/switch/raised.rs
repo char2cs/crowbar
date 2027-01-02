@@ -62,9 +62,19 @@ fn place_of(nth: usize) -> f32 {
 mod tests {
     use std::time::Duration;
 
-    use gpui::TestAppContext;
+    use gpui::{TestAppContext, px};
+    use ui::testing::shadow_cuts;
 
     use crate::test_support::screen::Screen;
+
+    #[gpui::test]
+    fn the_shadow_of_the_raised_ground_runs_out(cx: &mut TestAppContext) {
+        let mut screen = Screen::with_panel(cx);
+        screen.turn_to_files();
+        let cuts = screen.cx.update(|window, _| shadow_cuts(window));
+        assert!(!cuts.is_empty());
+        assert!(cuts.iter().all(|cut| *cut == px(0.0)), "{cuts:?}");
+    }
 
     #[gpui::test]
     fn the_raised_ground_slides_under_the_chosen_one(cx: &mut TestAppContext) {
