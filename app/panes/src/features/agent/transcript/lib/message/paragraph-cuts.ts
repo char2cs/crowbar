@@ -7,9 +7,18 @@ const START = String.raw`(?=(?!\d{1,9}[.)](?:\s|$))[\p{L}\p{N}])`
 const AFTER = [String.raw`\n`, String.raw`\s`, ''].map((end) => new RegExp(end + START, 'u'))
 
 const BLANK_LINE = /\n[ \t]*\r?\n/
-const OTHER_BLOCK =
-  /^ {0,3}(?:#{1,6}(?:\s|$)|>|[-+*](?:\s|$)|\d{1,9}[.)]\s|=+\s*$|`{3}|~{3}|<|[-*_|: ]{3,}$)/im
-
+const BLOCK_SIGNS = [
+  String.raw`#{1,6}(?:\s|$)`,
+  String.raw`[-+*](?:\s|$)`,
+  String.raw`\d{1,9}[.)]\s`,
+  String.raw`=+\s*$`,
+  String.raw`[-*_|: ]{3,}$`,
+  '`{3}',
+  '~{3}',
+  '>',
+  '<',
+]
+const OTHER_BLOCK = new RegExp(`^ {0,3}(?:${BLOCK_SIGNS.join('|')})`, 'im')
 const INDENTED = /^(?: {4}|\t)/
 
 function isOneParagraph(text: string): boolean {

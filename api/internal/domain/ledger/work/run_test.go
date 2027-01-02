@@ -3,6 +3,7 @@ package work_test
 import (
 	"cmp"
 	"encoding/json"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -38,11 +39,14 @@ func prompted(
 	return told{kind: row.KindUserMessage, body: map[string]any{"requestId": requestID}}.in("T2")
 }
 
-func settled(
-	consumed bool,
+func takenIn() told {
+	return told{kind: row.KindPromptSettled, body: map[string]any{"requestId": "r", "consumed": true}}.in(noTurn)
+}
+
+func turnedDown(
 	reason string,
 ) told {
-	return told{kind: row.KindPromptSettled, body: map[string]any{"requestId": "r", "consumed": consumed, "reason": reason}}.in(noTurn)
+	return told{kind: row.KindPromptSettled, body: map[string]any{"requestId": "r", "reason": reason}}.in(noTurn)
 }
 
 func marked(
@@ -91,6 +95,32 @@ func rowsOf(
 	return rows
 }
 
+func followed(
+	t *testing.T,
+	before []told,
+	page []told,
+) (
+	run *work.Run,
+) {
+	t.Helper()
+	rows := rowsOf(t, slices.Concat(before, page))
+	run = work.RunBefore(rows[len(before):])
+	for _, r := range slices.Backward(rows[:len(before)]) {
+		run.Follow(r)
+	}
+	return run
+}
+
+func earlierOf(
+	steps int64,
+	since int,
+) *work.Earlier {
+	if steps == 0 {
+		return nil
+	}
+	return &work.Earlier{Steps: steps, Since: at(since)}
+}
+
 func TestRun_CountsTheStepsThatStandBeforeAPage(t *testing.T) {
 	failed, asked := did("b", "fail"), told{kind: row.KindAsk, body: map[string]any{"askId": "q"}}
 	askedFor := told{kind: row.KindAsk, body: map[string]any{"askId": "q", "toolId": "b"}}
@@ -116,33 +146,24 @@ func TestRun_CountsTheStepsThatStandBeforeAPage(t *testing.T) {
 		{"none when the page starts with words", []told{did("a", "post")}, []told{said(), did("z", "post")}, 0, 0},
 		{"none when the page starts with a failed call", []told{did("a", "post")}, []told{did("z", "pre"), did("z", "fail")}, 0, 0},
 		{"past a prompt that still waits", []told{started(), did("a", "post"), prompted("r"), did("b", "post")}, page, 2, 2},
-		{"up to where a waiting prompt was taken in", []told{started(), did("a", "post"), prompted("r"), did("b", "post"), settled(true, ""), did("c", "post")}, page, 1, 6},
-		{"up to where a prompt was refused", []told{started(), did("a", "post"), prompted("r"), settled(false, "refused"), did("c", "post")}, page, 1, 5},
-		{"past a prompt that was taken back", []told{started(), did("a", "post"), prompted("r"), settled(false, "retracted"), did("c", "post")}, page, 2, 2},
-		{"not a call that began before the prompt was taken in", []told{started(), did("a", "pre"), prompted("r"), settled(true, ""), did("a", "post"), did("c", "post")}, page, 1, 6},
-		{"the thoughts only without a prompt between", []told{started(), thought, did("a", "post"), prompted("r"), settled(true, ""), did("c", "post")}, page, 1, 6},
-		{"the thoughts when the prompt was taken in at the start", []told{prompted("r"), started(), settled(true, ""), thought, did("a", "post")}, page, 2, 4},
+		{"up to where a waiting prompt was taken in", []told{started(), did("a", "post"), prompted("r"), did("b", "post"), takenIn(), did("c", "post")}, page, 1, 6},
+		{"up to where a prompt was refused", []told{started(), did("a", "post"), prompted("r"), turnedDown("refused"), did("c", "post")}, page, 1, 5},
+		{"past a prompt that was taken back", []told{started(), did("a", "post"), prompted("r"), turnedDown("retracted"), did("c", "post")}, page, 2, 2},
+		{"not a call that began before the prompt was taken in", []told{started(), did("a", "pre"), prompted("r"), takenIn(), did("a", "post"), did("c", "post")}, page, 1, 6},
+		{"the thoughts only without a prompt between", []told{started(), thought, did("a", "post"), prompted("r"), takenIn(), did("c", "post")}, page, 1, 6},
+		{"the thoughts when the prompt was taken in at the start", []told{prompted("r"), started(), takenIn(), thought, did("a", "post")}, page, 2, 4},
 		{"up to a prompt typed elsewhere", []told{did("a", "post"), prompted(""), did("b", "post")}, page, 1, 3},
 		{"up to a drawn line of no turn", []told{did("a", "post"), marked("model_changed").in(noTurn), did("b", "post")}, page, 1, 3},
 		{"past a line that is not drawn", []told{did("a", "post"), marked("compaction_started").in(noTurn), did("b", "post")}, page, 2, 1},
 		{"past a line of the turn itself", []told{did("a", "post"), marked("compaction_ended"), did("b", "post")}, page, 2, 1},
 		{"past a prompt that waits on the page", []told{did("a", "post")}, []told{prompted("r"), did("z", "post")}, 1, 1},
-		{"none when a prompt was taken in first on the page", []told{did("a", "post")}, []told{settled(true, ""), did("z", "post")}, 0, 0},
+		{"none when a prompt was taken in first on the page", []told{did("a", "post")}, []told{takenIn(), did("z", "post")}, 0, 0},
 		{"none when the page starts with its turn", []told{did("a", "post")}, []told{started(), did("z", "post")}, 0, 0},
 		{"none when the page starts the turn", nil, page, 0, 0},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			rows := rowsOf(t, append(append([]told{}, tc.before...), tc.page...))
-			run := work.RunBefore(rows[len(tc.before):])
-			for i := len(tc.before) - 1; i >= 0; i-- {
-				run.Follow(rows[i])
-			}
-			if tc.steps == 0 {
-				assert.Nil(t, run.Earlier())
-				return
-			}
-			assert.Equal(t, &work.Earlier{Steps: tc.steps, Since: at(tc.since)}, run.Earlier())
+			assert.Equal(t, earlierOf(tc.steps, tc.since), followed(t, tc.before, tc.page).Earlier())
 		})
 	}
 }

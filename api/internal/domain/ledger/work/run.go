@@ -1,17 +1,10 @@
 package work
 
 import (
-	"time"
-
 	"github.com/char2cs/crowbar/api/internal/domain/ledger/message"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger/row"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger/tool"
 )
-
-type step struct {
-	seq int64
-	at  time.Time
-}
 
 type Run struct {
 	turnID   string
