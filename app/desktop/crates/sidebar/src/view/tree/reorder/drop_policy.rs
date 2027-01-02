@@ -24,7 +24,9 @@ impl DropModes {
         let free = is_free(rows, subject);
         let reaches = |into: Option<usize>| {
             let leaves_branch = keeps_branch && branch_of(rows, into) != branch_of(rows, from);
-            free || (home_of(rows, into) == home && !leaves_branch)
+            let onto = into.and_then(|at| rows.get(at));
+            let hangs_on_a_thread = keeps_branch && onto.is_some_and(Row::is_plain_thread);
+            free || (home_of(rows, into) == home && !leaves_branch && !hangs_on_a_thread)
         };
         let mut modes = DropModes::NONE;
         if !is_busy(over) && reaches(Some(target)) {
@@ -220,6 +222,21 @@ mod tests {
         rows[2].owner = Some("git".into());
     }
 
+    fn thread_below_a_thread(rows: &mut [Row]) {
+        rows[2].depth = 2;
+    }
+
+    fn git_thread_below_a_thread(rows: &mut [Row]) {
+        rows[2].depth = 2;
+        rows[2].owner = Some("git".into());
+    }
+
+    fn user_folder_in_a_worktree_thread(rows: &mut [Row]) {
+        rows[1].owner = Some("git".into());
+        rows[2].depth = 2;
+        rows[3].depth = 2;
+    }
+
     fn user_folder_in_off(rows: &mut [Row]) {
         rows[3].owner_off = Some("Git".into());
     }
@@ -294,6 +311,36 @@ mod tests {
         (
             "a user folder cannot enter a branch",
             user_folder_beside_a_branch,
+            (3, 2),
+            DropModes::BESIDE,
+        ),
+        (
+            "a user folder cannot hang below a thread",
+            untouched,
+            (0, 2),
+            DropModes::BESIDE,
+        ),
+        (
+            "nor beside a thread that does",
+            thread_below_a_thread,
+            (3, 2),
+            DropModes::NONE,
+        ),
+        (
+            "nor beside a git thread that does",
+            git_thread_below_a_thread,
+            (3, 2),
+            DropModes::NONE,
+        ),
+        (
+            "a user folder may hang below its own worktree thread",
+            user_folder_in_a_worktree_thread,
+            (3, 1),
+            DropModes::INTO,
+        ),
+        (
+            "and beside a thread there",
+            user_folder_in_a_worktree_thread,
             (3, 2),
             DropModes::BESIDE,
         ),
