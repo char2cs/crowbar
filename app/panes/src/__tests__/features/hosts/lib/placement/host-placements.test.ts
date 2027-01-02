@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { IDBFactory } from 'fake-indexeddb'
-import { recalledThread } from '@/lib/host/thread-recall'
 import { useHostConfigStore } from '@/features/hosts/host-config-store'
 import { pairRemoteHost } from '@/__tests__/__fixtures__/entities/remote-host'
 import { getDB } from '@/lib/persistence/idb/idb'
@@ -47,16 +46,6 @@ describe('host placements', () => {
     expect(persistedHostOf('thread', 'w1')).toBe('host-1')
     expect(persistedHostOf('thread', 'c1')).toBe('local')
     expect(persistedHostOf('thread', 'nope')).toBeNull()
-  })
-
-  it('survives a restart with the space a thread is in, so it can be written to at once', async () => {
-    putEntities('thread', [threadRecord({ thread: 'w1', spaceId: 's7' })], 'host-1')
-    await vi.waitFor(async () => expect(await stored()).toBe(1))
-
-    await restart()
-
-    expect(recalledThread('w1')).toEqual({ hostId: 'host-1', spaceId: 's7' })
-    expect(recalledThread('nope')).toBeNull()
   })
 
   it('names no host for an id two hosts both held', async () => {

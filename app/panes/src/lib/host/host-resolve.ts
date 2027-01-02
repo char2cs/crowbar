@@ -1,7 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { createStore } from 'zustand'
 import { hostSources } from '@/lib/host/host-sources'
-import { recalledThread } from '@/lib/host/thread-recall'
 import { LOCAL_HOST_ID } from '@/lib/ws/daemon/local-host-id'
 import { HostNotResolvedError } from '@/lib/host/host-not-resolved-error'
 import type { HostUnavailable } from '@/lib/host/availability/host-unavailable'
@@ -46,7 +45,6 @@ const PROJECT = 'project'
 const HOST_ID = 'hostId'
 
 type Placed = 'thread' | 'chat'
-const THREAD: Placed = 'thread'
 type Held = Placed | typeof SPACE
 interface Holders {
   records: object
@@ -113,16 +111,8 @@ function heldOwner(kind: Placed, id: string): Resolution | null {
   return ownerOf(kind, hostIds, spaceId)
 }
 
-function recalledOwner(wsId: string): Resolution | null {
-  const recalled = recalledThread(wsId)
-  if (!recalled || listed(entityStore.getState(), recalled.hostId)) return null
-  return ownerOf(THREAD, [recalled.hostId], recalled.spaceId)
-}
-
 function resolveWorkspaceHost(wsId: string): Resolution {
-  const held = wsId
-    ? (heldOwner(THREAD, wsId) ?? heldOwner('chat', wsId) ?? recalledOwner(wsId))
-    : null
+  const held = wsId ? (heldOwner('thread', wsId) ?? heldOwner('chat', wsId)) : null
   if (held) return held
   const spaceId = spaceOfKey(wsId)
   if (!spaceId) return absentEntity('no thread or space of that id is listed')
