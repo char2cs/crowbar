@@ -39,8 +39,12 @@ impl StageView {
             .bottom_0()
             .left(px(seen.x - seen.from))
             .w(px(seen.width))
-            .child(ground)
-            .child(round(over(), corners).bg(palette.pane_chrome_bg()))
+            .child(
+                over()
+                    .left(px(-seen.reach()))
+                    .child(ground)
+                    .child(round(over(), corners).bg(palette.pane_chrome_bg())),
+            )
             .child(self.contents((seen, scene), window, cx))
             .when(seen.line > 0.0, |page| {
                 let line = over().top(corners.top_left).bottom(corners.bottom_left);
@@ -458,5 +462,52 @@ mod tests {
         opened.settle(|view, window, cx| view.open_strip(window, cx));
         assert_eq!(shadows(&mut opened), [(88.0, SHADOW)]);
         assert_eq!(opened.bounds("page-threads").size.width, px(PHONE));
+    }
+
+    fn grounds_at(
+        (x, y): (f32, f32),
+        opened: &mut Opened,
+    ) -> Vec<gpui::Hsla> {
+        opened.window.update(|window, _| {
+            let scale = window.scale_factor();
+            let at = gpui::point(px(x), px(y)).scale(scale);
+            let quads = window.rendered_scene().quads.iter();
+            let flat = quads.filter(|quad| quad.corner_radii.top_right.0 <= 0.0);
+            let seen = |quad: &&gpui::Quad| quad.bounds.intersect(&quad.content_mask.bounds);
+            flat.filter(|quad| seen(quad).contains(&at))
+                .filter_map(|quad| quad.background.as_solid())
+                .collect()
+        })
+    }
+
+    fn opening(
+        mode: ui::ThemeMode,
+        cx: &mut TestAppContext,
+    ) -> Opened {
+        let mut opened = open(cx, (Page::Code, px(PHONE)));
+        opened.change(|view, window, cx| {
+            Theme::app(cx).with_mode(mode).install(cx);
+            view.follow_look(window, cx);
+            view.begin(Gesture::Deeper(Layer::Pages), window, cx);
+        });
+        opened
+    }
+
+    #[gpui::test]
+    fn the_round_corners_of_the_code_show_the_drawer(cx: &mut TestAppContext) {
+        let pulls = [20.0, 60.0, 201.0, 340.0, PHONE - 50.0];
+        let modes = [ui::ThemeMode::Light, ui::ThemeMode::Dark];
+        for (mode, pulled) in modes
+            .into_iter()
+            .flat_map(|mode| pulls.map(|by| (mode, by)))
+        {
+            let mut opened = opening(mode, cx);
+            opened.change(|view, window, cx| view.follow(-pulled, window, cx));
+            let code = f32::from(opened.bounds("page-code").right());
+            let drawer = grounds_at((PHONE - 2.0, 400.0), &mut opened);
+            let beside = [(code - 1.0, 1.0), (code - 1.0, 873.0), (code + 0.5, 400.0)];
+            let seen = beside.map(|at| grounds_at(at, &mut opened));
+            assert_eq!(seen, [(); 3].map(|()| drawer.clone()), "{mode:?}, {pulled}");
+        }
     }
 }
