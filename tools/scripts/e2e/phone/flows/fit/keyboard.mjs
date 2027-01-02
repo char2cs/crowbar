@@ -8,7 +8,6 @@ const ON_THE_KEYS = 'half on keys'
 
 export default {
   name: 'keyboard',
-  family: 'iPad',
   async run(scene) {
     const { phone, agent, household } = scene
     await start(scene)

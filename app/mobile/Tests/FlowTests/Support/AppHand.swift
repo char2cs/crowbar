@@ -23,7 +23,6 @@ struct AppHand {
     case .terminate: app.terminate()
     case .leave: XCUIDevice.shared.press(.home)
     case .comeBack: app.activate()
-    case .turn(let way): XCUIDevice.shared.orientation = way.device
     case .answerAlert(let button): try answer(button, patience: patience)
     }
   }

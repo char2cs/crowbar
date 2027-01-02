@@ -10,7 +10,6 @@ const PAIR_AGAIN = id('press pair-again')
 
 export default {
   name: 'computer-away',
-  family: 'iPhone',
   async run(scene) {
     const { phone, computer } = scene
     const next = freePort()

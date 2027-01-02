@@ -15,7 +15,6 @@ const COUNT = 10
 
 export default {
   name: 'tabs',
-  family: 'iPhone',
   async run(scene) {
     const { phone } = scene
     await start(scene)

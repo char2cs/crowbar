@@ -15,7 +15,6 @@ const RECONNECTING = says('Reconnecting')
 
 export default {
   name: 'dialog',
-  family: 'iPhone',
   async run(scene) {
     const { phone, computer, household } = scene
     const { path: folder } = await household.folderFor(LAMP)

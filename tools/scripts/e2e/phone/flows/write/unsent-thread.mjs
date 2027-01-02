@@ -12,7 +12,6 @@ const ATTACHED = { role: 'button', says: 'Remove ' }
 
 export default {
   name: 'unsent-thread',
-  family: 'iPhone',
   async run(scene) {
     const { phone } = scene
     await start(scene)

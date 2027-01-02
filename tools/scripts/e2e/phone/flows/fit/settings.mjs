@@ -24,7 +24,6 @@ const PAGES = {
 
 export default {
   name: 'settings',
-  family: 'iPhone',
   async run(scene) {
     const { phone } = scene
     await start(scene)

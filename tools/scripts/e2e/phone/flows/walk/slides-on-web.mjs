@@ -11,7 +11,6 @@ const TO_STAND = 0.3
 
 export default {
   name: 'slides-on-web',
-  family: 'iPhone',
   async run(scene) {
     const { phone } = scene
     await start(scene)
