@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from 'react'
+import { useState, type CSSProperties, type ReactNode } from 'react'
 import { AgentChatView } from '@/features/agent/chat/view/agent-chat-view'
 import type { AgentChatViewProps } from '@/features/agent/chat/view/agent-chat-view-props'
 
@@ -21,6 +21,15 @@ interface PaneSplitAreaProps {
   actions: PaneActions
   signpost: ReactNode | undefined
   threadBlocked: boolean
+}
+
+type ChatSurfaceProps = PaneSplitAreaProps & { terminalFoot: HTMLElement | null }
+
+function pickUnderTerminal({ state, actions }: PaneSplitAreaProps) {
+  return (providerId: string, model: string, effort: string) => {
+    actions.stageSelection(providerId, model, effort)
+    if (providerId !== state.fields.activeProviderId) void actions.handleSwitch(providerId)
+  }
 }
 
 const COMPACT_CLEARANCE_PX = 8
@@ -50,7 +59,8 @@ function identityProps({ props, state, actions, threadBlocked }: PaneSplitAreaPr
   }
 }
 
-function selectionProps({ props, state, actions, signpost }: PaneSplitAreaProps) {
+function selectionProps(model: ChatSurfaceProps) {
+  const { props, state, actions, signpost, terminalFoot } = model
   const { fields, attach, view } = state
   const below = props.belowOverlayHeader
   return {
@@ -66,11 +76,12 @@ function selectionProps({ props, state, actions, signpost }: PaneSplitAreaProps)
     effort: actions.effective.effort,
     launchModel: fields.launchModel,
     selectionKnown: attach.known,
-    onSelectionChange: actions.stageSelection,
+    onSelectionChange: terminalFoot ? pickUnderTerminal(model) : actions.stageSelection,
+    terminalFoot,
   }
 }
 
-function chatViewProps(model: PaneSplitAreaProps): AgentChatViewProps {
+function chatViewProps(model: ChatSurfaceProps): AgentChatViewProps {
   return { ...identityProps(model), ...selectionProps(model) }
 }
 
@@ -79,7 +90,7 @@ function surfaceStyle({ chatZoom, view }: PaneState): CSSProperties {
   return { zoom: chatZoom, flexBasis: `${view.splitSizes[0]}%` }
 }
 
-function PaneChatSurface(model: PaneSplitAreaProps) {
+function PaneChatSurface(model: ChatSurfaceProps) {
   const { state } = model
   const { view } = state
   const splitting = view.splitting
@@ -104,9 +115,11 @@ function PaneChatSurface(model: PaneSplitAreaProps) {
   )
 }
 
-type TerminalSlotProps = Pick<PaneSplitAreaProps, 'props' | 'state' | 'actions'>
+type TerminalSlotProps = Pick<PaneSplitAreaProps, 'props' | 'state' | 'actions'> & {
+  footRef: (slot: HTMLDivElement | null) => void
+}
 
-function PaneTerminalSlot({ props, state, actions }: TerminalSlotProps) {
+function PaneTerminalSlot({ props, state, actions, footRef }: TerminalSlotProps) {
   const { view, attach, fields, refs } = state
   const stackedSplit = view.splitting && view.splitStacked
   return (
@@ -135,6 +148,8 @@ function PaneTerminalSlot({ props, state, actions }: TerminalSlotProps) {
       terminalRef={refs.terminalApi}
       onStartSession={attach.startSession}
       offline={attach.offline}
+      footRef={footRef}
+      footZoom={state.chatZoom}
       headerClearancePx={props.belowOverlayHeader && !stackedSplit ? CHROME_ROW_HEIGHT_PX : 0}
     />
   )
@@ -143,13 +158,14 @@ function PaneTerminalSlot({ props, state, actions }: TerminalSlotProps) {
 export function PaneSplitArea(model: PaneSplitAreaProps) {
   const { props, state, actions } = model
   const { view, refs } = state
+  const [terminalFoot, setTerminalFoot] = useState<HTMLDivElement | null>(null)
   const flow = view.splitStacked ? 'flex flex-col' : 'flex flex-row'
   return (
     <div
       ref={view.splitContainerRef}
       className={cn('relative min-h-0 flex-1', view.splitting && flow)}
     >
-      <PaneChatSurface {...model} />
+      <PaneChatSurface {...model} terminalFoot={terminalFoot} />
       {view.splitting && (
         <PaneSash
           direction={view.splitStacked ? 'vertical' : 'horizontal'}
@@ -161,7 +177,7 @@ export function PaneSplitArea(model: PaneSplitAreaProps) {
           minPx={view.splitStacked ? SPLIT_MIN_STACKED_PX : SPLIT_MIN_HALF_PX}
         />
       )}
-      <PaneTerminalSlot props={props} state={state} actions={actions} />
+      <PaneTerminalSlot props={props} state={state} actions={actions} footRef={setTerminalFoot} />
     </div>
   )
 }

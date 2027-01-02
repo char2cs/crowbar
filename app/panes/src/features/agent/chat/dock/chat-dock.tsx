@@ -23,7 +23,7 @@ interface ChatDockProps {
   note?: string
   error: string
   composer: Omit<ComponentProps<typeof AgentComposer>, 'wsId' | 'chatId' | 'placement'>
-  footer: ComponentProps<typeof ProviderBar>
+  footer?: ComponentProps<typeof ProviderBar>
 }
 
 function SessionNote({ note }: { note: string | undefined }) {
@@ -88,7 +88,7 @@ export function ChatDock({
         />
       }
       bottomTray={!blank && <BottomTray chatId={chatId} onStopShell={onStopShell} />}
-      footer={!blank && <ProviderBar {...footer} modelHot={modelHot} />}
+      footer={!blank && footer && <ProviderBar {...footer} modelHot={modelHot} />}
       alert={<DockAlert error={error} />}
     />
   )
