@@ -48,9 +48,9 @@ func mustRow(
 	body any,
 ) ledger.Row {
 	t.Helper()
-	row, err := ledger.NewRow(kind, turnID, "", body)
+	made, err := ledger.NewRow(kind, turnID, "", body)
 	require.NoError(t, err)
-	return row
+	return made
 }
 
 func TestRowDraftsAnswerStreams(t *testing.T) {

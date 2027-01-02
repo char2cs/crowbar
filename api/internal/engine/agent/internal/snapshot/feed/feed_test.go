@@ -1,9 +1,6 @@
 package feed_test
 
 import (
-	"github.com/char2cs/crowbar/api/internal/domain/ledger/message"
-	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
-
 	"errors"
 	"strings"
 	"testing"
@@ -11,6 +8,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/char2cs/crowbar/api/internal/domain/ledger/message"
+	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/frame"
@@ -119,9 +118,9 @@ func TestRegression_FeedAppendedCutsARowLikeTheWindowDoes(t *testing.T) {
 			live := Take(t, out, 1)[0].Row
 
 			reopened, _, _ := NewFeed([]ledger.Row{row})
-			window, err := reopened.Subscribe(t.Context(), "t1", 0, 5000)
+			again, err := reopened.Subscribe(t.Context(), "t1", 0, 5000)
 			require.NoError(t, err)
-			read := Take(t, window, 1)[0].Row
+			read := Take(t, again, 1)[0].Row
 			assert.NotEmpty(t, live.Trimmed, "its full text is offered")
 			assert.Equal(t, read.Trimmed, live.Trimmed)
 			assert.JSONEq(t, string(read.Body), string(live.Body))

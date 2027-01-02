@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/char2cs/crowbar/api/internal/domain/ledger/row"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/frame"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 )
@@ -179,5 +178,5 @@ func capsOf(
 }
 
 func previewCaps() ledger.PreviewCaps {
-	return ledger.PreviewCaps{Detail: row.DetailPreview, Message: row.MessagePreview}
+	return ledger.PreviewCaps{Detail: ledger.DetailPreview, Message: ledger.MessagePreview}
 }
