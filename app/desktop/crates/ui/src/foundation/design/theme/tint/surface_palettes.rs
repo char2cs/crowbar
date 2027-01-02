@@ -33,6 +33,9 @@ impl Theme {
     }
 
     pub fn page_color(&self) -> Hsla {
+        if self.vibrancy != Vibrancy::Veiled {
+            return self.palette(Surface::Window).pane_background();
+        }
         let space = self.palette(Surface::Chrome).sidebar_solid();
         space.blend(self.palette(Surface::Window).pane_chrome_bg())
     }

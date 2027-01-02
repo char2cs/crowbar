@@ -47,7 +47,7 @@ fn style_of(theme: &Theme) -> Result<HighlightThemeStyle, serde_json::Error> {
     let palette = theme.palette(Surface::Window);
     let mut style = highlight_style(&palette)?;
     style.editor_background = Some(theme.behind_code());
-    style.editor_gutter_background = Some(palette.pane_background());
+    style.editor_gutter_background = Some(theme.page_color());
     Ok(style)
 }
 
