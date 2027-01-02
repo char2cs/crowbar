@@ -9,6 +9,7 @@ use crate::workspace::part::thread::Thread;
 use crate::workspace::part::trouble::Trouble as _;
 
 const OPENING: &str = "opening a thread";
+const SAID_EMPTY: &str = "empty";
 
 impl Workspace {
     pub fn show_thread(
@@ -19,11 +20,23 @@ impl Workspace {
         if let Some(page) = thread.page.clone() {
             return self.stand_on(thread, page, cx);
         }
-        let params = self.params_of(&thread.id).cloned();
-        let params = params.map_or_else(|| chat_params(&thread.id), Ok);
+        let params = self.params_to_show(&thread);
         let page = params.and_then(|params| Ok((chat_type()?, params)));
         if let Some(page) = page.or_tell(OPENING) {
-            self.stand_at(thread, page, cx);
+            self.stand_on(thread, page, cx);
+        }
+    }
+
+    fn params_to_show(
+        &self,
+        thread: &Thread,
+    ) -> panehost::Result<Params> {
+        let kept = self.params_of(&thread.id);
+        let kept = kept.filter(|kept| thread.empty.is_some() || kept.get(SAID_EMPTY).is_none());
+        let params = kept.cloned().map_or_else(|| chat_params(&thread.id), Ok)?;
+        match thread.empty {
+            Some(empty) => Ok(params.with(SAID_EMPTY, empty.to_string())?),
+            None => Ok(params),
         }
     }
 
@@ -184,6 +197,22 @@ mod tests {
         assert!(screen.params_of("draft-1").is_none());
         let became = |event: &Event| matches!(event, Event::Became(id) if id == "t9");
         assert_eq!(screen.count(became), 1);
+    }
+
+    #[gpui::test]
+    fn a_page_hears_whether_its_thread_is_empty_only_while_that_is_known(cx: &mut TestAppContext) {
+        let mut screen = Screen::open(cx);
+        let cases = [
+            (Some(true), Some("true")),
+            (Some(false), Some("false")),
+            (None, None),
+        ];
+        for (said, told) in cases {
+            screen.show_thread_said("t2", said);
+            let params = screen.params_of("t2").unwrap();
+            assert_eq!(params.get("empty"), told, "{said:?}");
+            assert_eq!(params.get("threadId"), Some("t2"));
+        }
     }
 
     #[gpui::test]

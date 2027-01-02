@@ -31,6 +31,7 @@ pub(crate) struct Web {
     pub(crate) gone_folders: RefCell<Vec<String>>,
     pub(crate) view: RefCell<Option<(String, ViewTarget)>>,
     pub(crate) called: RefCell<Vec<(String, String)>>,
+    screen: Cell<f64>,
 }
 
 impl Web {
@@ -84,7 +85,21 @@ impl Web {
         &self,
         view: Id,
     ) -> bool {
-        self.place_of(view).is_some_and(|place| place.width > 0.0)
+        let on_screen = |place: webview::Bounds| place.width > 0.0 && place.x < self.screen.get();
+        self.place_of(view).is_some_and(on_screen)
+    }
+
+    pub(crate) fn screen_of_width(
+        &self,
+        width: f32,
+    ) {
+        self.screen.set(width.into());
+    }
+
+    pub(crate) fn waiting(&self) -> Option<webview::Bounds> {
+        let mut live = self.mock.live_views().into_iter();
+        let aside = live.find(|view| !self.is_seen(*view))?;
+        self.place_of(aside)
     }
 
     pub(crate) fn place(&self) -> webview::Bounds {

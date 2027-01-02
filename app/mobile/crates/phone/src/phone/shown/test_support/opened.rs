@@ -101,6 +101,7 @@ fn begun_on_the_shelf(
     let (desk, spoken) = (Rc::new(Desk::of(demo)), Rc::new(Spoken::default()));
     let settings = backend();
     let (web, link) = (Rc::new(Web::default()), linked(&[]));
+    web.screen_of_width(width.into());
     let mut ports = ports((&desk, &web), (&settings, &shelf), Rc::clone(&spoken));
     let sides = Rc::default();
     ports.safe_area = safe_area(&sides);

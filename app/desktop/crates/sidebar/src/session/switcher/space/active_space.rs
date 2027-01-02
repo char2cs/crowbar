@@ -1,4 +1,4 @@
-use crate::session::chats::ProjectTree;
+use crate::session::chats::{ProjectTree, RowId};
 use crate::session::switcher::scope::ProjectId;
 use crate::session::switcher::space::SpaceIcon;
 
@@ -20,6 +20,12 @@ pub trait ActiveSpace {
     ) -> Option<String> {
         None
     }
+    fn has_no_turn(
+        &self,
+        _thread: &RowId,
+    ) -> Option<bool> {
+        None
+    }
 }
 
 #[cfg(test)]
@@ -35,5 +41,6 @@ mod tests {
         assert_eq!(data.tree(&ProjectId::from("elsewhere")).rows.len(), 0);
         assert_eq!(data.space_icon(&active), SpaceIcon::Default);
         assert_eq!(data.space_theme(&active), None);
+        assert_eq!(data.has_no_turn(&RowId::from("chat")), None);
     }
 }

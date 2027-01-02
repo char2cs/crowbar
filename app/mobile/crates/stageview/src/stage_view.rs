@@ -19,6 +19,7 @@ use crate::rail::rail_button::RailButton;
 use crate::rail::rail_faces::RailFaces;
 use crate::rail::rail_hosts::RailHosts;
 use crate::stage_view::draw::cover::Cover;
+use crate::stage_view::draw::waiting::WaitingRoom;
 use crate::stage_view::filled::Filled;
 use crate::stage_view::moves::room::room;
 use crate::stage_view::moves::safe_area::SafeArea;
@@ -38,6 +39,7 @@ pub struct StageView {
     ground: Entity<Backdrop>,
     blend: Option<([SpaceTheme; 2], f32)>,
     keyboard: Pixels,
+    waiting: Option<WaitingRoom>,
 }
 
 impl EventEmitter<StageEvent> for StageView {}
@@ -75,6 +77,7 @@ impl StageView {
             ground: cx.new(|_| Backdrop::default()),
             blend: None,
             keyboard: Pixels::ZERO,
+            waiting: None,
         };
         view.wear(SpaceTheme::default(), window, cx);
         view

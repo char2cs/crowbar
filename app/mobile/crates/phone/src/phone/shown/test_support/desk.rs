@@ -43,6 +43,7 @@ pub(crate) struct Desk {
     pub(crate) dialog: RefCell<Option<ModalOpening>>,
     pub(crate) gone: RefCell<Option<String>>,
     pub(crate) name: Cell<Option<&'static str>>,
+    pub(crate) unused: Cell<Option<&'static str>>,
     transport: Arc<Transport>,
     runtime: Runtime,
 }
@@ -68,6 +69,7 @@ impl Desk {
             viewed: Cell::default(),
             adopted: RefCell::default(),
             dialog: RefCell::default(),
+            unused: Cell::default(),
             gone: RefCell::default(),
             name: Cell::default(),
             transport: Arc::new(transport),
@@ -273,6 +275,14 @@ impl ActiveSpace for Desk {
             return self.marked(self.demo.tree(project));
         }
         ProjectTree::default()
+    }
+
+    fn has_no_turn(
+        &self,
+        thread: &RowId,
+    ) -> Option<bool> {
+        let unused = self.unused.get()?;
+        Some(thread.as_str() == unused)
     }
 
     fn space_theme(

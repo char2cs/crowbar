@@ -31,6 +31,13 @@ impl ThreadRecord {
         self.state == Some(ThreadState::Running)
     }
 
+    pub(crate) fn has_no_turn(&self) -> Option<bool> {
+        if !self.last_turn.id.is_empty() {
+            return Some(false);
+        }
+        (self.state == Some(ThreadState::Ready)).then_some(true)
+    }
+
     pub(crate) fn parent(&self) -> &str {
         if self.parent_thread_id.is_empty() {
             return &self.folder_id;
@@ -78,6 +85,21 @@ mod tests {
         ];
         for (state, running) in cases {
             assert_eq!(in_state(state).is_running(), running, "{state:?}");
+        }
+    }
+
+    #[test]
+    fn a_thread_has_no_turn_only_once_it_is_ready_without_one() {
+        const CASES: [(&str, Option<bool>); 5] = [
+            ("{}", None),
+            (r#"{"state":"pending"}"#, None),
+            (r#"{"state":"running"}"#, None),
+            (r#"{"state":"ready"}"#, Some(true)),
+            (r#"{"state":"running","lastTurn":{"id":"t"}}"#, Some(false)),
+        ];
+        for (json, empty) in CASES {
+            let thread = serde_json::from_str::<ThreadRecord>(json).unwrap();
+            assert_eq!(thread.has_no_turn(), empty, "{json}");
         }
     }
 

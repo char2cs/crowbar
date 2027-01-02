@@ -121,6 +121,33 @@ mod tests {
     }
 
     #[gpui::test]
+    fn the_next_page_waits_off_the_screen_where_the_thread_s_page_stands(cx: &mut TestAppContext) {
+        let mut opened = open(cx, (Route::default(), px(402.0)));
+        opened.hear_outcome("chat");
+        opened.settle();
+        opened.load();
+        opened.settle();
+        let thread = opened.web.place();
+        let waiting = opened.web.waiting().expect("a page is kept ready");
+        let aside = webview::Bounds {
+            x: thread.x + 402.0,
+            ..thread
+        };
+        assert_eq!(waiting, aside);
+    }
+
+    #[gpui::test]
+    fn the_thread_s_page_hears_that_the_app_knows_it_to_be_empty(cx: &mut TestAppContext) {
+        let mut opened = open(cx, (Route::default(), px(402.0)));
+        opened.desk.unused.set(Some("chat"));
+        opened.hear_outcome("chat");
+        opened.settle();
+        opened.load();
+        opened.settle();
+        assert!(opened.web.heard(r#""empty":"true""#));
+    }
+
+    #[gpui::test]
     fn a_thread_takes_the_page_that_is_ready_and_the_next_one_waits(cx: &mut TestAppContext) {
         let mut opened = open(cx, (Route::default(), px(402.0)));
         assert_eq!((opened.web.live(), opened.web.shown()), (1, None));

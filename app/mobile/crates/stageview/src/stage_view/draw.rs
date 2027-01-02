@@ -1,6 +1,7 @@
 pub(crate) mod cover;
 mod reading;
 pub(crate) mod seen;
+pub(crate) mod waiting;
 
 use gpui::{
     AnyElement, App, Bounds, Context, InteractiveElement as _, IntoElement, ParentElement as _,
@@ -148,6 +149,7 @@ impl Render for StageView {
             .font_family(theme.ui_family())
             .text_color(theme.palette(Surface::Window).foreground())
             .child(self.ground.clone())
+            .children(self.waiting_place(window, cx))
             .children(shown)
             .child(Fingertip::feel())
     }

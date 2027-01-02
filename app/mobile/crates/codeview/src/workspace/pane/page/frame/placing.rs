@@ -30,6 +30,18 @@ impl Workspace {
         }
     }
 
+    pub fn wait_at(
+        &mut self,
+        room: Bounds<Pixels>,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let room = Some(within(room));
+        if self.pages.waiting != room {
+            self.pages.waiting = room;
+            self.sync(cx);
+        }
+    }
+
     pub fn round_the_chat(
         &mut self,
         corners: gpui::Corners<Pixels>,
@@ -63,6 +75,10 @@ impl Workspace {
         let visible = pages.into_iter().chain([self.dialog_place()]);
         let visible = visible.flatten().collect();
         let window = PaneWindow::new(self.pages.parent, visible);
+        let window = PaneWindow {
+            waiting: self.pages.waiting,
+            ..window
+        };
         let kinds = Kinds(&self.editors);
         let snapshot = LayoutSnapshot::from_layout(
             self.layout.layout(),

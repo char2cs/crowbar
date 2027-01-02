@@ -211,6 +211,21 @@ impl<'a> Screen<'a> {
         self.settle();
     }
 
+    pub(crate) fn show_thread_said(
+        &mut self,
+        id: &str,
+        empty: Option<bool>,
+    ) {
+        self.documents.loading(id);
+        let thread = Thread {
+            empty,
+            ..thread(id)
+        };
+        self.workspace
+            .update(self.cx, |workspace, cx| workspace.show_thread(thread, cx));
+        self.settle();
+    }
+
     pub(crate) fn show_folder(
         &mut self,
         id: &str,
@@ -382,6 +397,7 @@ fn thread(id: &str) -> Thread {
         space: "space".to_owned(),
         host: "Studio".to_owned(),
         page: None,
+        empty: None,
     }
 }
 

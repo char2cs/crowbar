@@ -8,4 +8,5 @@ pub struct Thread {
     pub space: String,
     pub host: String,
     pub page: Option<(PaneTypeId, Params)>,
+    pub empty: Option<bool>,
 }

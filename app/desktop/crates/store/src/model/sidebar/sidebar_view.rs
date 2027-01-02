@@ -68,6 +68,14 @@ impl ActiveSpace for SidebarView {
     ) -> Option<String> {
         self.hub.read(|state| reads::space_theme(state, project))
     }
+
+    fn has_no_turn(
+        &self,
+        thread: &RowId,
+    ) -> Option<bool> {
+        self.hub
+            .read(|state| reads::has_no_turn(state, thread.as_str()))
+    }
 }
 
 impl CurrentChat for SidebarView {

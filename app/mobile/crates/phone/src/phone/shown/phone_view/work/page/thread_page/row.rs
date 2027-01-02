@@ -1,7 +1,7 @@
 use codeview::Thread;
 use gpui::App;
 use pagefeed::Route;
-use sidebar::ProjectId;
+use sidebar::{ProjectId, RowId};
 use stageview::Words;
 use store::DraftThread;
 use store::extensions::ThreadSlots;
@@ -51,7 +51,15 @@ impl PhoneView {
             space: thread.space.clone(),
             host,
             page: None,
+            empty: self.has_no_turn(&thread.id),
         }
+    }
+
+    fn has_no_turn(
+        &self,
+        thread: &str,
+    ) -> Option<bool> {
+        self.ports.places.has_no_turn(&RowId::from(thread))
     }
 
     fn title_of(

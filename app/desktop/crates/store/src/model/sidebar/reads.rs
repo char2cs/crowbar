@@ -61,6 +61,15 @@ fn reach_of(slot: &HostSlot) -> Reach {
     Reach::Reachable
 }
 
+pub(crate) fn has_no_turn(
+    state: &State,
+    thread: &str,
+) -> Option<bool> {
+    let slots = state.hosts.iter();
+    let mut views = slots.map(|slot| state.intents.view(slot));
+    views.find_map(|view| view.threads.get(thread)?.has_no_turn())
+}
+
 pub(crate) fn tree(
     state: &State,
     project: &ProjectId,

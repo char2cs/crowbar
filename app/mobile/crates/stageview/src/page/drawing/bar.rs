@@ -97,7 +97,7 @@ fn room(
         .readable(ReadPart::button(face.id, face.label))
 }
 
-fn height(
+pub(crate) fn height(
     window: &Window,
     cx: &App,
 ) -> Pixels {

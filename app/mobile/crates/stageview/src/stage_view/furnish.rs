@@ -1,6 +1,6 @@
 use std::rc::Rc;
 
-use gpui::{Context, Pixels, Window};
+use gpui::{App, Bounds, Context, Pixels, Window};
 use stage::Page;
 use webview::KeyboardMotion;
 
@@ -54,6 +54,13 @@ impl StageView {
         cx.notify();
     }
 
+    pub fn measure_the_waiting_page(
+        &mut self,
+        told: impl Fn(Bounds<Pixels>, &mut App) + 'static,
+    ) {
+        self.waiting = Some(Rc::new(told));
+    }
+
     pub fn make_room(
         &mut self,
         (height, motion): (Pixels, KeyboardMotion),
@@ -72,7 +79,9 @@ impl StageView {
 
 #[cfg(test)]
 mod tests {
-    use gpui::{Edges, TestAppContext, px};
+    use std::cell::RefCell;
+
+    use gpui::{Edges, TestAppContext, point, px};
 
     use super::*;
     use crate::page::drawing::foot::Foot;
@@ -84,6 +93,30 @@ mod tests {
         seconds: 0.25,
         curve: 7,
     };
+
+    #[gpui::test]
+    fn the_room_that_waits_is_the_thread_s_own_moved_off_the_screen(cx: &mut TestAppContext) {
+        let safe = Edges {
+            top: px(59.0),
+            bottom: px(34.0),
+            ..Edges::default()
+        };
+        let mut opened = open_between(cx, (Page::Thread, px(402.0)), safe);
+        let web = web();
+        let told = Rc::new(RefCell::new(None));
+        let heard = Rc::clone(&told);
+        opened.change(|view, _, cx| {
+            view.measure_the_waiting_page(move |room, _| *heard.borrow_mut() = Some(room));
+            let filling = web.filling(cx);
+            view.fill(Page::Thread, filling, cx);
+        });
+        let thread = web.places()[0].page;
+        let aside = Bounds {
+            origin: point(thread.origin.x + px(402.0), thread.origin.y),
+            ..thread
+        };
+        assert_eq!(*told.borrow(), Some(aside));
+    }
 
     #[gpui::test]
     fn a_web_page_that_is_replaced_goes(cx: &mut TestAppContext) {
