@@ -26,6 +26,14 @@ beforeEach(() => {
 describe('agent-chat-commands', () => {
   beforeEach(() => apiFetch.mockReset())
 
+  it.each([
+    { reach: 'anywhere' as const, query: '' },
+    { reach: 'queued' as const, query: '?only=queued' },
+  ])('takes a message back from $reach', async ({ reach, query }) => {
+    await api.retractPrompt('w1', 'c1', 'r/1', reach)
+    expect(apiFetch).toHaveBeenCalledWith(`${PROMPTS}/r%2F1/retract${query}`, { method: 'POST' })
+  })
+
   it.each<[string, SubmitArgs, object]>([
     [
       'one completed prompt with a stable client request identity',

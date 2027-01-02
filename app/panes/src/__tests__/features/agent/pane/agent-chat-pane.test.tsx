@@ -520,7 +520,7 @@ describe('AgentChatPane view toggle', () => {
 
       await act(async () => seedFeed('c1', [turn.queue(requestId, 'queued while busy')]))
       fireEvent.click(screen.getByRole('button', { name: /cancel unsent prompts/i }))
-      expect(retract).toHaveBeenCalledWith('w1', 'c1', requestId)
+      expect(retract).toHaveBeenCalledWith('w1', 'c1', requestId, 'queued')
       await act(async () => seedFeed('c1', [turn.settle(requestId, false, 'retracted')]))
 
       expect(screen.queryByText(/pending in Chat/i)).not.toBeInTheDocument()
@@ -591,7 +591,7 @@ describe('AgentChatPane view toggle', () => {
       typeAndSend('trigger replacement')
       await act(async () => writeChat(dormantChat({ id: 'c1' })))
 
-      await screen.findByText('Your message was not sent')
+      await screen.findByText('This message may not have arrived')
       expect(screen.queryByTestId('agent-session-note')).not.toBeInTheDocument()
       expect(screen.queryByTestId('xterm')).not.toBeInTheDocument()
     })

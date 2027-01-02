@@ -11,6 +11,7 @@ import (
 	ledgerprompt "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/prompt"
 	ledgerqueue "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/queue"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/problem"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/submission"
 )
 
@@ -61,6 +62,7 @@ func TestDrain_AFailureStopsTheQueueAndSaysWhy(t *testing.T) {
 	}{
 		{"refused before it was recorded", refused, "", ledgerqueue.Hold{Reason: string(problem.Conflict), Detail: "the thread it mentions was removed"}},
 		{"never taken by the agent", refused, ledgerprompt.ReasonNotStarted, ledgerqueue.Hold{Reason: string(problem.Conflict), Detail: "the thread it mentions was removed"}},
+		{"stopped by a person while it started", record.ErrStopped, "", ledgerqueue.Hold{Reason: ledgerprompt.ReasonStopped}},
 		{"at rest and still refused as busy", submission.ErrBusy, "", ledgerqueue.Hold{Reason: string(problem.ChatBusy)}},
 	}
 	for _, tt := range tests {
@@ -78,6 +80,7 @@ func TestDrain_AFailureStopsTheQueueAndSaysWhy(t *testing.T) {
 			assert.Equal(t, waiting[0].RequestID, hold.RequestID)
 			assert.Equal(t, tt.want.Reason, hold.Reason)
 			assert.Contains(t, hold.Detail, tt.want.Detail)
+			assert.NotContains(t, hold.Detail, "thread:", "a person reads this")
 		})
 	}
 }

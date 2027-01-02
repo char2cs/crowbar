@@ -12,6 +12,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/prompt"
 	ledgerqueue "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/queue"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/problem"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/submission"
 )
@@ -116,6 +117,9 @@ func holdFor(
 ) ledgerqueue.Hold {
 	if ctx.Err() != nil {
 		return ledgerqueue.Hold{Reason: prompt.ReasonDaemonRestart}
+	}
+	if errors.Is(cause, record.ErrStopped) {
+		return ledgerqueue.Hold{Reason: prompt.ReasonStopped}
 	}
 	said, _ := problem.Said(cause)
 	return ledgerqueue.Hold{Reason: string(problem.CodeOf(cause)), Detail: said}

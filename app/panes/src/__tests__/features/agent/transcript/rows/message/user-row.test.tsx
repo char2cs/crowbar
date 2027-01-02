@@ -19,7 +19,7 @@ let submit: MockInstance<typeof commands.submitAgentPrompt>
 const actions = { retry: vi.fn(), edit: vi.fn() }
 
 beforeEach(() => {
-  chatStore.setState({ feeds: {}, sending: {}, refused: {} })
+  chatStore.setState({ feeds: {}, sending: {}, refused: {}, unanswered: {} })
   HTMLElement.prototype.getBoundingClientRect = function getBoundingClientRect() {
     return { ...rect, toJSON: () => rect } as DOMRect
   }
@@ -189,6 +189,17 @@ describe('UserRow', () => {
 
     expect(chatStore.getState().sending.c1 ?? []).toHaveLength(0)
     expect(screen.queryByText(/never took this prompt/i)).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Retry prompt')).not.toBeInTheDocument()
+  })
+
+  it('offers no second Retry while nobody knows if the first arrived', async () => {
+    submit.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+    const l = ledger('c1')
+    seedFeed('c1', [l.prompt('r1', 'hello?'), l.settle('r1', false, 'not_acknowledged')])
+    draw()
+
+    await act(async () => retryPrompt('w1', 'c1', 'r1'))
+
     expect(screen.queryByLabelText('Retry prompt')).not.toBeInTheDocument()
   })
 })

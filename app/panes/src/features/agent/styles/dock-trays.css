@@ -255,8 +255,12 @@
   color: var(--muted-foreground);
   cursor: pointer;
 }
+.agent-chat .tray-remove:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
 @media (hover: hover) {
-  .agent-chat .tray-remove:hover {
+  .agent-chat .tray-remove:enabled:hover {
     background: color-mix(in oklch, var(--foreground) 8%, transparent);
     color: var(--foreground);
   }

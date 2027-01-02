@@ -138,6 +138,18 @@ func (f *fakeRuns) Retract(
 	return promptview.RetractView{State: "retracted", Text: "draft"}, f.err
 }
 
+func (f *fakeRuns) Unqueue(
+	_ context.Context,
+	id string,
+	requestID string,
+) (
+	result promptview.RetractView,
+	err error,
+) {
+	f.retracted = [2]string{id, requestID}
+	return promptview.RetractView{State: "retracted", Text: "draft"}, f.err
+}
+
 func (f *fakeRuns) Answer(
 	_ context.Context,
 	req reply.AnswerRequest,

@@ -101,12 +101,10 @@ describe('a prompt the thread was created with', () => {
 })
 
 describe('a prompt the daemon did not take', () => {
-  const offline = new TypeError('Failed to fetch')
   const code = (status: number, name: ConstructorParameters<typeof ApiError>[2]) =>
     new ApiError('said by the daemon', status, name)
 
   it.each([
-    { name: 'the phone is offline', error: offline, said: 1 },
     { name: 'the model is unknown', error: new ApiError('no such model', 400), said: 1 },
     { name: 'an older daemon is busy', error: code(409, 'chat_busy'), said: 0 },
   ])('goes back into the composer behind what was typed: $name', async ({ error, said }) => {
@@ -117,7 +115,7 @@ describe('a prompt the daemon did not take', () => {
     await flush()
 
     expect(readDraft('c1')).toBe('typed since\n\nnot lost')
-    expect(refused()?.text).toBe('not lost')
+    expect(refused()).toBeDefined()
     expect(sending()).toEqual([])
     expect(reported).toHaveBeenCalledTimes(said)
   })
@@ -135,52 +133,19 @@ describe('a prompt the daemon did not take', () => {
     expect(reported).not.toHaveBeenCalled()
   })
 
-  it.each([
-    { name: 'an unknown outcome', error: offline, text: 'again', isSame: true },
-    { name: 'a clear refusal', error: new ApiError('no', 400), text: 'again', isSame: false },
-    { name: 'an unknown outcome, other words', error: offline, text: 'else', isSame: false },
-  ])('is sent again under the same id only after $name', async ({ error, text, isSame }) => {
+  it('is a new request after a clear refusal', async () => {
     seedFeed('c1', [])
-    submit.mockRejectedValueOnce(error)
+    submit.mockRejectedValueOnce(new ApiError('no', 400))
     send('again')
     await flush()
-    send(text)
-    expect(sentId(1) === sentId(0)).toBe(isSame)
-    expect(refused()).toBeUndefined()
-  })
-
-  it.each([
-    { name: 'alone', typed: '', left: '' },
-    { name: 'behind other words', typed: 'typed since', left: 'typed since' },
-  ])('leaves the composer when it turns out to have arrived: $name', async ({ typed, left }) => {
-    const l = busy()
-    submit.mockRejectedValueOnce(offline)
-    send('did it go')
-    writeDraft('c1', typed)
-    await flush()
-    expect(readDraft('c1')).toContain('did it go')
-
-    seedFeed('c1', [l.queue(sentId(), 'did it go')])
-
-    expect(readDraft('c1')).toBe(left)
-    expect(refused()).toBeUndefined()
-  })
-
-  it('goes nowhere when its row was there before the answer was lost', async () => {
-    const l = busy()
-    submit.mockImplementationOnce(async ({ clientRequestId }) => {
-      seedFeed('c1', [l.queue(clientRequestId, 'arrived')])
-      throw offline
-    })
-    send('arrived')
-    await flush()
-    expect(readDraft('c1')).toBe('')
+    send('again')
+    expect(sentId(1)).not.toBe(sentId(0))
     expect(refused()).toBeUndefined()
   })
 
   it('is no longer mentioned once dismissed', async () => {
     seedFeed('c1', [])
-    submit.mockRejectedValueOnce(offline)
+    submit.mockRejectedValueOnce(new ApiError('no', 400))
     send('one')
     await flush()
     dismissRefusal('c1')
@@ -205,12 +170,24 @@ describe('Retry on a refused row', () => {
     expect(sending()).toHaveLength(1)
   })
 
-  it('leaves the text where it is when that fails too', async () => {
+  it('leaves the text where it is when that is refused too', async () => {
+    refusedRow()
+    submit.mockRejectedValueOnce(new ApiError('no such model', 400))
+    retryPrompt('w1', 'c1', 'r1')
+    await flush()
+    expect(readDraft('c1')).toBe('')
+    expect(refused()).toBeDefined()
+  })
+
+  it('keeps its request while nobody knows if it arrived', async () => {
     refusedRow()
     submit.mockRejectedValueOnce(new TypeError('Failed to fetch'))
     retryPrompt('w1', 'c1', 'r1')
     await flush()
-    expect(readDraft('c1')).toBe('')
-    expect(refused()?.text).toBe('again')
+    retryPrompt('w1', 'c1', 'r1')
+
+    expect(submit).toHaveBeenCalledTimes(2)
+    expect(sentId(1)).toBe(sentId(0))
+    expect(submit.mock.calls[1]?.[0]).toMatchObject({ text: 'again', retryOf: 'r1' })
   })
 })
