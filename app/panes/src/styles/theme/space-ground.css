@@ -1,0 +1,13 @@
+:root[data-platform='ios'] {
+  --background: var(--surface, #fcfcfa);
+  --card: var(--raised, #ffffff);
+  --popover: var(--raised, #ffffff);
+}
+
+:root[data-platform='ios'].dark {
+  --background: var(--surface, #1c1c1a);
+  --card: var(--background);
+  --popover: var(--background);
+  --muted: color-mix(in srgb, var(--background), var(--foreground) 4.7%);
+  --border: color-mix(in srgb, var(--background), var(--foreground) 10.7%);
+}

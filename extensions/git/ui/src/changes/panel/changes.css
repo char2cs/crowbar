@@ -118,7 +118,7 @@
   margin: 4px 6px;
   border: 1px solid var(--ch-border);
   border-radius: calc(var(--ch-radius) + 4px);
-  background: light-dark(#ffffff, #262624);
+  background: var(--raised, light-dark(#ffffff, #262624));
 }
 
 .ch-card-head {
@@ -198,7 +198,7 @@
 }
 
 .ch-select option {
-  background: light-dark(#fcfcfa, #1c1c1a);
+  background: var(--surface, light-dark(#fcfcfa, #1c1c1a));
   color: var(--ch-foreground);
 }
 
