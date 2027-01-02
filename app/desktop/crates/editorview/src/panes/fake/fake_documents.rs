@@ -49,6 +49,14 @@ impl FakeDocuments {
         self.writes.borrow().clone()
     }
 
+    pub fn text_of(
+        &self,
+        path: &str,
+    ) -> String {
+        let held = self.files.borrow().get(path).cloned();
+        held.and_then(Result::ok).unwrap_or_default()
+    }
+
     pub fn bases(&self) -> Vec<Option<String>> {
         self.bases.borrow().clone()
     }

@@ -1,5 +1,3 @@
-const CONTENT: &str = "/v1/documents/content";
-
 use std::sync::Arc;
 
 use protocol::DocumentPath;
@@ -11,6 +9,7 @@ use crate::error::Error;
 use crate::model::editing::decode;
 use crate::model::editing::document_text::DocumentText;
 use crate::model::editing::not_utf8::NotUtf8;
+use crate::model::editing::write_call::WriteCall;
 use crate::model::live::DocumentBody;
 use crate::model::live::Hub;
 use crate::model::live::State;
@@ -76,14 +75,13 @@ impl Documents {
             .read(|state| writer_of(state, (chat, file), text))
             .ok_or_else(|| self.hub.read(unheld))?;
         based_on(&mut body, base);
-        self.handle.spawn(async move {
-            let written = client.send(daemonapi::Call::put(CONTENT).json(body)).await;
-            done(
-                written
-                    .map(|answer| version_of(&answer))
-                    .map_err(|error| FileError::Daemon(error.into())),
-            );
-        });
+        let call = WriteCall {
+            client,
+            route: route_of(chat, file),
+            body,
+            sent: text.to_owned(),
+        };
+        self.handle.spawn(async move { done(call.send().await) });
         Ok(())
     }
 }
@@ -115,10 +113,6 @@ fn based_on(
     }
 }
 
-fn version_of(answer: &Value) -> Option<String> {
-    answer["version"].as_str().map(str::to_owned)
-}
-
 fn unreadable(
     file: &str,
     unread: NotUtf8,
@@ -144,14 +138,19 @@ fn owner_of(
 ) -> Option<(daemonapi::Client, daemonapi::Route)> {
     if file.is_host() {
         let client = state.client_of_chat(chat).and(state.local_client())?;
-        return Some((
-            client,
-            daemonapi::Route::host_document_content(file.as_str()),
-        ));
+        return Some((client, route_of(chat, file)));
     }
-    let client = state.client_of_chat(chat)?;
-    let route = daemonapi::Route::document_content(chat, file.as_str());
-    Some((client, route))
+    Some((state.client_of_chat(chat)?, route_of(chat, file)))
+}
+
+fn route_of(
+    chat: &str,
+    file: &DocumentPath,
+) -> daemonapi::Route {
+    if file.is_host() {
+        return daemonapi::Route::host_document_content(file.as_str());
+    }
+    daemonapi::Route::document_content(chat, file.as_str())
 }
 
 fn writer_of(

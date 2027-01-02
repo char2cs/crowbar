@@ -83,6 +83,7 @@ impl Document {
         self.format = DiskFormat::of(disk);
         let disk = Rope::from(self.format.hold(disk));
         self.saved = disk.clone();
+        self.sent = editor::SentTexts::default();
         self.save_mark = next_mark(self.save_mark);
         self.disk_conflict = false;
         self.overtaken = None;
