@@ -31,6 +31,7 @@ impl Workspace {
         wear_in_kit(cx);
         let choices = choices.wearing(Theme::app(cx));
         terminals.apply(choices.terminal.clone(), cx);
+        choices.editor.install(cx);
         choices
     }
 

@@ -16,7 +16,29 @@ const FIND_ICON_SIZE: f32 = 16.0;
 const FIND_BUTTON_RADIUS: f32 = 4.0;
 
 impl EditorView {
-    pub(crate) fn toolbar_actions(
+    pub(crate) fn bar(
+        &self,
+        window: &Window,
+        cx: &mut Context<'_, Self>,
+    ) -> AnyElement {
+        let caret = self.caret(cx);
+        let actions = self.toolbar_actions(window, cx);
+        let rich_view = self.rich_view_button(window, cx);
+        self.toolbar
+            .element(caret, (actions, rich_view), (window, cx))
+    }
+
+    pub fn find(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) {
+        window.focus(&Focusable::focus_handle(self.state.read(cx), cx), cx);
+        self.state
+            .update(cx, |state, cx| state.open_search(false, cx));
+    }
+
+    fn toolbar_actions(
         &self,
         window: &Window,
         cx: &mut Context<'_, Self>,
@@ -46,11 +68,7 @@ impl EditorView {
             .rounded(px(FIND_BUTTON_RADIUS))
             .hover(|style| style.bg(palette.accent()))
             .click_target()
-            .on_click(cx.listener(|view, _: &ClickEvent, window, cx| {
-                window.focus(&Focusable::focus_handle(view.state.read(cx), cx), cx);
-                view.state
-                    .update(cx, |state, cx| state.open_search(false, cx));
-            }))
+            .on_click(cx.listener(|view, _: &ClickEvent, window, cx| view.find(window, cx)))
             .child(
                 Icon::new(IconName::MagnifyingGlass)
                     .size(px(FIND_ICON_SIZE))
@@ -69,7 +87,7 @@ impl EditorView {
             .then(|| ViewButton::PREVIEW.element(window, cx))
     }
 
-    pub(crate) fn rich_view_button(
+    fn rich_view_button(
         &self,
         window: &Window,
         cx: &mut Context<'_, Self>,

@@ -1,8 +1,10 @@
-use gpui::{Context, Entity, Window};
+use editor::GotoTarget;
+use gpui::{App, Context, Entity, Focusable as _, Window};
 use gpui_kit::base::input::Position;
 use gpui_kit::component::input::EditorState;
 
 use crate::view::editor_view::EditorView;
+use crate::view::editor_view::widget::centring::reveal_target;
 use crate::view::keys::GoToLine;
 
 impl EditorView {
@@ -28,6 +30,27 @@ pub(crate) fn reveal_line(
 }
 
 impl EditorView {
+    #[must_use]
+    pub fn target_of(
+        &self,
+        typed: &str,
+        cx: &App,
+    ) -> GotoTarget {
+        GotoTarget::parse(typed, &self.state.read(cx).value())
+    }
+
+    pub fn go_to(
+        &mut self,
+        typed: &str,
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let target = self.target_of(typed, cx);
+        if reveal_target(&self.state, &target, cx).is_some() {
+            window.focus(&self.focus_handle(cx), cx);
+        }
+    }
+
     pub fn reveal_lsp_position(
         &mut self,
         (line, character): (u32, u32),

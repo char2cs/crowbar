@@ -16,7 +16,7 @@ use crate::look::theme::{highlight_name, ink};
 use crate::view::editor_view::find::occurrence_session::OccurrenceSession;
 use crate::view::editor_view::widget::text_area::presented_scroll::PresentedScroll;
 use crate::view::save_key::CONTEXT;
-use crate::{Access, Caret, DocumentEvent, EditorEvent, Opening, Settings};
+use crate::{Access, Bar, Caret, DocumentEvent, EditorEvent, Opening, Settings};
 
 const BODY: &str = "editor-body";
 const TEXT: &str = "editor-text";
@@ -196,12 +196,7 @@ impl Render for EditorView {
         cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
         self.follow_window(window, cx);
-        let caret = self.caret(cx);
-        let actions = self.toolbar_actions(window, cx);
-        let rich_view = self.rich_view_button(window, cx);
-        let toolbar = self
-            .toolbar
-            .element(caret, (actions, rich_view), (window, cx));
+        let bar = (Settings::of(cx).bar == Bar::Shown).then(|| self.bar(window, cx));
         let root = div()
             .size_full()
             .flex()
@@ -210,7 +205,7 @@ impl Render for EditorView {
             .on_action(cx.listener(Self::save));
         let root = Self::command_actions(root, cx).on_action(cx.listener(Self::go_to_line));
         let text = self.text_area(window, cx);
-        root.child(toolbar).child(
+        root.children(bar).child(
             div()
                 .debug_selector(|| BODY.to_owned())
                 .relative()

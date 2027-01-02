@@ -1,5 +1,5 @@
 use browser::SearchEngine;
-use editorview::NewFileName;
+use editorview::Bar;
 use settings::Value;
 use ui::Theme;
 
@@ -53,7 +53,7 @@ impl Choices {
             ..self.terminal
         };
         let editor = editorview::Settings {
-            new_file_name: NewFileName::Plain,
+            bar: Bar::Hidden,
             ..self.editor
         };
         Self {
@@ -120,6 +120,6 @@ mod tests {
         assert!(!choices.saves_by_itself, "the person saves");
         assert!(matches!(choices.engine, SearchEngine::DuckDuckGo));
         let worn = choices.wearing(Theme::default());
-        assert_eq!(worn.editor.new_file_name, NewFileName::Plain);
+        assert_eq!(worn.editor.bar, Bar::Hidden);
     }
 }
