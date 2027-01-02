@@ -1,5 +1,10 @@
-import { render, screen } from '@testing-library/react'
+import type { ReactNode } from 'react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
+import {
+  changeDraftFiles,
+  storedDraftFiles,
+} from '@/features/agent/composer/draft/persist/draft-file'
 import { ChatBody } from '@/features/agent/chat/view/chat-body'
 import type { AgentChatViewProps } from '@/features/agent/chat/view/agent-chat-view-props'
 import type { ChatInput } from '@/features/agent/chat/input/chat-input'
@@ -9,7 +14,12 @@ vi.mock('@/features/agent/transcript/agent-transcript', () => ({
   AgentTranscript: () => <div>transcript</div>,
 }))
 vi.mock('@/features/agent/chat/dock/chat-dock', () => ({
-  ChatDock: (p: { note?: string }) => <div>{`dock ${p.note ?? ''}`}</div>,
+  ChatDock: (p: { note?: string; waiting?: ReactNode }) => (
+    <div>
+      {`dock ${p.note ?? ''}`}
+      {p.waiting}
+    </div>
+  ),
 }))
 vi.mock('@/features/agent/chat/send/chat-composer-props', () => ({
   composerProps: () => ({}),
@@ -65,6 +75,19 @@ describe('ChatBody', () => {
     const state = stateOf('blank')
     Object.assign(state.feed, { handingOver, unsentFiles: [new File(['x'], 'a.txt')] })
     render(<ChatBody props={props} state={state} input={input} surface={null} />)
-    expect(screen.queryByText(/a\.txt/) !== null).toBe(told)
+    expect(screen.queryAllByText(/a\.txt/).length > 0).toBe(told)
+  })
+
+  it('shows a waiting file with the message, to be taken off again', async () => {
+    await changeDraftFiles('chat-1', () => [new File(['x'], 'a.txt')])
+    const state = stateOf('history')
+    const held = await storedDraftFiles('chat-1')
+    Object.assign(state.feed, { handingOver: false, unsentFiles: held })
+    render(<ChatBody props={props} state={state} input={input} surface={null} />)
+    expect(screen.getByText('Waiting')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Remove a.txt' }))
+
+    await vi.waitFor(async () => expect(await storedDraftFiles('chat-1')).toBeUndefined())
   })
 })
