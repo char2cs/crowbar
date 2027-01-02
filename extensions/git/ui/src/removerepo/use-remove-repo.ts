@@ -1,5 +1,6 @@
 import { modal, request } from '@crowbar/pane-sdk'
 import { useEffect, useState } from 'react'
+import { followComputer } from '@/frame/follow-computer'
 import {
   DISCARD_CONSENT,
   FOLDER_LABEL_ACTION,
@@ -27,7 +28,12 @@ export function useRemoveRepo(): RemoveRepo {
   const [risk, setRisk] = useState<RepoRisk>()
   const [label, setLabel] = useState<string>()
 
-  useEffect(() => watchLabel(setLabel, () => setStep(FAILED)), [])
+  useEffect(() => followLabel(keepRead, () => setStep(FAILED)), [])
+
+  function keepRead(read: string) {
+    setLabel(read)
+    setStep((current) => (current === FAILED ? 'confirm' : current))
+  }
 
   async function confirm() {
     setStep('checking')
@@ -58,6 +64,18 @@ export function useRemoveRepo(): RemoveRepo {
     confirm,
     retryLabel,
     deleteAnyway,
+  }
+}
+
+function followLabel(onLabel: (label: string) => void, onFailed: () => void): () => void {
+  let stop = watchLabel(onLabel, onFailed)
+  const unfollow = followComputer(() => {
+    stop()
+    stop = watchLabel(onLabel, onFailed)
+  })
+  return () => {
+    stop()
+    unfollow()
   }
 }
 
