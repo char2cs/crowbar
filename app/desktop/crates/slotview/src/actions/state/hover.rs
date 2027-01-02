@@ -29,7 +29,7 @@ impl<C> Hover<C> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ActionState;
+    use crate::{ActionState, Standing};
 
     const MORE: &str = "more";
     const THREAD: &str = "thread";
@@ -59,7 +59,11 @@ mod tests {
             .filter_map(|id| ActionState::read_all(&format!(r#"[{{"id":"{id}"}}]"#)).ok())
             .flatten()
             .collect();
-        let shown = Action::resolve_all(&declared, &states, owner);
+        let shown = Action::resolve_all(
+            &declared,
+            &states,
+            owner.map_or(Standing::Unowned, Standing::Owned),
+        );
         Hover::compose(before.to_vec(), &shown, after.to_vec())
             .into_iter()
             .map(|item| match item {

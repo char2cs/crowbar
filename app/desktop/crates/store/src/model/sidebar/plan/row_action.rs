@@ -12,6 +12,7 @@ use crate::model::sidebar::plan::execution::owner::owner_retry;
 use crate::model::sidebar::plan::execution::owner::owner_target::{ids_of, on_row, target_of};
 use crate::model::sidebar::plan::execution::owner::tracked_action::tracked;
 use crate::model::sidebar::reads::slot_of;
+use crate::model::sidebar::rows::appearance::look::activity_of;
 use crate::model::sidebar::rows::spaces::target::Target;
 
 const KEEP: &str = "keep-work-at-risk";
@@ -41,11 +42,16 @@ fn run_row(
     row: &RowId,
     (extension, action): (&str, &str),
 ) -> Result<Plan, PlanError> {
+    asked(state, row, call_of((extension, action), None))
+}
+
+fn asked(
+    state: &State,
+    row: &RowId,
+    call: ActionCall,
+) -> Result<Plan, PlanError> {
     let (target, _) = target_of(state, row)?;
-    let call = ActionCall {
-        target,
-        ..call_of((extension, action), None)
-    };
+    let call = ActionCall { target, ..call };
     let plan = planned(state, row, call.clone())?;
     if plan.intent.is_some() {
         return Ok(plan);
@@ -71,6 +77,10 @@ fn closed(
     state: &State,
     close: &ModalClose,
 ) -> Result<Plan, PlanError> {
+    let named = (close.extension.as_str(), close.action.as_str());
+    if !close.holds {
+        return asked(state, &close.row, call_of(named, close.values.clone()));
+    }
     let consent = close.consent.clone().unwrap_or_else(|| KEEP.to_owned());
     let call = ActionCall {
         operation: Some(close.operation.clone()),
@@ -81,7 +91,7 @@ fn closed(
                 .unwrap_or_else(|| consent.clone()),
         ),
         consent: Some(consent),
-        ..call_of((&close.extension, &close.action), close.values.clone())
+        ..call_of(named, close.values.clone())
     };
     Ok(planned(state, &close.row, call)?.removing(close.row.clone()))
 }
@@ -139,7 +149,9 @@ pub(crate) fn opening(
         return draft(&target, mode);
     }
     let ids = ids_of(state, &target).map_err(sidebar::Error::from)?;
-    if let Some(opening) = ModalOpening::declared(&entries, (extension, action), &ids)? {
+    let activity = activity_of(state.intents.view(slot).threads.get(&target.id));
+    let asked = (&ids, activity);
+    if let Some(opening) = ModalOpening::declared(&entries, (extension, action), asked)? {
         return Ok(RowOpening::Modal(Box::new(opening.on(&slot.spec))));
     }
     let opens = shell_opens(&entries, (extension, action), ROW_SURFACE);
@@ -301,7 +313,31 @@ mod tests {
             values: Some(json!({"alsoBranch": true})),
             consent: consent.map(str::to_owned),
             resume_consent: resume.map(str::to_owned),
+            holds: true,
         }))
+    }
+
+    #[test]
+    fn a_close_that_takes_no_row_away_runs_like_any_item_with_the_dialogs_values() {
+        let values = json!({"name": "feat"});
+        let command = Command::CloseModal(Box::new(ModalClose {
+            row: RowId::from("t"),
+            extension: "git".into(),
+            action: "git.move-to-branch".into(),
+            operation: "op-1".into(),
+            values: Some(values.clone()),
+            consent: None,
+            resume_consent: None,
+            holds: false,
+        }));
+        let state = with_detached_owner();
+        let plan = run(&state, &command).unwrap();
+        let mut body = detached_body(None, Some("t"));
+        body["action"] = json!("git.move-to-branch");
+        body["values"] = values;
+        assert_eq!(plan.calls[0].body, Some(body));
+        assert_eq!(plan.removal, None);
+        assert!(matches!(plan.intent, Some(Intent::ActionRun(_))));
     }
 
     #[test]

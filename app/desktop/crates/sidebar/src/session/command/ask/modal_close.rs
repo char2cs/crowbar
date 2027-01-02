@@ -11,4 +11,5 @@ pub struct ModalClose {
     pub values: Option<Value>,
     pub consent: Option<String>,
     pub resume_consent: Option<String>,
+    pub holds: bool,
 }

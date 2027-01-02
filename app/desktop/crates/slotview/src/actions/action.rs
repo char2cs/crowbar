@@ -1,7 +1,7 @@
 use serde::Deserialize;
 use serde_json::Value;
 
-use crate::{ActionState, Confirm, Placement, Visibility};
+use crate::{ActionState, Confirm, Placement, Standing, Visibility};
 
 const TOOLTIP_SEPARATOR: &str = " · ";
 
@@ -64,13 +64,15 @@ impl Action {
     pub fn resolve_all(
         declared: &[Self],
         states: &[ActionState],
-        owner: Option<&str>,
+        standing: Standing<'_>,
     ) -> Vec<Self> {
         declared
             .iter()
             .filter_map(|action| {
                 let state = states.iter().find(|state| state.id == action.id);
-                action.is_shown(state, owner).then(|| action.merged(state))
+                action
+                    .is_shown(state, standing)
+                    .then(|| action.merged(state))
             })
             .collect()
     }
@@ -86,12 +88,13 @@ impl Action {
     fn is_shown(
         &self,
         state: Option<&ActionState>,
-        owner: Option<&str>,
+        standing: Standing<'_>,
     ) -> bool {
         match self.on {
             Visibility::Always => true,
-            Visibility::Owned => owner == Some(self.extension.as_str()),
+            Visibility::Owned => standing == Standing::Owned(&self.extension),
             Visibility::Stated => state.is_some(),
+            Visibility::Thread => standing == Standing::PlainThread,
         }
     }
 
@@ -129,6 +132,7 @@ mod tests {
          "confirm":{"title":"Detach to manage {branch}","body":"b","confirmLabel":"Detach"}},
         {"id":"git.import","placement":"hover","on":"owned","label":"Import","tooltip":"Import branches"},
         {"id":"git.lock","placement":"menu","on":"always","label":"Lock"},
+        {"id":"git.move","placement":"menu","on":"thread","label":"Move"},
         {"id":"git.bad","placement":"menu","on":"sometimes","label":"Bad"},
         {"hologram":true}
     ]"#;
@@ -153,7 +157,7 @@ mod tests {
     fn declared_items_are_read_and_malformed_ones_skipped() {
         assert_eq!(
             declared().len(),
-            3,
+            4,
             "the bad visibility and the hologram are skipped"
         );
         assert!(Action::read_all("{}").is_err(), "not a list");
@@ -163,18 +167,39 @@ mod tests {
     fn visibility_follows_on_owner_and_pushed_state() {
         let stated = r#"[{"id":"git.detach","enabled":true}]"#;
         let cases = [
-            ("nothing stated, not owner", "[]", None, vec!["git.lock"]),
-            ("owner", "[]", Some("git"), vec!["git.import", "git.lock"]),
-            ("other owner", "[]", Some("other"), vec!["git.lock"]),
+            (
+                "nothing stated, not owner",
+                "[]",
+                Standing::Unowned,
+                vec!["git.lock"],
+            ),
+            (
+                "a plain thread",
+                "[]",
+                Standing::PlainThread,
+                vec!["git.lock", "git.move"],
+            ),
+            (
+                "owner",
+                "[]",
+                Standing::Owned("git"),
+                vec!["git.import", "git.lock"],
+            ),
+            (
+                "other owner",
+                "[]",
+                Standing::Owned("other"),
+                vec!["git.lock"],
+            ),
             (
                 "stated",
                 stated,
-                Some("git"),
+                Standing::Owned("git"),
                 vec!["git.detach", "git.import", "git.lock"],
             ),
         ];
-        for (name, pushed, owner, expected) in cases {
-            let shown = Action::resolve_all(&declared(), &states(pushed), owner);
+        for (name, pushed, standing, expected) in cases {
+            let shown = Action::resolve_all(&declared(), &states(pushed), standing);
             assert_eq!(ids(&shown), expected, "{name}");
         }
     }
@@ -182,7 +207,7 @@ mod tests {
     #[test]
     fn pushed_state_sets_enabled_checked_label_tooltip_and_fills_confirm() {
         let pushed = r#"[{"id":"git.detach","enabled":false,"checked":true,"label":"Detach main","tooltip":"Held by /w","params":[["branch","main"]]}]"#;
-        let shown = Action::resolve_all(&declared(), &states(pushed), None);
+        let shown = Action::resolve_all(&declared(), &states(pushed), Standing::Unowned);
         let facts = shown.first().map(|action| {
             (
                 action.enabled,
@@ -204,7 +229,7 @@ mod tests {
 
     #[test]
     fn every_tooltip_names_its_extension() {
-        let shown = Action::resolve_all(&declared(), &[], Some("git"));
+        let shown = Action::resolve_all(&declared(), &[], Standing::Owned("git"));
         let tooltips: Vec<String> = shown.iter().map(Action::tooltip_text).collect();
         assert_eq!(tooltips, ["Import branches · Git", "Lock · Git"]);
     }

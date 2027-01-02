@@ -6,6 +6,7 @@ pub enum Visibility {
     Always,
     Owned,
     Stated,
+    Thread,
 }
 
 #[cfg(test)]
@@ -13,11 +14,12 @@ mod tests {
     use super::*;
 
     #[test]
-    fn only_always_owned_and_stated_are_read() {
+    fn only_the_declared_rules_are_read() {
         let cases = [
             ("\"always\"", Some(Visibility::Always)),
             ("\"owned\"", Some(Visibility::Owned)),
             ("\"stated\"", Some(Visibility::Stated)),
+            ("\"thread\"", Some(Visibility::Thread)),
             ("\"sometimes\"", None),
         ];
         for (json, expected) in cases {

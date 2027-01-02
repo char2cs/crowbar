@@ -11,4 +11,5 @@ pub use space_action::SpaceAction;
 pub use state::ActionState;
 pub use state::Hover;
 pub use state::Placement;
+pub use state::Standing;
 pub use state::Visibility;

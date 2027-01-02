@@ -5,6 +5,8 @@ use sidebar::{Command, Sink as _};
 use crate::shell::dialogs::modal::modal_runner::{Closing, ModalRun};
 use crate::shell::shell_view::ShellView;
 
+const GONE_TITLE: &str = "Failed to run the item";
+
 impl ShellView {
     pub(crate) fn close_pane_modal(
         &mut self,
@@ -48,12 +50,16 @@ impl ShellView {
             return;
         };
         let (row, extension) = (close.row.clone(), close.extension.clone());
+        let asked = (extension.as_str(), space.as_deref());
+        if !close.holds {
+            self.post_row_item(&command, cx);
+            return self.run_modal_then(asked, then, (window, cx));
+        }
         self.sidebar
             .update(cx, |sidebar, cx| sidebar.hide_held(&row, cx));
         if let Err(error) = self.data.commands(store::Follower::MAIN).dispatch(command) {
             return self.post_refused(&row, error.to_string(), cx);
         }
-        let asked = (extension.as_str(), space.as_deref());
         self.run_modal_then(asked, then, (window, cx));
     }
 
@@ -86,6 +92,9 @@ impl ShellView {
             return;
         };
         self.dismiss_pane_modal(window, cx);
+        if !run.holds {
+            return self.show_refusal(GONE_TITLE.to_owned(), reason, cx);
+        }
         self.sidebar.update(cx, |sidebar, cx| {
             sidebar.removal_refused(&run.row, reason, cx);
         });
@@ -109,7 +118,8 @@ mod tests {
 
     use crate::shell::dialogs::modal::modal_runner::test_support::opening;
     use crate::shell::shell_view::drive::commands::global::modal_commands::tests::{
-        click_item, open, open_pane, page, page_says, records, seeded,
+        click_item, clicked, held_run, open, open_pane, page, page_says, posted_after, records,
+        seeded,
     };
     use crate::shell::shell_view::test_support::{Opened, listed};
 
@@ -138,6 +148,28 @@ mod tests {
             page_says(&mut opened, (&page(), closing));
             assert_eq!(open_pane(&opened), None);
         }
+    }
+
+    #[gpui::test]
+    fn a_dialog_of_an_item_that_takes_nothing_away_leaves_its_row_and_posts_once(
+        cx: &mut TestAppContext
+    ) {
+        let values = serde_json::json!({"name": "feat"});
+        let (mut opened, daemon) = clicked(cx, "git.move");
+        assert_eq!(held_run(&opened), None, "the row stays");
+        assert!(open_pane(&opened).is_some(), "the dialog is open");
+        let result = ModalResult {
+            value: Some(values.clone()),
+            ..ModalResult::default()
+        };
+        let pane = open_pane(&opened).unwrap();
+        page_says(&mut opened, (&pane, Some(result)));
+        let posted = posted_after(&mut opened, &daemon, std::time::Duration::ZERO);
+        assert_eq!(posted.len(), 1, "{posted:?}");
+        assert_eq!(posted[0]["id"], "git.move");
+        assert_eq!(posted[0]["values"], values);
+        assert_eq!(posted[0].get("consent"), None);
+        assert_eq!(held_run(&opened), None, "the row still stands");
     }
 
     #[gpui::test]

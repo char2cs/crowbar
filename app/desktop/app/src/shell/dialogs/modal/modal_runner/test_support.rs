@@ -15,6 +15,7 @@ pub(crate) fn opening(
         when: when.map(str::to_owned),
         params: vec![("folder".into(), "f".into())],
         space: Some("p1".into()),
+        holds: true,
     }
 }
 

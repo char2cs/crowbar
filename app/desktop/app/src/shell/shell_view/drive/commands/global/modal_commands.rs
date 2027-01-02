@@ -145,8 +145,10 @@ impl ShellView {
         opening: &ModalOpening,
         (window, cx): (&mut Window, &mut Context<'_, Self>),
     ) {
-        self.sidebar
-            .update(cx, |sidebar, cx| sidebar.hold_for_modal(row, cx));
+        if opening.holds {
+            self.sidebar
+                .update(cx, |sidebar, cx| sidebar.hold_for_modal(row, cx));
+        }
         let page = page_of(opening);
         let Ok(pane) = page.pane_id() else {
             self.restore_held_row(row, cx);
@@ -303,8 +305,9 @@ mod tests {
         r#"{"extensions":[{"id":"git","name":"Git","modals":["#,
         r#"{"id":"discard","title":"Discard","entry":"ui/discard.html","size":"small","params":["folder"]}],"#,
         r#""actions":["#,
-        r#"{"id":"git.discard","surface":"row","placement":"hover","opens":{"modal":"discard","onClose":"git.discard-done"}},"#,
-        r#"{"id":"git.risky","surface":"row","placement":"hover","opens":{"modal":"discard","onClose":"git.discard-done","when":"work-at-risk"}},"#,
+        r#"{"id":"git.discard","surface":"row","placement":"hover","hold":true,"opens":{"modal":"discard","onClose":"git.discard-done"}},"#,
+        r#"{"id":"git.risky","surface":"row","placement":"hover","hold":true,"opens":{"modal":"discard","onClose":"git.discard-done","when":"work-at-risk"}},"#,
+        r#"{"id":"git.move","surface":"row","placement":"menu","opens":{"modal":"discard","onClose":"git.move"}},"#,
         r#"{"id":"git.import","surface":"row","placement":"hover","opens":{"newThread":{"mode":"import"}}},"#,
         r#"{"id":"git.clone","surface":"row","placement":"hover","opens":{"newThread":{"mode":"clone"}}},"#,
         r#"{"id":"git.plain","surface":"row","placement":"hover"},"#,
@@ -497,7 +500,7 @@ mod tests {
         assert_eq!(toasts(&opened), before);
     }
 
-    fn posted_after(
+    pub(super) fn posted_after(
         opened: &mut Opened,
         daemon: &FakeDaemon,
         waited: Duration,
@@ -512,7 +515,10 @@ mod tests {
             .collect()
     }
 
-    fn pruning(cx: &mut TestAppContext) -> (Opened, Arc<FakeDaemon>) {
+    pub(super) fn clicked(
+        cx: &mut TestAppContext,
+        action: &str,
+    ) -> (Opened, Arc<FakeDaemon>) {
         let daemon = FakeDaemon::shared();
         daemon.ok("POST", "/v1/ext/git/action", r#"{"value":""}"#);
         let (mut opened, _) = open_shell_to(cx, &daemon);
@@ -520,7 +526,7 @@ mod tests {
             shell.data.list_projects(&[SPACE]);
         });
         seeded(&mut opened, &records("enabled", "running"));
-        click_item(&mut opened, "git.prune");
+        click_item(&mut opened, action);
         (opened, daemon)
     }
 
@@ -528,7 +534,7 @@ mod tests {
     fn a_held_item_posts_once_with_both_consents_when_its_eight_seconds_run_out(
         cx: &mut TestAppContext
     ) {
-        let (mut opened, daemon) = pruning(cx);
+        let (mut opened, daemon) = clicked(cx, "git.prune");
         let almost = RemovalTray::DRAIN.saturating_sub(Duration::from_millis(1));
         assert_eq!(RemovalTray::DRAIN, Duration::from_secs(8));
         assert_eq!(posted_after(&mut opened, &daemon, almost).len(), 0);
@@ -542,7 +548,7 @@ mod tests {
 
     #[gpui::test]
     fn a_held_item_that_is_kept_posts_nothing(cx: &mut TestAppContext) {
-        let (mut opened, daemon) = pruning(cx);
+        let (mut opened, daemon) = clicked(cx, "git.prune");
         let shell = opened.shell.clone();
         shell.update(&mut opened.window, |shell, cx| {
             shell.restore_held_row(&RowId::from("f"), cx);
@@ -562,7 +568,7 @@ mod tests {
         opened.window.run_until_parked();
     }
 
-    fn held_run(opened: &Opened) -> Option<Command> {
+    pub(super) fn held_run(opened: &Opened) -> Option<Command> {
         opened.shell.read_with(&opened.window, |shell, cx| {
             shell.sidebar.read(cx).held_run(&RowId::from("f"))
         })
