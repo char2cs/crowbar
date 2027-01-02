@@ -15,7 +15,7 @@ interface PaneTerminalNoticesProps {
 function QueuedPrompts({ wsId, state, actions }: PaneTerminalNoticesProps) {
   const { queue, waitingCount } = state.prompts
   const cancel = () => {
-    for (const message of queue) void removeQueued(wsId, state.shownChatId, message.requestId)
+    for (const message of queue) void removeQueued(wsId, state.shownChatId, message)
   }
   return (
     <div className="flex items-center justify-between gap-3 border-t py-2 text-muted-foreground text-xs">

@@ -1,6 +1,5 @@
 import { entityOf, entityStore } from '@/core/entities/entity/entity-store'
 import { chatHostOf } from '@/lib/host/host-resolve'
-import { ApiError, isNotFoundError } from '@/lib/errors/problem/api-error'
 import { report } from '@/lib/errors/report'
 import { toastManager } from '@/lib/interaction/toast-manager'
 import {
@@ -10,70 +9,52 @@ import {
   switchToNative,
 } from '@/features/agent/api/chat/agent-chat-commands'
 import type { RetractReach } from '@/features/agent/api/chat/retract-reach'
+import type { RetractAnswer } from '@/features/agent/api/choice/retract-answer'
 import { chatStore } from '@/features/agent/stores/chat-store'
 import { clearStopping, markStopping } from '@/features/agent/stores/feed/feed-folds'
 import type { QueuedMessage } from '@/features/agent/stores/prompt/queue/queued-message'
-import type { SendingItem } from '@/features/agent/stores/item/work/sending-item'
-import {
-  answerTo,
-  dropSending,
-  failureOf,
-  sendingOf,
-} from '@/features/agent/stores/sending/prompt-sender'
+import { mintRequestId } from '@/features/agent/stores/sending/mint-request-id'
+import { answerTo, sendingOf, takeUnsent } from '@/features/agent/stores/sending/prompt-sender'
 import { isOutcomeUnknown, isRecorded } from '@/features/agent/stores/sending/sending'
 import {
   newestRetractable,
   promptSpoke,
 } from '@/features/agent/stores/sending/take-back/newest-retractable'
-import {
-  dropUnanswered,
-  holdUnanswered,
-  unansweredOf,
-} from '@/features/agent/stores/sending/unanswered/unanswered'
+import { closeOwed, notTaken } from '@/features/agent/stores/sending/take-back/not-taken'
+import { flights } from '@/features/agent/stores/sending/unanswered/flights'
+import { savedSend, saveSend } from '@/features/agent/stores/sending/unanswered/saved-sends'
 
-const CONFLICT_STATUS = 409
-const WITH_PROVIDER = 'Its provider already has this prompt'
+interface TakeBack {
+  message: QueuedMessage
+  reach: RetractReach
+  isKept: boolean
+}
 
 const isSame = (requestId: string) => (send: QueuedMessage) => send.requestId === requestId
 
-function ownSend(chatId: string, requestId: string): SendingItem | undefined {
-  return [...sendingOf(chatId), ...unansweredOf(chatId)].find(isSame(requestId))
+const sendingHere = (chatId: string, requestId: string) => sendingOf(chatId).find(isSame(requestId))
+
+function onTaken(chatId: string, requestId: string, answer: RetractAnswer): string | null {
+  const spoke = promptSpoke(chatStore.getState().feeds[chatId], requestId)
+  const isSpent = answer.state === 'interrupted' && spoke
+  const held = closeOwed(chatId, requestId)
+  return held && !isSpent ? answer.text : null
 }
 
-function letGo(chatId: string, requestId: string): void {
-  dropSending(chatId, requestId)
-  dropUnanswered(chatId, requestId)
-}
-
-async function takeBack(
-  wsId: string,
-  chatId: string,
-  { requestId, text }: QueuedMessage,
-  reach: RetractReach,
-): Promise<string | null> {
-  const own = ownSend(chatId, requestId)
+async function takeBack(wsId: string, chatId: string, asked: TakeBack): Promise<string | null> {
+  const { message, reach, isKept } = asked
+  const { requestId, text } = message
+  const before = savedSend(chatId, requestId)
+  const own = before ?? sendingHere(chatId, requestId)
+  const id = before?.takeBack?.id ?? mintRequestId()
+  saveSend(chatId, { requestId, text, wsId, ...own, takeBack: { id, isKept }, busy: true })
+  const request = { requestId, takeBack: id, reach }
   try {
-    const answer = await retractPrompt(wsId, chatId, requestId, reach)
-    letGo(chatId, requestId)
-    const spoke = promptSpoke(chatStore.getState().feeds[chatId], requestId)
-    return answer.state === 'interrupted' && spoke ? null : answer.text
+    const ask = () => retractPrompt(wsId, chatId, request)
+    return onTaken(chatId, requestId, await flights.during(requestId, ask))
   } catch (error) {
-    const isLost = isOutcomeUnknown(failureOf(error))
-    if (isLost) holdUnanswered(chatId, { requestId, text, wsId, ...own, takingBack: true })
-    if (!isNotFoundError(error)) return takeBackFailed(error)
-    letGo(chatId, requestId)
-    return own ? text : null
+    return notTaken(chatId, { requestId, before, isOwn: own !== undefined }, error)
   }
-}
-
-function takeBackFailed(error: unknown): null {
-  if (error instanceof ApiError && error.problem.code === 'prompt_with_provider') {
-    toastManager.add({ type: 'error', title: WITH_PROVIDER, description: 'Stop ends its turn.' })
-    return null
-  }
-  const conflict = error instanceof ApiError && error.status === CONFLICT_STATUS
-  if (!conflict) report(error, { action: 'Couldn’t take the prompt back' })
-  return null
 }
 
 async function takeBackOnceAnswered(
@@ -82,9 +63,10 @@ async function takeBackOnceAnswered(
   message: QueuedMessage,
 ): Promise<string | null> {
   const failure = await answerTo(message.requestId)
+  if (sendingHere(chatId, message.requestId)?.unsent) return takeUnsent(chatId, message.requestId)
   const wasRefused = failure && !isRecorded(failure) && !isOutcomeUnknown(failure)
   if (wasRefused) return null
-  return takeBack(wsId, chatId, message, 'anywhere')
+  return takeBack(wsId, chatId, { message, reach: 'anywhere', isKept: true })
 }
 
 function createTakeBacks() {
@@ -102,7 +84,7 @@ function createTakeBacks() {
     running.set(requestId, taken)
     return taken
   }
-  return { once }
+  return { once, has: (requestId: string) => running.has(requestId) }
 }
 
 const takeBacks = createTakeBacks()
@@ -112,31 +94,35 @@ export function takeOut(
   chatId: string,
   message: QueuedMessage,
 ): Promise<string | null> {
-  return takeBacks.once(message.requestId, () => takeBack(wsId, chatId, message, 'queued'))
+  return takeBacks.once(message.requestId, () =>
+    takeBack(wsId, chatId, { message, reach: 'queued', isKept: true }),
+  )
 }
 
-async function remove(wsId: string, chatId: string, requestId: string): Promise<null> {
-  try {
-    await retractPrompt(wsId, chatId, requestId, 'queued')
-  } catch (error) {
-    if (!isNotFoundError(error)) return takeBackFailed(error)
-  }
-  letGo(chatId, requestId)
-  return null
+function giveUpText(chatId: string, requestId: string): void {
+  const asked = savedSend(chatId, requestId)
+  if (!asked?.takeBack) return
+  saveSend(chatId, { ...asked, takeBack: { ...asked.takeBack, isKept: false } })
 }
 
 export function removeQueued(
   wsId: string,
   chatId: string,
-  requestId: string,
+  message: QueuedMessage,
 ): Promise<string | null> {
-  return takeBacks.once(`${requestId}:remove`, () => remove(wsId, chatId, requestId))
+  const { requestId } = message
+  if (takeBacks.has(requestId)) giveUpText(chatId, requestId)
+  return takeBacks.once(requestId, () =>
+    takeBack(wsId, chatId, { message, reach: 'queued', isKept: false }),
+  )
 }
 
 function takeHeld(wsId: string, chatId: string, held: QueuedMessage): Promise<string | null> {
   const queue = chatStore.getState().feeds[chatId]?.facts.queue ?? []
   if (queue.some(isSame(held.requestId))) return takeOut(wsId, chatId, held)
-  return takeBacks.once(held.requestId, () => takeBack(wsId, chatId, held, 'anywhere'))
+  return takeBacks.once(held.requestId, () =>
+    takeBack(wsId, chatId, { message: held, reach: 'anywhere', isKept: true }),
+  )
 }
 
 export function retractNewest(wsId: string, chatId: string): Promise<string | null> | null {

@@ -50,7 +50,7 @@ func folded(
 
 func TestRows_EachStepOfAQueueIsARowTheLedgerTakes(t *testing.T) {
 	added, addErr := queue.Add(queue.Message{RequestID: "q2", Text: "second"})
-	takenOut, withdrawErr := queue.Withdraw("q1")
+	takenOut, withdrawErr := queue.Withdraw("q1", "")
 	held, holdErr := queue.Stop(queue.Hold{Reason: "why"})
 	released, releaseErr := queue.Release()
 	tests := []rowsCase{

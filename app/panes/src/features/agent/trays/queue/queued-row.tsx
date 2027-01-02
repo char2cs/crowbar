@@ -34,7 +34,7 @@ export function QueuedRow({ wsId, chatId, message, label, onEdit, offline }: Que
         tip="Remove"
         label="Remove queued message"
         disabled={offline}
-        onClick={() => void removeQueued(wsId, chatId, message.requestId)}
+        onClick={() => void removeQueued(wsId, chatId, message)}
       >
         <XIcon size={REMOVE_ICON_PX} />
       </TrayIconButton>

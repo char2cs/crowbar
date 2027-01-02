@@ -88,6 +88,7 @@ func TestPreparesBuildTheWorldEachRouteNeeds(t *testing.T) {
 		{action: "home.thread.choice-answer", wantFields: map[string]string{"ChoiceID": "ask-1"}},
 		{action: "home.thread.compact"},
 		{action: "home.thread.retract", answers: map[string]string{"/home.thread.get": `{"data":{"working":true}}`}},
+		{action: "home.thread.unqueue", answers: map[string]string{"/home.thread.get": `{"data":{"working":true}}`}},
 		{action: "home.thread.shell-stop"},
 		{action: "home.thread.switch"},
 		{action: "home.thread.terminal-wait-answer", wantFields: map[string]string{"AnswerID": "answer-1"}},

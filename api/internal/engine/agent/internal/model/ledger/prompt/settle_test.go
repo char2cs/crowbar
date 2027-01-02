@@ -150,3 +150,14 @@ func TestSettleWrappers_YieldTheRowsOfTheDomainFunctions(t *testing.T) {
 		})
 	}
 }
+
+func TestTakeBackTurn_NamesWhoTookItBack(t *testing.T) {
+	ended, err := prompt.TakeBackTurn(ledgerturn.Turn{ID: "T1", RunnerID: "run-1"}, "tb")
+
+	require.NoError(t, err)
+	body, err := ledgerrow.DecodeBody[ledgerturn.Ended](ended)
+	require.NoError(t, err)
+	assert.Equal(t, ledgerturn.Ended{
+		Status: string(ledgerturn.StatusInterrupted), Reason: prompt.ReasonRetracted, RunnerID: "run-1", TakeBack: "tb",
+	}, body)
+}

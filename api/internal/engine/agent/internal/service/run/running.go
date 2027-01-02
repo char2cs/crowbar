@@ -3,6 +3,7 @@ package run
 import (
 	"context"
 
+	ledgerprompt "github.com/char2cs/crowbar/api/internal/domain/ledger/prompt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/compaction"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/halt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/interrupt"
@@ -21,8 +22,9 @@ type running struct {
 	prompt interface {
 		SendOrQueue(ctx context.Context, threadID, text, requestID, providerID string, chosen *selection.Chat) (submission.Submission, error)
 		ReleaseQueue(ctx context.Context, threadID string) error
-		Retract(ctx context.Context, threadID, requestID string) (retractor.Result, error)
-		Unqueue(ctx context.Context, threadID, requestID string) (retractor.Result, error)
+		Retract(ctx context.Context, threadID, requestID, takeBack string) (retractor.Result, error)
+		Unqueue(ctx context.Context, threadID, requestID, takeBack string) (retractor.Result, error)
+		Outcomes(ctx context.Context, threadID string, requestIDs []string) (map[string]ledgerprompt.Outcome, error)
 	}
 	answer     promptanswer.Responder
 	waitAnswer termanswer.Answerer
@@ -63,22 +65,35 @@ func (r running) Retract(
 	ctx context.Context,
 	threadID string,
 	requestID string,
+	takeBack string,
 ) (
 	retractor.Result,
 	error,
 ) {
-	return r.prompt.Retract(ctx, threadID, requestID)
+	return r.prompt.Retract(ctx, threadID, requestID, takeBack)
 }
 
 func (r running) Unqueue(
 	ctx context.Context,
 	threadID string,
 	requestID string,
+	takeBack string,
 ) (
 	retractor.Result,
 	error,
 ) {
-	return r.prompt.Unqueue(ctx, threadID, requestID)
+	return r.prompt.Unqueue(ctx, threadID, requestID, takeBack)
+}
+
+func (r running) Outcomes(
+	ctx context.Context,
+	threadID string,
+	requestIDs []string,
+) (
+	map[string]ledgerprompt.Outcome,
+	error,
+) {
+	return r.prompt.Outcomes(ctx, threadID, requestIDs)
 }
 
 func (r running) Answer(

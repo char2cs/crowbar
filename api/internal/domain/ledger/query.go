@@ -153,6 +153,19 @@ func (s State) MoveReady() (
 	return m, true
 }
 
+func (s State) Outcome(requestID string) prompt.Outcome {
+	if _, waits := s.queue.Of(requestID); waits {
+		return prompt.Outcome{State: prompt.FateWaiting}
+	}
+	if taken, withdrawn := s.queue.Withdrawn(requestID); withdrawn {
+		return prompt.Outcome{State: prompt.FateRetracted, TakeBack: taken.TakeBack}
+	}
+	if receipt, sent := s.Receipt(requestID); sent {
+		return receipt.Outcome()
+	}
+	return prompt.Outcome{State: prompt.FateUnknown}
+}
+
 func (s State) Queue() queue.Book { return s.queue }
 
 func (s State) QueueReady() (

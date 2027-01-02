@@ -26,6 +26,7 @@ func Provisions() map[string]prepare.Provision {
 		"home.thread.prompt":               {Settle: endTurn},
 		"thread.prompt":                    {Settle: endTurn},
 		"home.thread.resume":               {Settle: endTurn},
+		"home.thread.unqueue":              {Provider: longScript, Prepare: queueBehindTurn},
 		"home.thread.retract":              {Provider: longScript, Prepare: startLongTurn},
 		"home.thread.shell-stop":           {Provider: shellScript, Prepare: startShell},
 		"home.thread.switch":               {Provider: echoScript, Prepare: finishTurn},

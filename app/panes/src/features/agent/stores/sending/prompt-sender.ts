@@ -13,16 +13,18 @@ import {
   isOutcomeUnknown,
   isRecorded,
   isRetryable,
-  isShown,
   refusal,
   stillSending,
 } from '@/features/agent/stores/sending/sending'
 import { mintRequestId } from '@/features/agent/stores/sending/mint-request-id'
+import { flights } from '@/features/agent/stores/sending/unanswered/flights'
+import { canLeave, hasNotLeft, onWayOut } from '@/features/agent/stores/sending/unanswered/leaving'
+import { savedSend, saveSend } from '@/features/agent/stores/sending/unanswered/saved-sends'
+import { leaveOpen, recallSends } from '@/features/agent/stores/sending/unanswered/settling'
 import {
-  dropUnanswered,
-  holdUnanswered,
+  closeSend,
+  hideUnanswered,
   putBack,
-  recallUnanswered,
   unansweredOf,
 } from '@/features/agent/stores/sending/unanswered/unanswered'
 import type { SendingItem } from '@/features/agent/stores/item/work/sending-item'
@@ -75,12 +77,13 @@ export function dismissRefusal(chatId: string) {
   if (dismissed) chatStore.setState({ refused: rest })
 }
 
-function followFeeds(state: ChatStoreState, prev: ChatStoreState) {
-  if (state.feeds === prev.feeds) return
-  for (const chatId of Object.keys(state.sending)) update(chatId, (items) => items)
+function put(chatId: string, item: SendingItem) {
+  update(chatId, (items) => {
+    const isThere = items.some((sent) => sent.requestId === item.requestId)
+    if (!isThere) return [...items, item]
+    return items.map((sent) => (sent.requestId === item.requestId ? item : sent))
+  })
 }
-
-chatStore.subscribe(followFeeds)
 
 export function failureOf(error: unknown): SendFailure {
   const message = actionErrorMessage(error, String(error))
@@ -97,81 +100,163 @@ function rememberPick(chatId: string, item: SendingItem) {
 }
 
 function onAccepted(chatId: string, item: SendingItem) {
+  closeSend(chatId, item.requestId)
   if (item.again) return dropSending(chatId, item.requestId)
-  update(chatId, (items) =>
-    items.map((sent) =>
-      sent.requestId === item.requestId ? { ...sent, acked: true as const } : sent,
-    ),
-  )
+  const mine = sendingOf(chatId).find((sent) => sent.requestId === item.requestId)
+  if (mine) put(chatId, { ...mine, acked: true })
 }
 
 function onRefused(chatId: string, item: SendingItem, failure: SendFailure) {
-  const { requestId, text } = item
-  const facts = chatStore.getState().feeds[chatId]?.facts
-  const isOpen = isOutcomeUnknown(failure)
-  const hasArrived = facts !== undefined && isShown(requestId, facts)
-  if (isOpen && !hasArrived) holdUnanswered(chatId, item)
+  const { requestId, again } = item
   dropSending(chatId, requestId)
-  if (isOpen) return
-  const wasThere = item.again && failure.code === ID_IN_USE
-  if (wasThere) return
+  if (isOutcomeUnknown(failure)) return leaveOpen(chatId, requestId)
+  const wasThere = again && failure.code === ID_IN_USE
+  if (wasThere) return void closeSend(chatId, requestId)
   const { refused } = chatStore.getState()
   chatStore.setState({ refused: { ...refused, [chatId]: { failure } } })
-  if (!isRecorded(failure) && !item.retryOf) putBack(chatId, text)
+  const isStillOpen = again && !isRecorded(failure)
+  if (isStillOpen) return leaveOpen(chatId, requestId)
+  const held = closeSend(chatId, requestId)
+  const isOwed = !isRecorded(failure) && !item.retryOf
+  if (held && isOwed) putBack(chatId, held.text)
 }
 
 const isSaidInTheTray = (failure: SendFailure) =>
   isOutcomeUnknown(failure) ||
   (failure.code !== undefined && SHOWN_WITHOUT_A_TOAST.includes(failure.code))
 
-async function post(chatId: string, item: SendingItem): Answer {
+function submit(chatId: string, item: SendingItem) {
   const { wsId, text, requestId, provider = '', model, effort, retryOf } = item
   const choice = { provider, model, effort, retryOf }
+  const prompt = { wsId, id: chatId, text, clientRequestId: requestId, ...choice }
+  return flights.during(requestId, () => submitAgentPrompt(prompt))
+}
+
+function onFailed(chatId: string, item: SendingItem, error: unknown): SendFailure {
+  const failure = failureOf(error)
+  if (hasNotLeft(error)) {
+    stay(chatId, item)
+    return failure
+  }
+  onRefused(chatId, item, failure)
+  if (!isSaidInTheTray(failure)) report(error, { action: 'Couldn’t send the prompt' })
+  return failure
+}
+
+async function post(chatId: string, item: SendingItem): Answer {
   try {
-    await submitAgentPrompt({ wsId, id: chatId, text, clientRequestId: requestId, ...choice })
+    await submit(chatId, item)
     rememberPick(chatId, item)
     onAccepted(chatId, item)
     return undefined
   } catch (error) {
-    const failure = failureOf(error)
-    onRefused(chatId, item, failure)
-    if (!isSaidInTheTray(failure)) report(error, { action: 'Couldn’t send the prompt' })
-    return failure
+    return onFailed(chatId, item, error)
   }
+}
+
+const waitingIn = (chatId: string) => sendingOf(chatId).filter((item) => item.unsent)
+
+function go(chatId: string, item: SendingItem): Answer {
+  const sent = saveSend(chatId, { ...item, unsent: undefined, busy: true })
+  put(chatId, sent)
+  const answer = post(chatId, sent)
+  answers.keep(item.requestId, answer)
+  return answer
+}
+
+async function sendWaiting(chatId: string): Promise<void> {
+  const [next] = waitingIn(chatId)
+  if (!next || !canLeave(chatId)) return
+  const isStillOurs = savedSend(chatId, next.requestId) !== null
+  await (isStillOurs ? go(chatId, next) : dropSending(chatId, next.requestId))
+  if (!waitingIn(chatId).some((item) => item.requestId === next.requestId)) {
+    return sendWaiting(chatId)
+  }
+}
+
+function createWayOut() {
+  const leaving = new Set<string>()
+  let stop: (() => void) | undefined
+  async function letOut(chatId: string): Promise<void> {
+    if (leaving.has(chatId) || !canLeave(chatId)) return
+    leaving.add(chatId)
+    await sendWaiting(chatId).finally(() => leaving.delete(chatId))
+  }
+  function check(): void {
+    const chats = Object.keys(chatStore.getState().sending)
+    const waiting = chats.filter((chatId) => waitingIn(chatId).length > 0)
+    for (const chatId of waiting) void letOut(chatId)
+    if (waiting.length > 0) return
+    stop?.()
+    stop = undefined
+  }
+  function watch(): void {
+    stop ??= onWayOut(check)
+  }
+  return { letOut, watch }
+}
+
+const wayOut = createWayOut()
+
+function hold(chatId: string, item: SendingItem) {
+  put(chatId, saveSend(chatId, { ...item, unsent: true }))
+  wayOut.watch()
+}
+
+function stay(chatId: string, item: SendingItem) {
+  if (!item.again) return hold(chatId, item)
+  dropSending(chatId, item.requestId)
+  leaveOpen(chatId, item.requestId)
 }
 
 function start(chatId: string, item: SendingItem) {
   dismissRefusal(chatId)
-  update(chatId, (items) => [...items, item])
-  answers.keep(item.requestId, post(chatId, item))
+  const isNext = waitingIn(chatId).length === 0
+  if (isNext && canLeave(chatId)) return void go(chatId, item)
+  hold(chatId, item)
+}
+
+function recall(chatId: string) {
+  const unsent = recallSends(chatId)
+  if (unsent.length === 0) return
+  for (const send of unsent) put(chatId, send)
+  wayOut.watch()
+  void wayOut.letOut(chatId)
+}
+
+function followFeeds(state: ChatStoreState, prev: ChatStoreState) {
+  if (state.feeds === prev.feeds) return
+  for (const chatId of Object.keys(state.sending)) update(chatId, (items) => items)
+  for (const chatId of Object.keys(state.feeds)) if (!prev.feeds[chatId]) recall(chatId)
+}
+
+chatStore.subscribe(followFeeds)
+
+export function takeUnsent(chatId: string, requestId: string): string | null {
+  dropSending(chatId, requestId)
+  return closeSend(chatId, requestId)?.text ?? null
 }
 
 export function sendAgain(chatId: string, requestId: string): boolean {
   const send = unansweredOf(chatId).find((held) => held.requestId === requestId)
-  if (!send || send.takingBack) return false
-  start(chatId, { ...send, again: true })
-  dropUnanswered(chatId, requestId)
+  if (!send || send.takeBack) return false
+  hideUnanswered(chatId, requestId)
+  dismissRefusal(chatId)
+  void go(chatId, { ...send, again: true })
   return true
-}
-
-function sentAgain(chatId: string, isSame: (send: SendingItem) => boolean): boolean {
-  const send = unansweredOf(chatId).find((held) => !held.takingBack && isSame(held))
-  return send !== undefined && sendAgain(chatId, send.requestId)
 }
 
 export function sendPrompt(wsId: string, chatId: string, input: PromptInput): SendResult {
   const text = input.text.trim()
   const refused = refusal(text)
   if (refused !== null) return refused ? { ok: false, error: refused } : { ok: false }
-  recallUnanswered(chatId)
-  if (sentAgain(chatId, (send) => send.text === text)) return { ok: true }
   const enteredAt = new Date().toISOString()
   start(chatId, { ...input, text, wsId, requestId: mintRequestId(), enteredAt })
   return { ok: true }
 }
 
 export function retryPrompt(wsId: string, chatId: string, requestId: string) {
-  if (sentAgain(chatId, (send) => send.retryOf === requestId)) return
+  if (unansweredOf(chatId).some((send) => send.retryOf === requestId)) return
   const feed = chatStore.getState().feeds[chatId]
   const row = feed?.items.get(`p:${requestId}`)
   if (!feed || row?.kind !== 'user') return

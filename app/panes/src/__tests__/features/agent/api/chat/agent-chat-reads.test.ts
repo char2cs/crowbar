@@ -42,6 +42,16 @@ describe('agent-chat-reads', () => {
     putEntities('thread', [threadRecord({ thread: 'w1', spaceId: 'p1' })])
   })
 
+  it('asks what became of messages, and hears nothing from a daemon without the question', async () => {
+    const told = { 'r/1': { state: 'unknown' } }
+    apiFetch.mockResolvedValueOnce(told).mockRejectedValueOnce(new ApiError('no route', 404))
+    await expect(api.readPromptOutcomes('w1', 'c1', ['r/1', 'r2'])).resolves.toEqual(told)
+    await expect(api.readPromptOutcomes('w1', 'c1', ['r2'])).resolves.toBeNull()
+    expect(apiFetch.mock.calls[0]).toEqual([
+      '/v1/spaces/p1/threads/c1/prompt-outcomes?requestId=r%2F1&requestId=r2',
+    ])
+  })
+
   it('reads a payload a row names by its blob ref, and null once it is swept', async () => {
     apiFetchRaw
       .mockResolvedValueOnce(new Response('full output'))

@@ -12,6 +12,7 @@ import {
 import { fakeChannel } from '@/__tests__/__fixtures__/shell/fake-channel'
 import { setDevice } from '@/__tests__/__fixtures__/shell/set-device'
 import { sweepDraftFiles } from '@/entries/chat-pane/sweep-draft-files'
+import { saveSend, savedSends } from '@/features/agent/stores/sending/unanswered/saved-sends'
 import { PaneClient } from '@/sdk/pane/pane-client'
 import {
   changeDraftFiles,
@@ -65,6 +66,20 @@ describe('sweepDraftFiles', () => {
       await vi.waitFor(async () => expect(await left()).toEqual(THERE))
     },
   )
+
+  it('forgets the messages of threads deleted while no page was open', async () => {
+    setDevice('phone')
+    const message = { requestId: 'r1', wsId: 's1', text: 'hi', place: 1 }
+    for (const chatId of ['c1', 'c9']) saveSend(chatId, message)
+    pairRemoteHost('host-1')
+    const tellHeld = shellHolding()
+    putEntities('chat', [chatEntity({ id: 'c1' })], 'host-1')
+    markProjectsSynced('host-1')
+
+    tellHeld()
+
+    expect([savedSends('c1').length, savedSends('c9').length]).toEqual([1, 0])
+  })
 
   it('waits to hear which drafts the app still holds', async () => {
     setDevice('phone')

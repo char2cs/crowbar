@@ -66,11 +66,23 @@ func (b *Book) Settle(r ledgerrow.Row) {
 		return
 	}
 	b.advance(body.RequestID, func(p *Prompt) {
-		p.Status, p.Consumed, p.Reason = StatusSettled, body.Consumed, body.Reason
+		p.Status, p.Consumed, p.Reason, p.TakeBack = StatusSettled, body.Consumed, body.Reason, body.TakeBack
 		if body.Reason == ReasonJoinedTurn {
 			b.joined = append(b.joined, body.RequestID)
 		}
 	})
+}
+
+func (b *Book) Interrupt(
+	requestID string,
+	takeBack string,
+) {
+	p, ok := b.receipts[requestID]
+	if !ok {
+		return
+	}
+	p.Interrupted, p.TakeBack = true, takeBack
+	b.receipts[requestID] = p
 }
 
 func (b *Book) advance(

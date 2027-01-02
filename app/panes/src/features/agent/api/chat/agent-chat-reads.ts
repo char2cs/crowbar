@@ -1,11 +1,27 @@
 import { slashCatalogForWorkspace } from '@/lib/workspace/capability-url'
 import { apiFetch, apiFetchRaw } from '@/lib/api/fetch'
-import { isNotFoundError } from '@/lib/errors/problem/api-error'
+import { isMissingRouteError, isNotFoundError } from '@/lib/errors/problem/api-error'
+import type { PromptOutcome } from '@/features/agent/api/prompt/prompt-outcome'
 import { chatBaseOn, threadsBaseForWorkspace } from '@/lib/workspace/capability-url'
 import type { SlashCatalog } from '@/features/agent/api/slash-catalog'
 
 export function chatBase(wsId: string): string {
   return threadsBaseForWorkspace(wsId)
+}
+
+export async function readPromptOutcomes(
+  wsId: string,
+  chatId: string,
+  requestIds: string[],
+): Promise<Record<string, PromptOutcome> | null> {
+  const query = new URLSearchParams(requestIds.map((requestId) => ['requestId', requestId]))
+  const path = `${chatBase(wsId)}/${encodeURIComponent(chatId)}/prompt-outcomes?${query}`
+  try {
+    return await apiFetch<Record<string, PromptOutcome>>(path)
+  } catch (err) {
+    if (isMissingRouteError(err)) return null
+    throw err
+  }
 }
 
 export const TERMINAL_WAIT_TRUST = 'workspace_trust'

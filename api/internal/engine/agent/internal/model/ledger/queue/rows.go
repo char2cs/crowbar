@@ -17,11 +17,12 @@ func Add(
 
 func Withdraw(
 	requestID string,
+	takeBack string,
 ) (
 	[]row.Row,
 	error,
 ) {
-	return one(row.KindPromptSettled, prompt.Settled{RequestID: requestID, Reason: prompt.ReasonRetracted})
+	return one(row.KindPromptSettled, prompt.Settled{RequestID: requestID, Reason: prompt.ReasonRetracted, TakeBack: takeBack})
 }
 
 func Stop(
