@@ -20,11 +20,11 @@ func (s *reader) statusAction(
 		return answer.ActionResult{}, err
 	}
 	payload.Title = s.titleOf(call.ThreadID)
-	encoded, err := codec.EncodeJSON(payload)
+	encoded, err := codec.EncodeJSONText(payload)
 	if err != nil {
 		return answer.ActionResult{}, fmt.Errorf("changes: encode status: %w", err)
 	}
-	return answer.ActionResult{Value: string(encoded)}, nil
+	return answer.ActionResult{Value: encoded}, nil
 }
 
 func (s *reader) titleOf(threadID string) string {

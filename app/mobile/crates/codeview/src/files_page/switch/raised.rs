@@ -37,7 +37,7 @@ impl FilesPage {
             .left(relative(glide.value(now, motion) * share))
             .w(relative(share))
             .rounded(px(CORNERS))
-            .bg(Theme::of(window, cx).palette(Surface::Window).card())
+            .bg(Theme::of(window, cx).palette(Surface::Ground).card())
             .shadow(vec![shadow()]);
         div().absolute().inset(px(AROUND)).child(ground)
     }

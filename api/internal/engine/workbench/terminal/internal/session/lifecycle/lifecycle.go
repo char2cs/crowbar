@@ -19,16 +19,14 @@ type Lifecycle struct {
 	reg   *Registry
 	store *persist.Archive
 	reaps *Tracker
-	clock func() time.Time
 }
 
 func New(
 	reg *Registry,
 	store *persist.Archive,
 	reaps *Tracker,
-	clock func() time.Time,
 ) *Lifecycle {
-	return &Lifecycle{reg: reg, store: store, reaps: reaps, clock: clock}
+	return &Lifecycle{reg: reg, store: store, reaps: reaps}
 }
 
 func Run(
@@ -212,7 +210,6 @@ func (l *Lifecycle) Park(
 	blob []byte,
 ) {
 	ent.CWD = s.CWD()
-	ent.LastActive = l.clock()
 	l.store.SaveMeta(ctx, ent, persist.RowSuspended)
 	ent.State = entry.Suspended
 	ent.Sess.Store(nil)

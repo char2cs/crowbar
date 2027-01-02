@@ -138,6 +138,7 @@ func (f *feed) attach(
 	for _, row := range page.Rows {
 		rowFrame := subscription.RowFrame(row)
 		rowFrame.From, page.From = page.From, 0
+		rowFrame.Earlier, page.Earlier = page.Earlier, nil
 		if !emit(rowFrame) {
 			return ctx.Err()
 		}

@@ -65,23 +65,13 @@ describe('probeHost', () => {
     expect(await probeHost('h1')).toEqual({ status })
   })
 
-  it('says down when the host never answers, without waiting on the proxy’s own timeout', async () => {
-    const deadline = new AbortController()
-    const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(deadline.signal)
-    fetchMock.mockImplementation(
-      (_url: string, init?: RequestInit) =>
-        new Promise((_resolve, reject) =>
-          init?.signal?.addEventListener('abort', () =>
-            reject(new DOMException('aborted', 'AbortError')),
-          ),
-        ),
-    )
+  it('leaves it to the proxy to say when a host has fallen silent', async () => {
+    vi.spyOn(AbortSignal, 'timeout').mockReturnValue(AbortSignal.abort())
+    fetchMock.mockImplementation(async (_url: string, init?: RequestInit) => {
+      init?.signal?.throwIfAborted()
+      return health(200)
+    })
 
-    const probe = probeHost('h1')
-    deadline.abort(new DOMException('timed out', 'TimeoutError'))
-
-    expect(timeout).toHaveBeenCalledWith(5_000)
-
-    expect(await probe).toEqual({ status: 'down' })
+    expect(await probeHost('h1')).toEqual({ status: 'up' })
   })
 })

@@ -294,7 +294,10 @@ mod tests {
             opened.stand_at(Step::Scan);
             stumble_over(&mut opened, introduction, &Error::CodeRefused);
             explains(&mut opened, &Answer::Return);
+            assert_eq!(opened.label_of("camera"), "Camera");
             explains(&mut opened, &Answer::CameraRefused);
+            assert_eq!(opened.label_of("camera"), "The camera is off");
+            assert_eq!(opened.label_of("settings"), "Open Settings");
         }
     }
 }

@@ -44,7 +44,7 @@ pub(crate) fn panel(
         .justify_center()
         .gap(px(GAP))
         .p(px(PADDING))
-        .bg(theme.behind_code())
+        .bg(palette.pane_background())
         .child(title)
         .child(message)
         .child(

@@ -39,7 +39,7 @@ impl Look {
     ) -> Self {
         let theme = Theme::of(window, cx);
         Self {
-            palette: theme.palette(Surface::Window),
+            palette: theme.palette(Surface::Ground),
             text: theme.ui_family(),
             heading: theme.heading_family(),
             mono: theme.mono_family(),
@@ -134,7 +134,7 @@ mod tests {
         Theme::app(cx).with_mode(mode).install(cx);
         let id = window.window_handle().window_id();
         Theme::wear(id, SpaceLook::new(tint), cx);
-        let page = Theme::of(window, cx).palette(Surface::Window);
+        let page = Theme::of(window, cx).palette(Surface::Ground);
         (Look::of(window, cx, still()), page.pane_chrome_bg())
     }
 

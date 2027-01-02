@@ -1,5 +1,6 @@
 use crate::schema::Control;
 use crate::schema::ControlWidth;
+use crate::schema::Need;
 use crate::schema::Page;
 use crate::schema::Row;
 use crate::schema::Section;
@@ -62,6 +63,7 @@ fn density() -> Row {
         ),
         "default",
     )
+    .needing(Need::DenseRows)
 }
 
 fn filters() -> Section {

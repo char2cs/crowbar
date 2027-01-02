@@ -53,7 +53,7 @@ targets:
       - path: ../../desktop/crates/ui/assets/icons
         type: folder
         buildPhase: resources
-      - path: ../../panes/src/components/ui/spinner/spinners/syncing.svg
+      - path: ../../panes/src/components/ui/spinner/spinners
         buildPhase: resources
       - path: ../../desktop/crates/ui/assets/fonts/CalSansUI-Regular.ttf
         buildPhase: resources

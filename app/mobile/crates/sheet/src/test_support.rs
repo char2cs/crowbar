@@ -25,7 +25,7 @@ impl From<Drawing> for &'static [u8] {
 
 type Case = (&'static str, fn(&str));
 
-pub(crate) const ASKED: [Case; 18] = [
+pub(crate) const ASKED: [Case; 19] = [
     ("requests", agrees_with::<Request>),
     ("sheets", agrees_with::<Sheet>),
     ("controls", agrees_with::<Control>),
@@ -44,6 +44,7 @@ pub(crate) const ASKED: [Case; 18] = [
     ("runningTones", agrees_with::<RunningTone>),
     ("runningFonts", agrees_with::<RunningFont>),
     ("runningTiles", agrees_with::<RunningTile>),
+    ("dotPatterns", are_names),
 ];
 
 pub(crate) const ANSWERED: [Case; 7] = [
@@ -101,6 +102,12 @@ fn is_full(value: &Value) -> bool {
         Value::Array(values) => !values.is_empty() && values.iter().all(is_full),
         Value::Object(fields) => fields.values().all(is_full),
         Value::Bool(_) | Value::Number(_) => true,
+    }
+}
+
+fn are_names(name: &str) {
+    for own in listed(name) {
+        assert_eq!(read_and_written_again::<String>(&own), own);
     }
 }
 

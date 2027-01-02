@@ -53,7 +53,7 @@ mod tests {
     const SHORT: (f32, f32) = (402.0, 180.0);
 
     fn asks_a_page(opened: &Opened) -> bool {
-        opened.web.heard("scrollTo({ top: 0")
+        opened.web.heard("key: 'Home'")
     }
 
     fn offset(opened: &Opened) -> f32 {
@@ -75,6 +75,21 @@ mod tests {
     #[gpui::test]
     fn the_status_bar_leads_the_list_to_its_top(cx: &mut TestAppContext) {
         let mut opened = scrolled(cx);
+        opened.tell(TAPPED);
+        opened.settle();
+        opened.frame();
+        assert!(offset(&opened).abs() < f32::EPSILON);
+    }
+
+    #[gpui::test]
+    fn a_list_that_still_glides_is_led_to_its_top(cx: &mut TestAppContext) {
+        let mut opened = open(cx, (Route::default(), px(402.0)));
+        opened.stand_on(SHORT, (0.0, 0.0));
+        opened.fling("row inv demo", (0.0, -40.0));
+        let left = offset(&opened);
+        opened.wait(Duration::from_millis(16));
+        opened.frame();
+        assert!(offset(&opened) < left, "it glides");
         opened.tell(TAPPED);
         opened.settle();
         opened.frame();

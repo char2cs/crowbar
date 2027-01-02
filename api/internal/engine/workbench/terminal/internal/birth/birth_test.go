@@ -119,7 +119,7 @@ func newRig(
 	reg := lifecycle.NewRegistry()
 	home := t.TempDir()
 	persister := persist.New(store, home, time.Now)
-	life := lifecycle.New(reg, persister, reaps, time.Now)
+	life := lifecycle.New(reg, persister, reaps)
 	t.Cleanup(shutdownOf(life))
 	return &rig{
 		birth:     birth.New(reg, life, persister, reaps, renderer.New(), fakeThemes{}, profiles, maxSessions),

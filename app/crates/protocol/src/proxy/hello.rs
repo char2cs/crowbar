@@ -14,9 +14,21 @@ pub fn hello_target() -> String {
     format!("{HELLO_PATH}?client-revision={CLIENT_REVISION}&features={features}")
 }
 
+#[must_use]
+pub fn is_hello(target: &str) -> bool {
+    target.split('?').next() == Some(HELLO_PATH)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_the_hello_itself_is_one() {
+        assert!(is_hello(&hello_target()));
+        assert!(!is_hello("/v1/hello/again"));
+        assert!(!is_hello("/v1/health"));
+    }
 
     #[test]
     fn the_hello_names_the_revision_and_features_the_app_understands() {

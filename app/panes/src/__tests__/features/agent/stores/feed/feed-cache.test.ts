@@ -81,6 +81,15 @@ describe('feed cache', () => {
     expect(back?.items.get('p:r0')).toBeUndefined()
   })
 
+  it('still knows how many steps stood before the ones it keeps of one long turn', async () => {
+    const l = ledger()
+    const calls = Array.from({ length: MAX_ITEMS + 20 }, (_, i) => l.tool('t1', `c${i}`, 'post'))
+    saveFeed('h', 'chat-1', applyReady(applyRows(emptyFeed(), calls), 'e1'))
+    await settled()
+    const back = await loadFeed('h', 'chat-1')
+    expect(back?.earlierWork).toEqual({ steps: 20, since: calls[0]?.at })
+  })
+
   it('cuts a long chat between turns, so every kept row follows its cursor', async () => {
     const l = ledger()
     const rows = Array.from({ length: 300 }, (_, i) => [
