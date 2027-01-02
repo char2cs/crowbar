@@ -19,9 +19,10 @@ import (
 const SpaceDeleteKind = space.DeleteKind
 
 type (
-	CreateRequest     = request.Create
-	MoveFolderRequest = request.MoveFolder
-	MoveThreadRequest = request.MoveThread
+	CreateRequest        = request.Create
+	MoveFolderRequest    = request.MoveFolder
+	MoveThreadRequest    = request.MoveThread
+	ReorderFolderRequest = request.ReorderFolder
 
 	ReadFileWrite = listing.FileWrite
 	ReadFolder    = listing.Folder

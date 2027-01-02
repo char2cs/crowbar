@@ -5,6 +5,7 @@ import (
 	namingport "github.com/char2cs/crowbar/api/internal/app/flow/structure/internal/naming/port"
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure/internal/obligation"
 	obligationport "github.com/char2cs/crowbar/api/internal/app/flow/structure/internal/obligation/port"
+	"github.com/char2cs/crowbar/api/internal/app/flow/structure/internal/ordering"
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure/internal/reading"
 	relocationport "github.com/char2cs/crowbar/api/internal/app/flow/structure/internal/relocation/port"
 	removalport "github.com/char2cs/crowbar/api/internal/app/flow/structure/internal/removal/port"
@@ -20,6 +21,7 @@ type Deps struct {
 		creation.Folders
 		namingport.RenameFolders
 		relocationport.MoveFolders
+		ordering.Folders
 		removalport.DeleteFolders
 		spaceport.SpaceFolders
 		obligationport.DueFolders

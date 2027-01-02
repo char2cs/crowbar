@@ -18,6 +18,7 @@ import (
 type fakePorts struct {
 	creates []structure.CreateRequest
 	moves   []structure.MoveFolderRequest
+	orders  []structure.ReorderFolderRequest
 	tree    structure.ReadSnapshot
 }
 
@@ -63,6 +64,17 @@ func (f *fakePorts) MoveFolder(
 	return tree.Tree{}, nil
 }
 
+func (f *fakePorts) ReorderFolder(
+	_ context.Context,
+	req structure.ReorderFolderRequest,
+) (
+	tree.Tree,
+	error,
+) {
+	f.orders = append(f.orders, req)
+	return tree.Tree{}, nil
+}
+
 func (f *fakePorts) Folder(
 	context.Context,
 	string,
@@ -85,7 +97,7 @@ func (f *fakePorts) Icon(
 func TestNewEveryRoleReachesItsPort(t *testing.T) {
 	t.Parallel()
 	ports := &fakePorts{}
-	roles := folder.New(ports, ports, ports, ports, ports, ports)
+	roles := folder.New(ports, ports, ports, ports, ports, ports, ports)
 
 	_, readErr := roles.Reader.Tree(context.Background(), "s1")
 	_, createErr := roles.Writer.Create(context.Background(), writing.CreateInput{Space: "s1", ID: "n", Label: "a"})
@@ -94,8 +106,10 @@ func TestNewEveryRoleReachesItsPort(t *testing.T) {
 	require.NoError(t, readErr)
 	require.NoError(t, createErr)
 	require.NoError(t, moveErr)
+	require.NoError(t, roles.Arranger.Reorder(context.Background(), arrangement.ReorderInput{Space: "s1", ID: "n", Index: 2}))
 	assert.Len(t, ports.creates, 1)
 	assert.Equal(t, []structure.MoveFolderRequest{{Space: "s1", ID: "n"}}, ports.moves)
+	assert.Equal(t, []structure.ReorderFolderRequest{{Space: "s1", ID: "n", Index: 2}}, ports.orders)
 }
 
 func (f *fakePorts) ShownFolder(

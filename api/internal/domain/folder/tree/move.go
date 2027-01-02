@@ -36,6 +36,17 @@ func (t Tree) MoveFolder(
 	return moved.revised(t), nil
 }
 
+func (t Tree) ReorderFolder(
+	id string,
+	index int,
+	working threadview.Working,
+) (
+	reordered Tree,
+	err error,
+) {
+	return t.MoveFolder(id, t.rows.Parent(id), index, working)
+}
+
 func (t Tree) filed(
 	id string,
 	at folder.Placement,

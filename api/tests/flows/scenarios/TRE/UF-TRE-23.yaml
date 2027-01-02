@@ -1,0 +1,341 @@
+id: UF-TRE-23
+surfaces: [api]
+variants: [steady]
+given:
+  - provider: claude-echo
+  - space: main
+  - repo: {name: app, commits: 2}
+when:
+  - id: space
+    post:
+      action: space.create
+      args: {name: app, path: "${repo.app.path}"}
+      expect: {status: 201}
+    capture: {appSpace: /id}
+  - wait-for: {event: entity, scope: spaces, deadline: 30s, match: {/kind: space, /id: "${appSpace}"}}
+  - id: repo
+    post:
+      action: git.action
+      args: {actionId: git.add-repo, origin: user, spaceId: "${appSpace}", values: {path: "${repo.app.path}", name: app}}
+      expect: {status: 200}
+  - get:
+      action: home.folder.list
+      args: {projectId: "${appSpace}"}
+      expect: {status: 200}
+    capture: {repoFolder: "/folders/[parentId=<nil>]/id"}
+  - post:
+      action: thread.create
+      args:
+        projectId: "${appSpace}"
+        id: 7a120000-0000-4000-8000-000000002301
+        folder: "${repoFolder}"
+        provider: claude
+        footers: [{ext: git, submit: git.new-thread, values: {where: this-worktree}}]
+      expect: {status: 201}
+  - get-until:
+      action: operation.list
+      deadline: 30s
+      contains: {/: [{kind: thread.create, threadId: 7a120000-0000-4000-8000-000000002301, state: succeeded}]}
+  - post:
+      action: thread.create
+      args:
+        projectId: "${appSpace}"
+        id: 7a120000-0000-4000-8000-000000002302
+        folder: "${repoFolder}"
+        parentThreadId: 7a120000-0000-4000-8000-000000002301
+        provider: claude
+        footers: [{ext: git, submit: git.new-thread, values: {where: new-branch, name: feature/git}}]
+      expect: {status: 201}
+  - wait-for: {event: entity, scope: operations, deadline: 30s, match: {/data/kind: git.worktree-add, /data/threadId: 7a120000-0000-4000-8000-000000002302, /data/state: succeeded}}
+  - get-until:
+      action: operation.list
+      deadline: 30s
+      contains: {/: [{kind: thread.create, threadId: 7a120000-0000-4000-8000-000000002302, state: succeeded}]}
+  - get-until:
+      action: home.folder.list
+      args: {projectId: "${appSpace}"}
+      deadline: 30s
+      contains: {/folders: [{forThread: 7a120000-0000-4000-8000-000000002302, state: {kind: ready}}]}
+    capture: {gitFolder: "/folders/[forThread=7a120000-0000-4000-8000-000000002302]/id"}
+  - post:
+      action: thread.create
+      args:
+        projectId: "${appSpace}"
+        id: 7a120000-0000-4000-8000-000000002303
+        folder: "${repoFolder}"
+        parentThreadId: 7a120000-0000-4000-8000-000000002301
+        provider: claude
+        footers: [{ext: git, submit: git.new-thread, values: {where: this-worktree}}]
+      expect: {status: 201}
+  - get-until:
+      action: operation.list
+      deadline: 30s
+      contains: {/: [{kind: thread.create, threadId: 7a120000-0000-4000-8000-000000002303, state: succeeded}]}
+  - post:
+      action: thread.create
+      args:
+        projectId: "${appSpace}"
+        id: 7a120000-0000-4000-8000-000000002304
+        folder: "${repoFolder}"
+        parentThreadId: 7a120000-0000-4000-8000-000000002301
+        provider: claude
+        footers: [{ext: git, submit: git.new-thread, values: {where: new-branch, name: feature/twin}}]
+      expect: {status: 201}
+  - wait-for: {event: entity, scope: operations, deadline: 30s, match: {/data/kind: git.worktree-add, /data/threadId: 7a120000-0000-4000-8000-000000002304, /data/state: succeeded}}
+  - get-until:
+      action: operation.list
+      deadline: 30s
+      contains: {/: [{kind: thread.create, threadId: 7a120000-0000-4000-8000-000000002304, state: succeeded}]}
+  - get-until:
+      action: home.folder.list
+      args: {projectId: "${appSpace}"}
+      deadline: 30s
+      contains: {/folders: [{forThread: 7a120000-0000-4000-8000-000000002304, state: {kind: ready}}]}
+    capture: {twinFolder: "/folders/[forThread=7a120000-0000-4000-8000-000000002304]/id"}
+  - post:
+      action: home.folder.create
+      args: {projectId: "${appSpace}", name: Notes, parentId: "${gitFolder}"}
+      expect: {status: 201}
+    capture: {notes: /id}
+  - post:
+      action: thread.create
+      args:
+        projectId: "${appSpace}"
+        id: 7a120000-0000-4000-8000-000000002305
+        folder: "${gitFolder}"
+        parentThreadId: 7a120000-0000-4000-8000-000000002302
+        provider: claude
+        footers: [{ext: git, submit: git.new-thread, values: {where: this-worktree}}]
+      expect: {status: 201}
+  - get-until:
+      action: operation.list
+      deadline: 30s
+      contains: {/: [{kind: thread.create, threadId: 7a120000-0000-4000-8000-000000002305, state: succeeded}]}
+  - post:
+      action: thread.create
+      args:
+        projectId: "${appSpace}"
+        id: 7a120000-0000-4000-8000-000000002306
+        folder: "${gitFolder}"
+        parentThreadId: 7a120000-0000-4000-8000-000000002302
+        provider: claude
+        footers: [{ext: git, submit: git.new-thread, values: {where: new-branch, name: feature/deep}}]
+      expect: {status: 201}
+  - wait-for: {event: entity, scope: operations, deadline: 30s, match: {/data/kind: git.worktree-add, /data/threadId: 7a120000-0000-4000-8000-000000002306, /data/state: succeeded}}
+  - get-until:
+      action: operation.list
+      deadline: 30s
+      contains: {/: [{kind: thread.create, threadId: 7a120000-0000-4000-8000-000000002306, state: succeeded}]}
+  - get-until:
+      action: home.folder.list
+      args: {projectId: "${appSpace}"}
+      deadline: 30s
+      contains: {/folders: [{forThread: 7a120000-0000-4000-8000-000000002306, state: {kind: ready}}]}
+    capture: {deepFolder: "/folders/[forThread=7a120000-0000-4000-8000-000000002306]/id"}
+  - post:
+      action: thread.placement
+      args: {projectId: "${appSpace}", id: 7a120000-0000-4000-8000-000000002303, requestId: 7a120000-0000-4000-8000-b00000002301, parentId: 7a120000-0000-4000-8000-000000002301, order: 0}
+      expect: {status: 200}
+  - post:
+      action: home.folder.update
+      args: {projectId: "${appSpace}", folderId: "${gitFolder}", order: 1}
+      expect: {status: 200}
+  - get:
+      action: home.folder.list
+      args: {projectId: "${appSpace}"}
+      expect:
+        status: 200
+        "/threads/[thread=7a120000-0000-4000-8000-000000002303]/folderId": "${repoFolder}"
+        "/threads/[thread=7a120000-0000-4000-8000-000000002303]/parentThreadId": 7a120000-0000-4000-8000-000000002301
+        "/threads/[thread=7a120000-0000-4000-8000-000000002303]/order": 0
+        "/folders/[forThread=7a120000-0000-4000-8000-000000002302]/parentId": "${repoFolder}"
+        "/folders/[forThread=7a120000-0000-4000-8000-000000002302]/parentThreadId": 7a120000-0000-4000-8000-000000002301
+        "/folders/[forThread=7a120000-0000-4000-8000-000000002302]/order": 1
+        "/folders/[forThread=7a120000-0000-4000-8000-000000002304]/parentId": "${repoFolder}"
+        "/folders/[forThread=7a120000-0000-4000-8000-000000002304]/parentThreadId": 7a120000-0000-4000-8000-000000002301
+        "/folders/[forThread=7a120000-0000-4000-8000-000000002304]/order": 2
+  - post:
+      action: home.folder.update
+      args: {projectId: "${appSpace}", folderId: "${gitFolder}", order: 0}
+      expect: {status: 200}
+  - get:
+      action: home.folder.list
+      args: {projectId: "${appSpace}"}
+      expect:
+        status: 200
+        "/folders/[forThread=7a120000-0000-4000-8000-000000002302]/parentId": "${repoFolder}"
+        "/folders/[forThread=7a120000-0000-4000-8000-000000002302]/parentThreadId": 7a120000-0000-4000-8000-000000002301
+        "/folders/[forThread=7a120000-0000-4000-8000-000000002302]/order": 0
+        "/threads/[thread=7a120000-0000-4000-8000-000000002303]/folderId": "${repoFolder}"
+        "/threads/[thread=7a120000-0000-4000-8000-000000002303]/parentThreadId": 7a120000-0000-4000-8000-000000002301
+        "/threads/[thread=7a120000-0000-4000-8000-000000002303]/order": 1
+        "/folders/[forThread=7a120000-0000-4000-8000-000000002304]/parentId": "${repoFolder}"
+        "/folders/[forThread=7a120000-0000-4000-8000-000000002304]/parentThreadId": 7a120000-0000-4000-8000-000000002301
+        "/folders/[forThread=7a120000-0000-4000-8000-000000002304]/order": 2
+  - post:
+      action: home.folder.update
+      args: {projectId: "${appSpace}", folderId: "${gitFolder}", order: 2}
+      expect: {status: 200}
+  - get:
+      action: home.folder.list
+      args: {projectId: "${appSpace}"}
+      expect:
+        status: 200
+        "/threads/[thread=7a120000-0000-4000-8000-000000002303]/folderId": "${repoFolder}"
+        "/threads/[thread=7a120000-0000-4000-8000-000000002303]/parentThreadId": 7a120000-0000-4000-8000-000000002301
+        "/threads/[thread=7a120000-0000-4000-8000-000000002303]/order": 0
+        "/folders/[forThread=7a120000-0000-4000-8000-000000002304]/parentId": "${repoFolder}"
+        "/folders/[forThread=7a120000-0000-4000-8000-000000002304]/parentThreadId": 7a120000-0000-4000-8000-000000002301
+        "/folders/[forThread=7a120000-0000-4000-8000-000000002304]/order": 1
+        "/folders/[forThread=7a120000-0000-4000-8000-000000002302]/parentId": "${repoFolder}"
+        "/folders/[forThread=7a120000-0000-4000-8000-000000002302]/parentThreadId": 7a120000-0000-4000-8000-000000002301
+        "/folders/[forThread=7a120000-0000-4000-8000-000000002302]/order": 2
+  - post:
+      action: home.folder.update
+      args: {projectId: "${appSpace}", folderId: "${twinFolder}", order: 0}
+      expect: {status: 200}
+  - get:
+      action: home.folder.list
+      args: {projectId: "${appSpace}"}
+      expect:
+        status: 200
+        "/folders/[forThread=7a120000-0000-4000-8000-000000002304]/parentId": "${repoFolder}"
+        "/folders/[forThread=7a120000-0000-4000-8000-000000002304]/parentThreadId": 7a120000-0000-4000-8000-000000002301
+        "/folders/[forThread=7a120000-0000-4000-8000-000000002304]/order": 0
+        "/threads/[thread=7a120000-0000-4000-8000-000000002303]/folderId": "${repoFolder}"
+        "/threads/[thread=7a120000-0000-4000-8000-000000002303]/parentThreadId": 7a120000-0000-4000-8000-000000002301
+        "/threads/[thread=7a120000-0000-4000-8000-000000002303]/order": 1
+        "/folders/[forThread=7a120000-0000-4000-8000-000000002302]/parentId": "${repoFolder}"
+        "/folders/[forThread=7a120000-0000-4000-8000-000000002302]/parentThreadId": 7a120000-0000-4000-8000-000000002301
+        "/folders/[forThread=7a120000-0000-4000-8000-000000002302]/order": 2
+  - post:
+      action: thread.placement
+      args: {projectId: "${appSpace}", id: 7a120000-0000-4000-8000-000000002303, requestId: 7a120000-0000-4000-8000-b00000002302, parentId: 7a120000-0000-4000-8000-000000002301, order: 2}
+      expect: {status: 200}
+  - get:
+      action: home.folder.list
+      args: {projectId: "${appSpace}"}
+      expect:
+        status: 200
+        "/folders/[forThread=7a120000-0000-4000-8000-000000002304]/parentId": "${repoFolder}"
+        "/folders/[forThread=7a120000-0000-4000-8000-000000002304]/parentThreadId": 7a120000-0000-4000-8000-000000002301
+        "/folders/[forThread=7a120000-0000-4000-8000-000000002304]/order": 0
+        "/folders/[forThread=7a120000-0000-4000-8000-000000002302]/parentId": "${repoFolder}"
+        "/folders/[forThread=7a120000-0000-4000-8000-000000002302]/parentThreadId": 7a120000-0000-4000-8000-000000002301
+        "/folders/[forThread=7a120000-0000-4000-8000-000000002302]/order": 1
+        "/threads/[thread=7a120000-0000-4000-8000-000000002303]/folderId": "${repoFolder}"
+        "/threads/[thread=7a120000-0000-4000-8000-000000002303]/parentThreadId": 7a120000-0000-4000-8000-000000002301
+        "/threads/[thread=7a120000-0000-4000-8000-000000002303]/order": 2
+  - post:
+      action: thread.placement
+      args: {projectId: "${appSpace}", id: 7a120000-0000-4000-8000-000000002305, requestId: 7a120000-0000-4000-8000-b00000002303, parentId: 7a120000-0000-4000-8000-000000002302, order: 0}
+      expect: {status: 200}
+  - post:
+      action: home.folder.update
+      args: {projectId: "${appSpace}", folderId: "${notes}", order: 1}
+      expect: {status: 200}
+  - get:
+      action: home.folder.list
+      args: {projectId: "${appSpace}"}
+      expect:
+        status: 200
+        "/folders/[forThread=7a120000-0000-4000-8000-000000002304]/parentId": "${repoFolder}"
+        "/folders/[forThread=7a120000-0000-4000-8000-000000002304]/parentThreadId": 7a120000-0000-4000-8000-000000002301
+        "/folders/[forThread=7a120000-0000-4000-8000-000000002304]/order": 0
+        "/folders/[forThread=7a120000-0000-4000-8000-000000002302]/parentId": "${repoFolder}"
+        "/folders/[forThread=7a120000-0000-4000-8000-000000002302]/parentThreadId": 7a120000-0000-4000-8000-000000002301
+        "/folders/[forThread=7a120000-0000-4000-8000-000000002302]/order": 1
+        "/threads/[thread=7a120000-0000-4000-8000-000000002303]/folderId": "${repoFolder}"
+        "/threads/[thread=7a120000-0000-4000-8000-000000002303]/parentThreadId": 7a120000-0000-4000-8000-000000002301
+        "/threads/[thread=7a120000-0000-4000-8000-000000002303]/order": 2
+        "/threads/[thread=7a120000-0000-4000-8000-000000002305]/folderId": "${gitFolder}"
+        "/threads/[thread=7a120000-0000-4000-8000-000000002305]/parentThreadId": 7a120000-0000-4000-8000-000000002302
+        "/threads/[thread=7a120000-0000-4000-8000-000000002305]/order": 0
+        "/folders/[owner=user]/parentId": "${gitFolder}"
+        "/folders/[owner=user]/parentThreadId": null
+        "/folders/[owner=user]/order": 1
+        "/folders/[forThread=7a120000-0000-4000-8000-000000002306]/parentId": "${gitFolder}"
+        "/folders/[forThread=7a120000-0000-4000-8000-000000002306]/parentThreadId": 7a120000-0000-4000-8000-000000002302
+        "/folders/[forThread=7a120000-0000-4000-8000-000000002306]/order": 2
+  - post:
+      action: home.folder.update
+      args: {projectId: "${appSpace}", folderId: "${deepFolder}", order: 0}
+      expect: {status: 200}
+  - get:
+      action: home.folder.list
+      args: {projectId: "${appSpace}"}
+      expect:
+        status: 200
+        "/folders/[forThread=7a120000-0000-4000-8000-000000002304]/parentId": "${repoFolder}"
+        "/folders/[forThread=7a120000-0000-4000-8000-000000002304]/parentThreadId": 7a120000-0000-4000-8000-000000002301
+        "/folders/[forThread=7a120000-0000-4000-8000-000000002304]/order": 0
+        "/folders/[forThread=7a120000-0000-4000-8000-000000002302]/parentId": "${repoFolder}"
+        "/folders/[forThread=7a120000-0000-4000-8000-000000002302]/parentThreadId": 7a120000-0000-4000-8000-000000002301
+        "/folders/[forThread=7a120000-0000-4000-8000-000000002302]/order": 1
+        "/threads/[thread=7a120000-0000-4000-8000-000000002303]/folderId": "${repoFolder}"
+        "/threads/[thread=7a120000-0000-4000-8000-000000002303]/parentThreadId": 7a120000-0000-4000-8000-000000002301
+        "/threads/[thread=7a120000-0000-4000-8000-000000002303]/order": 2
+        "/folders/[forThread=7a120000-0000-4000-8000-000000002306]/parentId": "${gitFolder}"
+        "/folders/[forThread=7a120000-0000-4000-8000-000000002306]/parentThreadId": 7a120000-0000-4000-8000-000000002302
+        "/folders/[forThread=7a120000-0000-4000-8000-000000002306]/order": 0
+        "/threads/[thread=7a120000-0000-4000-8000-000000002305]/folderId": "${gitFolder}"
+        "/threads/[thread=7a120000-0000-4000-8000-000000002305]/parentThreadId": 7a120000-0000-4000-8000-000000002302
+        "/threads/[thread=7a120000-0000-4000-8000-000000002305]/order": 1
+        "/folders/[owner=user]/parentId": "${gitFolder}"
+        "/folders/[owner=user]/parentThreadId": null
+        "/folders/[owner=user]/order": 2
+  - post:
+      action: home.folder.update
+      args: {projectId: "${appSpace}", folderId: "${notes}", order: 0}
+      expect: {status: 200}
+  - get:
+      action: home.folder.list
+      args: {projectId: "${appSpace}"}
+      expect:
+        status: 200
+        "/folders/[forThread=7a120000-0000-4000-8000-000000002304]/parentId": "${repoFolder}"
+        "/folders/[forThread=7a120000-0000-4000-8000-000000002304]/parentThreadId": 7a120000-0000-4000-8000-000000002301
+        "/folders/[forThread=7a120000-0000-4000-8000-000000002304]/order": 0
+        "/folders/[forThread=7a120000-0000-4000-8000-000000002302]/parentId": "${repoFolder}"
+        "/folders/[forThread=7a120000-0000-4000-8000-000000002302]/parentThreadId": 7a120000-0000-4000-8000-000000002301
+        "/folders/[forThread=7a120000-0000-4000-8000-000000002302]/order": 1
+        "/threads/[thread=7a120000-0000-4000-8000-000000002303]/folderId": "${repoFolder}"
+        "/threads/[thread=7a120000-0000-4000-8000-000000002303]/parentThreadId": 7a120000-0000-4000-8000-000000002301
+        "/threads/[thread=7a120000-0000-4000-8000-000000002303]/order": 2
+        "/folders/[owner=user]/parentId": "${gitFolder}"
+        "/folders/[owner=user]/parentThreadId": null
+        "/folders/[owner=user]/order": 0
+        "/folders/[forThread=7a120000-0000-4000-8000-000000002306]/parentId": "${gitFolder}"
+        "/folders/[forThread=7a120000-0000-4000-8000-000000002306]/parentThreadId": 7a120000-0000-4000-8000-000000002302
+        "/folders/[forThread=7a120000-0000-4000-8000-000000002306]/order": 1
+        "/threads/[thread=7a120000-0000-4000-8000-000000002305]/folderId": "${gitFolder}"
+        "/threads/[thread=7a120000-0000-4000-8000-000000002305]/parentThreadId": 7a120000-0000-4000-8000-000000002302
+        "/threads/[thread=7a120000-0000-4000-8000-000000002305]/order": 2
+  - post:
+      action: home.folder.update
+      args: {projectId: "${appSpace}", folderId: "${deepFolder}", order: 2}
+      expect: {status: 200}
+then:
+  - get:
+      action: home.folder.list
+      args: {projectId: "${appSpace}"}
+      expect:
+        status: 200
+        "/folders/[forThread=7a120000-0000-4000-8000-000000002304]/parentId": "${repoFolder}"
+        "/folders/[forThread=7a120000-0000-4000-8000-000000002304]/parentThreadId": 7a120000-0000-4000-8000-000000002301
+        "/folders/[forThread=7a120000-0000-4000-8000-000000002304]/order": 0
+        "/folders/[forThread=7a120000-0000-4000-8000-000000002302]/parentId": "${repoFolder}"
+        "/folders/[forThread=7a120000-0000-4000-8000-000000002302]/parentThreadId": 7a120000-0000-4000-8000-000000002301
+        "/folders/[forThread=7a120000-0000-4000-8000-000000002302]/order": 1
+        "/threads/[thread=7a120000-0000-4000-8000-000000002303]/folderId": "${repoFolder}"
+        "/threads/[thread=7a120000-0000-4000-8000-000000002303]/parentThreadId": 7a120000-0000-4000-8000-000000002301
+        "/threads/[thread=7a120000-0000-4000-8000-000000002303]/order": 2
+        "/folders/[owner=user]/parentId": "${gitFolder}"
+        "/folders/[owner=user]/parentThreadId": null
+        "/folders/[owner=user]/order": 0
+        "/threads/[thread=7a120000-0000-4000-8000-000000002305]/folderId": "${gitFolder}"
+        "/threads/[thread=7a120000-0000-4000-8000-000000002305]/parentThreadId": 7a120000-0000-4000-8000-000000002302
+        "/threads/[thread=7a120000-0000-4000-8000-000000002305]/order": 1
+        "/folders/[forThread=7a120000-0000-4000-8000-000000002306]/parentId": "${gitFolder}"
+        "/folders/[forThread=7a120000-0000-4000-8000-000000002306]/parentThreadId": 7a120000-0000-4000-8000-000000002302
+        "/folders/[forThread=7a120000-0000-4000-8000-000000002306]/order": 2

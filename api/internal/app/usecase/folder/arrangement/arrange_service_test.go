@@ -32,6 +32,22 @@ func (f *fakeMoves) MoveFolder(
 	return tree.Tree{}, f.err
 }
 
+type fakeOrders struct {
+	requests []structure.ReorderFolderRequest
+	err      error
+}
+
+func (f *fakeOrders) ReorderFolder(
+	_ context.Context,
+	req structure.ReorderFolderRequest,
+) (
+	tree.Tree,
+	error,
+) {
+	f.requests = append(f.requests, req)
+	return tree.Tree{}, f.err
+}
+
 type fakeDeletes struct {
 	deleted []string
 	err     error
@@ -72,10 +88,43 @@ func TestMove(t *testing.T) {
 			t.Parallel()
 			moves := &fakeMoves{err: tc.fail}
 
-			err := arrangement.New(moves, &fakeDeletes{}).Move(context.Background(), tc.in)
+			err := arrangement.New(moves, &fakeOrders{}, &fakeDeletes{}).Move(context.Background(), tc.in)
 
 			require.ErrorIs(t, err, tc.want)
 			assert.Equal(t, tc.sent, moves.requests)
+		})
+	}
+}
+
+func TestReorder(t *testing.T) {
+	t.Parallel()
+	tests := []struct {
+		name string
+		in   arrangement.ReorderInput
+		fail error
+		want error
+		sent []structure.ReorderFolderRequest
+	}{
+		{
+			name: "reorders", in: arrangement.ReorderInput{Space: "s1", ID: "a", Index: 3},
+			sent: []structure.ReorderFolderRequest{{Space: "s1", ID: "a", Index: 3}},
+		},
+		{name: "id required", in: arrangement.ReorderInput{Space: "s1"}, want: folderargument.ErrIDRequired},
+		{name: "index negative", in: arrangement.ReorderInput{Space: "s1", ID: "a", Index: -2}, want: folderargument.ErrIndexInvalid},
+		{
+			name: "flow refuses", in: arrangement.ReorderInput{Space: "s1", ID: "a"}, fail: errBoom, want: errBoom,
+			sent: []structure.ReorderFolderRequest{{Space: "s1", ID: "a"}},
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			orders := &fakeOrders{err: tc.fail}
+
+			err := arrangement.New(&fakeMoves{}, orders, &fakeDeletes{}).Reorder(context.Background(), tc.in)
+
+			require.ErrorIs(t, err, tc.want)
+			assert.Equal(t, tc.sent, orders.requests)
 		})
 	}
 }
@@ -100,7 +149,7 @@ func TestDelete(t *testing.T) {
 			t.Parallel()
 			deletes := &fakeDeletes{err: tc.fail}
 
-			err := arrangement.New(&fakeMoves{}, deletes).Delete(context.Background(), tc.space, tc.id)
+			err := arrangement.New(&fakeMoves{}, &fakeOrders{}, deletes).Delete(context.Background(), tc.space, tc.id)
 
 			require.ErrorIs(t, err, tc.wantErr)
 			assert.Equal(t, tc.wantDeleted, deletes.deleted)

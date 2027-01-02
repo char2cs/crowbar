@@ -102,6 +102,13 @@ func (f *fakeEngine) Move(
 	return f.moveErr
 }
 
+func (f *fakeEngine) Reorder(
+	context.Context,
+	arrangement.ReorderInput,
+) error {
+	return f.moveErr
+}
+
 func (f *fakeEngine) Delete(
 	_ context.Context,
 	space string,

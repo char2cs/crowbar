@@ -376,6 +376,68 @@ func TestRegression_AWorktreeMovesUnderAThread(t *testing.T) {
 	}
 }
 
+func TestRegression_AReorderKeepsTheParentOfTheRow(t *testing.T) {
+	tests := []struct {
+		name       string
+		id         string
+		index      int
+		wantFolder string
+		wantAbove  thread.ID
+		wantLevel  []string
+	}{
+		{"a worktree up below a plain thread", "wt-git", 0, "dev", "talk", []string{"wt-git", "note", "twin"}},
+		{"a worktree down below a plain thread", "wt-git", 2, "dev", "talk", []string{"note", "twin", "wt-git"}},
+		{"a worktree below a worktree thread", "wt-lone", 0, "wt-git", "git", []string{"wt-lone", "guest", "helper", "pile"}},
+		{"a user folder below a worktree thread", "pile", 1, "wt-git", "", []string{"guest", "pile", "helper", "wt-lone"}},
+		{"a worktree in its branch", "bare", 0, "dev", "", []string{"bare", "talk", "aside", "drawer"}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			current := besideGit(t)
+			level := rowAbove(tc.wantFolder, tc.wantAbove)
+
+			got, err := current.ReorderFolder(tc.id, tc.index, workingSet{})
+
+			require.NoError(t, err)
+			moved, _ := got.Folder(tc.id)
+			assert.Equal(t, tc.wantFolder, moved.Parent)
+			assert.Equal(t, tc.wantAbove, got.ParentThread(tc.id))
+			assert.Equal(t, tc.wantLevel, ids(got.Children(level)))
+		})
+	}
+}
+
+func TestReorderFolder_RefusesAnUnknownRow(t *testing.T) {
+	_, err := branches(t).ReorderFolder("nowhere", 0, workingSet{})
+
+	requireCode(t, problem.NotFound, err)
+}
+
+func rowAbove(
+	folderID string,
+	above thread.ID,
+) string {
+	if above != "" {
+		return above.String()
+	}
+	return folderID
+}
+
+func besideGit(
+	t *testing.T,
+) tree.Tree {
+	t.Helper()
+	current := withFolder(t, branches(t), "pile", "wt-git", userOwner)
+	for _, id := range []thread.ID{"note", "twin"} {
+		grown, err := current.InsertThread(id, folder.Placement{Folder: "dev", ParentThread: "talk"}, endOfLevel)
+		require.NoError(t, err)
+		current = grown
+	}
+	current, err := current.MoveFolder("wt-lone", "git", endOfLevel, workingSet{})
+	require.NoError(t, err)
+	return current
+}
+
 func TestRegression_ANewParentThreadAloneRaisesTheRevision(t *testing.T) {
 	current, err := branches(t).MoveFolder("wt-git", "aside", 0, workingSet{})
 	require.NoError(t, err)

@@ -11,12 +11,13 @@ func New(
 	creates writing.Creates,
 	renames writing.Renames,
 	moves arrangement.Moves,
+	orders arrangement.Orders,
 	deletes arrangement.Deletes,
 	icons reading.Icons,
 ) Usecase {
 	return Usecase{
 		Reader:   reading.New(reads, icons),
 		Writer:   writing.New(creates, renames),
-		Arranger: arrangement.New(moves, deletes),
+		Arranger: arrangement.New(moves, orders, deletes),
 	}
 }

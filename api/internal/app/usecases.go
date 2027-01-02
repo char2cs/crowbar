@@ -70,7 +70,7 @@ func newUsecases(
 	)
 	cases.SpaceReader, cases.SpaceCreator, cases.SpaceEditor, cases.SpaceIcons, cases.SpaceRemover = spaces.Reader, spaces.Creator, spaces.Editor, spaces.Icons, spaces.Remover
 	cases.Folders = folderusecase.New(flows.Structure.Read, flows.Structure.Create, flows.Structure.Rename, flows.Structure.Move,
-		flows.Structure.Delete, repos.Folder)
+		flows.Structure.Order, flows.Structure.Delete, repos.Folder)
 	cases.Threads = threadusecase.New(threadPorts(in, flows))
 	cases.Providers = providerusecase.New(in.Engines.Agents.Providers, in.Engines.Agents.Providers, in.Engines.Agents.Providers,
 		in.Engines.Agents.Providers, in.Engines.Agents.Descriptors, in.Engines.Agents.Providers)

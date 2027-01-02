@@ -13,7 +13,6 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/api/route/resource/folder/internal/editing"
 	"github.com/char2cs/crowbar/api/internal/app/model/folderview"
-	"github.com/char2cs/crowbar/api/internal/app/model/spaceview"
 	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/folder"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/folder/arrangement"
 	domainread "github.com/char2cs/crowbar/api/internal/app/usecase/folder/reading"
@@ -28,6 +27,7 @@ type fakeEngine struct {
 	creates   int
 	renamed   []string
 	moved     []arrangement.MoveInput
+	reordered []arrangement.ReorderInput
 	deleted   []string
 	retried   []string
 	treeErr   error
@@ -105,6 +105,14 @@ func (f *fakeEngine) Move(
 	return f.moveErr
 }
 
+func (f *fakeEngine) Reorder(
+	_ context.Context,
+	in arrangement.ReorderInput,
+) error {
+	f.reordered = append(f.reordered, in)
+	return f.moveErr
+}
+
 func (f *fakeEngine) Delete(
 	_ context.Context,
 	space string,
@@ -151,10 +159,6 @@ func serve(
 	return rec
 }
 
-func placed() domainread.Snapshot {
-	return domainread.Snapshot{Tree: spaceview.Tree{Folders: []folderview.View{{ID: "f1", Parent: "home"}}}}
-}
-
 func TestPatchAnswers(t *testing.T) {
 	tests := []struct {
 		name       string
@@ -164,6 +168,7 @@ func TestPatchAnswers(t *testing.T) {
 		wantBody   string
 		wantRename []string
 		wantMoves  []arrangement.MoveInput
+		wantOrders []arrangement.ReorderInput
 	}{
 		{
 			name:       "rename only",
@@ -188,11 +193,11 @@ func TestPatchAnswers(t *testing.T) {
 			wantMoves:  []arrangement.MoveInput{{Space: "s1", ID: "f1", Index: math.MaxInt32}},
 		},
 		{
-			name:       "reorder keeps the current parent",
-			body:       `{"order":0}`,
-			fake:       &fakeEngine{snapshot: placed()},
+			name:       "reorder names no parent",
+			body:       `{"order":2}`,
+			fake:       &fakeEngine{},
 			wantStatus: http.StatusOK,
-			wantMoves:  []arrangement.MoveInput{{Space: "s1", ID: "f1", Parent: "home", Index: 0}},
+			wantOrders: []arrangement.ReorderInput{{Space: "s1", ID: "f1", Index: 2}},
 		},
 		{
 			name:       "rename and move together",
@@ -205,8 +210,9 @@ func TestPatchAnswers(t *testing.T) {
 		{
 			name:       "reorder of an unknown folder is not found",
 			body:       `{"order":0}`,
-			fake:       &fakeEngine{},
+			fake:       &fakeEngine{moveErr: problem.ErrNotFound},
 			wantStatus: http.StatusNotFound,
+			wantOrders: []arrangement.ReorderInput{{Space: "s1", ID: "f1"}},
 		},
 		{
 			name:       "empty patch is refused",
@@ -236,12 +242,6 @@ func TestPatchAnswers(t *testing.T) {
 			wantBody:   "git: Read-only: this branch is locked",
 			wantMoves:  []arrangement.MoveInput{{Space: "s1", ID: "f1", Parent: "other", Index: 0}},
 		},
-		{
-			name:       "tree read failure on reorder is reported",
-			body:       `{"order":0}`,
-			fake:       &fakeEngine{treeErr: problem.ErrUnavailable},
-			wantStatus: http.StatusServiceUnavailable,
-		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -250,6 +250,7 @@ func TestPatchAnswers(t *testing.T) {
 			require.Contains(t, rec.Body.String(), tt.wantBody)
 			require.Equal(t, tt.wantRename, tt.fake.renamed)
 			require.Equal(t, tt.wantMoves, tt.fake.moved)
+			require.Equal(t, tt.wantOrders, tt.fake.reordered)
 		})
 	}
 }
