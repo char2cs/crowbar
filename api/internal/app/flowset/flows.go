@@ -37,8 +37,8 @@ func New(
 	flows = &Flows{Lifecycle: life}
 	life.flows = flows
 	flows.Extension = newExtension(in)
-	flows.Structure = newStructure(in)
+	flows.Structure = newStructure(in, life.background)
 	flows.Newthread = newNewthread(in, life.background)
-	flows.Reconcile = newReconcile(in, flows.Structure, flows.Newthread)
+	flows.Reconcile = newReconcile(in, flows.Structure, flows.Newthread, life.background)
 	return flows
 }

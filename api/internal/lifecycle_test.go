@@ -34,7 +34,6 @@ import (
 	operationcall "github.com/char2cs/crowbar/api/internal/domain/operation/call"
 	"github.com/char2cs/crowbar/api/internal/domain/operation/fact"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
-	"github.com/char2cs/crowbar/api/internal/internal/silent"
 	"github.com/char2cs/crowbar/api/internal/internal/stack"
 	"github.com/char2cs/crowbar/api/internal/option"
 	"github.com/char2cs/crowbar/api/internal/testutil"
@@ -62,9 +61,9 @@ func TestRegression_Run_StopsWithoutAnErrorWhileAConnectionHasSentNothing(t *tes
 	require.NoError(t, err)
 	t.Cleanup(c.Close)
 	address := strings.TrimPrefix(c.Address(), "tcp://")
-	silent, err := (&net.Dialer{}).DialContext(t.Context(), "tcp", address)
+	quiet, err := (&net.Dialer{}).DialContext(t.Context(), "tcp", address)
 	require.NoError(t, err)
-	t.Cleanup(func() { _ = silent.Close() })
+	t.Cleanup(func() { _ = quiet.Close() })
 	_, answered := dialAndRequest(t, address, "/")
 	resp, err := http.ReadResponse(answered, nil)
 	require.NoError(t, err)
@@ -74,8 +73,8 @@ func TestRegression_Run_StopsWithoutAnErrorWhileAConnectionHasSentNothing(t *tes
 
 	require.NoError(t, c.Run(ctx))
 
-	require.NoError(t, silent.SetReadDeadline(time.Now().Add(10*time.Second)))
-	_, err = silent.Read(make([]byte, 1))
+	require.NoError(t, quiet.SetReadDeadline(time.Now().Add(10*time.Second)))
+	_, err = quiet.Read(make([]byte, 1))
 	assert.ErrorIs(t, err, io.EOF, "the silent connection must be closed")
 }
 
@@ -564,7 +563,7 @@ func newServing(
 	c = &Container{
 		exposure:  exposure.New(exposure.Config{}),
 		server:    server,
-		silent:    silent.Watch(server),
+		silent:    watchSilent(server),
 		listeners: listeners,
 		serveErr:  make(chan error, len(listeners)+1),
 		hooks:     hooks,

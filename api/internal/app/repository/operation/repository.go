@@ -19,6 +19,7 @@ type Repository struct {
 	Starter    Starter
 	Progressor Progressor
 	Settler    Settler
+	Concluder  Concluder
 	Dismisser  Dismisser
 	Pending    *query.Pending
 	Agent      *command.Agent
@@ -58,6 +59,7 @@ func New(
 		Starter:    operations,
 		Progressor: operations,
 		Settler:    operations,
+		Concluder:  operations,
 		Dismisser:  operations,
 		Pending:    query.NewPending(rows),
 		Agent:      command.NewAgent(rows, ticker),
