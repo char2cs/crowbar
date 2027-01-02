@@ -1,4 +1,5 @@
 use stage::{Page, PagePlace, Scene, Sides};
+use webview::CardSide;
 
 const CORNER: f32 = 52.0;
 const HAIRLINE: f32 = 1.0;
@@ -16,6 +17,7 @@ pub(crate) struct Seen {
     pub(crate) to: f32,
     pub(crate) body: (f32, f32),
     pub(crate) round: (f32, f32),
+    pub(crate) under: Option<CardSide>,
 }
 
 impl Seen {
@@ -32,6 +34,7 @@ impl Seen {
             to: place.x + place.width,
             body: (place.x + line, place.x + place.width),
             round: (0.0, 0.0),
+            under: None,
         }
     }
 
@@ -39,7 +42,7 @@ impl Seen {
         mut self,
         (screen, files): (f32, Option<f32>),
     ) -> Self {
-        let is_card = matches!(self.page, Page::Thread | Page::Code) && self.width >= screen;
+        let is_card = self.page != Page::Files && self.width >= screen;
         if !is_card {
             return self;
         }
@@ -47,6 +50,10 @@ impl Seen {
         let files = files.filter(|_| self.page == Page::Code);
         self.round.1 = files.map_or_default(|files| radius(-self.x / files));
         self
+    }
+
+    pub(crate) fn is_card(&self) -> bool {
+        self.round != (0.0, 0.0)
     }
 
     fn within(
@@ -70,10 +77,12 @@ impl Seen {
             return self;
         }
         if from <= self.from {
+            self.under = above.is_card().then_some(CardSide::Left);
             self.from = to - above.round.1;
             self.body.0 = to;
             return self;
         }
+        self.under = above.is_card().then_some(CardSide::Right);
         self.to = from + above.round.0;
         self.body.1 = from;
         self
@@ -222,5 +231,60 @@ mod tests {
         }
         let code = Seen::of(&place(Page::Code, -352.0, 402.0)).rounded((402.0, Some(352.0)));
         assert_eq!(code.round, (0.0, CORNER));
+    }
+
+    type Look = (Page, (f32, f32), Option<CardSide>);
+    type Pushed<'a> = ((Page, f32), (Gesture, f32), &'a [Look]);
+
+    fn looks(
+        stage: &mut Stage,
+        slide: (Gesture, f32),
+        width: f32,
+    ) -> Vec<Look> {
+        let moment = Moment {
+            now: Instant::now(),
+            room: width.into(),
+            motion: Motion::Full,
+        };
+        stage.begin(slide.0, moment);
+        stage.follow(slide.1, moment);
+        let seen = Seen::from_bottom_to_top(&stage.scene(moment), width);
+        let looks = seen.iter().map(|seen| (seen.page, seen.round, seen.under));
+        looks.collect()
+    }
+
+    #[test]
+    fn a_page_that_is_pushed_or_lies_over_another_is_a_card() {
+        use Page::{Code, Files, Thread, Threads};
+        const LEFT: (f32, f32) = (CORNER, 0.0);
+        const FLAT: (f32, f32) = (0.0, 0.0);
+        let under = Some(CardSide::Right);
+        let cases: [Pushed<'_>; 4] = [
+            (
+                (Threads, 402.0),
+                (Gesture::Strip, 88.0),
+                &[(Threads, LEFT, None)],
+            ),
+            ((Threads, 834.0), (Gesture::Strip, 88.0), &[]),
+            (
+                (Threads, 402.0),
+                (DEEPER, -200.0),
+                &[(Threads, FLAT, under), (Thread, LEFT, None)],
+            ),
+            (
+                (Code, 402.0),
+                (DEEPER, -201.0),
+                &[
+                    (Files, FLAT, Some(CardSide::Left)),
+                    (Code, (0.0, CORNER), None),
+                ],
+            ),
+        ];
+        for ((page, width), slide, want) in cases {
+            let mut stage = Stage::resting(page, 0, width);
+            let mut found = looks(&mut stage, slide, width);
+            found.retain(|(_, round, under)| width < 800.0 || *round != FLAT || under.is_some());
+            assert_eq!(found, want, "{page:?} {slide:?}");
+        }
     }
 }

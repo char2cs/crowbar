@@ -3,7 +3,7 @@ use panehost::{ExtensionView, PaneDisplay, PaneHost};
 use protocol::{ExtensionId, HostId, PaneId, WishAnchor};
 use sheet::Frame;
 use stage::Page;
-use webview::{Handle, Touches};
+use webview::{CardSide, Handle, Touches};
 
 use crate::workspace::Workspace;
 use crate::workspace::pane::page::pages::Cover;
@@ -27,6 +27,15 @@ impl Workspace {
         touches: Touches,
     ) {
         self.pages.cover_on(page).1 = touches;
+        self.cover_again();
+    }
+
+    pub fn lie_under_a_card(
+        &mut self,
+        page: Page,
+        side: Option<CardSide>,
+    ) {
+        self.pages.cover_on(page).2 = side;
         self.cover_again();
     }
 
@@ -126,9 +135,10 @@ impl Workspace {
 
 fn cover(
     handle: &Handle,
-    (shade, touches): Cover,
+    (shade, touches, side): Cover,
 ) -> webview::Result<()> {
     handle.darken(shade)?;
+    handle.lie_under_a_card(side)?;
     handle.set_touches(touches)
 }
 
@@ -206,14 +216,15 @@ mod tests {
         screen.show_tab(&name);
         let view = screen.view_of(&web);
         assert!(view.is_some(), "a web page");
-        screen.cover(Page::Code, (0.2, Touches::LetThrough));
-        let covered = (Some(0.2), Some(Touches::LetThrough));
+        let right = Some(CardSide::Right);
+        screen.cover(Page::Code, (0.2, Touches::LetThrough, right));
+        let covered = (Some(0.2), Some(Touches::LetThrough), Some(right));
         assert_eq!(screen.cover_of(&web), covered);
         screen.show_tab("two.rs");
-        screen.cover(Page::Code, (0.0, Touches::Taken));
+        screen.cover(Page::Code, (0.0, Touches::Taken, None));
         screen.show_tab(&name);
         assert_eq!(screen.view_of(&web), view, "the same page");
-        let free = (Some(0.0), Some(Touches::Taken));
+        let free = (Some(0.0), Some(Touches::Taken), Some(None));
         assert_eq!(screen.cover_of(&web), free);
     }
 }

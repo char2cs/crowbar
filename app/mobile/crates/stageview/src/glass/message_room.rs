@@ -2,8 +2,7 @@ use gpui::{App, Window};
 use sheet::Frame;
 use stage::Page;
 
-use crate::glass::header_place::SIDE;
-use crate::page::drawing::bar::middle_of_the_bar;
+use crate::page::drawing::bar::end_of_the_bar;
 use crate::stage_view::StageView;
 
 impl StageView {
@@ -32,8 +31,7 @@ impl StageView {
         cx: &App,
     ) -> Frame {
         let (screen, safe) = (window.viewport_size(), self.safe_area(window));
-        let middle = f32::from(self.top(window)) + middle_of_the_bar(window, cx);
-        let under = middle + SIDE / 2.0;
+        let under = f32::from(self.top(window)) + end_of_the_bar(window, cx);
         Frame {
             x: safe.left.into(),
             y: under,
@@ -78,7 +76,7 @@ mod tests {
     #[gpui::test]
     fn a_message_on_one_page_begins_under_the_grown_header(cx: &mut TestAppContext) {
         let mut opened = open_between(cx, (Page::Thread, px(402.0)), between(0.0, 0.0));
-        for (scale, under) in [(1.0, 50.0), (3.0, 106.0)] {
+        for (scale, under) in [(1.0, 50.0), (3.0, 162.0)] {
             opened
                 .window
                 .update(|_, cx| Theme::app(cx).with_text_scale(scale).install(cx));

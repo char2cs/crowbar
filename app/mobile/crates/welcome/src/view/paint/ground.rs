@@ -34,7 +34,7 @@ impl Ground {
         theme: &Theme,
         (plain, colors): (f32, f32),
     ) -> Vec<AnyElement> {
-        let page = theme.palette(Surface::Window).pane_chrome_bg();
+        let page = theme.palette(Surface::Window).pane_background();
         let whole = |share: f32| div().absolute().inset_0().opacity(share);
         let sheets = [
             (colors, whole(colors).child(self.colors.clone())),

@@ -139,4 +139,37 @@ mod tests {
             Some("extension-notes")
         );
     }
+
+    #[gpui::test]
+    fn what_ios_draws_wears_the_space_that_is_shown(cx: &mut TestAppContext) {
+        let mut opened = at_home(cx);
+        let plain = opened.accent();
+        assert!(plain.is_some());
+        assert!(opened.swipe((-300.0, 0.0)));
+        opened.change();
+        let website = opened.accent();
+        assert_ne!(website, plain, "another space");
+        assert!(opened.swipe((300.0, 0.0)));
+        opened.change();
+        assert_eq!(opened.accent(), plain, "and back");
+        opened.open_the_hosts();
+        opened.press_part("rail-theme");
+        opened.tell(ANOTHER_THEME);
+        let tried = opened.accent();
+        assert_ne!(tried, plain, "while it is chosen");
+        opened.tell(r#"{"kind":"pickSwatch","swatch":4}"#);
+        assert_ne!(opened.accent(), tried, "and the next one at once");
+    }
+
+    #[gpui::test]
+    fn what_ios_draws_follows_a_theme_from_the_desktop(cx: &mut TestAppContext) {
+        let mut opened = at_home(cx);
+        let plain = opened.accent();
+        let said = opened.looks();
+        opened.settle();
+        assert_eq!(opened.looks(), said, "nothing has changed");
+        opened.paint("inv");
+        assert_ne!(opened.accent(), plain);
+        assert_eq!(opened.looks(), said + 1);
+    }
 }

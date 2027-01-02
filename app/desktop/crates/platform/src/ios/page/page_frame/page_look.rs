@@ -5,7 +5,8 @@ use objc2_ui_kit::{
     UIScrollViewContentInsetAdjustmentBehavior, UIView,
 };
 
-use crate::intent::touches::Touches;
+use crate::intent::page::card_side::CardSide;
+use crate::intent::page::touches::Touches;
 use crate::ios::page::page_frame::PageFrame;
 use crate::macos::apple::first_in_tree;
 
@@ -17,6 +18,13 @@ impl PageFrame {
         amount: f32,
     ) {
         self.shade.setAlpha(f64::from(amount.clamp(0.0, 1.0)));
+    }
+
+    pub fn lie_under_a_card(
+        &self,
+        side: Option<CardSide>,
+    ) {
+        self.card.fall(side, self.seen.bounds().size.width);
     }
 
     pub fn set_touches(
@@ -84,7 +92,7 @@ fn scroller_in(view: &UIView) -> Option<Retained<UIScrollView>> {
 
 #[cfg(test)]
 mod tests {
-    use crate::intent::touches::Touches;
+    use crate::intent::page::touches::Touches;
     use crate::ios::page::page_frame::PageFrame;
     use crate::ios::page::test_support::parentless;
 

@@ -73,7 +73,8 @@ impl View {
     ) {
         let is_known = self.filming.was_asked_again();
         self.filming.refuse();
-        let is_waiting = self.journey.step() == Step::Scan && self.meeting.computer.is_none();
+        let is_unmet = self.meeting.computer.is_none() && self.meeting.trouble.is_none();
+        let is_waiting = self.journey.step() == Step::Scan && is_unmet;
         let goes_on = is_waiting && !is_known && self.ending == Ending::Open;
         if goes_on {
             self.type_address(cx);

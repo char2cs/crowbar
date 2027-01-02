@@ -9,7 +9,7 @@ use gpui::{
 };
 use platform::KeyboardKind;
 use settings::{FakeBackend, Read as _, Write as _};
-use sheet::{Alert, Answer, Capsule, GlassButton, Request, Scheme};
+use sheet::{Alert, Answer, Capsule, Color, GlassButton, Request, Scheme};
 use sidebar::{Command, DemoShell, HostState, Sink as _};
 use stage::Page;
 use stageview::SafeArea;
@@ -624,6 +624,27 @@ impl Opened {
     pub(crate) fn scheme(&self) -> Option<Scheme> {
         self.spoken.last(|said| match said {
             Request::Look { scheme, .. } => Some(*scheme),
+            _ => None,
+        })
+    }
+
+    pub(crate) fn paint(
+        &mut self,
+        space: &'static str,
+    ) {
+        self.desk.painted.set(space);
+        self.change();
+    }
+
+    pub(crate) fn looks(&self) -> usize {
+        self.spoken
+            .all(|said| matches!(said, Request::Look { .. }).then_some(()))
+            .len()
+    }
+
+    pub(crate) fn accent(&self) -> Option<Color> {
+        self.spoken.last(|said| match said {
+            Request::Look { colors, .. } => Some(colors.accent),
             _ => None,
         })
     }

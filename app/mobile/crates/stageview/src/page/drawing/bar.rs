@@ -76,6 +76,13 @@ pub(crate) fn middle_of_the_bar(
     f32::from(height(window, cx)) / 2.0
 }
 
+pub(crate) fn end_of_the_bar(
+    window: &Window,
+    cx: &App,
+) -> f32 {
+    f32::from(height(window, cx)) - (HEIGHT - SIDE) * HALF
+}
+
 fn room(
     face: Face,
     aside: f32,

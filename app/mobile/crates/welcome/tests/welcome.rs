@@ -15,7 +15,7 @@ use gpui::TestAppContext;
 use protocol::HostId;
 use sheet::{Alert, Answer, Frame, Request};
 use tokio::sync::mpsc::unbounded_channel;
-use transport::{Endpoint, fingerprint_of};
+use transport::{Endpoint, PairingLink, fingerprint_of};
 use welcome::{Event, Start};
 
 use crate::computer::{NOT_NOW, RIGHT, SILENT, USED, computer};
@@ -32,7 +32,7 @@ const PLUS: Frame = Frame {
 const CONNECTED: &str = "Studio Mac is connected";
 const REVOKED: &str = "/v1/clients/c1";
 const PAIR: &str = "/v1/pair";
-const NEW_CODE: &str = "It may be mistyped or too old. Get a new one on the computer.";
+const NEW_CODE: &str = "It was used already, or its time ran out. For a new one, open Settings on the computer, then Devices, and press Add a device. No screen there? Run crowbar pair.";
 const LOOKING: &str = "Scan the code";
 const TURNED_AWAY: &str = "The computer turned this device away. Wait a moment, then try again.";
 const SLEEPS: &str = "It may be asleep, on another network, or have device connections off. Check it, then try again.";
@@ -170,7 +170,7 @@ const FAILURES: [Failure; 4] = [
     Failure {
         addresses: &[Address::Right],
         code: USED,
-        title: "That code didn\u{2019}t work",
+        title: "That code can\u{2019}t be used any more",
         note: NEW_CODE,
         ways: &["type"],
     },
@@ -382,7 +382,9 @@ fn follow(
     walk: &mut Walk<'_>,
     link: &str,
 ) {
-    walk.open_link(link);
+    if let Ok(link) = PairingLink::parse(link) {
+        walk.open_link(link);
+    }
     say(walk, "Connect");
 }
 
@@ -419,17 +421,18 @@ async fn only_a_scanned_code_may_bring_a_new_key(cx: &mut TestAppContext) {
 #[ignore = "real-infra: fake computers on loopback TLS sockets"]
 async fn a_link_from_outside_asks_before_it_connects(cx: &mut TestAppContext) {
     let town = Town::open(computer()).unwrap();
-    let text = scanned(&town, &[Address::Right], RIGHT);
     let link = town.street.link(&[Address::Right], RIGHT).unwrap();
-    let mut refused = Walk::begin(Start::Link { link: link.clone() }, &town, cx).unwrap();
+    let mut refused = Walk::begin(Start::Link, &town, cx).unwrap();
+    refused.open_link(link.clone());
     say(&mut refused, "Cancel");
     assert!(refused.has_closed());
     assert!(town.street.right.requests().is_empty(), "nothing was sent");
-    let mut walk = Walk::begin(Start::Link { link }, &town, cx).unwrap();
+    let mut walk = Walk::begin(Start::Link, &town, cx).unwrap();
+    walk.open_link(link.clone());
     say(&mut walk, "Connect");
     walk.until_label("title", CONNECTED).await;
     let mut opened = Walk::begin(Start::First, &town, cx).unwrap();
-    opened.open_link(&text);
+    opened.open_link(link);
     say(&mut opened, "Connect");
     opened.until_label("title", CONNECTED).await;
     assert_eq!(town.known().len(), 1, "it is the same computer");

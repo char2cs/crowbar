@@ -4,6 +4,12 @@
     --finger-row: max(var(--finger), calc(16px * 1.618 * var(--app-ui-scale, 1)));
   }
 
+  html body:has(.dc-root),
+  main .rv-root,
+  main .dc-root {
+    background: none;
+  }
+
   main
     :is(
       .rv-button,

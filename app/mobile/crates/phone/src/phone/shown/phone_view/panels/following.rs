@@ -1,4 +1,4 @@
-use gpui::Context;
+use gpui::{Context, Window};
 use gradient::SpaceTheme;
 use sidebar::ProjectId;
 use stageview::RailButton;
@@ -28,11 +28,13 @@ impl PhoneView {
 
     pub(crate) fn blend_the_spaces(
         &self,
+        window: &Window,
         cx: &mut Context<'_, Self>,
     ) {
         let blend = self.threads.read(cx).space_blend();
         let blend = blend.map(|(ends, come)| (ends.map(|space| self.theme_of(Some(&space))), come));
-        self.stage.update(cx, |stage, cx| stage.blend(blend, cx));
+        self.stage
+            .update(cx, |stage, cx| stage.blend(blend, window, cx));
     }
 
     fn theme_of(
@@ -78,14 +80,14 @@ mod tests {
         const AT: &str = r#"{"kind":"slide","at":{"x":200,"y":300},"travelled":{"x":-150,"y":0},"speed":{"x":0,"y":0},"phase":"#;
         const ASKS: &str = r#"{"kind":"findSwipe","at":{"x":200,"y":300},"movement":{"x":-12,"y":0},"across":{"before":0,"after":0},"along":{"before":0,"after":0}}"#;
         let mut opened = at_home(cx);
-        let ground = opened.ground();
+        let ground = opened.page_ground();
         assert!(ground.is_some());
         assert!(opened.ear.asked(ASKS).is_some());
         opened.tell(&format!(r#"{AT}"began"}}"#));
         opened.tell(&format!(r#"{AT}"moved"}}"#));
-        assert_ne!(opened.ground(), ground);
+        assert_ne!(opened.page_ground(), ground);
         opened.tell(&format!(r#"{AT}"cancelled"}}"#));
         opened.settle();
-        assert_eq!(opened.ground(), ground);
+        assert_eq!(opened.page_ground(), ground);
     }
 }
