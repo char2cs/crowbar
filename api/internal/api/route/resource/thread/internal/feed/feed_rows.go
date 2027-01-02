@@ -38,7 +38,9 @@ func rows(
 			response.Fail(c, err)
 			return
 		}
-		response.WriteQueryOK(c, feedRowsBody{Rows: page.Rows, From: page.From, More: page.From > 0})
+		response.WriteQueryOK(c, feedRowsBody{
+			Rows: page.Rows, From: page.From, More: page.From > 0, Earlier: page.Earlier,
+		})
 	}
 }
 

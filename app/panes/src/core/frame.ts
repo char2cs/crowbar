@@ -1,5 +1,10 @@
 import type { Problem } from '@/lib/errors/problem/problem'
 
+interface EarlierSteps {
+  steps: number
+  since: string
+}
+
 export type Frame =
   | { t: 'ready'; epoch: string }
   | {
@@ -12,7 +17,7 @@ export type Frame =
       gone?: true
     }
   | { t: 'synced'; scope: string; seq?: number }
-  | { t: 'row'; scope: string; row: Record<string, unknown>; from?: number }
+  | { t: 'row'; scope: string; row: Record<string, unknown>; from?: number; earlier?: EarlierSteps }
   | { t: 'delta'; scope: string; delta: Record<string, unknown> }
   | { t: 'signal'; scope: string; kind: string; id?: string; data?: unknown }
   | {

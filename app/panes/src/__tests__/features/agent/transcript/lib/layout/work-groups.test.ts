@@ -5,7 +5,11 @@ import type { ReasoningItem } from '@/features/agent/stores/item/dialogue/reason
 import type { ToolItem } from '@/features/agent/stores/item/work/tool-item'
 import type { TranscriptItem } from '@/features/agent/stores/item/transcript-item'
 import { toolFamily } from '@/features/agent/transcript/lib/tool-family'
-import { workedSeconds, workRows } from '@/features/agent/transcript/lib/layout/work-groups'
+import {
+  workAhead,
+  workedSeconds,
+  workRows,
+} from '@/features/agent/transcript/lib/layout/work-groups'
 
 let n = 0
 function tool(
@@ -163,6 +167,34 @@ describe('workRows', () => {
     const asked = { ...tool({ kind: 'plan', name: 'ExitPlanMode' }), askId: 'q1' }
     const answered = { ...tool({ kind: 'plan', name: 'ExitPlanMode' }), askNote: 'Allowed' }
     expect(rowsOf([asked, answered])).toEqual([{ id: asked.id }, { id: answered.id }])
+  })
+})
+
+describe('the work before the first loaded row', () => {
+  const before = { steps: 70, since: at(1) }
+  const list = [
+    { ...tool({ kind: 'read' }), at: at(5) },
+    { ...tool({ kind: 'read' }), at: at(6) },
+    text('m1'),
+    { ...tool({ kind: 'read' }), at: at(8) },
+    tool({ kind: 'read' }),
+  ]
+  const all = ids(list)
+  const items = ItemMap.of(list)
+
+  it('belongs to the first block alone', () => {
+    const rows = workRows(all, items, null, undefined, before)
+    expect(rows.map((row) => row.before)).toEqual([before, undefined, undefined])
+  })
+
+  it.each([
+    [0, before],
+    [1, { steps: 71, since: at(1) }],
+    [2, undefined],
+    [3, undefined],
+    [4, { steps: 1, since: at(8) }],
+  ])('grows by what is cut off at %i', (cut, want) => {
+    expect(workAhead(all, items, cut, before)).toEqual(want)
   })
 })
 
