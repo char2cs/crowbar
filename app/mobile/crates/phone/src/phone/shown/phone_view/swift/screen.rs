@@ -21,7 +21,7 @@ impl PhoneView {
         &self,
         cx: &App,
     ) -> Screen {
-        if let Some(arrival) = &self.arrival {
+        if let Some(arrival) = self.shown_arrival(cx) {
             return Screen::Arrival(arrival.step(cx));
         }
         if self.dialog.is_some() {

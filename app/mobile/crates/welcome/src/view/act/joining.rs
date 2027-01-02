@@ -127,10 +127,10 @@ impl View {
         cx: &mut Context<'_, Self>,
     ) {
         tracing::warn!(%error, "connecting to a computer failed");
-        let trouble = Trouble::of(error);
+        let trouble = self.meeting.trouble_from(error);
         self.meeting.fail(trouble);
         match (self.journey.step(), trouble) {
-            (Step::Scan, Trouble::CodeRefused) => self.look_again(cx),
+            (Step::Scan, Trouble::LinkSpent) => self.look_again(cx),
             (Step::Code, Trouble::CodeRefused) => self.clear_code(cx),
             (Step::Code, Trouble::AnotherComputer) => self.doubt_address(cx),
             _ => {},
@@ -180,10 +180,11 @@ async fn listen<T>(
 mod tests {
     use gpui::TestAppContext;
     use sheet::{Answer, Request};
+    use transport::PairingLink;
 
     use super::*;
     use crate::meeting::computer::Computer;
-    use crate::view::test_support::opened::Opened;
+    use crate::view::test_support::opened::{LINK, Opened};
 
     const NETWORK: &str =
         "Crowbar may not use the local network. Allow it in iOS Settings, then try again.";
@@ -203,6 +204,14 @@ mod tests {
             endpoint: "studio-mac.local:3737".into(),
             fingerprint: String::new(),
         };
+        stumble_over(opened, introduction, error);
+    }
+
+    fn stumble_over(
+        opened: &mut Opened<'_>,
+        introduction: Introduction,
+        error: &Error,
+    ) {
         opened.change(|view, cx| {
             view.meeting.computer = Some(Computer::known_by(introduction));
             view.stumble(error, cx);
@@ -262,14 +271,30 @@ mod tests {
         );
     }
 
-    #[gpui::test]
-    fn after_a_used_code_one_can_type_when_the_camera_goes_away(cx: &mut TestAppContext) {
-        let mut opened = Opened::first(cx);
-        opened.stand_at(Step::Scan);
-        stumble(&mut opened, &Error::CodeRefused);
-        assert!(!opened.shows("address"));
-        opened.answer(&Answer::CameraRefused);
+    const SPENT: &str = "That code can\u{2019}t be used any more";
+    const WHY: &str = "It was used already, or its time ran out. For a new one, open Settings on the computer, then Devices, and press Add a device. No screen there? Run crowbar pair.";
+
+    fn explains(
+        opened: &mut Opened<'_>,
+        answer: &Answer,
+    ) {
+        opened.answer(answer);
         opened.settle();
-        assert!(opened.shows("address"), "the way by typing is open");
+        assert_eq!(opened.label_of("title"), SPENT, "{answer:?}");
+        assert_eq!(opened.label_of("note"), WHY, "{answer:?}");
+        assert!(opened.shows("type"), "the way by typing is open");
+    }
+
+    #[gpui::test]
+    fn a_spent_link_is_explained_with_the_camera_and_without_it(cx: &mut TestAppContext) {
+        let link = Box::new(PairingLink::parse(LINK).unwrap());
+        let scanned = Introduction::Scanned(link.clone());
+        for introduction in [Introduction::Sent(link), scanned] {
+            let mut opened = Opened::first(cx);
+            opened.stand_at(Step::Scan);
+            stumble_over(&mut opened, introduction, &Error::CodeRefused);
+            explains(&mut opened, &Answer::Return);
+            explains(&mut opened, &Answer::CameraRefused);
+        }
     }
 }

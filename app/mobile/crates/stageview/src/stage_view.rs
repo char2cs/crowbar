@@ -111,7 +111,8 @@ impl StageView {
         self.cover.clone()
     }
 
-    pub(crate) fn is_covered(&self) -> bool {
+    #[must_use]
+    pub fn is_covered(&self) -> bool {
         self.cover.is_some()
     }
 

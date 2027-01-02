@@ -12,7 +12,7 @@ impl PhoneView {
         cx: &mut Context<'_, Self>,
     ) {
         window.blur(cx);
-        let is_free = self.arrival.is_none();
+        let is_free = self.shown_arrival(cx).is_none();
         let page = is_free.then(|| self.stage.read(cx).stage().opened());
         self.work
             .desk
