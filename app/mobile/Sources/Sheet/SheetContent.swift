@@ -22,6 +22,13 @@ enum SheetContent: Decodable, Equatable {
     }
   }
 
+  func changesItsHeight(from before: Self) -> Bool {
+    guard case .theme(let old) = before, case .theme(let new) = self else {
+      return style == .fitting
+    }
+    return (old.colors == nil) != (new.colors == nil)
+  }
+
   init(from decoder: any Decoder) throws {
     self = try Self.variants.read(decoder)
   }

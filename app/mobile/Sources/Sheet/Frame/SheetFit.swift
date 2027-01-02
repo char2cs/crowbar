@@ -3,7 +3,6 @@ import UIKit
 
 @MainActor
 struct SheetFit {
-  private static let margins: CGFloat = 16
   private static let widest: CGFloat = 500
 
   let view: SheetView
@@ -19,7 +18,7 @@ struct SheetFit {
     let measured = UIHostingController(rootView: content)
     measured.safeAreaRegions = []
     let room = CGSize(
-      width: min(width - Self.margins, Self.widest),
+      width: min(width, Self.widest),
       height: .greatestFiniteMagnitude
     )
     return measured.sizeThatFits(in: room).height.rounded(.up)
