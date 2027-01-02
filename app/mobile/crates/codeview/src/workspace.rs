@@ -29,7 +29,7 @@ use crate::workspace::pane::page::pages::Pages;
 use crate::workspace::part::choices::Choices;
 use crate::workspace::part::event::Event;
 use crate::workspace::part::folder::Folder;
-use crate::workspace::part::parts::{Parts, Reaches};
+use crate::workspace::part::parts::{Parts, Standings};
 use crate::workspace::part::section::Section;
 use crate::workspace::part::thread::Thread;
 use crate::workspace::question::questions::Questions;
@@ -62,7 +62,7 @@ pub struct Workspace {
     pub(crate) folder: Rc<dyn Folder>,
     pub(crate) work: Rc<dyn FolderWork>,
     pub(crate) staged: Option<FileClipboard>,
-    pub(crate) is_online: Reaches,
+    pub(crate) standing: Standings,
     pub(crate) toasts: Entity<ToastQueue>,
     pub(crate) choices: Choices,
     pub(crate) rows: Frames,
@@ -111,7 +111,7 @@ impl Workspace {
             folder: parts.folder,
             work: parts.work,
             staged: None,
-            is_online: parts.is_online,
+            standing: parts.standing,
             toasts: parts.toasts,
             choices,
             rows: Frames::default(),

@@ -33,7 +33,7 @@ impl CodePage {
         if let Some(terminal) = terminal {
             return self.around(terminal.into_any_element());
         }
-        if self.workspace.read(cx).is_out_of_reach(&pane) {
+        if self.workspace.read(cx).cannot_load(&pane) {
             return self.out_of_reach(window, cx);
         }
         let file = self.workspace.update(cx, |workspace, cx| {

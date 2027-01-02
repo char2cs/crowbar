@@ -6,6 +6,7 @@ use serde_json::{Map, Value};
 use ui::{ToastContent, ToastKind};
 
 use crate::workspace::Workspace;
+use crate::workspace::pane::document::saving::standing::Standing;
 use crate::workspace::part::trouble::Trouble as _;
 
 const WAITS: &str = "savesWhenBack";
@@ -64,7 +65,7 @@ impl Workspace {
         pane: &PaneId,
     ) -> bool {
         let chat = chat_of_pane(self.layout(), pane);
-        chat.is_some_and(|chat| (self.is_online)(&chat))
+        chat.is_some_and(|chat| (self.standing)(&chat) == Standing::Online)
     }
 
     pub(crate) fn stop_waiting(
