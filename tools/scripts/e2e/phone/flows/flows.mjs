@@ -11,7 +11,6 @@ import network from './endure/network.mjs'
 import crowd from './fit/crowd.mjs'
 import keyboard from './fit/keyboard.mjs'
 import settings from './fit/settings.mjs'
-import turning from './fit/turning.mjs'
 import wear from './fit/wear.mjs'
 import folders from './walk/folders.mjs'
 import hold from './walk/hold.mjs'
@@ -47,7 +46,6 @@ export const FLOWS = [
   dialog,
   network,
   computerAway,
-  turning,
   keyboard,
   wear,
   settings,

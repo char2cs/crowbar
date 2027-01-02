@@ -1,4 +1,4 @@
-name: Toolchain for the iPhone and iPad app
+name: Toolchain for the iPhone app
 description: Make sure of what a Mac runner may lack - the Metal compiler for iOS, the Rust targets and xcodegen; needs the Rust toolchain of app/
 runs:
   using: composite

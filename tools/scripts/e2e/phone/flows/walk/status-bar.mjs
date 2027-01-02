@@ -17,7 +17,6 @@ const A_TAP = 0.06
 
 export default {
   name: 'status-bar',
-  family: 'iPhone',
   async run(scene) {
     const { phone, household } = scene
     await household.crowd(COUNT)

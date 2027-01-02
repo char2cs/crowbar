@@ -14,7 +14,6 @@ const HOST = 'host-'
 
 export default {
   name: 'second-computer',
-  family: 'iPhone',
   async run(scene) {
     const { phone } = scene
     const attic = await furnish(scene)
