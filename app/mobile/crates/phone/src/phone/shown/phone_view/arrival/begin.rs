@@ -201,15 +201,15 @@ mod tests {
     #[gpui::test]
     fn a_link_that_is_turned_down_leaves_nothing_open(cx: &mut TestAppContext) {
         let mut opened = open(cx, (Route::default(), px(402.0)));
-        let (button, glass) = (opened.button_at(), opened.glass());
+        let (button, glass) = (opened.card(), opened.glass());
         assert!(button.is_some() && !glass.is_empty());
         opened.open_link(LINK);
         opened.settle();
-        assert_eq!((opened.button_at(), opened.glass()), (button, glass));
+        assert_eq!((opened.card(), opened.glass()), (button, glass));
         opened.press_alert("Cancel", None);
         opened.settle();
         assert!(!is_welcomed(&mut opened));
-        assert!(opened.button_at().is_some());
+        assert!(opened.card().is_some());
         assert!(opened.window.debug_bounds("page-threads").is_some());
     }
 

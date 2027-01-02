@@ -1,5 +1,4 @@
 use gpui::Context;
-use ui::Motion;
 
 use crate::look::along::along;
 use crate::view::View;
@@ -16,20 +15,6 @@ impl View {
             return;
         }
         self.spaces.go(at, self.clock.now(), movement(cx));
-    }
-
-    pub(crate) fn follow_threads(
-        &mut self,
-        cx: &mut Context<'_, Self>,
-    ) {
-        let (now, motion) = (self.clock.now(), Motion::of(cx));
-        let shelf = &mut self.shelf;
-        let tray = self.tree.removals().tray();
-        self.rosters
-            .retain(|space, _| shelf.spaces().iter().any(|one| &one.id == space));
-        for (space, roster) in &mut self.rosters {
-            roster.follow((&shelf.tree(space).rows, tray), now, motion);
-        }
     }
 }
 

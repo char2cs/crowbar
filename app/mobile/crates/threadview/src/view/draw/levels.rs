@@ -26,9 +26,7 @@ use crate::view::spot::Spot;
 
 const FALL: f32 = 70.0;
 const FADE: f32 = 1.5;
-const TAIL: f32 = 112.0;
-const OVER_WORKING: f32 = 26.0;
-const FOOT: f32 = 104.0;
+const TAIL: f32 = 26.0;
 const GONE: f32 = 0.999;
 
 impl View {
@@ -38,7 +36,7 @@ impl View {
         cx: &Context<'_, Self>,
     ) -> Option<AnyElement> {
         let sought = self.finder.slide.position(self.clock.now()).max(0.0);
-        let shown = 1.0 - sought * FADE;
+        let shown = self.share_of_the_lists();
         if shown <= 0.0 {
             return None;
         }
@@ -58,6 +56,12 @@ impl View {
         Some(levels.into_any_element())
     }
 
+    #[must_use]
+    pub fn share_of_the_lists(&self) -> f32 {
+        let sought = self.finder.slide.position(self.clock.now()).max(0.0);
+        (1.0 - sought * FADE).max(0.0)
+    }
+
     fn level(
         &mut self,
         (at, place): (usize, &LevelPlace),
@@ -73,7 +77,7 @@ impl View {
             None => self.home(look, cx),
             Some(spot) => {
                 let (list, seen) = self.leaf((&spot, at), look, cx);
-                let list = list.child(self.tail(&spot));
+                let list = list.child(self.tail());
                 self.faded((list, seen), look)
             },
         };
@@ -120,36 +124,17 @@ impl View {
         });
         let near: Vec<(f32, Spot)> = beside.collect();
         let pages = near.into_iter().map(|(away, spot)| {
-            let (list, working) = self.home_page(&spot, look, cx);
+            let (list, seen) = self.leaf((&spot, 0), look, cx);
+            let list = list.child(self.tail());
             div()
                 .absolute()
                 .top_0()
                 .left(px(away * width))
                 .size_full()
-                .flex()
-                .flex_col()
-                .child(div().flex_1().min_h_0().relative().child(list))
-                .children(working)
+                .child(self.faded((list, seen), look))
         });
         let pages: Vec<_> = pages.collect();
         div().size_full().children(pages).into_any_element()
-    }
-
-    fn home_page(
-        &mut self,
-        spot: &Spot,
-        look: &Look,
-        cx: &Context<'_, Self>,
-    ) -> (AnyElement, Option<AnyElement>) {
-        let (list, seen) = self.leaf((spot, 0), look, cx);
-        if self.ends_the_list(&spot.space, look) {
-            let section = self.working_at_the_end(&spot.space, look, cx);
-            let list = self.below_the_header(look).child(list.children(section));
-            return (list.into_any_element(), None);
-        }
-        let list = list.child(self.tail(spot));
-        let list = self.faded((list, seen), look);
-        (list, self.working(&spot.space, look, cx))
     }
 
     fn below_the_header(
@@ -175,16 +160,10 @@ impl View {
         self.below_the_header(look).child(faded).into_any_element()
     }
 
-    fn tail(
-        &mut self,
-        spot: &Spot,
-    ) -> Div {
-        let is_at_work = self.is_at_work(&spot.space);
-        let tail = match (&spot.place, is_at_work) {
-            (Place::Home, true) => OVER_WORKING,
-            _ => TAIL + self.stand.insets.bottom,
-        };
-        div().h(px(tail))
+    fn tail(&self) -> Div {
+        let card = self.has_a_card().then(|| self.card.room());
+        let below = card.unwrap_or(self.stand.insets.bottom);
+        div().h(px(below + TAIL))
     }
 
     fn leaf(
@@ -229,10 +208,6 @@ impl View {
             .filter(|parting| parting.space == spot.space)?;
         let openings = parting.shares(self.clock.now(), Motion::of(cx));
         Some(Rc::new(Spread::of((page, &spot.place), parting, openings)))
-    }
-
-    pub(crate) fn foot(&self) -> f32 {
-        FOOT + self.stand.insets.bottom
     }
 
     fn marks(

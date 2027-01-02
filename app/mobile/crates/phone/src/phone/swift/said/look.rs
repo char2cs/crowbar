@@ -15,6 +15,9 @@ pub fn look(theme: &Theme) -> Request {
         accent: color(palette.primary()),
         on_accent: color(palette.primary_foreground()),
         danger: color(palette.destructive()),
+        waiting: color(palette.warning()),
+        positive: color(palette.success()),
+        link: color(palette.pane_accent()),
     };
     let scheme = scheme_of(theme.mode());
     Request::Look { scheme, colors }
