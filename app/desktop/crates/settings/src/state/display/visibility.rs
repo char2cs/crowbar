@@ -139,7 +139,6 @@ fn fits(
     client: &Client,
 ) -> bool {
     match block {
-        Block::Heading(heading) => client.meets(heading.need),
         Block::Button(spec) => client.meets(spec.need),
         Block::Shortcuts(group) => group
             .shortcuts

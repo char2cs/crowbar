@@ -38,6 +38,10 @@ enum Message: Encodable, Equatable {
   case cameraRefused
   case picture(id: String, file: PickedFile)
   case newThread
+  case openRunning(row: String)
+  case holdRunning(row: String, frame: Frame)
+  case seekRunning(text: String)
+  case runningStands(height: Double, raised: Bool)
   case escape
   case scrollToTop
   case pressHeaderButton(id: String)

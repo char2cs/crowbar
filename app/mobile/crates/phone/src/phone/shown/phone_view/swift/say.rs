@@ -1,28 +1,12 @@
-use gpui::{
-    AnyElement, App, Context, FontWeight, IntoElement as _, Styled as _, Window, canvas, px,
-};
+use gpui::{AnyElement, App, Context, IntoElement as _, Styled as _, Window, canvas};
 use sheet::Request;
 use ui::Theme;
 
 use crate::phone::shown::phone_view::PhoneView;
 use crate::phone::swift::heard::key_command::KeyCommand;
 use crate::phone::swift::said::look::look;
-use crate::phone::swift::said::new_thread::{TITLE, WORDS, button_width, new_thread};
 
 impl PhoneView {
-    pub(crate) fn say_new_thread(
-        &mut self,
-        window: &Window,
-        cx: &Context<'_, Self>,
-    ) {
-        let button = self.new_thread_button(window, cx);
-        if self.button.as_ref() == Some(&button) {
-            return;
-        }
-        self.ports.voice.say(&button);
-        self.button = Some(button);
-    }
-
     pub(crate) fn when_all_stands(cx: &Context<'_, Self>) -> AnyElement {
         let view = cx.entity();
         let say = move |_, window: &mut Window, cx: &mut App| {
@@ -39,6 +23,7 @@ impl PhoneView {
     ) {
         self.say_header_buttons(window, cx);
         self.say_capsule(window, cx);
+        self.say_running(window, cx);
         self.say_notes(window, cx);
     }
 
@@ -107,63 +92,16 @@ impl PhoneView {
         self.ports.voice.say(&look);
         self.over.look = Some(look);
     }
-
-    fn new_thread_button(
-        &self,
-        window: &Window,
-        cx: &App,
-    ) -> Request {
-        let is_open = !self.is_covered(cx);
-        let is_known =
-            is_open && self.chosen_host().is_some() && self.ports.places.active_project().is_some();
-        if !is_known {
-            return Request::HideNewThread;
-        }
-        let height = window.viewport_size().height.into();
-        let below = (self.ports.safe_area)(window).bottom.into();
-        let scene = self.stage.read(cx).scene(window, cx);
-        let scale = Theme::app(cx).ui_scale();
-        let words = words_on_the_button(scale, window, cx);
-        new_thread(&scene, (height, below), button_width(words, scale))
-    }
-}
-
-fn words_on_the_button(
-    scale: f32,
-    window: &Window,
-    cx: &App,
-) -> f32 {
-    let mut style = window.text_style();
-    style.font_family = Theme::app(cx).ui_family().into();
-    style.font_weight = FontWeight::SEMIBOLD;
-    let run = style.to_run(TITLE.len());
-    let text = window.text_system();
-    let line = text.shape_line(TITLE.into(), px(WORDS * scale), &[run], None);
-    line.width.into()
 }
 
 #[cfg(test)]
 mod tests {
-    use std::time::Duration;
-
     use gpui::{TestAppContext, px};
     use sheet::{ElementState, Frame};
     use sidebar::DemoShell;
 
     use crate::phone::route::Route;
     use crate::phone::shown::test_support::opened::{Opened, open, open_with};
-
-    #[gpui::test]
-    fn the_new_thread_button_follows_the_list(cx: &mut TestAppContext) {
-        let mut opened = open(cx, (Route::default(), px(402.0)));
-        assert_eq!(opened.button_at(), Some(212.0));
-        opened.open_the_hosts();
-        assert_eq!(opened.button_at(), Some(300.0), "it moves with its page");
-        opened.press("shut-strip");
-        opened.hear_outcome("chat");
-        opened.wait(Duration::from_secs(5));
-        assert_eq!(opened.button_at(), None);
-    }
 
     fn glass(opened: &Opened) -> Vec<(String, f32)> {
         let glass = opened.glass().into_iter();
@@ -245,7 +183,7 @@ mod tests {
             (Route::default(), px(402.0)),
             DemoShell::on_empty_host(),
         );
-        assert_eq!(opened.button_at(), None);
+        assert_eq!(opened.card(), None);
         assert_eq!(opened.shortcuts(), ["settings", "search"]);
     }
 

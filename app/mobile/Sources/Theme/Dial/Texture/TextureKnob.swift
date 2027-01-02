@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct TextureKnob: View {
-  let theme: ThemeContent
+  let colors: ThemeColors
   let say: Message.Say
   @Environment(Look.self) private var look
   @State private var grip = Grip<TextureTurn>()
@@ -9,20 +9,20 @@ struct TextureKnob: View {
 
   var body: some View {
     VStack(spacing: Spacing.tight) {
-      TextureRing(hand: TextureHand(amount: theme.depth))
+      TextureRing(hand: TextureHand(amount: colors.depth))
         .contentShape(.circle)
         .gesture(drag)
         .onChange(of: isDown) { if !isDown { cancel() } }
-      Text(theme.textureTitle).crowbarUI(.caption).foregroundStyle(look.quiet)
+      Text(colors.textureTitle).crowbarUI(.caption).foregroundStyle(look.quiet)
     }
     .accessibilityElement(children: .ignore)
     .accessibilityLabel("Texture")
-    .accessibilityValue("\(theme.textureTitle), \(theme.depth.words)")
+    .accessibilityValue("\(colors.textureTitle), \(colors.depth.words)")
     .accessibilityIdentifier("texture")
     .accessibilityAddTraits(.isButton)
     .accessibilityAction { next() }
     .accessibilityAdjustableAction { direction in
-      say(.setDepth(depth: theme.depth.stepped(direction), phase: .ended))
+      say(.setDepth(depth: colors.depth.stepped(direction), phase: .ended))
     }
   }
 
@@ -31,7 +31,7 @@ struct TextureKnob: View {
       .updating($isDown) { _, isDown, _ in isDown = true }
       .onChanged { drag in
         guard grip.part != nil || !TextureTurn.isTap(drag.translation) else { return }
-        let phase = grip.move(TextureTurn(start: theme.depth))
+        let phase = grip.move(TextureTurn(start: colors.depth))
         guard let phase, let held = grip.part else { return }
         say(.setDepth(depth: held.value(after: drag.translation), phase: phase))
       }
@@ -43,11 +43,11 @@ struct TextureKnob: View {
 
   private var cancel: () -> Void {
     {
-      if grip.end() != nil { say(.setDepth(depth: theme.depth.value, phase: .cancelled)) }
+      if grip.end() != nil { say(.setDepth(depth: colors.depth.value, phase: .cancelled)) }
     }
   }
 
   private var next: () -> Void {
-    { if let texture = theme.nextTexture { say(.pickTexture(texture: texture)) } }
+    { if let texture = colors.nextTexture { say(.pickTexture(texture: texture)) } }
   }
 }

@@ -1,5 +1,5 @@
 use gpui::{Pixels, Point};
-use sheet::HeldRow;
+use sheet::{Frame, HeldRow};
 use sidebar::{Command, Intent, MenuContext, MenuEntry, Row, space_menu, whole_row_menu};
 
 use crate::ask::menu::groups;
@@ -18,17 +18,35 @@ impl View {
         at: Point<Pixels>,
     ) -> Option<HeldRow> {
         let sight = self.sights.under(at)?;
-        let entries = self.entries_of(&sight.thing)?;
-        let corner = match &sight.thing {
+        let held = self.held(&sight.thing, frame_of(sight.part.frame))?;
+        let movable = self.is_movable(&sight.thing);
+        Some(HeldRow { movable, ..held })
+    }
+
+    pub fn running_row(
+        &mut self,
+        row: &str,
+        frame: Frame,
+    ) -> Option<HeldRow> {
+        self.held(&Thing::named(row)?, frame)
+    }
+
+    fn held(
+        &mut self,
+        thing: &Thing,
+        frame: Frame,
+    ) -> Option<HeldRow> {
+        let entries = self.entries_of(thing)?;
+        let corner = match thing {
             Thing::Space(_) => SPACE_CORNER,
             _ => ROW_CORNER,
         };
         Some(HeldRow {
-            id: sight.part.id.into(),
-            frame: frame_of(sight.part.frame),
+            id: thing.id(),
+            frame,
             corner,
             groups: groups(&entries),
-            movable: self.is_movable(&sight.thing),
+            movable: false,
         })
     }
 
@@ -52,9 +70,7 @@ impl View {
         &mut self,
         thing: &Thing,
     ) -> Option<Row> {
-        let (Thing::Row(space, row) | Thing::Working(space, row) | Thing::Found(space, row)) =
-            thing
-        else {
+        let (Thing::Row(space, row) | Thing::Found(space, row)) = thing else {
             return None;
         };
         self.shelf
@@ -88,9 +104,8 @@ mod tests {
 
     #[gpui::test]
     fn a_held_row_has_its_menu_and_only_a_row_of_the_list_can_be_carried(cx: &mut TestAppContext) {
-        const CASES: [(&str, bool, f32); 3] = [
+        const CASES: [(&str, bool, f32); 2] = [
             ("row home dark", true, ROW_CORNER),
-            ("working home drafts", false, ROW_CORNER),
             ("space home", false, SPACE_CORNER),
         ];
         let mut screen = Screen::at_home(cx);
@@ -115,6 +130,27 @@ mod tests {
     }
 
     #[gpui::test]
+    fn a_row_of_the_card_has_the_menu_it_has_in_the_list(cx: &mut TestAppContext) {
+        let mut screen = Screen::at_home(cx);
+        let at = screen.part_of("row home locks", 0.5);
+        let view = &screen.view;
+        let listed = view.update(screen.cx, |view, _| view.row_at(at));
+        let listed = listed.expect("it can be held");
+        let frame = Frame::square((18.0, 620.0), 50.0);
+        let held = |id: &str, screen: &mut Screen<'_>| {
+            let view = &screen.view;
+            view.update(screen.cx, |view, _| view.running_row(id, frame))
+        };
+        let wanted = HeldRow {
+            frame,
+            movable: false,
+            ..listed
+        };
+        assert_eq!(held("row home locks", &mut screen), Some(wanted));
+        assert_eq!(held("row home gone", &mut screen), None);
+    }
+
+    #[gpui::test]
     fn a_thread_that_waits_to_move_says_so_and_can_be_kept_from_its_menu(cx: &mut TestAppContext) {
         const TOLD: &str = "Working, Moving to feat after this turn";
         let mut screen = Screen::at_home(cx);
@@ -125,14 +161,13 @@ mod tests {
         screen.shell.put("home", &rows);
         screen.refresh();
         screen.wait(std::time::Duration::from_secs(1));
-        for id in ["row home locks", "working home locks"] {
-            assert_eq!(screen.element(id).value.as_deref(), Some(TOLD), "{id}");
-            let at = screen.part_of(id, 0.5);
-            let held = screen.view.update(screen.cx, |view, _| view.row_at(at));
-            let groups = held.expect("it can be held").groups;
-            let mut entries = groups.iter().flat_map(|group| &group.entries);
-            assert!(entries.any(|entry| entry.title == "Cancel move"), "{id}");
-        }
+        let id = "row home locks";
+        assert_eq!(screen.element(id).value.as_deref(), Some(TOLD));
+        let at = screen.part_of(id, 0.5);
+        let held = screen.view.update(screen.cx, |view, _| view.row_at(at));
+        let groups = held.expect("it can be held").groups;
+        let mut entries = groups.iter().flat_map(|group| &group.entries);
+        assert!(entries.any(|entry| entry.title == "Cancel move"));
         screen.shell.put("home", &home());
         screen.refresh();
         assert_eq!(screen.element("row home locks").value, None);
@@ -177,8 +212,7 @@ mod tests {
             .put("home", &hovering(working(home(), &["drafts"])));
         screen.refresh();
         screen.wait(std::time::Duration::from_secs(1));
-        let ids = ["row home crowbar", "row home ideas", "row home locks"];
-        for id in ids.into_iter().chain(["working home drafts"]) {
+        for id in ["row home crowbar", "row home ideas", "row home locks"] {
             let told = told(&mut screen, id);
             let all: Vec<_> = told.iter().flatten().collect();
             let at = |title: &str| all.iter().position(|entry| entry.0 == title);

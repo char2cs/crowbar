@@ -6,10 +6,11 @@ use settings::{Column, ListBlock, Record, Records};
 use sheet::{Control, Role, Row, Section, Tone};
 
 pub(super) use crate::phone::panel::settings::draw::record::listed::{listed, switches};
-pub(super) use crate::phone::panel::settings::draw::record::words::{icon, tone_of, words};
+pub(super) use crate::phone::panel::settings::draw::record::words::tone_of;
 
+use crate::phone::panel::piece;
 use crate::phone::panel::settings::draw::drawing::Drawing;
-use crate::phone::panel::settings::draw::piece;
+use crate::phone::panel::settings::draw::engine;
 use crate::phone::panel::settings::opened::deed::Deed;
 
 const RETRY: &str = "retry";
@@ -19,19 +20,29 @@ pub(super) fn section(
     list: &ListBlock,
 ) -> Option<Section> {
     match drawing.source.records.records(list.source()) {
-        Records::Loading => loading(list),
+        Records::Loading => loading(drawing, list),
         Records::Failed => failed(drawing, list),
-        Records::Ready(records) if records.is_empty() => said(list, list.empty()),
+        Records::Ready(records) if records.is_empty() => nothing(drawing, list),
         Records::Ready(records) => Some(table(drawing, list, &records)),
     }
 }
 
-fn loading(list: &ListBlock) -> Option<Section> {
-    let section = said(list, list.loading())?;
+fn loading(
+    drawing: &Drawing<'_>,
+    list: &ListBlock,
+) -> Option<Section> {
+    let section = said(drawing, (list, list.loading()?));
     Some(Section {
-        loading: true,
+        loading: engine::away(drawing).is_none(),
         ..section
     })
+}
+
+fn nothing(
+    drawing: &Drawing<'_>,
+    list: &ListBlock,
+) -> Option<Section> {
+    Some(said(drawing, (list, list.empty()?)))
 }
 
 fn failed(
@@ -53,14 +64,14 @@ fn empty(list: &ListBlock) -> Section {
 }
 
 fn said(
-    list: &ListBlock,
-    text: Option<&str>,
-) -> Option<Section> {
-    let detail = Some(text?.to_owned());
-    Some(Section {
-        detail,
+    drawing: &Drawing<'_>,
+    (list, text): (&ListBlock, &str),
+) -> Section {
+    let away = engine::away(drawing);
+    Section {
+        detail: Some(away.unwrap_or_else(|| text.to_owned())),
         ..empty(list)
-    })
+    }
 }
 
 fn table(

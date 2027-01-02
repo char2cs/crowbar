@@ -152,8 +152,10 @@ describe('DraftChatPane', () => {
   })
 
   it('offers to start only once something is typed, under no hint rows', async () => {
+    setDevice('phone')
     render(pane())
-    expect(screen.queryByRole('term')).not.toBeInTheDocument()
+    expect(screen.queryByText(/^(goal|where|keep)$/i)).not.toBeInTheDocument()
+    expect(box()).not.toHaveAccessibleDescription()
     expect(start()).toBeDisabled()
     await type('fix the bug')
     expect(start()).toBeEnabled()

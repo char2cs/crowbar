@@ -4,6 +4,7 @@ struct SettingsSection: Decodable, Equatable, Identifiable {
   let id: String
   let title: String?
   let detail: String?
+  let chooser: SettingsControl?
   let columns: [String]
   let rows: [SettingsRow]
   let movable: Bool

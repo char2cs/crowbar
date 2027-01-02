@@ -41,6 +41,7 @@ impl PhoneView {
         let Some(list) = stage.column(Page::Threads, window, cx) else {
             return self.beside_no_list(window, cx);
         };
+        let list = list.up_to(window.viewport_size().width.into());
         let field = self.threads.read(cx).search_ends_at(window);
         Some(field.map_or(list, |end| list.under(end)))
     }

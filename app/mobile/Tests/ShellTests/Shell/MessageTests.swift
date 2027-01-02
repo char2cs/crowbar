@@ -50,6 +50,13 @@ final class MessageTests: XCTestCase {
       file: PickedFile(name: "mark.png", path: "/tmp/mark.png", mime: "image/png", bytes: 20_480)
     ),
     .newThread,
+    .openRunning(row: "row home drafts"),
+    .holdRunning(
+      row: "row home drafts",
+      frame: Frame(left: 18, top: 620, width: 366, height: 50)
+    ),
+    .seekRunning(text: "tide"),
+    .runningStands(height: 248, raised: false),
     .escape,
     .scrollToTop,
     .pressHeaderButton(id: "back-thread"),

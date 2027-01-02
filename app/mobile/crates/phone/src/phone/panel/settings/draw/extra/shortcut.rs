@@ -1,8 +1,8 @@
 use settings::{ChordSource, Shortcut, ShortcutGroup};
 use sheet::{Control, Row, Section, Tone};
 
+use crate::phone::panel::piece;
 use crate::phone::panel::settings::draw::drawing::Drawing;
-use crate::phone::panel::settings::draw::piece;
 use crate::phone::panel::settings::opened::deed::Deed;
 
 const RESET: &str = "reset";

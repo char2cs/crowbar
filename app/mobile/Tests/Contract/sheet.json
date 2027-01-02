@@ -61,39 +61,41 @@
       "sheet": {
         "kind": "theme",
         "title": "Work",
-        "dots": [
-          {
-            "at": {"x": 0.25, "y": 0.5},
-            "color": {"red": 0.25, "green": 0.5, "blue": 0.75, "alpha": 1.0}
-          },
-          {
-            "at": {"x": 0.75, "y": 0.5},
-            "color": {"red": 0.75, "green": 0.5, "blue": 0.25, "alpha": 1.0}
-          }
-        ],
-        "strength": {"value": 0.5, "least": 0.25, "most": 0.75, "step": 0.125},
-        "textures": [
-          {
-            "id": "grain",
-            "title": "Grain",
-            "detail": "Fine",
-            "icon": {"kind": "symbol", "name": "Circle"}
-          },
-          {
-            "id": "sand",
-            "title": "Sand",
-            "detail": "Coarse",
-            "icon": {"kind": "symbol", "name": "Circle"}
-          }
-        ],
-        "texture": "grain",
-        "depth": {"value": 4.0, "least": 0.0, "most": 15.0, "step": 1.0},
         "scheme": "auto",
-        "swatches": [
-          {"red": 0.25, "green": 0.5, "blue": 0.75, "alpha": 1.0},
-          {"red": 1.0, "green": 0.0, "blue": 0.5, "alpha": 1.0}
-        ],
-        "steps": ["addDot", "removeDot", "nextHarmony", "nextSwatches", "previousSwatches"]
+        "colors": {
+          "dots": [
+            {
+              "at": {"x": 0.25, "y": 0.5},
+              "color": {"red": 0.25, "green": 0.5, "blue": 0.75, "alpha": 1.0}
+            },
+            {
+              "at": {"x": 0.75, "y": 0.5},
+              "color": {"red": 0.75, "green": 0.5, "blue": 0.25, "alpha": 1.0}
+            }
+          ],
+          "strength": {"value": 0.5, "least": 0.25, "most": 0.75, "step": 0.125},
+          "textures": [
+            {
+              "id": "grain",
+              "title": "Grain",
+              "detail": "Fine",
+              "icon": {"kind": "symbol", "name": "Circle"}
+            },
+            {
+              "id": "sand",
+              "title": "Sand",
+              "detail": "Coarse",
+              "icon": {"kind": "symbol", "name": "Circle"}
+            }
+          ],
+          "texture": "grain",
+          "depth": {"value": 4.0, "least": 0.0, "most": 15.0, "step": 1.0},
+          "swatches": [
+            {"red": 0.25, "green": 0.5, "blue": 0.75, "alpha": 1.0},
+            {"red": 1.0, "green": 0.0, "blue": 0.5, "alpha": 1.0}
+          ],
+          "steps": ["addDot", "removeDot", "nextHarmony", "nextSwatches", "previousSwatches"]
+        }
       }
     },
     {"kind": "close", "id": "sheet-2"},
@@ -260,11 +262,104 @@
     },
     {"kind": "dropFiles", "paths": ["/tmp/picked/1/photo.jpg"]},
     {
-      "kind": "newThread",
-      "title": "New thread",
-      "frame": {"x": 328.0, "y": 780.0, "width": 50.0, "height": 50.0}
+      "kind": "running",
+      "computer": "studio",
+      "space": "home",
+      "rows": [
+        {
+          "id": "row home drafts",
+          "tile": {"kind": "symbol", "name": "Robot", "tone": "accent"},
+          "name": {"text": "Sync the drafts", "tone": "neutral", "font": "text"},
+          "detail": [
+            {"text": "Waiting for you", "tone": "waiting", "font": "text"}
+          ],
+          "badges": [{"text": "3", "tone": "muted", "font": "mono"}],
+          "spins": false,
+          "words": "Waiting for you"
+        },
+        {
+          "id": "row home tide",
+          "tile": {"kind": "symbol", "name": "Robot", "tone": "accent"},
+          "name": {"text": "Tend the tide", "tone": "neutral", "font": "text"},
+          "detail": [
+            {"text": "tide-work", "tone": "muted", "font": "mono"},
+            {"text": "+7", "tone": "positive", "font": "mono"},
+            {"text": "−6", "tone": "negative", "font": "mono"}
+          ],
+          "badges": [{"text": "3", "tone": "muted", "font": "mono"}],
+          "spins": true,
+          "words": "Working, tide-work +7 −6"
+        }
+      ],
+      "more": "2 more running",
+      "spaces": [
+        {
+          "id": "home",
+          "name": "Home",
+          "tile": {
+            "kind": "letter",
+            "letter": "H",
+            "color": {"red": 0.25, "green": 0.5, "blue": 0.75, "alpha": 1.0}
+          },
+          "rows": [
+            {
+              "id": "row home drafts",
+              "tile": {"kind": "symbol", "name": "Robot", "tone": "accent"},
+              "name": {"text": "Sync the drafts", "tone": "neutral", "font": "text"},
+              "detail": [
+                {"text": "Waiting for you", "tone": "waiting", "font": "text"}
+              ],
+              "badges": [{"text": "3", "tone": "muted", "font": "mono"}],
+              "spins": false,
+              "words": "Waiting for you"
+            },
+            {
+              "id": "row home tide",
+              "tile": {"kind": "symbol", "name": "Robot", "tone": "accent"},
+              "name": {"text": "Tend the tide", "tone": "neutral", "font": "text"},
+              "detail": [
+                {"text": "tide-work", "tone": "muted", "font": "mono"},
+                {"text": "+7", "tone": "positive", "font": "mono"},
+                {"text": "−6", "tone": "negative", "font": "mono"}
+              ],
+              "badges": [{"text": "3", "tone": "muted", "font": "mono"}],
+              "spins": true,
+              "words": "Working, tide-work +7 −6"
+            }
+          ]
+        },
+        {
+          "id": "quiver",
+          "name": "Quiver",
+          "tile": {"kind": "emoji", "text": "🏹"},
+          "rows": [
+            {
+              "id": "row quiver map",
+              "tile": {"kind": "symbol", "name": "Robot", "tone": "accent"},
+              "name": {"text": "Draw the map", "tone": "neutral", "font": "text"},
+              "detail": [
+                {"text": "tide-work", "tone": "muted", "font": "mono"},
+                {"text": "+7", "tone": "positive", "font": "mono"},
+                {"text": "−6", "tone": "negative", "font": "mono"}
+              ],
+              "badges": [{"text": "3", "tone": "muted", "font": "mono"}],
+              "spins": true,
+              "words": "Working, tide-work +7 −6"
+            }
+          ]
+        }
+      ],
+      "empty": "Nothing is running.",
+      "search": "Search working threads",
+      "newThread": "New thread"
     },
-    {"kind": "hideNewThread"},
+    {
+      "kind": "placeRunning",
+      "page": {"x": -40.0, "y": 0.0, "width": 402.0, "height": 874.0},
+      "clip": {"x": 0.0, "y": 0.0, "width": 242.0, "height": 874.0},
+      "opacity": 0.5
+    },
+    {"kind": "hideRunning"},
     {
       "kind": "headerButtons",
       "buttons": [
@@ -329,7 +424,10 @@
         "quiet": {"red": 1.0, "green": 1.0, "blue": 1.0, "alpha": 0.5},
         "accent": {"red": 0.25, "green": 0.5, "blue": 0.75, "alpha": 1.0},
         "onAccent": {"red": 1.0, "green": 0.75, "blue": 1.0, "alpha": 1.0},
-        "danger": {"red": 1.0, "green": 0.25, "blue": 0.25, "alpha": 1.0}
+        "danger": {"red": 1.0, "green": 0.25, "blue": 0.25, "alpha": 1.0},
+        "waiting": {"red": 1.0, "green": 0.75, "blue": 0.25, "alpha": 1.0},
+        "positive": {"red": 0.25, "green": 1.0, "blue": 0.25, "alpha": 1.0},
+        "link": {"red": 0.25, "green": 0.5, "blue": 1.0, "alpha": 1.0}
       }
     }
   ],
@@ -387,6 +485,14 @@
       "file": {"name": "mark.png", "path": "/tmp/mark.png", "mime": "image/png", "bytes": 20480}
     },
     {"kind": "newThread"},
+    {"kind": "openRunning", "row": "row home drafts"},
+    {
+      "kind": "holdRunning",
+      "row": "row home drafts",
+      "frame": {"x": 18.0, "y": 620.0, "width": 366.0, "height": 50.0}
+    },
+    {"kind": "seekRunning", "text": "tide"},
+    {"kind": "runningStands", "height": 248.0, "raised": false},
     {"kind": "escape"},
     {"kind": "scrollToTop"},
     {"kind": "pressHeaderButton", "id": "back-thread"},
@@ -517,6 +623,26 @@
               "id": "app",
               "title": "App",
               "detail": "How it looks",
+              "chooser": {
+                "kind": "select",
+                "id": "computer",
+                "label": "Computer",
+                "choices": [
+                  {
+                    "id": "studio",
+                    "title": "Studio",
+                    "detail": "In the office",
+                    "icon": {"kind": "symbol", "name": "Gear"}
+                  },
+                  {
+                    "id": "box",
+                    "title": "Build box",
+                    "detail": "In the cloud",
+                    "icon": {"kind": "symbol", "name": "Gear"}
+                  }
+                ],
+                "chosen": "studio"
+              },
               "columns": ["Value"],
               "rows": [
                 {
@@ -757,29 +883,6 @@
                   "controls": [{"kind": "readout", "text": "1.0.0"}]
                 },
                 {
-                  "id": "row-mark",
-                  "title": "Installed",
-                  "detail": "What it does",
-                  "icon": {"kind": "symbol", "name": "Gear"},
-                  "tone": "neutral",
-                  "menu": [
-                    {
-                      "title": "Row",
-                      "entries": [
-                        {
-                          "id": "remove",
-                          "title": "Remove",
-                          "detail": "For good",
-                          "icon": {"kind": "symbol", "name": "Trash"},
-                          "role": "dangerous",
-                          "enabled": true
-                        }
-                      ]
-                    }
-                  ],
-                  "controls": [{"kind": "mark", "label": "Installed", "on": true}]
-                },
-                {
                   "id": "row-button",
                   "title": "A row",
                   "detail": "What it does",
@@ -828,7 +931,7 @@
                       ]
                     }
                   ],
-                  "controls": [{"kind": "open", "id": "terminal", "text": "14 points"}]
+                  "controls": [{"kind": "open", "id": "terminal"}]
                 }
               ],
               "movable": false,
@@ -849,6 +952,26 @@
               "id": "agents",
               "title": "Agents",
               "detail": "Hold a row to move it",
+              "chooser": {
+                "kind": "select",
+                "id": "computer",
+                "label": "Computer",
+                "choices": [
+                  {
+                    "id": "studio",
+                    "title": "Studio",
+                    "detail": "In the office",
+                    "icon": {"kind": "symbol", "name": "Gear"}
+                  },
+                  {
+                    "id": "box",
+                    "title": "Build box",
+                    "detail": "In the cloud",
+                    "icon": {"kind": "symbol", "name": "Gear"}
+                  }
+                ],
+                "chosen": "studio"
+              },
               "columns": ["Installed", "Enabled"],
               "rows": [
                 {
@@ -873,7 +996,7 @@
                     }
                   ],
                   "controls": [
-                    {"kind": "mark", "label": "Installed", "on": true},
+                    {"kind": "readout", "text": "1.0.0"},
                     {
                       "kind": "switch",
                       "id": "tools",
@@ -895,39 +1018,41 @@
     {
       "kind": "theme",
       "title": "Work",
-      "dots": [
-        {
-          "at": {"x": 0.25, "y": 0.5},
-          "color": {"red": 0.25, "green": 0.5, "blue": 0.75, "alpha": 1.0}
-        },
-        {
-          "at": {"x": 0.75, "y": 0.5},
-          "color": {"red": 0.75, "green": 0.5, "blue": 0.25, "alpha": 1.0}
-        }
-      ],
-      "strength": {"value": 0.5, "least": 0.25, "most": 0.75, "step": 0.125},
-      "textures": [
-        {
-          "id": "grain",
-          "title": "Grain",
-          "detail": "Fine",
-          "icon": {"kind": "symbol", "name": "Circle"}
-        },
-        {
-          "id": "sand",
-          "title": "Sand",
-          "detail": "Coarse",
-          "icon": {"kind": "symbol", "name": "Circle"}
-        }
-      ],
-      "texture": "grain",
-      "depth": {"value": 4.0, "least": 0.0, "most": 15.0, "step": 1.0},
       "scheme": "auto",
-      "swatches": [
-        {"red": 0.25, "green": 0.5, "blue": 0.75, "alpha": 1.0},
-        {"red": 1.0, "green": 0.0, "blue": 0.5, "alpha": 1.0}
-      ],
-      "steps": ["addDot", "removeDot", "nextHarmony", "nextSwatches", "previousSwatches"]
+      "colors": {
+        "dots": [
+          {
+            "at": {"x": 0.25, "y": 0.5},
+            "color": {"red": 0.25, "green": 0.5, "blue": 0.75, "alpha": 1.0}
+          },
+          {
+            "at": {"x": 0.75, "y": 0.5},
+            "color": {"red": 0.75, "green": 0.5, "blue": 0.25, "alpha": 1.0}
+          }
+        ],
+        "strength": {"value": 0.5, "least": 0.25, "most": 0.75, "step": 0.125},
+        "textures": [
+          {
+            "id": "grain",
+            "title": "Grain",
+            "detail": "Fine",
+            "icon": {"kind": "symbol", "name": "Circle"}
+          },
+          {
+            "id": "sand",
+            "title": "Sand",
+            "detail": "Coarse",
+            "icon": {"kind": "symbol", "name": "Circle"}
+          }
+        ],
+        "texture": "grain",
+        "depth": {"value": 4.0, "least": 0.0, "most": 15.0, "step": 1.0},
+        "swatches": [
+          {"red": 0.25, "green": 0.5, "blue": 0.75, "alpha": 1.0},
+          {"red": 1.0, "green": 0.0, "blue": 0.5, "alpha": 1.0}
+        ],
+        "steps": ["addDot", "removeDot", "nextHarmony", "nextSwatches", "previousSwatches"]
+      }
     },
     {
       "kind": "places",
@@ -1010,12 +1135,11 @@
       "placeholder": "A folder"
     },
     {"kind": "readout", "text": "1.0.0"},
-    {"kind": "mark", "label": "Installed", "on": true},
     {
       "kind": "button",
       "button": {"id": "remove", "title": "Remove", "role": "dangerous", "enabled": true}
     },
-    {"kind": "open", "id": "terminal", "text": "14 points"}
+    {"kind": "open", "id": "terminal"}
   ],
   "values": [
     {"kind": "switch", "on": true},
@@ -1042,6 +1166,18 @@
   "elementRoles": ["button", "heading", "text", "field", "search", "tab", "image"],
   "elementStates": ["selected", "disabled", "expanded", "collapsed"],
   "dropOperations": ["move", "forbidden", "cancel"],
+  "runningTones": ["neutral", "muted", "waiting", "positive", "negative", "accent"],
+  "runningFonts": ["text", "provisional", "mono", "heading"],
+  "runningTiles": [
+    {
+      "kind": "letter",
+      "letter": "H",
+      "color": {"red": 0.25, "green": 0.5, "blue": 0.75, "alpha": 1.0}
+    },
+    {"kind": "emoji", "text": "🏹"},
+    {"kind": "symbol", "name": "Books", "tone": "neutral"},
+    {"kind": "file", "path": "/tmp/quiver.png"}
+  ],
   "modifiers": ["command", "shift", "option", "control"],
   "deviceTraits": ["increasedContrast", "boldText", "reducedMotion", "hardwareKeyboard"],
   "keyboardHolders": ["gpui", "web", "sheet", "nobody"],
