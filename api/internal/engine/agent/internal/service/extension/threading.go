@@ -228,6 +228,7 @@ func (e threading) info(
 		LastTurn:     lastTurn(held),
 		PendingMove:  pending,
 		MoveFailed:   held.MoveFailed,
+		MovedBy:      extension.ID(held.MovedBy),
 	}, nil
 }
 

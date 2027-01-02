@@ -49,6 +49,17 @@ func TestThreadsGetScope(t *testing.T) {
 			arrange: func(r *threadsRig) { r.hold(rigFolderKey, threadview.ThreadInfo{ID: rigThread}) },
 		},
 		{
+			name:    "a thread it asked to move",
+			origin:  eventOrigin,
+			arrange: func(r *threadsRig) { r.infos[rigThread] = threadview.ThreadInfo{ID: rigThread, MovedBy: gitOwner} },
+		},
+		{
+			name:    "a thread another extension asked to move",
+			origin:  eventOrigin,
+			arrange: func(r *threadsRig) { r.infos[rigThread] = threadview.ThreadInfo{ID: rigThread, MovedBy: "other"} },
+			want:    missing,
+		},
+		{
 			name:    "a thread elsewhere",
 			origin:  userOrigin,
 			arrange: func(r *threadsRig) { r.know(rigThread) },

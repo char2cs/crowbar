@@ -1815,6 +1815,21 @@ func TestExtensionThreadsMove_AMoveWithAnActionWaitsWithItsOwnerAndValues(t *tes
 	assert.Equal(t, owner.String(), pending.Owner)
 }
 
+func TestRegression_AnExtensionStillKnowsTheThreadItsCancelledMoveWasFor(t *testing.T) {
+	w := newWorld(t)
+	w.ownedFolders()
+	w.create(t, "t1")
+	w.busy(t, "t1")
+	require.NoError(t, w.agent.ExtensionThreads.Move(t.Context(), owner, "t1", branchKey, prepareFor, nil))
+	require.NoError(t, w.agent.ThreadRelocator.CancelMove(t.Context(), "t1", "withdrawn"))
+
+	info, err := w.agent.ExtensionThreads.Get(t.Context(), "t1")
+
+	require.NoError(t, err)
+	assert.Empty(t, info.PendingMove)
+	assert.Equal(t, owner, info.MovedBy)
+}
+
 func TestExtensionThreadsMove_AMoveWithAnActionMayNameAKeyItsOwnerWillCreate(t *testing.T) {
 	w := newWorld(t)
 	w.ownedFolders()

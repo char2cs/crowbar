@@ -14,6 +14,7 @@ type Book struct {
 	owed    *Move
 	fromDir string
 	here    string
+	asker   string
 }
 
 func (b Book) Clone() Book {
@@ -29,6 +30,7 @@ func (b *Book) Apply(r ledgerrow.Row) {
 	if body.Open() {
 		b.pending = &body
 		b.failed = nil
+		b.asker = body.Owner
 		return
 	}
 	if b.pending != nil && b.pending.RequestID == body.RequestID {
@@ -84,6 +86,8 @@ func (b Book) Failed() (
 }
 
 func (b Book) Left() []string { return slices.Clone(b.left) }
+
+func (b Book) Asker() string { return b.asker }
 
 func (b Book) MovedTo() string { return b.here }
 

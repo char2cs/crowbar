@@ -60,7 +60,7 @@ func (t *threads) readable(
 	err error,
 ) {
 	own := call.ThreadID != "" && call.ThreadID == info.ID && call.Origin.Kind() != event.OriginKindPage
-	if own || t.ports.Creations.CreatedThread(ctx, info.ID) {
+	if own || info.MovedBy == t.owner || t.ports.Creations.CreatedThread(ctx, info.ID) {
 		return true, nil
 	}
 	return t.sits(ctx, info)

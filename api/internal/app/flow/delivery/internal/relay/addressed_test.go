@@ -83,6 +83,7 @@ func TestAddressedThreadFacts(t *testing.T) {
 		{name: "a thread nested in user folders under an owned one", fact: changed, held: held("", "deep"), to: git},
 		{name: "a thread under a folder of another", fact: changed, held: held("", "elsewhere"), to: other},
 		{name: "a thread made by one inside a folder of another", fact: changed, held: held(gitID, "theirs"), to: both},
+		{name: "a thread of the user the extension asked to move", fact: changed, held: &threadview.Info{ID: "t1", SpaceID: testSpace, FolderID: "mine", MovedBy: gitID}, to: git},
 		{name: "a move due", fact: fact(event.ThreadMoveDue, "{}"), held: held("", "repo"), to: git},
 		{name: "moved out of an owned folder", fact: movedOut, held: held("", "mine"), to: git},
 		{

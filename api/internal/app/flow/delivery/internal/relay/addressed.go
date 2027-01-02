@@ -91,6 +91,9 @@ func (r *deliverRelay) ofThread(
 	if fact.Space == "" {
 		fact.Space = info.SpaceID
 	}
+	if info.MovedBy == id {
+		return fact, true, nil
+	}
 	fact, mine, err := r.madeOrHeld(ctx, id, fact, info.CreatedBy, info.FolderID)
 	if err != nil || mine {
 		return fact, mine, err
