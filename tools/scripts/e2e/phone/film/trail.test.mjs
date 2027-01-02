@@ -1,5 +1,13 @@
 import { describe, expect, test } from 'bun:test'
-import { lostIn, measuredIn, tellTrails, trailsIn, worstOf, wrongIn } from './trail.mjs'
+import {
+  isMeasuredBy,
+  lostIn,
+  measuredIn,
+  tellTrails,
+  trailsIn,
+  worstOf,
+  wrongIn,
+} from './trail.mjs'
 
 const SIDES = { width: 120, rows: 6 }
 const WORD = { from: 30, to: 60 }
@@ -52,6 +60,20 @@ describe('how far a web page trails behind ours', () => {
     expect(measuredIn(seen(pictures, pictures))).toEqual([1, 3, 2])
     const gone = [still, ...ways.map((way) => picture(way > 24 && way < 50 ? null : way))]
     expect(measuredIn(seen(pictures, gone))).toEqual([1, 0, 2])
+  })
+
+  test.each([
+    ['all the way', [3, 9, 30, 33, 60, 69], [true, true]],
+    ['half the way', [3, 9, 30, 33], [false, true]],
+    ['hardly at all', [3, 9], [false, false]],
+  ])('a slide that goes %s is measured where it has to go', (_, ways, isEnough) => {
+    const pictures = [still, ...ways.map((way) => picture(way))]
+    const trails = seen(pictures, pictures)
+    const least = [
+      [2, 2, 2],
+      [2, 2, 0],
+    ]
+    expect(least.map((counts) => isMeasuredBy(trails, counts))).toEqual(isEnough)
   })
 
   test('a page that goes under another counts by the way it can be seen', () => {

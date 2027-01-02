@@ -29,6 +29,7 @@ impl PhoneView {
             },
             Answer::Surroundings { .. } => self.follow_the_device(answer, window, cx),
             Answer::NewThread | Answer::Picture { .. } => self.tell_threads(answer, cx),
+            Answer::ScrollToTop => self.scroll_to_the_top(window, cx),
             Answer::Escape => self.stage.update(cx, |stage, cx| stage.escape(window, cx)),
             Answer::DismissNote { id } => self.dismiss_note(id, cx),
             Answer::PressHeaderButton { id } => self.press_in_a_header(id, window, cx),
@@ -85,7 +86,10 @@ impl PhoneView {
         answer: &Answer,
         cx: &App,
     ) -> bool {
-        let is_for_a_page = matches!(answer, Answer::NewThread | Answer::Shortcut { .. });
+        let is_for_a_page = matches!(
+            answer,
+            Answer::NewThread | Answer::Shortcut { .. } | Answer::ScrollToTop
+        );
         let is_covered = is_for_a_page && self.is_covered(cx);
         is_covered || self.is_for_a_panel(answer)
     }

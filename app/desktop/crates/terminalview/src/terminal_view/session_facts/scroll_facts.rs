@@ -1,3 +1,4 @@
+use gpui::Context;
 use layout::{Reach, ScrollFacts};
 use terminal::{MouseTracking, ScreenBuffer};
 
@@ -22,6 +23,17 @@ impl TerminalView {
         ScrollFacts {
             y: scrollback,
             ..ScrollFacts::STILL
+        }
+    }
+
+    pub(crate) fn scroll_to_top(
+        &mut self,
+        cx: &mut Context<'_, Self>,
+    ) {
+        if matches!(self.scroll_facts().y, Reach::Scrolls { back: true, .. }) {
+            let oldest = self.terminal.snapshot().history_size;
+            self.terminal.set_display_offset(oldest);
+            cx.notify();
         }
     }
 }
@@ -68,6 +80,11 @@ mod tests {
             .view
             .update(cx, |view, _| view.terminal.set_display_offset(100_000));
         assert_eq!(facts(cx), rows(AT_OLDEST), "at the oldest line");
+        harness
+            .view
+            .update(cx, |view, _| view.terminal.set_display_offset(3));
+        harness.view.update(cx, TerminalView::scroll_to_top);
+        assert_eq!(facts(cx), rows(AT_OLDEST), "at the top once more");
     }
 
     #[gpui::test]

@@ -75,6 +75,14 @@ impl View {
         Some((spot, page))
     }
 
+    #[must_use]
+    pub fn list_in_front(&self) -> Option<ScrollHandle> {
+        if self.finder.is_open() {
+            return Some(self.finder.scroll.clone());
+        }
+        Some(self.listed_here()?.1)
+    }
+
     pub(crate) fn listed_here(&self) -> Option<(Spot, ScrollHandle)> {
         let spot = self.spot(self.stand.level)?;
         let list = self.scrolls.get(&spot)?.clone();

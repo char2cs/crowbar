@@ -3,6 +3,7 @@ import { act, fireEvent, render } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useTranscriptAnchor } from '@/features/agent/hooks/transcript/use-transcript-anchor'
 import { setDevice } from '@/__tests__/__fixtures__/shell/set-device'
+import { tapTheStatusBar } from '@/__tests__/__fixtures__/shell/tap-the-status-bar'
 import type { TranscriptAnchor } from '@/features/agent/hooks/transcript/transcript-anchor'
 import type { TranscriptScrollPosition } from '@/features/agent/hooks/transcript/transcript-scroll-position'
 
@@ -198,6 +199,14 @@ describe('useTranscriptAnchor', () => {
     dragged.grow(1300)
     frames(1500)
     expect(dragged.scroller.scrollTop).toBe(600)
+  })
+
+  it('is not pulled back on its way to the top after a tap on the status bar', () => {
+    const { scroller, grow } = mount()
+    act(() => tapTheStatusBar(scroller, ({ top = 9 }) => readerScrollsTo(scroller, top + 570)))
+    grow(1400)
+    frames(1500)
+    expect(scroller.scrollTop).toBe(570)
   })
 
   it('keeps following when a wheel up scrolls a nested box that can still scroll up', () => {

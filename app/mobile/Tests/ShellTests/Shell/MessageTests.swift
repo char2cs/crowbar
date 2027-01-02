@@ -51,6 +51,7 @@ final class MessageTests: XCTestCase {
     ),
     .newThread,
     .escape,
+    .scrollToTop,
     .pressHeaderButton(id: "back-thread"),
     .dismissNote(id: "7"),
     .leave,
