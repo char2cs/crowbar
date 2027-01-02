@@ -156,6 +156,7 @@ function PickerTrigger({
   const unsetLabel = props.unsetLabel ?? 'unset'
   const modelLabel = model || reportedModel || (props.modelUnsetLabel ?? unsetLabel)
   const effortLabelText = effort || unsetLabel
+  const known = model || reportedModel || (isPhone() && provider?.displayName)
   return (
     <WithTooltip
       content={`${provider?.displayName ?? 'Agent'} — provider, model and effort.`}
@@ -174,7 +175,7 @@ function PickerTrigger({
         >
           {provider && <ProviderIcon svg={provider.icon} className="selection-icon size-[13px]" />}
           <span className="truncate">
-            {modelLabel}
+            {known || modelLabel}
             {(model || effort) && <span className="effort"> · {effortLabel(effortLabelText)}</span>}
           </span>
           <UpDownIcon size={CHEVRON_PX} className="shrink-0 opacity-55" />
@@ -203,7 +204,7 @@ function PickerMenu({
 }) {
   const { provider, model, effort } = props
   return (
-    <div className="flex max-h-100 flex-col">
+    <div className="flex max-h-100 flex-col pointer-coarse:overflow-y-auto">
       <MenuSearch
         ref={search.searchRef}
         placeholder="Search models…"
@@ -212,7 +213,7 @@ function PickerMenu({
         onKeyDown={onKeyDown}
         size="sm"
       />
-      <div className="min-h-0 flex-1 overflow-y-auto p-1">
+      <div className="min-h-0 flex-1 overflow-y-auto p-1 pointer-coarse:min-h-22">
         <ModelSections
           sections={sections}
           query={search.query}

@@ -9,6 +9,7 @@ import { StashPickerView } from '@/features/agent/chat/picker/stash-picker-view'
 import type { PartProps } from '@/features/agent/chat/picker/part-props'
 import { unsentFilesNote } from '@/features/agent/chat/send/unsent-files'
 import { missingAgentNote } from '@/features/agent/chat/input/use-chat-input'
+import { AgentTerminalFoot } from '@/features/agent/terminal/agent-terminal-foot'
 
 function ChatTranscript({ props, state }: Omit<PartProps, 'input'>) {
   const { chatId, providers, active, visible, onOpenTerminal } = props
@@ -58,7 +59,7 @@ function DockPart({ props, state, input, surface }: PartProps & { surface: HTMLE
       note={dockNote({ props, state })}
       error={state.draft.composer.error}
       composer={{ ...composerProps(props, state, input), surface }}
-      footer={footerProps(props, state, input.scope)}
+      footer={props.terminalFoot ? undefined : footerProps(props, state, input.scope)}
     />
   )
 }
@@ -86,6 +87,13 @@ export function ChatBody({
         </div>
       )}
       {!settling && <DockPart props={props} state={state} input={input} surface={surface} />}
+      {props.terminalFoot && (
+        <AgentTerminalFoot
+          chatId={props.chatId}
+          slot={props.terminalFoot}
+          footer={footerProps(props, state, input.scope)}
+        />
+      )}
     </>
   )
 }

@@ -39,6 +39,7 @@ pub enum Answer {
     PickPlace {
         place: String,
     },
+    RetryPlaces,
     AddFrom {
         source: String,
     },
@@ -133,6 +134,7 @@ pub enum Answer {
     },
     NewThread,
     Escape,
+    ScrollToTop,
     PressHeaderButton {
         id: String,
     },

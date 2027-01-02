@@ -9,6 +9,8 @@ struct SettingsSection: Decodable, Equatable, Identifiable {
   let movable: Bool
   let loading: Bool
 
+  var hasGrips: Bool { movable && rows.count > 1 }
+
   func move(
     _ places: IndexSet,
     to gap: Int

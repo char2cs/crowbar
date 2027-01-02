@@ -10,6 +10,7 @@ import (
 	"github.com/char2cs/crowbar/extensions/git/internal/forge/pull"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/codec"
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/problem"
+	"github.com/char2cs/crowbar/extensions/git/internal/worktree/fault"
 )
 
 type listed struct {
@@ -79,6 +80,7 @@ func (c emptyCase) run(t *testing.T) {
 func TestRemoteBranchesAnswersOneDisabledChoiceWhenThereIsNothingToPick(t *testing.T) {
 	cases := []emptyCase{
 		{name: "the remote cannot be reached", remoteErr: errBoom, want: "Couldn't reach the remote to list branches."},
+		{name: "there is no remote", remoteErr: fault.ErrNoRemote, want: "This repository has no remote."},
 		{name: "the remote has no branches", want: "No branches on the remote."},
 	}
 	for _, tc := range cases {

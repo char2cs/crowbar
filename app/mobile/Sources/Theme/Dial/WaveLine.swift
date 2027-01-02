@@ -1,26 +1,28 @@
 import SwiftUI
 
 struct WaveLine: View {
-  private static let line: CGFloat = 7
-  private static let rise = 0.7
-  private static let strong = 0.62
-  private static let faint = 0.3
+  private static let line: CGFloat = 10
+  private static let before = 0.62
+  private static let after = 0.34
 
   let share: Double
-  let width: CGFloat
+  let rail: StrengthRail
   @Environment(Look.self) private var look
 
+  private var reached: CGFloat { rail.middle(at: share) }
+
   var body: some View {
-    ZStack(alignment: .leading) {
-      wave.foregroundStyle(look.text.opacity(Self.faint))
-      wave.foregroundStyle(look.text.opacity(Self.strong))
-        .mask(alignment: .leading) { Rectangle().frame(width: share * width) }
+    ZStack {
+      wave.foregroundStyle(look.text.opacity(Self.before))
+        .mask(alignment: .leading) { Rectangle().frame(width: reached) }
+      wave.foregroundStyle(look.text.opacity(Self.after))
+        .mask(alignment: .trailing) { Rectangle().frame(width: rail.width - reached) }
     }
-    .padding(.horizontal, Self.line)
   }
 
   private var wave: some View {
-    WavePath(height: share * Self.rise)
+    WavePath(share: share)
       .stroke(style: StrokeStyle(lineWidth: Self.line, lineCap: .round))
+      .padding(.horizontal, Self.line)
   }
 }

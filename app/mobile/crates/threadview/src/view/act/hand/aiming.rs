@@ -12,7 +12,8 @@ use crate::view::carry::parting::Parting;
 use crate::view::carry::room::Room;
 use crate::view::carry::slot::Slot;
 use crate::view::carry::spread::{Spread, has_room, held, is_old_place};
-use crate::view::draw::rowset::rows::{BAR, SIDE};
+use crate::view::draw::rowset::rows::BAR;
+use crate::view::draw::rowset::tall::SIDE;
 use crate::view::spot::Spot;
 
 impl View {
@@ -72,6 +73,14 @@ impl View {
         let spot = self.spot(self.stand.level)?;
         let page = Rc::clone(self.pages.get(&spot)?);
         Some((spot, page))
+    }
+
+    #[must_use]
+    pub fn list_in_front(&self) -> Option<ScrollHandle> {
+        if self.finder.is_open() {
+            return Some(self.finder.scroll.clone());
+        }
+        Some(self.listed_here()?.1)
     }
 
     pub(crate) fn listed_here(&self) -> Option<(Spot, ScrollHandle)> {

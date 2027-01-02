@@ -23,6 +23,7 @@ import { useNewThreadGreeting } from '@/features/agent/hooks/pane/use-new-thread
 import { DraftActions } from '@/features/agent/composer/attach/add/draft-actions'
 import { DraftAttachments } from '@/features/agent/composer/attach/staged/draft-attachments'
 import { NewThreadFooter } from '@/features/agent/composer/new-thread-footer/new-thread-footer'
+import { PlaceChip } from '@/features/agent/composer/new-thread-footer/place-chip'
 import { LIMIT_MB } from '@/features/agent/composer/attach/staged/attach-staged'
 import {
   changeDraftFiles,
@@ -66,6 +67,7 @@ interface DraftChatPaneProps {
   isVisible: boolean
   surface: ComposerSurface
   belowOverlayHeader: boolean
+  onPlace?: (folderId: string) => void
   onDismiss?: () => void
   onHeight?: (height: number) => void
 }
@@ -164,14 +166,14 @@ function useDraftSurface(props: DraftChatPaneProps) {
   return { editorRef, surfaceRef, hasText, setHasText, entrance, pick, draft, greeting }
 }
 
-function footerOf({ paneId, chatId, isVisible }: DraftChatPaneProps, editorRef: EditorRef) {
+function footerOf(props: DraftChatPaneProps, editorRef: EditorRef) {
+  const { paneId, chatId, isVisible, onPlace } = props
+  const onSettled = () => editorRef.current?.focus()
   return (
-    <NewThreadFooter
-      paneId={paneId}
-      draftId={chatId}
-      visible={isVisible}
-      onSettled={() => editorRef.current?.focus()}
-    />
+    <div className="thread-fields">
+      {isPhone() && <PlaceChip paneId={paneId} onPlace={onPlace} onSettled={onSettled} />}
+      <NewThreadFooter paneId={paneId} draftId={chatId} visible={isVisible} onSettled={onSettled} />
+    </div>
   )
 }
 

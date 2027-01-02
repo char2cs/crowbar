@@ -8,6 +8,8 @@ use gpui::{
 use gpui_kit::component::input::{EditorState, RangeDecorationCollection};
 use ui::{Surface, TextInput, TextInputEvent, TextInputStyle, Theme, shadow};
 
+use crate::view::editor_view::widget::centring::reveal_target;
+
 const PREFIX: &str = ":";
 
 type ViewBefore = (Range<usize>, Point<Pixels>);
@@ -101,15 +103,10 @@ impl GotoLine {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) {
-        let text = self.editor.read(cx).value();
-        let Some(offset) = self.target(cx).offset_in(&text) else {
-            return;
-        };
-        self.editor.update(cx, |state, cx| {
-            state.set_selected_range(offset..offset, cx);
-            crate::view::editor_view::widget::centring::reveal_centered(state, offset, cx);
-        });
-        self.hide(window, cx);
+        let target = self.target(cx);
+        if reveal_target(&self.editor, &target, cx).is_some() {
+            self.hide(window, cx);
+        }
     }
 
     fn cancel(

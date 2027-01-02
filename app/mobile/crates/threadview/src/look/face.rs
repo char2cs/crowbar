@@ -1,5 +1,9 @@
+mod fit;
+mod fitting;
 mod height;
 mod measure;
+pub(crate) mod seat;
+mod seating;
 mod words;
 
 use gpui::{
@@ -11,6 +15,9 @@ use slotview::{Badges, Segment};
 use ui::{FlickerSpinner, Icon, IconName};
 
 use crate::look::Look;
+use crate::look::face::fit::{Fit, stacked};
+use crate::look::face::seat::Seat;
+use crate::look::face::seating::Seating;
 use crate::look::tile::tile;
 use crate::page::tally::Tally;
 
@@ -44,25 +51,41 @@ impl<'a> Face<'a> {
     pub(crate) fn parts(
         &self,
         look: &Look,
+        seat: Seat,
+        end: Option<AnyElement>,
     ) -> Vec<AnyElement> {
+        let fit = self.fit(look, seat);
+        let name = self.name(look, &fit);
+        let others = self.badges(look).into_iter();
+        let others = others.chain(self.spinner(look)).chain(end);
         let glyph = self.glyph(look);
-        let text = div()
-            .flex_1()
-            .min_w_0()
-            .child(self.name(look))
-            .children(self.detail(look));
-        let spinner = self.is_busy().then(|| {
+        let text = div().flex_1().min_w_0();
+        if fit.seating == Seating::Beside {
+            let text = text.child(name).children(self.detail(look));
+            let text = text.into_any_element();
+            return glyph.into_iter().chain([text]).chain(others).collect();
+        }
+        let detail = text.children(self.detail(look)).into_any_element();
+        let below = [detail].into_iter().chain(others);
+        let height = look.points(self.below(look, &fit));
+        let name = name.into_any_element();
+        if fit.seating == Seating::Alone {
+            return vec![stacked(name, glyph.into_iter().chain(below), height)];
+        }
+        let text = stacked(name, below, height);
+        glyph.into_iter().chain([text]).collect()
+    }
+
+    fn spinner(
+        &self,
+        look: &Look,
+    ) -> Option<AnyElement> {
+        self.is_busy().then(|| {
             FlickerSpinner::new(format!("spin-{}", self.row.id.as_str()))
                 .size(look.picture(SPINNER))
                 .color(look.ink())
                 .into_any_element()
-        });
-        glyph
-            .into_iter()
-            .chain([text.into_any_element()])
-            .chain(self.badges(look))
-            .chain(spinner)
-            .collect()
+        })
     }
 
     pub(crate) fn tallied(
@@ -111,6 +134,7 @@ impl<'a> Face<'a> {
     fn name(
         &self,
         look: &Look,
+        fit: &Fit,
     ) -> Div {
         let (family, size) = self.family(look);
         let id = self.row.id.as_str().to_owned();
@@ -118,8 +142,8 @@ impl<'a> Face<'a> {
             .debug_selector(move || format!("name {id}"))
             .font_family(family)
             .font_weight(FontWeight::MEDIUM)
-            .text_size(Look::size(size))
-            .line_height(look.points(NAME_LINE))
+            .text_size(Look::size(size * fit.share))
+            .line_height(look.points(NAME_LINE * fit.share))
             .when(self.row.titling == Titling::Provisional, Styled::italic)
             .child(self.row.shown_label().to_owned())
     }
@@ -235,8 +259,16 @@ mod tests {
             (folder("f", 0, "Notes"), 2),
             (busy[0].clone(), 2),
         ];
+        let seat = Seat {
+            room: 300.0,
+            end: 0.0,
+        };
         for (row, parts) in cases {
-            assert_eq!(Face::of(&row).parts(&look).len(), parts, "{row:?}");
+            assert_eq!(
+                Face::of(&row).parts(&look, seat, None).len(),
+                parts,
+                "{row:?}"
+            );
         }
     }
 }

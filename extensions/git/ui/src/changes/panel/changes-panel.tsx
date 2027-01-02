@@ -2,6 +2,8 @@ import type { ChangesStatus } from '@/changes/feed/changes-status'
 import { useChanges } from '@/changes/feed/use-changes'
 import { usePanelContext } from '@/changes/feed/use-panel-context'
 import { MergeCard } from '@/changes/merge/card/merge-card'
+import { PhoneChanges } from '@/changes/phone/phone-changes'
+import { useCoarsePointer } from '@/changes/use-coarse-pointer'
 import { useListing } from '@/listing/feed/use-listing'
 import { BranchPill } from './branch-pill'
 import { ChangedFiles } from './changed-files'
@@ -53,8 +55,19 @@ function FolderChanges({ folderId, compact }: FolderChangesProps) {
   )
 }
 
+function NoRepository({ coarse }: { coarse: boolean }) {
+  if (!coarse) return <p className="ch-empty">{NO_REPOSITORY}</p>
+  return (
+    <div className="ph">
+      <p className="ph-note">{NO_REPOSITORY}</p>
+    </div>
+  )
+}
+
 export function ChangesPanel({ compact }: { compact: boolean }) {
   const { folderId } = usePanelContext()
-  if (folderId === undefined) return <p className="ch-empty">{NO_REPOSITORY}</p>
+  const coarse = useCoarsePointer()
+  if (folderId === undefined) return <NoRepository coarse={coarse} />
+  if (coarse) return <PhoneChanges key={folderId} folderId={folderId} />
   return <FolderChanges key={folderId} folderId={folderId} compact={compact} />
 }

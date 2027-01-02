@@ -4,14 +4,11 @@ use crate::page::line::Line;
 use crate::page::place::Place;
 use crate::page::tally::Tally;
 
-pub(crate) const NO_THREADS: &str = "No threads yet.";
-
 pub(crate) struct Outline<'a> {
     rows: &'a [Row],
     tray: &'a RemovalTray,
     base: u8,
     beneath_a_heading: u8,
-    stands_alone: bool,
     closed: Option<u8>,
 }
 
@@ -30,30 +27,25 @@ impl<'a> Outline<'a> {
             .skip(first)
             .take_while(|(_, row)| depth.is_none_or(|depth| row.depth > depth));
         let base = depth.map_or(0, |depth| depth + 1);
-        let is_alone = |(_, row): (usize, &Row)| {
-            row.depth == base && row.kind == RowKind::Chat && row.owner.is_none()
-        };
         let mut outline = Self {
             rows,
             tray,
             base,
-            stands_alone: inside.clone().any(is_alone),
             beneath_a_heading: 0,
             closed: None,
         };
         inside
-            .flat_map(|(at, row)| outline.lines_of(at, row))
-            .flatten()
+            .filter_map(|(at, row)| outline.line_of(at, row))
             .collect()
     }
 
-    fn lines_of(
+    fn line_of(
         &mut self,
         at: usize,
         row: &Row,
-    ) -> [Option<Line>; 2] {
+    ) -> Option<Line> {
         if self.closed.is_some_and(|depth| row.depth > depth) {
-            return [None, None];
+            return None;
         }
         self.closed = None;
         if row.depth <= self.base {
@@ -63,18 +55,18 @@ impl<'a> Outline<'a> {
         if let Some(hold) = self.tray.get(&row.id) {
             self.closed = Some(row.depth);
             let stays = hold.deadline != Deadline::Committed;
-            return [stays.then_some(Line::Gone { at, indent }), None];
+            return stays.then_some(Line::Gone { at, indent });
         }
         if self.is_heading(row) {
             self.beneath_a_heading = 1;
-            return [Some(Line::Heading { at }), self.nothing_beneath(at, row)];
+            return Some(Line::Heading { at });
         }
         if row.is_container() {
             self.closed = Some(row.depth);
             let tally = Tally::of(self.rows, at);
-            return [Some(Line::Folder { at, indent, tally }), None];
+            return Some(Line::Folder { at, indent, tally });
         }
-        [Some(Line::Thread { at, indent }), None]
+        Some(Line::Thread { at, indent })
     }
 
     fn is_heading(
@@ -84,19 +76,6 @@ impl<'a> Outline<'a> {
         let is_direct = row.depth == self.base && self.base > 0;
         let is_owned = row.owner.is_some() && row.view.is_none() && !row.owned_root;
         is_direct && is_owned && row.kind == RowKind::Folder
-    }
-
-    fn nothing_beneath(
-        &self,
-        at: usize,
-        row: &Row,
-    ) -> Option<Line> {
-        if self.stands_alone {
-            return None;
-        }
-        let next = self.rows.get(at + 1);
-        let is_empty = next.is_none_or(|next| next.depth <= row.depth);
-        is_empty.then(|| Line::Note(NO_THREADS.to_owned()))
     }
 }
 
@@ -117,29 +96,21 @@ mod tests {
     use sidebar::{RowId, Tree};
 
     use super::*;
-    use crate::test_support::rows::{branch, home, repository, thread};
+    use crate::test_support::rows::home;
 
     fn drawn(
         place: &Place,
         tree: &Tree,
     ) -> Vec<String> {
-        drawn_of(&home(), place, tree)
-    }
-
-    fn drawn_of(
-        rows: &[Row],
-        place: &Place,
-        tree: &Tree,
-    ) -> Vec<String> {
+        let rows = home();
         let name = |at: usize| rows.get(at).map_or("", |row| row.label.as_str());
-        Outline::lines(rows, place, tree.removals().tray())
+        Outline::lines(&rows, place, tree.removals().tray())
             .iter()
             .map(|line| match line {
                 Line::Folder { at, tally, .. } => format!("{} {}", name(*at), tally.threads),
                 Line::Thread { at, indent } => format!("{indent} {}", name(*at)),
                 Line::Heading { at } => format!("# {}", name(*at)),
                 Line::Gone { at, .. } => format!("- {}", name(*at)),
-                Line::Note(text) => text.clone(),
                 _ => String::new(),
             })
             .collect()
@@ -160,7 +131,6 @@ mod tests {
                     "# release",
                     "0 Release notes",
                     "# old",
-                    NO_THREADS,
                 ],
             ),
             (inside("later"), &["0 Dark mode"]),
@@ -170,20 +140,6 @@ mod tests {
         for (place, wanted) in cases {
             assert_eq!(drawn(&place, &Tree::default()), wanted, "{place:?}");
         }
-    }
-
-    #[test]
-    fn a_thread_that_stands_beside_the_branches_is_not_denied_by_an_empty_one() {
-        let mut rows = vec![
-            repository("lighthouse", "lighthouse"),
-            branch("main", "main"),
-        ];
-        let page = Place::Inside(RowId::from("lighthouse"));
-        let empty = drawn_of(&rows, &page, &Tree::default());
-        assert_eq!(empty, ["# main", NO_THREADS]);
-        rows.push(thread("waits", 1, "Waits"));
-        let held = drawn_of(&rows, &page, &Tree::default());
-        assert_eq!(held, ["# main", "0 Waits"]);
     }
 
     #[test]

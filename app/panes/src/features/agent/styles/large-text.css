@@ -27,6 +27,35 @@
 :root[data-large-text] .agent-chat .underbar[data-touch] {
   flex-wrap: wrap;
 }
+:root[data-large-text] .agent-chat .thread-bar[data-touch] > .thread-fields {
+  display: flex;
+  flex: 1 0 100%;
+  flex-wrap: wrap;
+  gap: 4px;
+  order: -1;
+}
+:root[data-large-text] .agent-chat.new-thread .thread-bar[data-touch] > .selpos {
+  flex: 1 1 100%;
+  max-width: none;
+}
+:root[data-large-text] .agent-chat.new-thread .thread-bar[data-touch] .chip,
+:root[data-large-text] .agent-chat.new-thread .thread-bar[data-touch] .chip .truncate {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+:root[data-large-text] .agent-chat .thread-fields .chip:has(> input) {
+  flex-wrap: wrap;
+}
+:root[data-large-text] .agent-chat .thread-fields .chip > input {
+  flex: 1 1 100%;
+}
+:root[data-large-text] .agent-chat .activity :is(.phone-line, .phone-line .verb) {
+  flex-wrap: wrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 :root[data-large-text] .agent-chat .underbar[data-touch] > .left {
   flex: 1 1 0;
 }
@@ -67,6 +96,16 @@
 }
 :root[data-large-text] .agent-chat .rq-hsum-text {
   flex: 1 1 100%;
+}
+:root[data-large-text] .agent-chat .pill .field :has(> [data-slate-placeholder]) {
+  display: grid;
+}
+:root[data-large-text] .agent-chat .pill .field :has(> [data-slate-placeholder]) > * {
+  grid-area: 1 / 1;
+}
+:root[data-large-text] .agent-chat .pill .field [data-slate-placeholder] {
+  position: relative !important;
+  white-space: normal;
 }
 :root[data-large-text] .agent-chat .pill .field {
   max-height: 40vh;

@@ -1,6 +1,7 @@
 import type { CodeViewOptions, FileDiffLoadedFiles, FileDiffMetadata } from '@pierre/diffs'
 import { MAX_MATERIALIZED_LINES } from '@/review/window/plan/patch-window'
 import type { ReviewThread } from '@/review/thread/review-thread'
+import TOUCHED_SEPARATORS from './touched-separators.css?raw'
 
 export const REVIEW_TOKENIZE_MAX_LINE_LENGTH = 2_000
 
@@ -13,7 +14,8 @@ const FILE_CARD_CSS = `[data-diffs-header] {
 [data-separator-wrapper] [data-separator-content] {
   min-width: 0;
   width: calc(100cqi - ${EXPAND_BUTTON_ROOM});
-}`
+}
+${TOUCHED_SEPARATORS}`
 
 const FILE_CARD_GAP = 12
 
@@ -22,6 +24,7 @@ const EXPANSION_LINE_COUNT = 20
 export function reviewCodeViewOptions(
   diffStyle: 'split' | 'unified',
   loadDiffFiles: (fileDiff: FileDiffMetadata) => Promise<FileDiffLoadedFiles>,
+  diffHeaderHeight: number,
 ): CodeViewOptions<ReviewThread, undefined> {
   return {
     stickyHeaders: true,
@@ -30,6 +33,7 @@ export function reviewCodeViewOptions(
     enableLineSelection: true,
     enableGutterUtility: true,
     diffStyle,
+    itemMetrics: { diffHeaderHeight },
     unsafeCSS: FILE_CARD_CSS,
     layout: { paddingTop: FILE_CARD_GAP, paddingBottom: FILE_CARD_GAP, gap: FILE_CARD_GAP },
     loadDiffFiles,

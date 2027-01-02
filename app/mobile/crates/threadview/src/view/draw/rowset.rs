@@ -25,6 +25,7 @@ use crate::view::draw::nothing;
 use crate::view::draw::rowset::marks::Marks;
 use crate::view::spot::Spot;
 
+#[derive(Clone)]
 pub(crate) struct Rowset {
     spot: Spot,
     page: Rc<Page>,
@@ -70,6 +71,13 @@ impl Rowset {
     ) -> Self {
         self.spread = spread;
         self
+    }
+
+    pub(crate) fn pictured(&self) -> Self {
+        Self {
+            sights: Sights::pictured(),
+            ..self.clone()
+        }
     }
 
     pub(crate) fn whole(&self) -> Div {

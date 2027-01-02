@@ -1,6 +1,20 @@
-use gpui::Context;
+use editor::GotoTarget;
+use gpui::{App, Context, Entity};
 use gpui_kit::base::input::{BufferPoint, RopeExt as _};
 use gpui_kit::component::input::EditorState;
+
+pub(crate) fn reveal_target(
+    state: &Entity<EditorState>,
+    target: &GotoTarget,
+    cx: &mut App,
+) -> Option<()> {
+    let offset = target.offset_in(&state.read(cx).value())?;
+    state.update(cx, |state, cx| {
+        state.set_selected_range(offset..offset, cx);
+        reveal_centered(state, offset, cx);
+    });
+    Some(())
+}
 
 pub(crate) fn reveal_centered(
     state: &mut EditorState,

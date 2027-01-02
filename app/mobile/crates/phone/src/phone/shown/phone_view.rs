@@ -26,7 +26,7 @@ use crate::phone::shown::phone_view::dialog::Dialog;
 use crate::phone::shown::phone_view::news::outage::Outage;
 use crate::phone::shown::phone_view::panels::Panels;
 use crate::phone::shown::phone_view::swift::over_pages::OverPages;
-use crate::phone::shown::phone_view::threads::{level_of, put_on, threads};
+use crate::phone::shown::phone_view::threads::{back_at, level_of, put_on, threads};
 use crate::phone::shown::phone_view::work::Work;
 use crate::phone::shown::ports::Ports;
 use crate::phone::shown::rest::Rest;
@@ -65,7 +65,8 @@ impl PhoneView {
     ) -> Self {
         let route = kept_route(&ports);
         let toasts = parts.toasts.clone();
-        let threads = threads((&ports, &route), &toasts, cx);
+        let work = Work::new((parts, &*ports.keeper), window, cx);
+        let threads = back_at(&route, threads(&ports, (&toasts, &work), cx), cx);
         let stage = StageParts {
             page: route.page(),
             level: level_of(&route, threads.read(cx)),
@@ -74,7 +75,6 @@ impl PhoneView {
         };
         let stage = cx.new(|cx| StageView::new(stage, window, cx));
         stage.update(cx, |stage, cx| put_on(stage, &threads, cx));
-        let work = Work::new((parts, &*ports.keeper), window, cx);
         let mut heard = Self::ears((&stage, &threads), window, cx);
         heard.push(Self::listen_to(&work, window, cx));
         let mut view = Self {
@@ -109,7 +109,6 @@ impl PhoneView {
         cx: &mut Context<'_, Self>,
     ) {
         cx.observe(&self.toasts, |_, _, cx| cx.notify()).detach();
-        self.say_look(cx);
         self.ports.hosts.read(self.route.read_thread());
         self.follow(window, cx);
     }
@@ -163,7 +162,7 @@ impl PhoneView {
     ) {
         let are_threads_moving = self.dialog.is_none() && self.threads.read(cx).is_moving(cx);
         let is_moving = self.stage.read(cx).is_moving(window, cx) || are_threads_moving;
-        let arrival = self.arrival.as_ref();
+        let arrival = self.shown_arrival(cx);
         let is_waiting = match arrival {
             Some(arrival) => arrival.is_busy(cx),
             None if self.dialog.is_some() => self.is_dialog_busy(cx),
@@ -198,7 +197,8 @@ impl Render for PhoneView {
     ) -> impl IntoElement {
         window.set_rem_size(Theme::of(window, cx).rem_size());
         self.rest.draw();
-        self.blend_the_spaces(cx);
+        self.blend_the_spaces(window, cx);
+        self.say_look(window, cx);
         self.keep_the_keyboard_with_a_field(window, cx);
         self.say_new_thread(window, cx);
         self.say_shortcuts(cx);
@@ -286,7 +286,7 @@ mod tests {
         let mut opened = open(cx, (Route::default(), px(402.0)));
         stands_between(&mut opened);
         opened.stand_on(DUO.0, DUO.1);
-        assert_eq!(opened.button_at(), Some(308.0));
+        assert_eq!(opened.button_at(), Some(192.0));
         opened.hear_outcome("chat");
         stands_between(&mut opened);
         opened.press("open-code-thread");

@@ -11,6 +11,8 @@ import { mountXterm } from '../lib/xterm/mount-xterm'
 import type { MountedXterm } from '../lib/xterm/mounted-xterm'
 import { terminalLinksFor } from '../lib/link/terminal-links'
 import type { TerminalView } from '../lib/terminal-view'
+import type { ControlKey } from '../lib/input/control-key'
+import { useControlKeyStore } from '../stores/control-key-store'
 import { resolveTerminalFont } from '../lib/xterm/resolve-font'
 import { roundToTenth } from '@/lib/styling/round-to-tenth'
 
@@ -136,6 +138,13 @@ function terminalOptions(fontFamily: string, o: MountOptions): ITerminalOptions 
   }
 }
 
+function controlKeyFor(latest: RefObject<Latest>): ControlKey {
+  return {
+    isHeld: () => useControlKeyStore.getState().heldFor === latest.current.sessionId,
+    release: () => useControlKeyStore.getState().release(latest.current.sessionId),
+  }
+}
+
 function mountInto(
   container: HTMLDivElement,
   fontFamily: string,
@@ -144,6 +153,7 @@ function mountInto(
 ): MountedXterm {
   return mountXterm(container, terminalOptions(fontFamily, o), {
     write: (data, origin) => latest.current.write(data, origin),
+    control: controlKeyFor(latest),
     links: terminalLinksFor(
       () => latest.current.sessionId,
       () => latest.current.view,

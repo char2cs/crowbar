@@ -13,6 +13,7 @@ pub(crate) enum Inquiry {
     Unsaved(PaneId),
     Recreate(PaneId),
     Name(PaneId, Option<DocumentPath>),
+    Line(PaneId),
     File(FileInquiry),
     Upload(Upload),
     Link {

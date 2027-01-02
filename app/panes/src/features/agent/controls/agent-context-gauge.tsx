@@ -2,6 +2,7 @@ import { useCallback, useRef, useState, type ReactElement } from 'react'
 import type { AgentTelemetry } from '@/features/agent/api/usage/agent-telemetry'
 import { Dropdown } from '@/components/ui/dropdown/dropdown'
 import { WithTooltip } from '@/components/ui/tooltip/with-tooltip'
+import { isPhone } from '@/lib/shell/platform'
 
 const WARN_AT = 85
 const FULL = 100
@@ -113,10 +114,11 @@ function CompactableGauge({
 }
 
 export function AgentContextGauge({ telemetry, compacting, onCompact }: GaugeProps) {
+  const pct = usedPercent(telemetry)
+  if (pct === undefined && isPhone()) return null
   if (onCompact) {
     return <CompactableGauge telemetry={telemetry} compacting={compacting} onCompact={onCompact} />
   }
-  const pct = usedPercent(telemetry)
   const gauge = (
     <span {...gaugeAttributes(pct, compacting)}>
       <GaugeBody pct={pct} />

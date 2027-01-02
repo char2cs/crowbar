@@ -1,6 +1,7 @@
 pub(crate) mod add;
 pub(crate) mod models;
 pub(crate) mod places;
+pub(crate) mod places_note;
 pub(crate) mod provider;
 pub(crate) mod settings;
 pub(crate) mod theme;

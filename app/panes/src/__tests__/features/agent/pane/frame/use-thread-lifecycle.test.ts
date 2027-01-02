@@ -107,6 +107,15 @@ describe('useThreadLifecycle', () => {
     expect(lifecycle().current?.state).toBe(shown)
   })
 
+  it.each([
+    { state: 'running' as const, shown: 'pending' },
+    { state: 'succeeded' as const, shown: undefined },
+  ])('reads a create told as $state while the host is being read as $shown', ({ state, shown }) => {
+    const { local: _, ...told } = localCreate
+    putEntities('operation', [{ ...told, state, snapshot: true }])
+    expect(lifecycle().current?.state).toBe(shown)
+  })
+
   it('reads the reason from the newest failed thread.create of this thread', () => {
     const { failed } = failedThread()
     expect(failed().error?.message).toBe('second try')

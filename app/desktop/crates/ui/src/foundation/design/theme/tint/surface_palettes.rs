@@ -3,6 +3,7 @@ use gpui::{Hsla, Rgba};
 use crate::foundation::design::theme::Theme;
 use crate::foundation::design::theme::palette::Palette;
 use crate::foundation::design::theme::scheme::appearance::Appearance;
+use crate::foundation::design::theme::scheme::vibrancy::Vibrancy;
 use crate::foundation::design::theme::tint::space_tint::SpaceTint;
 use crate::foundation::design::theme::tint::surface::Surface;
 
@@ -31,6 +32,21 @@ impl Theme {
         self.palette(Surface::Window).foreground()
     }
 
+    pub fn page_color(&self) -> Hsla {
+        if self.vibrancy != Vibrancy::Veiled {
+            return self.palette(Surface::Window).pane_background();
+        }
+        let space = self.palette(Surface::Chrome).sidebar_solid();
+        space.blend(self.palette(Surface::Window).pane_chrome_bg())
+    }
+
+    pub fn behind_code(&self) -> Hsla {
+        if self.vibrancy == Vibrancy::Veiled {
+            return CLEAR.into();
+        }
+        self.palette(Surface::Window).pane_background()
+    }
+
     pub fn palette(
         &self,
         surface: Surface,
@@ -49,7 +65,16 @@ impl Theme {
         match surface {
             Surface::Window => self.window_palette(),
             Surface::Chrome => self.chrome_palette(),
+            Surface::Ground => self.ground_palette(),
         }
+    }
+
+    fn ground_palette(&self) -> Palette {
+        let ink = self.tint.and_then(SpaceTint::ink);
+        if ink.is_none() || self.vibrancy == Vibrancy::Veiled {
+            return self.window_palette();
+        }
+        self.chrome_palette()
     }
 
     fn window_palette(&self) -> Palette {
@@ -110,7 +135,6 @@ mod tests {
     use super::*;
     use crate::foundation::design::theme::palette::hex::hex;
     use crate::foundation::design::theme::scheme::theme_mode::ThemeMode;
-    use crate::foundation::design::theme::scheme::vibrancy::Vibrancy;
     use crate::foundation::design::theme::themes::SpaceLook;
 
     const ACCENT: u32 = 0x3366_99ff;
@@ -309,6 +333,21 @@ mod tests {
     #[test]
     fn the_chrome_surface_wears_the_tint_s_ink_and_appearance() {
         check(Surface::Chrome, CHROME_CASES);
+    }
+
+    #[test]
+    fn the_ground_is_the_chrome_s_in_a_space_with_an_ink_and_the_window_s_without() {
+        let plain = SpaceTint::of(hex(ACCENT), Appearance::Dark);
+        let cases = [
+            (light(), Surface::Window),
+            (light().with_tint(plain), Surface::Window),
+            (tinted(), Surface::Chrome),
+            (dark_chrome(), Surface::Chrome),
+            (tinted().with_vibrancy(Vibrancy::Veiled), Surface::Window),
+        ];
+        for (theme, alike) in cases {
+            assert_eq!(theme.palette(Surface::Ground), theme.palette(alike));
+        }
     }
 
     #[test]

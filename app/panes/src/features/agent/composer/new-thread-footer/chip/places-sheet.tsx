@@ -3,6 +3,7 @@ import { useShellSheet } from '@/lib/shell/sheet/use-shell-sheet'
 import type { SlotChoice } from '@/sdk/slot/slot-choice'
 import type { WishAnswer } from '@/sdk/wish/answer/wish-answer'
 import type { WishChoice } from '@/sdk/wish/part/wish-choice'
+import type { WishNote } from '@/sdk/wish/part/wish-note'
 
 const TICK = 'Check'
 
@@ -11,8 +12,10 @@ interface PlacesSheetProps {
   choices: SlotChoice[]
   chosen: string[]
   selection: 'single' | 'multiple'
+  note?: WishNote
   onPick: (choice: SlotChoice) => void
   onLeave: () => void
+  onRetry?: () => void
 }
 
 function placeOf({ value, label, icon }: SlotChoice, ticked: Set<string>): WishChoice {
@@ -21,11 +24,12 @@ function placeOf({ value, label, icon }: SlotChoice, ticked: Set<string>): WishC
 }
 
 export function PlacesSheet(props: PlacesSheetProps) {
-  const { title, choices, chosen, selection, onPick, onLeave } = props
+  const { title, choices, chosen, selection, note, onPick, onLeave, onRetry } = props
   const ticked = new Set(selection === 'multiple' ? chosen : [])
   const offered = choices.filter(({ enabled }) => enabled)
   const onAnswer = (answer: WishAnswer) => {
     if (answer.kind === 'closed') return onLeave()
+    if (answer.kind === 'retryPlaces') return onRetry?.()
     const choice = offered.find(
       ({ value }) => answer.kind === 'pickPlace' && value === answer.place,
     )
@@ -33,6 +37,6 @@ export function PlacesSheet(props: PlacesSheetProps) {
   }
   const places = offered.map((choice) => placeOf(choice, ticked))
   const only = selection === 'single' ? chosen[0] : undefined
-  useShellSheet({ kind: 'places', title, places, chosen: only }, onAnswer)
+  useShellSheet({ kind: 'places', title, places, chosen: only, note }, onAnswer)
   return null
 }

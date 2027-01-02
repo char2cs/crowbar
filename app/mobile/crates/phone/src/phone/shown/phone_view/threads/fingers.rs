@@ -14,11 +14,12 @@ impl PhoneView {
         window: &Window,
         cx: &Context<'_, Self>,
     ) -> bool {
-        if let Some(arrival) = &self.arrival {
+        let taken = self.shown_arrival(cx);
+        if let Some(taken) = taken.map(|arrival| arrival.takes_slide(touch.movement, cx)) {
             self.chosen = None;
-            return arrival.takes_slide(touch.movement, cx);
+            return taken;
         }
-        if self.is_covered() || self.is_carrying(cx) {
+        if self.is_covered(cx) || self.is_carrying(cx) {
             self.chosen = None;
             return false;
         }
@@ -44,14 +45,14 @@ impl PhoneView {
         window: &Window,
         cx: &mut Context<'_, Self>,
     ) -> Option<HeldRow> {
-        if self.is_covered() || self.is_carrying(cx) {
+        if self.is_covered(cx) || self.is_carrying(cx) {
             return None;
         }
         let scene = self.stage.read(cx).scene(window, cx);
         let page = scene.page_at(at.x.into());
         let row = match page? {
             Page::Threads => self.threads.update(cx, |threads, _| threads.row_at(at)),
-            Page::Code => self.work.beside.code.read(cx).row_at(at),
+            Page::Code => self.work.beside.code.read(cx).row_at(at, cx),
             Page::Files => self.work.beside.files.read(cx).row_at(at, cx),
             Page::Thread => None,
         };

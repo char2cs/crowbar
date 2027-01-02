@@ -5,3 +5,9 @@ class QuietResizeObserver implements ResizeObserver {
 }
 
 globalThis.ResizeObserver = QuietResizeObserver
+
+Object.defineProperty(window, 'matchMedia', {
+  configurable: true,
+  writable: true,
+  value: () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} }),
+})

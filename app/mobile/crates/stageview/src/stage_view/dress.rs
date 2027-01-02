@@ -14,22 +14,46 @@ impl StageView {
         cx: &mut Context<'_, Self>,
     ) {
         self.theme = theme;
-        let conditions = backdrop::conditions_of(&Theme::app(cx));
-        let look = SpaceLook::new(backdrop::solved(&self.theme, conditions));
-        Theme::wear(window.window_handle().window_id(), look, cx);
-        self.paint_the_grounds(conditions, cx);
+        self.put_on(window, cx);
         cx.notify();
     }
 
     pub fn blend(
         &mut self,
         blend: Option<([SpaceTheme; 2], f32)>,
+        window: &Window,
         cx: &mut Context<'_, Self>,
     ) {
         if self.blend != blend {
             self.blend = blend;
-            self.paint_the_grounds(backdrop::conditions_of(&Theme::app(cx)), cx);
+            self.put_on(window, cx);
         }
+    }
+
+    fn put_on(
+        &self,
+        window: &Window,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let conditions = backdrop::conditions_of(&Theme::app(cx));
+        let look = self.look(conditions);
+        Theme::wear(window.window_handle().window_id(), look, cx);
+        self.paint_the_grounds(conditions, cx);
+    }
+
+    fn look(
+        &self,
+        conditions: Conditions,
+    ) -> SpaceLook {
+        let tint = |theme| backdrop::solved(theme, conditions);
+        let own = SpaceLook::new(tint(&self.theme));
+        let Some(([left, right], come)) = &self.blend else {
+            return own;
+        };
+        if self.theme == *right {
+            return own.crossfading_from(tint(left), *come);
+        }
+        own.crossfading_from(tint(right), 1.0 - come)
     }
 
     fn paint_the_grounds(
@@ -67,11 +91,11 @@ impl StageView {
 
 #[cfg(test)]
 mod tests {
-    use gpui::{TestAppContext, px};
+    use gpui::{Hsla, TestAppContext, px};
     use ui::{Surface, ThemeMode};
 
     use super::*;
-    use crate::test_support::opened::open;
+    use crate::test_support::opened::{Opened, open};
 
     #[gpui::test]
     fn dark_and_light_change_every_page_at_once(cx: &mut TestAppContext) {
@@ -91,5 +115,119 @@ mod tests {
             inks[0] < inks[1],
             "dark ink on light, light ink on dark: {inks:?}"
         );
+    }
+
+    fn colored(
+        count: usize,
+        strength: f64,
+    ) -> SpaceTheme {
+        let mut theme = SpaceTheme::default();
+        let mut presets = gradient::pages().iter().flatten();
+        while theme.color_count() < count {
+            let preset = presets.next().expect("a preset of so many colors");
+            theme.field_mut().apply(preset);
+        }
+        while theme.color_count() > count {
+            theme.field_mut().remove_last();
+        }
+        theme.set_opacity(strength);
+        theme
+    }
+
+    fn grounds(opened: &mut Opened) -> Vec<Hsla> {
+        opened.window.update(|window, _| {
+            let whole = window.viewport_size().scale(window.scale_factor());
+            let quads = window.painted_quads().into_iter();
+            let whole = quads.filter(|quad| quad.bounds.size == whole);
+            whole
+                .filter_map(|quad| quad.background.as_solid())
+                .collect()
+        })
+    }
+
+    fn images(opened: &mut Opened) -> usize {
+        opened
+            .window
+            .update(|window, _| window.rendered_scene().polychrome_sprites.len())
+    }
+
+    fn worn(
+        opened: &mut Opened,
+        (mode, theme): (ThemeMode, &SpaceTheme),
+    ) -> (Vec<Hsla>, usize) {
+        opened
+            .window
+            .update(|_, cx| Theme::app(cx).with_mode(mode).install(cx));
+        opened.change(|view, window, cx| view.wear(theme.clone(), window, cx));
+        (grounds(opened), images(opened))
+    }
+
+    fn near(
+        found: f32,
+        want: f32,
+    ) -> bool {
+        (found - want).abs() < 0.002
+    }
+
+    #[gpui::test]
+    fn a_page_shows_the_colors_of_its_space_under_a_light_veil(cx: &mut TestAppContext) {
+        const LIGHT: (ThemeMode, [f32; 3]) = (ThemeMode::Light, [0.72, 0.18, 0.98]);
+        const DARK: (ThemeMode, [f32; 3]) = (ThemeMode::Dark, [0.66, 0.24, 0.11]);
+        let mut opened = open(cx, (Page::Thread, px(402.0)));
+        let cases = [LIGHT, DARK].into_iter().flat_map(|look| {
+            let strengths = [(0.25, 0.0), (0.525, 0.5), (0.8, 1.0)];
+            (1..=3).flat_map(move |count| strengths.map(|strength| (look, count, strength)))
+        });
+        for ((mode, [floor, rise, paper]), count, (strength, s)) in cases {
+            let theme = colored(count, strength);
+            let (grounds, images) = worn(&mut opened, (mode, &theme));
+            let veil = grounds.last().copied().unwrap_or_default();
+            let case = format!("{mode:?} {count} {strength}: {grounds:?}");
+            assert!(near(veil.a, rise.mul_add(s * s, floor)), "{case}");
+            assert!((veil.l - paper).abs() < 0.01, "{case}");
+            let is_image = count > 1;
+            assert_eq!(images > 0, is_image, "{case}");
+            let solid = grounds
+                .iter()
+                .rev()
+                .nth(1)
+                .is_some_and(|ground| ground.s > 0.01);
+            assert!(solid || is_image, "{case}");
+        }
+    }
+
+    #[gpui::test]
+    fn a_page_of_a_space_without_a_theme_is_plain_paper(cx: &mut TestAppContext) {
+        let mut opened = open(cx, (Page::Thread, px(402.0)));
+        for mode in [ThemeMode::Light, ThemeMode::Dark] {
+            let (grounds, images) = worn(&mut opened, (mode, &SpaceTheme::default()));
+            let plain = Theme::default().with_mode(mode).palette(Surface::Window);
+            assert_eq!(grounds.last(), Some(&plain.pane_chrome_bg()), "{mode:?}");
+            assert_eq!(images, 0, "{mode:?}");
+        }
+    }
+
+    fn between(
+        opened: &mut Opened,
+        (ends, come): ([&SpaceTheme; 2], f32),
+    ) -> f32 {
+        let blend = Some((ends.map(SpaceTheme::clone), come));
+        opened.change(|view, window, cx| view.blend(blend, window, cx));
+        grounds(opened).last().map_or_default(|veil| veil.a)
+    }
+
+    #[gpui::test]
+    fn the_veil_goes_over_from_one_space_to_the_other(cx: &mut TestAppContext) {
+        let mut opened = open(cx, (Page::Thread, px(402.0)));
+        let (plain, strong) = (SpaceTheme::default(), colored(1, 0.25));
+        for (worn, ends) in [(&plain, [&plain, &strong]), (&strong, [&plain, &strong])] {
+            opened.change(|view, window, cx| view.wear(worn.clone(), window, cx));
+            let rest = grounds(&mut opened);
+            let found = [0.25, 0.75].map(|come| between(&mut opened, (ends, come)));
+            let is_between = near(found[0], 0.93) && near(found[1], 0.79);
+            assert!(is_between, "{found:?}");
+            opened.change(|view, window, cx| view.blend(None, window, cx));
+            assert_eq!(grounds(&mut opened), rest);
+        }
     }
 }

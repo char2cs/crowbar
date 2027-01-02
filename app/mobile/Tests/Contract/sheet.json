@@ -339,6 +339,7 @@
     {"kind": "pickEffort", "effort": "low"},
     {"kind": "pickPermission", "permission": "ask"},
     {"kind": "pickPlace", "place": "branch"},
+    {"kind": "retryPlaces"},
     {"kind": "addFrom", "source": "command"},
     {
       "kind": "addFiles",
@@ -387,6 +388,7 @@
     },
     {"kind": "newThread"},
     {"kind": "escape"},
+    {"kind": "scrollToTop"},
     {"kind": "pressHeaderButton", "id": "back-thread"},
     {"kind": "dismissNote", "id": "7"},
     {"kind": "keyboard", "height": 336.0, "duration": 0.25, "curve": 7, "holder": "gpui"},
@@ -943,7 +945,8 @@
           "icon": {"kind": "symbol", "name": "GitBranch"}
         }
       ],
-      "chosen": "here"
+      "chosen": "here",
+      "note": {"text": "Fetching branches…", "busy": true, "retry": "Try again"}
     }
   ],
   "controls": [

@@ -3,8 +3,9 @@ use gpui::{
     ScrollHandle, Styled as _, canvas, fill, linear_color_stop, linear_gradient, px,
 };
 
+use ui::{Surface, Theme};
+
 use crate::code_page::bar::reach_of;
-use ui::Palette;
 
 pub(super) const CORNERS: f32 = 26.0;
 const WIDTH: f32 = 2.0 * CORNERS;
@@ -12,10 +13,9 @@ const CLEAR_AT: f32 = 0.6;
 const TO_THE_RIGHT: f32 = 90.0;
 const TO_THE_LEFT: f32 = 270.0;
 
-pub(super) fn color_of(palette: &Palette) -> Hsla {
-    palette
-        .pane_chrome_bg()
-        .blend(palette.sidebar_element_idle())
+pub(super) fn color_of(theme: &Theme) -> Hsla {
+    let palette = theme.palette(Surface::Window);
+    theme.page_color().blend(palette.sidebar_element_idle())
 }
 
 pub(super) fn fades(
@@ -74,17 +74,14 @@ fn after(
 
 #[cfg(test)]
 mod tests {
-    use gpui::TestAppContext;
-    use ui::{Surface, Theme};
-
     use super::*;
     use crate::test_support::screen::Screen;
+    use gpui::TestAppContext;
 
     fn drawn(screen: &mut Screen<'_>) -> [bool; 2] {
-        let (bar, quads) = screen.cx.update(|window, cx| {
-            let palette = Theme::of(window, cx).palette(Surface::Window);
-            (color_of(&palette), window.painted_quads())
-        });
+        let (bar, quads) = screen
+            .cx
+            .update(|window, cx| (color_of(&Theme::of(window, cx)), window.painted_quads()));
         [TO_THE_RIGHT, TO_THE_LEFT].map(|side| {
             let whole = fade((bar, WIDTH), side);
             quads.iter().any(|quad| quad.background == whole)

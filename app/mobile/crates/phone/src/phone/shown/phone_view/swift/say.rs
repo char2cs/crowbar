@@ -1,11 +1,13 @@
-use gpui::{AnyElement, App, Context, IntoElement as _, Styled as _, Window, canvas};
+use gpui::{
+    AnyElement, App, Context, FontWeight, IntoElement as _, Styled as _, Window, canvas, px,
+};
 use sheet::Request;
 use ui::Theme;
 
 use crate::phone::shown::phone_view::PhoneView;
 use crate::phone::swift::heard::key_command::KeyCommand;
 use crate::phone::swift::said::look::look;
-use crate::phone::swift::said::new_thread::new_thread;
+use crate::phone::swift::said::new_thread::{TITLE, WORDS, button_width, new_thread};
 
 impl PhoneView {
     pub(crate) fn say_new_thread(
@@ -60,15 +62,15 @@ impl PhoneView {
     ) {
         let keymap = self.ports.hosts.keymap();
         let new_thread = self.ports.places.active_project();
-        let new_thread = new_thread.filter(|_| !self.is_covered());
+        let new_thread = new_thread.filter(|_| !self.is_covered(cx));
         let new_thread = new_thread.map(|_| KeyCommand::NewThread);
-        let close_tab = self.tab_to_close(cx).filter(|_| !self.is_covered());
+        let close_tab = self.tab_to_close(cx).filter(|_| !self.is_covered(cx));
         let close_tab = close_tab.map(|_| KeyCommand::CloseTab);
         let everywhere = [KeyCommand::Settings, KeyCommand::Search];
-        let everywhere = everywhere.into_iter().filter(|_| !self.is_covered());
+        let everywhere = everywhere.into_iter().filter(|_| !self.is_covered(cx));
         let commands = new_thread.into_iter().chain(close_tab).chain(everywhere);
         let terminal = self.work.desk.read(cx).shortcuts(cx).into_iter();
-        let terminal = terminal.filter(|_| !self.is_covered());
+        let terminal = terminal.filter(|_| !self.is_covered(cx));
         let commands = commands.filter_map(|command| command.shortcut(&keymap));
         let items = commands.chain(terminal).collect();
         let shortcuts = Request::Shortcuts { items };
@@ -83,7 +85,7 @@ impl PhoneView {
         &mut self,
         cx: &App,
     ) {
-        let arrival = self.arrival.as_ref();
+        let arrival = self.shown_arrival(cx);
         let ground =
             arrival.map_or_else(|| Theme::app(cx).appearance(), |arrival| arrival.ground(cx));
         if self.ground == Some(ground) {
@@ -94,10 +96,16 @@ impl PhoneView {
     }
 
     pub(crate) fn say_look(
-        &self,
+        &mut self,
+        window: &Window,
         cx: &App,
     ) {
-        self.ports.voice.say(&look(&Theme::app(cx)));
+        let look = look(&Theme::of(window, cx).settled());
+        if self.over.look.as_ref() == Some(&look) {
+            return;
+        }
+        self.ports.voice.say(&look);
+        self.over.look = Some(look);
     }
 
     fn new_thread_button(
@@ -105,7 +113,7 @@ impl PhoneView {
         window: &Window,
         cx: &App,
     ) -> Request {
-        let is_open = !self.is_covered();
+        let is_open = !self.is_covered(cx);
         let is_known =
             is_open && self.chosen_host().is_some() && self.ports.places.active_project().is_some();
         if !is_known {
@@ -113,8 +121,25 @@ impl PhoneView {
         }
         let height = window.viewport_size().height.into();
         let below = (self.ports.safe_area)(window).bottom.into();
-        new_thread(&self.stage.read(cx).scene(window, cx), (height, below))
+        let scene = self.stage.read(cx).scene(window, cx);
+        let scale = Theme::app(cx).ui_scale();
+        let words = words_on_the_button(scale, window, cx);
+        new_thread(&scene, (height, below), button_width(words, scale))
     }
+}
+
+fn words_on_the_button(
+    scale: f32,
+    window: &Window,
+    cx: &App,
+) -> f32 {
+    let mut style = window.text_style();
+    style.font_family = Theme::app(cx).ui_family().into();
+    style.font_weight = FontWeight::SEMIBOLD;
+    let run = style.to_run(TITLE.len());
+    let text = window.text_system();
+    let line = text.shape_line(TITLE.into(), px(WORDS * scale), &[run], None);
+    line.width.into()
 }
 
 #[cfg(test)]
@@ -131,9 +156,9 @@ mod tests {
     #[gpui::test]
     fn the_new_thread_button_follows_the_list(cx: &mut TestAppContext) {
         let mut opened = open(cx, (Route::default(), px(402.0)));
-        assert_eq!(opened.button_at(), Some(328.0));
+        assert_eq!(opened.button_at(), Some(212.0));
         opened.open_the_hosts();
-        assert_eq!(opened.button_at(), Some(416.0), "it moves with its page");
+        assert_eq!(opened.button_at(), Some(300.0), "it moves with its page");
         opened.press("shut-strip");
         opened.hear_outcome("chat");
         opened.wait(Duration::from_secs(5));

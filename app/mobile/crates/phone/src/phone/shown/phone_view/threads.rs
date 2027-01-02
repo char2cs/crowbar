@@ -2,6 +2,7 @@ mod events;
 mod fingers;
 mod glide;
 mod place;
+mod rise;
 pub(crate) mod stroke;
 mod threads_body;
 
@@ -16,11 +17,12 @@ use ui::ToastQueue;
 
 use crate::phone::route::Route;
 use crate::phone::shown::phone_view::threads::threads_body::ThreadsBody;
+use crate::phone::shown::phone_view::work::Work;
 use crate::phone::shown::ports::Ports;
 
 pub(crate) fn threads(
-    (ports, route): (&Ports, &Route),
-    toasts: &Entity<ToastQueue>,
+    ports: &Ports,
+    (toasts, work): (&Entity<ToastQueue>, &Work),
     cx: &mut App,
 ) -> Entity<View> {
     let executor = cx.background_executor().clone();
@@ -29,10 +31,18 @@ pub(crate) fn threads(
         commands: Rc::clone(&ports.sink),
         extensions: Rc::clone(&ports.extensions),
         folders: Rc::clone(&ports.folders),
+        opened: work.opened(),
         clock: Rc::new(move || executor.now()),
         toasts: toasts.clone(),
     };
-    let threads = cx.new(|cx| View::new(parts, cx));
+    cx.new(|cx| View::new(parts, cx))
+}
+
+pub(crate) fn back_at(
+    route: &Route,
+    threads: Entity<View>,
+    cx: &mut App,
+) -> Entity<View> {
     if let Some(path) = rows(route) {
         threads.update(cx, |view, cx| view.open_path(path, cx));
     }

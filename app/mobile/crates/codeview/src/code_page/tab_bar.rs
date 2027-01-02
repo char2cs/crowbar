@@ -4,14 +4,15 @@ mod fading;
 pub(super) mod rounding;
 
 use std::rc::Rc;
+use std::time::Instant;
 
 use gpui::{
     AnyElement, App, Context, Div, InteractiveElement as _, IntoElement as _, ParentElement as _,
     Pixels, Stateful, StatefulInteractiveElement as _, Styled as _, Window, div, px,
 };
 use ui::{
-    ClickTarget as _, Icon, IconName, PartRole, Pose, ReadPart, Readable as _, Surface, Theme,
-    touch_wash,
+    ClickTarget as _, Icon, IconName, Motion, PartRole, Pose, ReadPart, Readable as _, Surface,
+    Theme, touch_wash,
 };
 
 use crate::code_page::CodePage;
@@ -43,16 +44,15 @@ impl CodePage {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) -> AnyElement {
-        let (tabs, shown) = self
-            .workspace
-            .update(cx, |workspace, cx| (workspace.tabs(cx), workspace.shown()));
-        self.centre((&shown, tabs.len()), window, cx);
+        let now = cx.background_executor().now();
+        self.stand((now, Motion::of(cx)), window, cx);
         self.bar.frames.borrow_mut().clear();
-        let tabs = tabs.into_iter().map(|tab| Drawn {
-            pose: Pose::from(tab.what == shown),
+        let standing = self.bar.row.standing().iter();
+        let tabs = standing.map(|held| Drawn {
+            held,
+            now,
             frames: Rc::clone(&self.bar.frames),
             scroll: self.bar.scroll.clone(),
-            of: tab,
         });
         let row = div()
             .id(NAME)
@@ -64,7 +64,7 @@ impl CodePage {
             .overflow_x_scroll()
             .track_scroll(&self.bar.scroll)
             .children(tabs.map(|tab| tab.draw(window, cx)));
-        let bar = color_of(&Theme::of(window, cx).palette(Surface::Window));
+        let bar = color_of(&Theme::of(window, cx));
         let tabs = div()
             .relative()
             .flex_1()
@@ -76,6 +76,24 @@ impl CodePage {
             .child(tabs)
             .child(plus(window, cx))
             .into_any_element()
+    }
+
+    fn stand(
+        &mut self,
+        (now, motion): (Instant, Motion),
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let (of, tabs, shown) = self.workspace.update(cx, |workspace, cx| {
+            (workspace.chat(), workspace.tabs(cx), workspace.shown())
+        });
+        let count = tabs.len();
+        let tabs = tabs.into_iter().map(|tab| {
+            let pose = Pose::from(tab.what == shown);
+            (tab, pose)
+        });
+        self.bar.row.follow((of, tabs.collect()), now, motion);
+        self.centre((&shown, count), window, cx);
     }
 }
 
@@ -122,6 +140,8 @@ fn framed(
 
 #[cfg(test)]
 mod tests {
+    use std::time::Duration;
+
     use gpui::TestAppContext;
 
     use super::{MARGIN, PADDING};
@@ -146,6 +166,103 @@ mod tests {
             "{last:?}"
         );
         assert!(!screen.is_seen("tab a.rs"), "the first is scrolled away");
+    }
+
+    fn end_of(
+        screen: &mut Screen<'_>,
+        name: &str,
+    ) -> f32 {
+        let tab = screen.frame_of(&format!("tab {name}"));
+        tab.x + tab.width
+    }
+
+    #[gpui::test]
+    fn a_tab_that_opens_grows_in_beside_its_neighbor(cx: &mut TestAppContext) {
+        let mut screen = Screen::open(cx);
+        screen.open_file("a.rs");
+        screen.come_to_rest();
+        let alone = end_of(&mut screen, "a.rs");
+        screen.documents.holding("b.rs", "saved");
+        screen.begin_to_open("b.rs");
+        let first = end_of(&mut screen, "a.rs");
+        screen.let_pass(Duration::from_millis(150));
+        let second = end_of(&mut screen, "a.rs");
+        screen.let_pass(Duration::from_millis(150));
+        let last = end_of(&mut screen, "a.rs");
+        screen.come_to_rest();
+        assert!(alone - first < 40.0, "{first} of {alone}");
+        assert!(
+            first > second + 20.0 && second > last + 20.0,
+            "{first} {second} {last}"
+        );
+        assert!((last - end_of(&mut screen, "a.rs")).abs() < 0.5);
+    }
+
+    #[gpui::test]
+    fn a_tab_that_closes_shrinks_and_is_no_longer_there_for_a_finger(cx: &mut TestAppContext) {
+        let mut screen = Screen::open(cx);
+        for name in ["a.rs", "b.rs"] {
+            screen.open_file(name);
+        }
+        screen.come_to_rest();
+        let before = end_of(&mut screen, "a.rs");
+        screen.press("close b.rs");
+        let first = end_of(&mut screen, "a.rs");
+        assert!(!screen.is_seen("tab b.rs") && !screen.is_seen("close b.rs"));
+        screen.let_pass(Duration::from_millis(120));
+        let second = end_of(&mut screen, "a.rs");
+        screen.let_pass(Duration::from_millis(120));
+        let last = end_of(&mut screen, "a.rs");
+        screen.come_to_rest();
+        assert!(first - before < 40.0, "{first} of {before}");
+        assert!(first + 20.0 < second && second + 20.0 < last);
+        assert!((last - end_of(&mut screen, "a.rs")).abs() < 0.5);
+    }
+
+    #[gpui::test]
+    fn tabs_of_another_thread_and_with_reduced_motion_stand_at_once(cx: &mut TestAppContext) {
+        let mut screen = Screen::open(cx);
+        for name in ["a.rs", "b.rs"] {
+            screen.open_file(name);
+        }
+        screen.come_to_rest();
+        let rest = end_of(&mut screen, "a.rs");
+        screen.show_thread("t2");
+        screen.show_thread("t1");
+        assert!((end_of(&mut screen, "a.rs") - rest).abs() < 0.5);
+        screen.reduce_motion();
+        screen.documents.holding("c.rs", "saved");
+        screen.begin_to_open("c.rs");
+        let opened = end_of(&mut screen, "a.rs");
+        screen.come_to_rest();
+        assert!((end_of(&mut screen, "a.rs") - opened).abs() < 0.5);
+        screen.press("close c.rs");
+        let closed = end_of(&mut screen, "a.rs");
+        screen.come_to_rest();
+        assert!((end_of(&mut screen, "a.rs") - closed).abs() < 0.5);
+    }
+
+    fn pass_frames(screen: &mut Screen<'_>) {
+        for _ in 0..40 {
+            screen.let_pass(Duration::from_millis(16));
+        }
+    }
+
+    #[gpui::test]
+    fn a_tab_that_grows_in_past_the_edge_ends_in_sight(cx: &mut TestAppContext) {
+        let mut screen = Screen::open(cx);
+        for nth in 0..7 {
+            screen.open_file(&format!("file-{nth}.rs"));
+        }
+        screen.come_to_rest();
+        for name in ["last.rs", "a-name-that-needs-room.rs"] {
+            screen.documents.holding(name, "saved");
+            screen.begin_to_open(name);
+            pass_frames(&mut screen);
+            let tab = screen.frame_of(&format!("tab {name}"));
+            let plus = screen.frame_of("new tab").x;
+            assert!((tab.x + tab.width - plus).abs() < 12.0, "{tab:?} of {plus}");
+        }
     }
 
     #[gpui::test]

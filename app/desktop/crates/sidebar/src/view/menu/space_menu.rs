@@ -3,6 +3,11 @@ use slotview::{Action, ActionState, Menu, SpaceAction};
 use crate::session::{Command, Intent, ProjectId, RowActions, SpaceActions, SpaceIcon};
 use crate::view::menu::menu_entry::MenuEntry;
 
+const RENAME_ICON: &str = "pencil-simple";
+const CHANGE_ICON: &str = "image";
+const NEW_FOLDER_ICON: &str = "folder-plus";
+const DELETE_ICON: &str = "trash";
+
 type Core = (&'static str, MenuEntry);
 
 pub fn space_menu(
@@ -57,20 +62,21 @@ fn core_entries(project: &ProjectId) -> Vec<Core> {
     vec![
         (
             "rename",
-            MenuEntry::action("Rename", Intent::RenameSpace(id())),
+            MenuEntry::action("Rename", Intent::RenameSpace(id())).with_icon(RENAME_ICON),
         ),
         (
             "change-icon",
-            MenuEntry::action("Change icon…", Intent::ChangeSpaceIcon(id())),
+            MenuEntry::action("Change icon…", Intent::ChangeSpaceIcon(id())).with_icon(CHANGE_ICON),
         ),
         (
             "new-folder",
-            MenuEntry::action("New Folder", Intent::NewFolderIn(id())),
+            MenuEntry::action("New Folder", Intent::NewFolderIn(id())).with_icon(NEW_FOLDER_ICON),
         ),
         ("separator", MenuEntry::Separator),
         (
             "delete",
-            MenuEntry::action("Delete Space…", Intent::RequestProjectRemoval(id())),
+            MenuEntry::action("Delete Space…", Intent::RequestProjectRemoval(id()))
+                .with_icon(DELETE_ICON),
         ),
     ]
 }
@@ -96,6 +102,7 @@ fn entry_of(
         Menu::Action(action) => item(&action),
         Menu::Submenu { header, children } => MenuEntry::Submenu {
             label: header.label.clone(),
+            icon: header.icon.clone(),
             entries: children.iter().map(item).collect(),
         },
     }
@@ -109,14 +116,14 @@ fn declared_entry(
         let found = &item.action;
         found.id == action.id && found.extension == action.extension
     });
-    match item {
+    let entry = match item {
         Some(item) if action.enabled => MenuEntry::action(
             &action.label,
             Intent::OwnerActionIn(project.clone(), Box::new(item.clone())),
-        )
-        .with_tooltip(action.tooltip_text()),
-        _ => MenuEntry::unavailable(&action.label).with_tooltip(action.tooltip_text()),
-    }
+        ),
+        _ => MenuEntry::unavailable(&action.label),
+    };
+    entry.declared_by(action)
 }
 
 #[cfg(test)]
@@ -125,7 +132,7 @@ mod tests {
     use crate::test_support::DemoShell;
 
     const PLAIN: &str = r#"[
-        {"id":"x.first","placement":"menu","on":"always","label":"First"},
+        {"id":"x.first","placement":"menu","on":"always","label":"First","hold":true},
         {"id":"x.late","placement":"menu","on":"always","label":"Late","order":"before:delete"},
         {"id":"x.hover","placement":"hover","on":"always","label":"Hover"}
     ]"#;
@@ -207,6 +214,8 @@ mod tests {
         });
         let wanted = Intent::OwnerActionIn(ProjectId::from("p"), Box::new(items[0].clone()));
         assert_eq!(sent, Some(wanted));
+        let harm: Vec<bool> = entries.iter().map(MenuEntry::is_destructive).collect();
+        assert_eq!(harm, [false, false, false, false, false, true, false, true]);
     }
 
     const STATED_LIST: &str = r#"[

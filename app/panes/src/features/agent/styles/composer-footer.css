@@ -164,11 +164,6 @@
   border-radius: 9999px;
   font-size: calc(13px * var(--app-ui-scale));
 }
-.agent-chat .underbar[data-touch] .chip::after {
-  content: '';
-  position: absolute;
-  inset: -6px 0;
-}
 .agent-chat .underbar[data-touch] .chip [data-provider-icon],
 .agent-chat .underbar[data-touch] .chip [data-provider-icon] svg {
   width: 15px;
@@ -179,14 +174,6 @@
   padding: 0 11px 0 8px;
   font-size: calc(13px * var(--app-ui-scale));
   gap: 7px;
-}
-.agent-chat .underbar[data-touch] button.ctx-pill {
-  position: relative;
-}
-.agent-chat .underbar[data-touch] button.ctx-pill::before {
-  content: '';
-  position: absolute;
-  inset: -6px -4px;
 }
 .agent-chat .underbar[data-touch] .ctx-compacting {
   padding: 0 4px;

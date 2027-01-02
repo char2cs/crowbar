@@ -20,7 +20,7 @@ struct SettingsSectionView: View {
     ForEach(section.rows) { row in
       SettingsRowView(row: row, columns: section.columns, say: say)
         .accessibilityActions { RowMoves(section: section, row: row, say: say) }
-        .moveDisabled(!section.movable)
+        .moveDisabled(!section.hasGrips)
     }
     .onMove { section.move($0, to: $1).map(say) }
   }

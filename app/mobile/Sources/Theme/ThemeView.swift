@@ -4,7 +4,6 @@ struct ThemeView: View {
   let theme: ThemeContent
   let say: Message.Say
   let close: () -> Void
-  @Environment(Look.self) private var look
 
   var body: some View {
     NavigationStack { page }
@@ -13,7 +12,7 @@ struct ThemeView: View {
   private var page: some View {
     ScrollView { parts }
       .scrollBounceBehavior(.basedOnSize)
-      .background(look.surface.ignoresSafeArea())
+      .containerBackground(.clear, for: .navigation)
       .crowbarUI()
       .modifier(SheetTop(title: theme.title, close: close))
   }

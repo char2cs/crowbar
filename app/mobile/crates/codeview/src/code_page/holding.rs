@@ -1,4 +1,4 @@
-use gpui::{Bounds, Context, Pixels, Point};
+use gpui::{App, Bounds, Context, Pixels, Point};
 use protocol::PaneId;
 use sheet::{DropOperation, Frame, HeldRow, Phase, Request};
 
@@ -19,13 +19,14 @@ impl CodePage {
     pub fn row_at(
         &self,
         at: Point<Pixels>,
+        cx: &App,
     ) -> Option<HeldRow> {
         let (pane, frame) = self.bar.tab_at(at)?;
         Some(HeldRow {
             id: pane.as_str().to_owned(),
             frame: frame_of(seen_in(self.bar.scroll.bounds(), frame)),
             corner: CORNER,
-            groups: Vec::new(),
+            groups: self.workspace.read(cx).tools_of(&pane, cx),
             movable: true,
         })
     }

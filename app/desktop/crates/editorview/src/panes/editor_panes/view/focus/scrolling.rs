@@ -1,10 +1,11 @@
-use gpui::{App, Entity};
+use gpui::{App, Entity, Window};
 use layout::ScrollFacts;
 use protocol::PaneId;
 
 use crate::EditorView;
 use crate::panes::editor_panes::EditorPanes;
 use crate::panes::editor_panes::load::follow::followed::Followed;
+use crate::panes::editor_panes::view::show::pane_view::PaneView;
 
 impl EditorPanes {
     pub fn scroll_facts(
@@ -17,11 +18,50 @@ impl EditorPanes {
         view.map_or(ScrollFacts::STILL, |view| view.read(cx).scroll_facts(cx))
     }
 
+    pub fn scroll_to_top(
+        &self,
+        pane: &PaneId,
+        cx: &mut App,
+    ) {
+        let Some(view) = self.view(pane) else {
+            return;
+        };
+        let state = view.read(cx).state().clone();
+        state.update(cx, |state, cx| state.set_scroll_y_f64(0.0, cx));
+    }
+
     pub fn view(
         &self,
         pane: &PaneId,
     ) -> Option<Entity<EditorView>> {
         self.panes.borrow().get(pane)?.view().cloned()
+    }
+
+    pub fn has_source(
+        &self,
+        pane: &PaneId,
+    ) -> bool {
+        let panes = self.panes.borrow();
+        let followed = panes.get(pane);
+        followed.is_some_and(|followed| {
+            self.view_of(followed) == PaneView::Source && followed.phase.has_text()
+        })
+    }
+
+    pub fn source(
+        &self,
+        pane: &PaneId,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> Option<Entity<EditorView>> {
+        if !self.has_source(pane) {
+            return None;
+        }
+        self.join(pane, window, cx);
+        let mut panes = self.panes.borrow_mut();
+        let followed = panes.get_mut(pane)?;
+        followed.materialize((pane, &self.requests), window, cx);
+        followed.view().cloned()
     }
 }
 

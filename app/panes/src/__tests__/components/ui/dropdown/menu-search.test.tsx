@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { MenuSearch } from '@/components/ui/dropdown/menu-search'
 import { expectLiteralText } from '@/__tests__/__fixtures__/settings/literal-text'
@@ -25,6 +26,13 @@ describe('MenuSearch', () => {
     expect(onChange).toHaveBeenCalledOnce()
     expect(onKeyDown).toHaveBeenCalledOnce()
   })
+})
+
+it.each(['sm', 'default'] as const)('opens a %s field for a tap just beside it', async (size) => {
+  render(<MenuSearch aria-label="Find" size={size} />)
+  const field = screen.getByRole('textbox', { name: 'Find' })
+  await userEvent.click(field.closest('label') ?? document.body)
+  expect(field).toHaveFocus()
 })
 
 it('takes a searched name literally', () => {

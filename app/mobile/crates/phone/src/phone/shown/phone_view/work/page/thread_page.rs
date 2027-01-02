@@ -15,6 +15,7 @@ impl PhoneView {
         &mut self,
         cx: &mut Context<'_, Self>,
     ) {
+        self.keep_the_names();
         let slots = self.slots();
         let Some(thread) = self.thread_to_show(slots.as_ref(), cx) else {
             self.follow_places(cx);

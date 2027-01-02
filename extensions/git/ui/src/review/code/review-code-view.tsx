@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react'
 import type { ReviewAnnotation } from '@/review/annotation/review-annotation'
 import { ReviewBinaryFiles } from '@/review/image/review-binary-files'
 import { useReviewSurface } from '@/review/surface/use-review-surface'
@@ -12,9 +13,11 @@ function markScroller(node: HTMLDivElement | null): void {
 
 function ReviewCodeViewSurface(props: ReviewCodeViewProps) {
   const { wsId, commit } = props
-  const { binaries, annotations, patchWindow, options, renderHeader } = useReviewSurface(props)
+  const surface = useReviewSurface(props)
+  const { binaries, annotations, patchWindow, options, headerHeight, renderHeader } = surface
+  const style = { '--rv-file-header': `${headerHeight}px` } as CSSProperties
   return (
-    <div className="rv-code-view">
+    <div className="rv-code-view" style={style}>
       {binaries.length > 0 && <ReviewBinaryFiles files={binaries} scope={{ wsId, commit }} />}
       <DiffCodeView<ReviewThread>
         ref={patchWindow.handleRef}

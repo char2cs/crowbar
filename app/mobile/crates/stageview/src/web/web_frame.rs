@@ -1,5 +1,5 @@
 use gpui::{App, Corners, Pixels};
-use webview::{KeyboardMotion, Touches};
+use webview::{CardSide, KeyboardMotion, Touches};
 
 use crate::web::web_place::WebPlace;
 
@@ -20,6 +20,12 @@ pub trait WebFrame {
     fn darken(
         &self,
         shade: f32,
+        cx: &mut App,
+    );
+
+    fn lie_under_a_card(
+        &self,
+        side: Option<CardSide>,
         cx: &mut App,
     );
 

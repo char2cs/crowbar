@@ -73,6 +73,7 @@ impl PhoneView {
     ) {
         self.follow_places(cx);
         self.name_the_shown_file(cx);
+        self.say_the_wishes_in_sight(cx);
     }
 
     pub(crate) fn pass_to_the_work(

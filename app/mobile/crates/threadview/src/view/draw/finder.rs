@@ -1,29 +1,26 @@
+pub(crate) mod field;
+mod growing;
+
 use std::rc::Rc;
 
 use gpui::{
     AnyElement, Context, InteractiveElement, IntoElement, ParentElement,
-    StatefulInteractiveElement, Styled, div, px,
+    StatefulInteractiveElement, Styled, Window, div, px,
 };
-use ui::PartRole;
-use ui::{Extents, Icon, IconName, VirtualRows};
+use ui::{Extents, VirtualRows};
 
-use crate::look::Look;
-use crate::look::sight::Sight;
-use crate::look::thing::Thing;
+use crate::look::{Look, PLAIN_REM};
 use crate::view::View;
+use crate::view::draw::fade;
+use crate::view::draw::fade::faded::Faded;
+use crate::view::draw::fade::rows::rows_within;
+use crate::view::draw::finder::field::height;
 use crate::view::draw::rowset::hit::Hit;
 use crate::view::draw::words;
 
 const TOP: f32 = 4.0;
-pub(crate) const FIELD: f32 = 52.0;
-const FIELD_LINE: f32 = 20.0;
-const FIELD_ROOM: f32 = 8.0;
 const SIDE: f32 = 12.0;
-const EDGE: f32 = 8.0;
 const STEP: f32 = 18.0;
-const GLASS: f32 = 20.0;
-const CROSS: f32 = 16.0;
-const FINGER: f32 = 44.0;
 const RECENT: f32 = 14.0;
 const RECENT_LINE: f32 = 20.0;
 const TAIL: f32 = 40.0;
@@ -48,10 +45,20 @@ impl View {
             .flex_col()
             .occlude()
             .opacity(shown.min(1.0))
-            .child(self.search_field(look, cx))
+            .child(self.search_field((look, shown.min(1.0)), cx))
             .children(self.search_note(look, cx))
             .child(self.hits(look, cx));
         Some(finder.into_any_element())
+    }
+
+    #[must_use]
+    pub fn search_ends_at(
+        &self,
+        window: &Window,
+    ) -> Option<f32> {
+        let is_seen = self.finder.slide.position(self.clock.now()) > 0.0;
+        let scale = f32::from(window.rem_size()) / PLAIN_REM;
+        is_seen.then(|| self.stand.insets.top + TOP + height(scale))
     }
 
     fn found_extents(
@@ -67,66 +74,6 @@ impl View {
             Some(*end)
         });
         Extents::Stacked(std::iter::once(0.0).chain(ends).collect::<Vec<_>>().into())
-    }
-
-    fn search_field(
-        &self,
-        look: &Look,
-        cx: &Context<'_, Self>,
-    ) -> AnyElement {
-        let field = div()
-            .relative()
-            .flex_1()
-            .min_w_0()
-            .child(self.finder.field.clone());
-        let text = self.finder.field.read(cx).text().to_owned();
-        let field_sight = Sight::new(
-            "Search threads",
-            PartRole::Search,
-            Thing::Other("search".to_owned()),
-        )
-        .valued(Some(text).filter(|text| !text.is_empty()));
-        div()
-            .flex()
-            .flex_none()
-            .items_center()
-            .h(px(FIELD).max(look.points(FIELD_LINE) + px(FIELD_ROOM)))
-            .mx(px(SIDE))
-            .pl(px(SIDE + TOP))
-            .gap(px(EDGE))
-            .rounded_full()
-            .bg(look.raised())
-            .child(
-                Icon::new(IconName::MagnifyingGlass)
-                    .size(px(GLASS))
-                    .color(look.quiet()),
-            )
-            .child(self.sights.note(field, field_sight))
-            .child(self.search_end(look, cx))
-            .into_any_element()
-    }
-
-    fn search_end(
-        &self,
-        look: &Look,
-        cx: &Context<'_, Self>,
-    ) -> AnyElement {
-        let label = match self.finder.field.read(cx).text() {
-            "" => "Cancel",
-            _ => "Clear",
-        };
-        let cross = div()
-            .id("shut")
-            .relative()
-            .size(px(FINGER))
-            .flex()
-            .flex_none()
-            .items_center()
-            .justify_center()
-            .on_click(cx.listener(|view, _, _, cx| view.clear_or_shut(cx)))
-            .child(Icon::new(IconName::X).size(px(CROSS)).color(look.quiet()));
-        let sight = Sight::button(label, Thing::Other("search-end".to_owned()));
-        self.sights.note(cross, sight).into_any_element()
     }
 
     fn search_note(
@@ -169,27 +116,34 @@ impl View {
         };
         let below = self.keyboard.max(self.stand.insets.bottom);
         let extents = self.found_extents(&hit);
-        let rows = VirtualRows::new(extents, move |range, _, _| {
-            let shown = hit.found.get(range).unwrap_or_default();
-            shown.iter().map(|found| hit.drawn(found)).collect()
+        let (pictured, seen) = (hit.pictured(), extents.clone());
+        let scroll = self.finder.scroll.clone();
+        let rows = VirtualRows::new(extents, move |range, _, _| hit.built(range));
+        let list = div()
+            .id("hits")
+            .size_full()
+            .overflow_y_scroll()
+            .track_scroll(&self.finder.scroll)
+            .child(rows)
+            .child(div().h(px(TAIL)));
+        let faded = Faded::new(list, fade::LIST, move |along| {
+            let within = (&seen, f32::from(scroll.offset().y));
+            let rows = rows_within(along, within, |range| pictured.built(range));
+            rows.into_any_element()
         });
         div()
-            .id("hits")
             .flex_1()
             .min_h_0()
             .mt(px(TOP))
             .mb(px(below))
-            .overflow_y_scroll()
-            .track_scroll(&self.finder.scroll)
-            .child(rows)
-            .child(div().h(px(TAIL)))
+            .child(faded)
             .into_any_element()
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use gpui::TestAppContext;
+    use gpui::{TestAppContext, px};
 
     use std::time::Duration;
 
@@ -230,7 +184,7 @@ mod tests {
         for (scale, field) in [(1.0, 52.0), (3.0, 68.0)] {
             screen
                 .cx
-                .update(|window, _| window.set_rem_size(gpui::px(16.0 * scale)));
+                .update(|window, _| window.set_rem_size(px(16.0 * scale)));
             screen.refresh();
             assert_eq!(screen.raised(), [field], "at {scale}");
         }

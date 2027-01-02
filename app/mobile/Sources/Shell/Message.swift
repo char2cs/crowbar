@@ -9,6 +9,7 @@ enum Message: Encodable, Equatable {
   case pickEffort(effort: String)
   case pickPermission(permission: String)
   case pickPlace(place: String)
+  case retryPlaces
   case addFrom(source: String)
   case addFiles(files: [PickedFile])
   case removeFile(file: String)
@@ -38,6 +39,7 @@ enum Message: Encodable, Equatable {
   case picture(id: String, file: PickedFile)
   case newThread
   case escape
+  case scrollToTop
   case pressHeaderButton(id: String)
   case dismissNote(id: String)
   case keyboard(KeyboardMove)

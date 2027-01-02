@@ -4,6 +4,7 @@ import { report, UNREACHED } from '@/lib/errors/report'
 import type { SlotChoice } from '@/sdk/slot/slot-choice'
 import type { SlotField } from '@/sdk/slot/field/slot-field'
 import type { SlotOptionsSource } from '@/sdk/slot/field/slot-options-source'
+import type { WishNote } from '@/sdk/wish/part/wish-note'
 import { useShellDraws } from '@/lib/shell/sheet/shell-sheets'
 import { UpDownIcon } from '@/features/agent/agent-icons'
 import type { FieldValue } from '@/features/agent/composer/new-thread-footer/chip/field-value'
@@ -35,9 +36,12 @@ interface SelectChipProps {
 const SINGLE = 'single'
 const MULTIPLE = 'multiple'
 const LOADING = 'loading'
+const FROM_ACTION = 'fromAction'
 const FAILED = 'failed'
 const LOADING_TEXT = 'Loading…'
 const FAILED_TEXT = 'Could not load options'
+const NONE_TEXT = 'Nothing here can be picked.'
+const RETRY_TEXT = 'Try again'
 const UNSEARCHED_CHOICES = 7
 const MENU_WIDTH_PX = 280
 const CARET_PX = 12
@@ -67,6 +71,15 @@ function picked(props: SelectChipProps, choice: SlotChoice): FieldValue {
   return toggled(chosenOf(props.value), choice.value)
 }
 
+function noteOf({ field, source }: SelectChipProps, loaded: Loaded): WishNote | undefined {
+  if (loaded === LOADING) return { text: field.placeholder ?? LOADING_TEXT, busy: true }
+  const retry = source.kind === FROM_ACTION ? RETRY_TEXT : undefined
+  if (loaded === FAILED) return { text: FAILED_TEXT, retry }
+  if (loaded.some(({ enabled }) => enabled)) return undefined
+  const words = loaded.flatMap(({ value, label }) => (value === '' ? [label] : []))
+  return { text: words.join('\n') || NONE_TEXT, retry }
+}
+
 function failedWith(set: (loaded: Loaded) => void) {
   return (err: unknown) => {
     report(err, { action: FAILED_TEXT, fallback: UNREACHED })
@@ -77,7 +90,7 @@ function failedWith(set: (loaded: Loaded) => void) {
 function useChoices({ source, extensionId, target }: SelectChipProps) {
   const [fetched, setFetched] = useState<Loaded>(LOADING)
   const refresh = () => {
-    if (source.kind !== 'fromAction') return
+    if (source.kind !== FROM_ACTION) return
     setFetched(LOADING)
     const asked = loadChoices({ extensionId, action: source.value, ...target })
     asked.then(setFetched, failedWith(setFetched))
@@ -108,7 +121,7 @@ function Panel({
       choices={loaded}
       held={new Set(chosenOf(props.value))}
       multiple={props.selection === MULTIPLE}
-      searched={props.source.kind === 'fromAction' || loaded.length > UNSEARCHED_CHOICES}
+      searched={props.source.kind === FROM_ACTION || loaded.length > UNSEARCHED_CHOICES}
       onPick={onPick}
       focusOnShow={focusOnShow}
     />
@@ -165,7 +178,7 @@ function useListOpen(props: SelectChipProps) {
     close()
     props.onDone(props.value, 'dismissed')
   }
-  return { loaded, open, show, close, leave, openNow }
+  return { loaded, refresh, open, show, close, leave, openNow }
 }
 
 interface ListMenuProps {
@@ -195,7 +208,7 @@ function ListMenu({ props, open, anchorRef, close, children }: ListMenuProps) {
 
 export function SelectChip(props: SelectChipProps) {
   const anchorRef = useRef<HTMLButtonElement>(null)
-  const { loaded, open, show, close, leave, openNow } = useListOpen(props)
+  const { loaded, refresh, open, show, close, leave, openNow } = useListOpen(props)
   const pick = (choice: SlotChoice) => {
     const value = picked(props, choice)
     props.onChange(value)
@@ -220,8 +233,10 @@ export function SelectChip(props: SelectChipProps) {
           choices={known}
           chosen={chosenOf(props.value)}
           selection={props.selection}
+          note={noteOf(props, loaded)}
           onPick={pick}
           onLeave={leave}
+          onRetry={refresh}
         />
       )}
       <ListMenu props={props} open={open && !isShellDrawn} anchorRef={anchorRef} close={close}>

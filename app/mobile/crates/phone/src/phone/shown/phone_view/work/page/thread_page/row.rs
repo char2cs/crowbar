@@ -61,18 +61,48 @@ impl PhoneView {
         if DraftThread::is_draft(thread) {
             return UNSENT.to_owned();
         }
-        let rows = self.ports.places.tree(space).rows;
-        let row = rows.iter().find(|row| row.id.as_str() == thread);
-        row.map_or(UNNAMED, |row| row.shown_label()).to_owned()
+        let kept = self.route.thread().filter(|kept| kept.id == thread);
+        let kept = || kept.and_then(|kept| kept.name.clone());
+        let name = self.listed_name((space, thread)).or_else(kept);
+        name.unwrap_or_else(|| UNNAMED.to_owned())
     }
 
     pub(crate) fn name_of(
         &self,
         space: &ProjectId,
     ) -> String {
+        let kept = self.route.thread();
+        let kept = kept.filter(|kept| kept.space == space.as_str());
+        let kept = || kept.and_then(|kept| kept.space_name.clone());
+        self.listed_space(space).or_else(kept).unwrap_or_default()
+    }
+
+    pub(super) fn keep_the_names(&mut self) {
+        let Some(thread) = self.route.thread() else {
+            return;
+        };
+        let space = ProjectId::from(thread.space.as_str());
+        let name = self.listed_name((&space, &thread.id));
+        let names = (name, self.listed_space(&space));
+        self.go(|route| route.call_the_thread(names));
+    }
+
+    fn listed_name(
+        &self,
+        (space, thread): (&ProjectId, &str),
+    ) -> Option<String> {
+        let rows = self.ports.places.tree(space).rows;
+        let row = rows.iter().find(|row| row.id.as_str() == thread)?;
+        Some(row.shown_label().to_owned())
+    }
+
+    fn listed_space(
+        &self,
+        space: &ProjectId,
+    ) -> Option<String> {
         let spaces = self.ports.places.projects();
-        let space = spaces.into_iter().find(|listed| &listed.id == space);
-        space.map_or_default(|space| space.name)
+        let space = spaces.into_iter().find(|listed| &listed.id == space)?;
+        Some(space.name)
     }
 
     pub(super) fn words_of(
@@ -96,10 +126,12 @@ impl PhoneView {
 #[cfg(test)]
 mod tests {
     use gpui::{TestAppContext, px};
+    use sidebar::DemoShell;
     use stage::Page;
 
+    use super::*;
     use crate::phone::route::Route;
-    use crate::phone::shown::test_support::opened::open;
+    use crate::phone::shown::test_support::opened::{Opened, open, open_with};
 
     const CHIPS: &str = r#"{"kind":"slot.thread-header.chips","items":[{"extensionId":"git","segments":[{"text":"crowbar/round","tone":"neutral"}]},{"extensionId":"git","segments":[{"text":"+34","tone":"positive"},{"text":"-2","tone":"negative"}],"tooltip":"review changes","action":"git.openReview"}]}"#;
 
@@ -121,5 +153,31 @@ mod tests {
         opened.press("back-code");
         opened.press("open-code-thread");
         assert_eq!(opened.standing().0, Page::Code);
+    }
+
+    fn named(opened: &mut Opened) -> (String, String, String) {
+        let title = opened.part_label("title-thread");
+        let mut shown = None;
+        opened.at_the_desk(|desk, _| shown = desk.thread().cloned());
+        let shown = shown.expect("a thread");
+        (title, shown.title, shown.route)
+    }
+
+    #[gpui::test]
+    fn a_host_that_cannot_be_reached_leaves_the_names_that_were_read(cx: &mut TestAppContext) {
+        let mut route = Route::default();
+        route.enter_host("devbox");
+        route.open_thread(("inv", "chat"));
+        let mut opened = open_with(cx, (route, px(402.0)), DemoShell::on_down_host());
+        let read = named(&mut opened);
+        assert_ne!(read.0, UNNAMED);
+        assert_eq!(read.2, "inv");
+        let mut again = opened.open_again_with(cx, DemoShell::showing_down_host());
+        assert_eq!(named(&mut again), read);
+        again.hear_outcome("chat");
+        assert_eq!(named(&mut again), read, "opened once more");
+        again.hear_outcome("another");
+        let another = (UNNAMED.to_owned(), UNNAMED.to_owned(), String::new());
+        assert_eq!(named(&mut again), another);
     }
 }

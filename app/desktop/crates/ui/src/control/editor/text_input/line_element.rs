@@ -88,6 +88,7 @@ impl<S: LineSurface> LineElement<S> {
 
     fn shape(
         &self,
+        room: Pixels,
         window: &mut Window,
         cx: &App,
     ) -> TrackedLine {
@@ -106,9 +107,15 @@ impl<S: LineSurface> LineElement<S> {
         let marked = input.marked_range().filter(|_| !empty);
         let runs = runs_for(shown.len(), marked, &base);
         let font_size = style.font_size.to_pixels(window.rem_size());
-        let line = window
-            .text_system()
-            .shape_line(shown, font_size, &runs, None);
+        let shaped = |size| {
+            let letters = window.text_system();
+            letters.shape_line(shown.clone(), size, &runs, None)
+        };
+        let whole = shaped(font_size);
+        let share = (room - px(CARET_WIDTH)) / whole.width().max(px(1.0));
+        let is_cut = empty && input.shrinks_hint() && share < 1.0;
+        let smaller = is_cut.then(|| shaped(font_size * share.max(0.0)));
+        let line = smaller.unwrap_or(whole);
         TrackedLine::of(line, Pixels::ZERO, color)
     }
 }
@@ -147,7 +154,7 @@ impl<S: LineSurface> Element for LineElement<S> {
         window: &mut Window,
         cx: &mut App,
     ) -> Self::PrepaintState {
-        let line = self.shape(window, cx);
+        let line = self.shape(bounds.size.width, window, cx);
         let visible = self.aligned(bounds, &line, cx);
         let (bounds, _) = scroll::place(self.input.read(cx), (visible, &line));
         let selection = self.input.read(cx).selected_range();
@@ -212,11 +219,11 @@ impl<S: LineSurface> LineElement<S> {
 mod tests {
     use std::time::Duration;
 
-    use gpui::{Entity, TestAppContext, VisualTestContext};
+    use gpui::{Entity, Pixels, TestAppContext, VisualTestContext};
 
     use crate::control::editor::field::Blinking as _;
     use crate::control::editor::test_support::field::{drawn_field, field};
-    use crate::control::editor::text_input::TextInput;
+    use crate::control::editor::text_input::{TextInput, TextInputStyle};
     use crate::foundation::CaretBlink;
     use crate::foundation::Motion;
     use crate::foundation::interaction::caret_blink::GTK_DEFAULT_PHASE;
@@ -323,5 +330,33 @@ mod tests {
         cx.run_until_parked();
         let recorded = input.read_with(cx, |input, _| input.layout.is_some());
         assert!(recorded, "the element stored its line");
+    }
+
+    fn measured(
+        input: &Entity<TextInput>,
+        cx: &mut VisualTestContext,
+    ) -> (Pixels, Pixels) {
+        cx.update(|window, _| window.refresh());
+        cx.run_until_parked();
+        let (line, place) = input.read_with(cx, |input, _| (input.layout.clone(), input.bounds));
+        let drawn = line.expect("a line").width();
+        (drawn, place.expect("its place").size.width)
+    }
+
+    #[gpui::test]
+    fn only_a_field_for_a_finger_makes_its_hint_smaller_to_show_it_whole(cx: &mut TestAppContext) {
+        let (input, cx) = field(cx);
+        cx.simulate_resize(gpui::size(gpui::px(60.0), gpui::px(44.0)));
+        cx.update(|window, _| window.set_rem_size(gpui::px(50.0)));
+        let cases = [(TextInputStyle::Bare, false), (TextInputStyle::Touch, true)];
+        for (style, is_whole) in cases {
+            input.update(cx, |input, _| input.style = style);
+            let (drawn, room) = measured(&input, cx);
+            assert_eq!(drawn <= room, is_whole, "{style:?}: {drawn} in {room}");
+        }
+        let (smaller, _) = measured(&input, cx);
+        cx.simulate_input("Search");
+        let (typed, _) = measured(&input, cx);
+        assert!(typed > smaller * 2.0, "what is typed keeps its size");
     }
 }

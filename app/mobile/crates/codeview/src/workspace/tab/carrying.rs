@@ -55,7 +55,7 @@ mod tests {
             screen.open_file(name);
         }
         let held = screen.held_at("tab a.rs").expect("a tab is held");
-        assert!(held.movable && held.groups.is_empty());
+        assert!(held.movable);
         screen.carry(&held.id, "tab a.rs", Phase::Began);
         let over = screen.carry(&held.id, "tab c.rs", Phase::Moved);
         assert_eq!(operation(over), DropOperation::Move);

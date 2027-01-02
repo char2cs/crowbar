@@ -53,6 +53,16 @@ func (l Lookup) FolderOfThread(
 	return l.rows.FolderOfThread(ctx, thread)
 }
 
+func (l Lookup) FoldersOfThreads(
+	ctx context.Context,
+	space string,
+) (
+	map[domainthread.ID]string,
+	error,
+) {
+	return l.rows.FoldersOfThreads(ctx, space)
+}
+
 func (l Lookup) PathsOf(
 	ctx context.Context,
 	space string,

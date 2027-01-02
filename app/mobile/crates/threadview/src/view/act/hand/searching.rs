@@ -51,7 +51,7 @@ impl View {
         let query = self.finder.field.read(cx).text().trim().to_owned();
         let active = self.shelf.active().map(|space| &space.id);
         let found = match query.as_str() {
-            "" => recent(&spaces, (&host.id, active)),
+            "" => recent(&spaces, (&host.id, active), &(self.opened)(cx)),
             query => matching(&spaces, &host.id, query),
         };
         let tray = self.tree.removals().tray();
@@ -78,11 +78,6 @@ impl View {
             (Search::Open, Search::Shut) => self.search_shut(cx),
             _ => {},
         }
-    }
-
-    #[must_use]
-    pub fn is_searched(&self) -> bool {
-        self.finder.slide.position(self.clock.now()) > 0.0
     }
 
     pub fn open_search(

@@ -13,6 +13,7 @@ final class MessageTests: XCTestCase {
     .pickEffort(effort: "low"),
     .pickPermission(permission: "ask"),
     .pickPlace(place: "branch"),
+    .retryPlaces,
     .addFrom(source: "command"),
     .addFiles(
       files: [
@@ -50,6 +51,7 @@ final class MessageTests: XCTestCase {
     ),
     .newThread,
     .escape,
+    .scrollToTop,
     .pressHeaderButton(id: "back-thread"),
     .dismissNote(id: "7"),
     .leave,

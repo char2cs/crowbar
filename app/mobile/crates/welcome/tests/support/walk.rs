@@ -10,7 +10,7 @@ use gpui::{
 use protocol::HostId;
 use sheet::{Answer, Frame, Phase, Point, Request};
 use tokio::runtime::Runtime;
-use transport::{HostRegistry, KnownHost, MemoryTokenStore, TokenStore, Transport};
+use transport::{HostRegistry, KnownHost, MemoryTokenStore, PairingLink, TokenStore, Transport};
 use ui::{ReadPart, Readout};
 use welcome::{Event, Parts, Start, View};
 
@@ -215,10 +215,10 @@ impl<'a> Walk<'a> {
 
     pub(crate) fn open_link(
         &mut self,
-        link: &str,
+        link: PairingLink,
     ) {
         self.view
-            .update(self.cx, |view, cx| view.open_link(link, cx));
+            .update(self.cx, |view, cx| view.ask_about(link, cx));
         self.settle();
     }
 

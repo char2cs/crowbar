@@ -16,6 +16,7 @@ import (
 type Deps struct {
 	Reader interface {
 		Get(ctx context.Context, id string) (record.Record, error)
+		List(ctx context.Context, spaceID string) ([]record.Record, error)
 		IsWorking(id domainthread.ID) bool
 	}
 	Writer interface {
@@ -32,6 +33,7 @@ type Deps struct {
 	}
 	Ledger interface {
 		Summary(ctx context.Context, chatID string) (modelledger.Summary, error)
+		Summaries(ctx context.Context, chatIDs []string) (map[string]modelledger.Summary, error)
 	}
 	Folders placement.Threads
 	Owned   placement.Owned

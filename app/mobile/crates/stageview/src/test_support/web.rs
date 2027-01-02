@@ -2,7 +2,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use gpui::{App, AppContext as _, Bounds, Corners, Pixels};
-use webview::{KeyboardMotion, Touches};
+use webview::{CardSide, KeyboardMotion, Touches};
 
 use crate::page::body::Body;
 use crate::page::filling::Filling;
@@ -43,6 +43,14 @@ impl WebFrame for Web {
         _: &mut App,
     ) {
         self.0.borrow_mut().push(Said::Darken(shade));
+    }
+
+    fn lie_under_a_card(
+        &self,
+        side: Option<CardSide>,
+        _: &mut App,
+    ) {
+        self.0.borrow_mut().push(Said::UnderACard(side));
     }
 
     fn round(
@@ -119,6 +127,13 @@ impl Web {
     pub(crate) fn corners(&self) -> Vec<Corners<Pixels>> {
         self.all(|said| match said {
             Said::Round(corners) => Some(corners),
+            _ => None,
+        })
+    }
+
+    pub(crate) fn cards(&self) -> Vec<Option<CardSide>> {
+        self.all(|said| match said {
+            Said::UnderACard(side) => Some(side),
             _ => None,
         })
     }

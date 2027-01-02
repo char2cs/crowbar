@@ -649,6 +649,10 @@
   cursor: pointer;
 }
 
+.rv-reply {
+  display: contents;
+}
+
 .rv-card {
   overflow: hidden;
   border: 1px solid var(--rv-border);
@@ -1044,7 +1048,7 @@
 
 .rv-file-header {
   display: flex;
-  height: 44px;
+  height: var(--rv-file-header);
   align-items: center;
   gap: 8px;
   padding-inline: 16px;

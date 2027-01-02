@@ -30,6 +30,7 @@ final class LookTests: XCTestCase {
       XCTAssertEqual(color, tint.color)
     }
     XCTAssertEqual(window.overrideUserInterfaceStyle, .dark)
+    XCTAssertEqual(look.soft, request.colors.text.color.opacity(0.07))
   }
 
   @MainActor

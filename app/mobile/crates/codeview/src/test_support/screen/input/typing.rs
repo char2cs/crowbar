@@ -1,3 +1,5 @@
+use std::time::Duration;
+
 use editorview::DocumentRequest;
 use gpui::{
     ClipboardItem, Entity, EntityInputHandler as _, Pixels, Point, TouchDragEvent, TouchPhase,
@@ -7,6 +9,8 @@ use gpui_kit::component::input::EditorState;
 use protocol::PaneId;
 
 use crate::test_support::screen::Screen;
+
+const ARRIVAL: Duration = Duration::from_millis(300);
 
 impl Screen<'_> {
     pub(crate) fn open_file(
@@ -18,6 +22,14 @@ impl Screen<'_> {
     }
 
     pub(crate) fn open_path(
+        &mut self,
+        path: &str,
+    ) {
+        self.begin_to_open(path);
+        self.let_pass(ARRIVAL);
+    }
+
+    pub(crate) fn begin_to_open(
         &mut self,
         path: &str,
     ) {

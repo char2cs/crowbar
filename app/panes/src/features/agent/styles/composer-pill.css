@@ -249,18 +249,26 @@
   --touch-line: calc(20px * var(--text-scale, 1));
   --touch-pad-y: 16px;
   --touch-pad-x: 16px;
-  --touch-circle: 34px;
-  --touch-inset: 9px;
+  --touch-circle: 36px;
+  --touch-inset: 8px;
   --touch-gap: 10px;
+  --touch-raised: color-mix(in oklab, var(--background), white var(--touch-lift));
+  --touch-lift: 70%;
   --touch-text: calc(16px * var(--text-scale, 1));
+}
+.agent-chat .pill[data-touch],
+.agent-chat .pill[data-touch][data-multi] {
+  border-radius: 28px;
+  background: var(--touch-raised);
+  box-shadow: 0 10px 26px -20px #000000a0;
+}
+.dark .agent-chat {
+  --touch-lift: 6%;
 }
 .agent-chat .pill[data-touch] {
   --pill-line: var(--touch-line);
   --pill-pad-y: var(--touch-pad-y);
   --pill-pad-x: var(--touch-pad-x);
-}
-.agent-chat .pill[data-touch][data-multi] {
-  border-radius: 22px;
 }
 .agent-chat .pill[data-touch] .field {
   min-height: var(--touch-line);
@@ -314,11 +322,6 @@
   position: absolute;
   right: 0;
   bottom: calc(100% + 14px);
-}
-.agent-chat :is(.pill, .dochandle, .thread-bar)[data-touch] :is(.send, .plusbtn)::after {
-  content: '';
-  position: absolute;
-  inset: -6px;
 }
 .agent-chat .dock:has(.pill[data-touch]) {
   padding-bottom: 7px;

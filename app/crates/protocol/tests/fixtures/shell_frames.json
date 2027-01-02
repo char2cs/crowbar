@@ -28,6 +28,7 @@
   "{\"kind\":\"sheet.answer\",\"id\":1,\"answer\":{\"kind\":\"pickEffort\",\"effort\":\"high\"}}",
   "{\"kind\":\"sheet.answer\",\"id\":1,\"answer\":{\"kind\":\"pickPermission\",\"permission\":\"ask\"}}",
   "{\"kind\":\"sheet.answer\",\"id\":1,\"answer\":{\"kind\":\"pickPlace\",\"place\":\"here\"}}",
+  "{\"kind\":\"sheet.answer\",\"id\":2,\"answer\":{\"kind\":\"retryPlaces\"}}",
   "{\"kind\":\"sheet.answer\",\"id\":1,\"answer\":{\"kind\":\"pickEntry\",\"entry\":\"copy\"}}",
   "{\"kind\":\"sheet.answer\",\"id\":1,\"answer\":{\"kind\":\"addFrom\",\"source\":\"command\"}}",
   "{\"kind\":\"sheet.answer\",\"id\":1,\"answer\":{\"kind\":\"addFiles\",\"files\":[{\"name\":\"a.png\",\"path\":\"/tmp/a.png\",\"mime\":\"image/png\",\"bytes\":12}]}}",
