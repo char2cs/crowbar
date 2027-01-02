@@ -38,6 +38,10 @@ func (s Scope) Sees(
 	})
 }
 
+func (s Scope) Above() []thread.ID {
+	return s.tree.ThreadsAbove(s.caller.ThreadID)
+}
+
 func (s Scope) HangsBelowCaller(
 	chatID string,
 ) bool {

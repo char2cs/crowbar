@@ -1,6 +1,7 @@
 package folderview
 
 type Facts struct {
-	Enabled   bool
-	WriteDeny WriteDenyView
+	ParentThread string
+	Enabled      bool
+	WriteDeny    WriteDenyView
 }

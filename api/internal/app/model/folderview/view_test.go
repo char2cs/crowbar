@@ -55,11 +55,11 @@ func TestFolderViewOf(t *testing.T) {
 			},
 		},
 		{
-			"owned folder enabled with a write deny",
+			"owned folder enabled with a write deny, under a thread",
 			owned,
-			folderview.Facts{Enabled: true, WriteDeny: deny},
+			folderview.Facts{ParentThread: "t0", Enabled: true, WriteDeny: deny},
 			folderview.View{
-				ID: "f1", Space: "s1", Owner: "git", OwnerKey: "repo:/src", Path: "/src",
+				ID: "f1", Space: "s1", ParentThread: "t0", Owner: "git", OwnerKey: "repo:/src", Path: "/src",
 				State: folderview.StateView{Kind: "ready"}, ForThread: "t1", Detached: true, Rev: 3,
 				Enabled: true, WriteDeny: deny,
 			},

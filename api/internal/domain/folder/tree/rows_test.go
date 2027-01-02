@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/row"
@@ -177,4 +178,113 @@ func TestTree_PathOf(t *testing.T) {
 			assert.Equal(t, tc.want, current.PathOf(tc.id))
 		})
 	}
+}
+
+func TestRegression_AWorktreeAndItsThreadAreOneRow(t *testing.T) {
+	tests := []struct {
+		name   string
+		parent string
+		want   []string
+	}{
+		{"under the thread it hangs from", "talk", []string{"wt-git"}},
+		{"not beside the threads of its branch", "dev", []string{"talk", "aside", "drawer", "bare", "wt-lone"}},
+		{"its level asked for by folder", "wt-git", []string{"guest", "helper"}},
+		{"its level asked for by thread", "git", []string{"guest", "helper"}},
+		{"a worktree with only its own thread", "wt-lone", []string{}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			assert.Equal(t, tc.want, ids(branches(t).Children(tc.parent)))
+		})
+	}
+}
+
+func TestRegression_ADetachedWorktreeLeavesItsThreadARowOfItsOwn(t *testing.T) {
+	detached, err := branches(t).Detach("wt-lone")
+
+	require.NoError(t, err)
+	assert.Equal(t, []string{"lone"}, ids(detached.Children("wt-lone")))
+}
+
+func TestTree_ThreadsIn(t *testing.T) {
+	tests := []struct {
+		name string
+		root string
+		want []thread.ID
+	}{
+		{"a worktree with its own thread", "wt-git", []thread.ID{"git", "guest", "helper"}},
+		{"the same asked for by thread", "git", []thread.ID{"git", "guest", "helper"}},
+		{"a thread with a worktree under it", "talk", []thread.ID{"talk", "git", "guest", "helper"}},
+		{"a folder without threads", "bare", nil},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			assert.Equal(t, tc.want, branches(t).ThreadsIn(tc.root))
+		})
+	}
+}
+
+func TestTree_ThreadsAbove(t *testing.T) {
+	tests := []struct {
+		name string
+		from string
+		want []thread.ID
+	}{
+		{"through the worktree that holds it", "guest", []thread.ID{"git", "talk"}},
+		{"from the worktree's own thread", "git", []thread.ID{"talk"}},
+		{"from the top", "talk", nil},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			assert.Equal(t, tc.want, branches(t).ThreadsAbove(tc.from))
+		})
+	}
+}
+
+func TestTree_Covers(t *testing.T) {
+	tests := []struct {
+		name string
+		root string
+		want []string
+	}{
+		{"a worktree and its thread", "wt-lone", []string{"wt-lone", "lone"}},
+		{"a thread and everything under its row", "talk", []string{"talk", "wt-git", "git", "guest", "helper"}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got := branches(t).Covers(tc.root)
+
+			assert.Subset(t, tc.want, got)
+			assert.Subset(t, got, tc.want)
+		})
+	}
+}
+
+func TestTree_IsVacant(t *testing.T) {
+	tests := []struct {
+		name string
+		id   string
+		want bool
+	}{
+		{"nothing in it", "bare", true},
+		{"only its own thread", "wt-lone", false},
+		{"rows in it", "dev", false},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			assert.Equal(t, tc.want, branches(t).IsVacant(tc.id))
+		})
+	}
+}
+
+func TestTree_ParentThreads(t *testing.T) {
+	got := branches(t).ParentThreads()
+
+	assert.Equal(t, thread.ID("talk"), got["wt-git"])
+	assert.Empty(t, got["wt-lone"])
+}
+
+func TestRegression_ThreadSubtreeStopsAtAWorktree(t *testing.T) {
+	assert.Equal(t, []thread.ID{"talk"}, branches(t).ThreadSubtree("talk"))
+	assert.Equal(t, []thread.ID{"git", "helper"}, branches(t).ThreadSubtree("git"))
 }

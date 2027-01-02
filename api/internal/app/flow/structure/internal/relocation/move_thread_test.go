@@ -326,3 +326,15 @@ func unordered(
 	}
 	return got
 }
+
+func TestRegression_AThreadWithItsOwnWorktreeMovesAsThatRow(t *testing.T) {
+	w := rowsWorld()
+
+	err := w.mover().MoveThread(context.Background(), request.MoveThread{Space: spaceID, ID: "git", Parent: "talk", RequestID: "r1"})
+
+	require.NoError(t, err)
+	assert.Empty(t, w.threads.moves)
+	at, _ := w.repo.tree.Placement("git")
+	assert.Equal(t, "wt", at.Folder)
+	assert.Equal(t, thread.ID("talk"), w.repo.tree.ParentThread("wt"))
+}

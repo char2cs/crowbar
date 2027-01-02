@@ -47,30 +47,15 @@ func (f fakeFolders) Tree(
 	return f.snapshot, f.err
 }
 
-func (f fakeFolders) Folder(
-	_ context.Context,
-	_ string,
-	id string,
+func (f fakeFolders) Above(
+	context.Context,
+	string,
+	string,
 ) (
-	domainfolder.Folder,
-	bool,
+	domaintree.Tree,
 	error,
 ) {
-	held, found := f.snapshot.Tree.Folder(id)
-	return held, found, f.err
-}
-
-func (f fakeFolders) Placement(
-	_ context.Context,
-	_ string,
-	id domainthread.ID,
-) (
-	domainfolder.Placement,
-	bool,
-	error,
-) {
-	at, found := f.snapshot.Tree.Placement(id)
-	return at, found, f.err
+	return f.snapshot.Tree, f.err
 }
 
 type fakeThreads struct {
@@ -510,4 +495,43 @@ func (w *world) rule(rules map[string][]shape.ConstraintRule) {
 	if rules != nil {
 		w.extensions.rules = rules
 	}
+}
+
+func TestRegression_AWorktreeIsReportedUnderTheThreadItHangsFrom(t *testing.T) {
+	w := worktreeWorld()
+	whole, err := w.tree(t)
+	require.NoError(t, err)
+
+	one, found, err := reading.New(w.folders, w.threads, w.extensions, w.extensions, w.operations).ShownFolder(t.Context(), spaceID, "wt")
+
+	require.NoError(t, err)
+	require.True(t, found)
+	assert.Equal(t, domainthread.ID("talk"), one.ParentThread)
+	assert.Contains(t, whole.Folders, one)
+}
+
+func TestRegression_HiddenRowsFollowTheRowTheyHangFrom(t *testing.T) {
+	w := worktreeWorld()
+	w.operations.targets = []fact.Subject{{Space: spaceID, Folder: "above"}}
+
+	got, err := w.tree(t)
+
+	require.NoError(t, err)
+	assert.Equal(t, []string{"repo"}, folderIDs(got))
+	assert.Empty(t, threadIDs(got))
+	read := reading.New(w.folders, w.threads, w.extensions, w.extensions, w.operations)
+	assert.Empty(t, shownAmong(t, read.ShownFolder, "above", "wt"))
+	assert.Empty(t, shownAmong(t, read.ShownThread, "talk", "git"))
+}
+
+func worktreeWorld() world {
+	wt := ownedFixture("wt", "repo")
+	return newWorld(
+		[]domainfolder.Folder{ownedFixture("repo", ""), user("above", "repo"), domainfolder.Restore(wt, wt.Owner(), "git")},
+		map[domainthread.ID]domainfolder.Placement{
+			"talk": {Folder: "above"},
+			"git":  {Folder: "wt", ParentThread: "talk"},
+		},
+		"talk", "git",
+	)
 }

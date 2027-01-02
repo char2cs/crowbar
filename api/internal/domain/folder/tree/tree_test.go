@@ -267,3 +267,41 @@ func TestOwnedAtOrAboveAndInheritedPath(t *testing.T) {
 		})
 	}
 }
+
+func forThread(
+	t *testing.T,
+	id string,
+	parent string,
+	owns thread.ID,
+) folder.Folder {
+	t.Helper()
+	made := newFolder(t, id, parent, gitOwner)
+	return folder.Restore(made, made.Owner(), owns)
+}
+
+func branches(t *testing.T) tree.Tree {
+	t.Helper()
+	folders := []folder.Folder{
+		newFolder(t, "repo", noParent, gitOwner),
+		newFolder(t, "away", noParent, gitOwner),
+		newFolder(t, "dev", "repo", gitOwner),
+		newFolder(t, "drawer", "dev", userOwner),
+		newFolder(t, "bare", "dev", gitOwner),
+		forThread(t, "wt-git", "dev", "git"),
+		forThread(t, "wt-lone", "dev", "lone"),
+	}
+	for at := range folders {
+		folders[at].Rev = folder.FirstRev
+		folders[at].Order = at
+	}
+	return tree.Load(testSpace, folders, map[thread.ID]folder.Placement{
+		"talk":   {Folder: "dev", Order: 0},
+		"aside":  {Folder: "dev", Order: 1},
+		"drawn":  {Folder: "drawer"},
+		"far":    {Folder: "away"},
+		"git":    {Folder: "wt-git", ParentThread: "talk", Order: 9},
+		"guest":  {Folder: "wt-git", Order: 1},
+		"helper": {Folder: "wt-git", ParentThread: "git", Order: 2},
+		"lone":   {Folder: "wt-lone"},
+	})
+}

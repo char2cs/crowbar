@@ -21,6 +21,7 @@ func (m *treeMover) moveOwned(
 	layout tree.Tree,
 	stored domainfolder.Folder,
 	req request.MoveFolder,
+	landing string,
 ) (
 	moved tree.Tree,
 	err error,
@@ -34,64 +35,36 @@ func (m *treeMover) moveOwned(
 		return tree.Tree{}, fmt.Errorf("structure: move folder %s: %w", stored.ID, refusal.MoveRefused{Extension: owner, Reason: denied.Reason})
 	}
 	then, found := rule.RunMove(rules)
-	if !found {
-		return m.reparent(ctx, req)
+	holder, changesHolder := newHolder(layout, stored, landing)
+	if !found || !changesHolder {
+		return m.write(ctx, req)
 	}
-	if err = m.runThen(ctx, layout, stored, then, req); err != nil {
+	values := moveThenValues{ToFolderID: landing, ToOwnedKey: holder.OwnerKey, Index: req.Index}
+	if err = m.runThen(ctx, stored, then, req.Space, values); err != nil {
 		return tree.Tree{}, fmt.Errorf("structure: move folder %s: %w", stored.ID, err)
 	}
-	return m.settle(ctx, layout, req)
+	return m.write(ctx, req)
 }
 
 func (m *treeMover) runThen(
 	ctx context.Context,
-	layout tree.Tree,
 	stored domainfolder.Folder,
 	then shape.ConstraintRule,
-	req request.MoveFolder,
+	space string,
+	target moveThenValues,
 ) error {
 	owner := rule.OwnerOf(stored)
-	values, err := json.Marshal(moveThenValues{
-		ToFolderID: req.Parent,
-		ToOwnedKey: ownedKeyAt(layout, req.Parent),
-		Index:      req.Index,
-	})
+	values, err := json.Marshal(target)
 	if err != nil {
 		return fmt.Errorf("values: %w", err)
 	}
-	held, err := m.spaces.Get(ctx, req.Space)
+	held, err := m.spaces.Get(ctx, space)
 	if err != nil {
-		return fmt.Errorf("space %s: %w", req.Space, err)
+		return fmt.Errorf("space %s: %w", space, err)
 	}
 	call := rule.FolderCall(ctx, held, stored)
 	if _, err = m.actions.Action(ctx, owner, then.Then, event.UserOrigin(), call, string(values)); err != nil {
 		return refusal.MoveRefused{Extension: owner, Reason: problem.Of(err).Message}
 	}
 	return nil
-}
-
-func (m *treeMover) settle(
-	ctx context.Context,
-	layout tree.Tree,
-	req request.MoveFolder,
-) (
-	moved tree.Tree,
-	err error,
-) {
-	target, isFolder := layout.Folder(req.Parent)
-	if isFolder && !target.Owner().IsUser() {
-		return m.reorder(ctx, req)
-	}
-	return m.reparent(ctx, req)
-}
-
-func ownedKeyAt(
-	layout tree.Tree,
-	from string,
-) string {
-	nearest, found := layout.NearestOwned(from)
-	if !found {
-		return ""
-	}
-	return nearest.OwnerKey
 }

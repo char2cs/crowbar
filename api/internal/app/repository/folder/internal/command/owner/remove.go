@@ -114,7 +114,7 @@ func (c Remove) leavesDetached(
 ) bool {
 	pathGone := !c.Removal.PathExists
 	ready := stored.State.Kind == folder.StateReady
-	return pathGone && ready && len(tree.Children(stored.ID)) > 0
+	return pathGone && ready && !tree.IsVacant(stored.ID)
 }
 
 func (c Remove) detach(

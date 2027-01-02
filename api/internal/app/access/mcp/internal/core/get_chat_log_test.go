@@ -158,3 +158,39 @@ func TestRecentWindow(t *testing.T) {
 		})
 	}
 }
+
+func TestRegression_AChatInItsOwnWorktreeReadsTheChatsAboveIt(t *testing.T) {
+	for _, chatID := range []string{"parent", "grandparent"} {
+		t.Run(chatID, func(t *testing.T) {
+			r := newWorktreeRig("git")
+			r.logs.turns = turns(1)
+
+			text, err := r.call("get_chat_log", fmt.Sprintf(`{"chatId":%q}`, chatID))
+
+			require.NoError(t, err)
+			require.Contains(t, text, "turn-1")
+		})
+	}
+}
+
+func TestScope_NothingElseOpensAroundAWorktree(t *testing.T) {
+	tests := []struct {
+		name   string
+		caller string
+		chat   string
+		want   error
+	}{
+		{"the parent reading its chat", "parent", "git", scope.ErrOwnThread},
+		{"the grandparent reading it", "grandparent", "git", scope.ErrOwnThread},
+		{"a chat beside the ones above", "git", "beside", scope.ErrOutOfScope},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			r := newWorktreeRig(tc.caller)
+
+			_, err := r.call("get_chat_log", fmt.Sprintf(`{"chatId":%q}`, tc.chat))
+
+			require.ErrorIs(t, err, tc.want)
+		})
+	}
+}

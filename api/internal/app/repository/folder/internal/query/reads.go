@@ -5,6 +5,8 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
+
 	"github.com/char2cs/crowbar/api/internal/adapter/blob"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command/place"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store"
@@ -38,6 +40,17 @@ func (r *Reads) Tree(
 		return Snapshot{}, err
 	}
 	return Snapshot{Tree: held.Tree, Rev: held.Rev, Offset: held.Offset}, nil
+}
+
+func (r *Reads) Above(
+	ctx context.Context,
+	space string,
+	id string,
+) (
+	tree.Tree,
+	error,
+) {
+	return r.rows.Above(ctx, space, id)
 }
 
 func (r *Reads) Placement(
@@ -137,7 +150,7 @@ func (r *Reads) NearestOwned(
 	if err != nil {
 		return domainfolder.Folder{}, false, err
 	}
-	nearest, found = place.NearestOwnedFolder(held.Tree, from)
+	nearest, found = held.Tree.NearestOwned(from)
 	return nearest, found, nil
 }
 

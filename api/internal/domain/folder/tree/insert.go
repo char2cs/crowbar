@@ -23,10 +23,38 @@ func (t Tree) InsertFolder(
 	if added.Owner().IsUser() {
 		added.Style.Label = strings.TrimSpace(added.Style.Label)
 	}
+	seated, takesSeat := t.seated(added)
 	inserted = t.clone()
-	inserted.folders[added.ID] = added
-	inserted.add(row.Row{Kind: row.Folder, ID: added.ID}, added.Parent, index)
+	inserted.folders[added.ID] = seated
+	if !takesSeat {
+		inserted.add(row.Row{Kind: row.Folder, ID: added.ID}, inserted.graph().Parent(added.ID), index)
+	}
 	return inserted.revised(t), nil
+}
+
+func (t Tree) seated(
+	added folder.Folder,
+) (
+	seated folder.Folder,
+	takesSeat bool,
+) {
+	placed, isPlaced := t.threads[added.ForThread()]
+	plain := isPlaced && t.rowOf(added.ForThread()).Kind == row.Thread
+	if !plain {
+		return added, false
+	}
+	if t.ParentThread(added.ForThread().String()) != "" {
+		added.Order = placed.Order
+		return added, true
+	}
+	given, _ := t.NearestOwned(added.Parent)
+	stood, _ := t.NearestOwned(placed.Folder)
+	if stood.ID != given.ID || placed.Folder == added.ID {
+		return added, false
+	}
+	added.Parent = placed.Folder
+	added.Order = placed.Order
+	return added, true
 }
 
 func (t Tree) InsertThread(
@@ -43,7 +71,12 @@ func (t Tree) InsertThread(
 	}
 	inserted = t.clone()
 	inserted.threads[id] = at
-	inserted.add(row.Row{Kind: row.Thread, ID: id.String()}, at.Parent(), index)
+	added := inserted.rowOf(id)
+	level := inserted.graph().Parent(added.ID)
+	waited := added.Kind == row.Folder && level == t.graph().Parent(added.ID)
+	if !waited {
+		inserted.add(added, level, index)
+	}
 	return inserted.revised(t), nil
 }
 

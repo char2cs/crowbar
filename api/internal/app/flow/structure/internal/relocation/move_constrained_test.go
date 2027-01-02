@@ -11,7 +11,10 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure/internal/refusal"
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure/internal/request"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
+	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/extension/shape"
 )
 
@@ -28,14 +31,14 @@ func TestMoveFolder_RunEffectCallsOnlyTheThenAction(t *testing.T) {
 			"wt2",
 			3,
 			map[string]any{"to-folder-id": "wt2", "to-owned-key": "wt:/w2", "index": float64(3)},
-			[]string{"reorder:wt"},
+			[]string{"move:wt>wt2"},
 		},
 		{
 			"drop into a user folder carries the nearest owned key",
-			"ufolder",
+			"inwt2",
 			1,
-			map[string]any{"to-folder-id": "ufolder", "to-owned-key": "repo:/r", "index": float64(1)},
-			[]string{"move:wt>ufolder"},
+			map[string]any{"to-folder-id": "inwt2", "to-owned-key": "wt:/w2", "index": float64(1)},
+			[]string{"move:wt>inwt2"},
 		},
 	}
 	for _, tc := range tests {
@@ -66,7 +69,7 @@ func TestMoveFolder_OrderIsWrittenOnlyAfterTheActionReturnsOk(t *testing.T) {
 		actionErr error
 		wantTrace []string
 	}{
-		{"action ok", nil, []string{"reorder:wt"}},
+		{"action ok", nil, []string{"move:wt>wt2"}},
 		{"action refuses", errors.New("rebase conflict"), nil},
 	}
 	for _, tc := range tests {
@@ -156,14 +159,115 @@ func TestMoveFolder_DenyWinsOverRunWhateverTheOrder(t *testing.T) {
 	}
 }
 
-func TestMoveFolder_DropOutsideAnyOwnedRootOmitsTheOwnedKey(t *testing.T) {
+func TestRegression_ADragThatKeepsItsBranchRunsNoThenAction(t *testing.T) {
 	w := dragWorld()
 	w.extensions.rules["repo"] = reparentOnMove()
 
 	_, err := w.mover().MoveFolder(context.Background(), request.MoveFolder{Space: spaceID, ID: "repo", Parent: "outside"})
 
 	require.NoError(t, err)
-	require.Len(t, w.extensions.calls, 1)
-	assert.Equal(t, map[string]any{"to-folder-id": "outside", "index": float64(0)}, mustJSON(t, w.extensions.calls[0].values))
+	assert.Empty(t, w.extensions.calls)
 	assert.Equal(t, []string{"move:repo>outside"}, w.repo.trace)
+}
+
+func TestRegression_AWorktreeDroppedOnAThread(t *testing.T) {
+	tests := []struct {
+		name       string
+		parent     string
+		wantAbove  thread.ID
+		wantParent string
+		wantTarget []string
+	}{
+		{"of its own branch runs nothing", "talk", "talk", "repo", nil},
+		{"with a worktree of its own replays onto that branch", "own", "own", "wt2", []string{"wt2"}},
+		{"and the folder of that worktree does the same", "wt2", "", "wt2", []string{"wt2"}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			w := rowsWorld()
+
+			_, err := w.mover().MoveFolder(context.Background(), request.MoveFolder{Space: spaceID, ID: "wt", Parent: tc.parent})
+
+			require.NoError(t, err)
+			moved, _ := w.repo.tree.Folder("wt")
+			assert.Equal(t, tc.wantParent, moved.Parent)
+			assert.Equal(t, tc.wantAbove, w.repo.tree.ParentThread("wt"))
+			assert.Equal(t, tc.wantTarget, w.targets(t))
+		})
+	}
+}
+
+func TestRegression_ADenyRuleHoldsARowDroppedOnAThread(t *testing.T) {
+	w := rowsWorld()
+	w.extensions.rules["wt"] = []shape.ConstraintRule{{On: "move", Effect: "deny", Reason: lockReason}}
+
+	_, err := w.mover().MoveFolder(context.Background(), request.MoveFolder{Space: spaceID, ID: "wt", Parent: "talk"})
+
+	require.ErrorIs(t, err, refusal.ErrMoveRefused)
+	assert.Empty(t, w.repo.trace)
+}
+
+func TestRegression_AMoveCutShortAfterTheReplayIsFinishedByTheNextDrag(t *testing.T) {
+	w := rowsWorld()
+	w.repo.moveErr = errBoom
+	drag := request.MoveFolder{Space: spaceID, ID: "wt", Parent: "own"}
+
+	_, err := w.mover().MoveFolder(context.Background(), drag)
+
+	require.ErrorIs(t, err, errBoom)
+	assert.True(t, w.repo.tree.StaysUnder("wt", "own"))
+	w.repo.moveErr = nil
+	_, err = w.mover().MoveFolder(context.Background(), drag)
+	require.NoError(t, err)
+	assert.Equal(t, []string{"wt2"}, w.targets(t))
+	assert.Equal(t, thread.ID("own"), w.repo.tree.ParentThread("wt"))
+}
+
+func rowsWorld() *moveWorld {
+	w := newMoveWorld(
+		[]domainfolder.Folder{
+			atPath(ownedBy("repo", "", gitOwner, "repo:/r"), "/r"),
+			atPath(madeFor("git", "wt", "repo"), "/w"),
+			atPath(madeFor("own", "wt2", "repo"), "/w2"),
+		},
+		map[thread.ID]domainfolder.Placement{
+			"talk": {Folder: "repo"},
+			"git":  {Folder: "wt"},
+			"own":  {Folder: "wt2"},
+		},
+	)
+	w.extensions.rules["wt"] = reparentOnMove()
+	w.extensions.onAction = w.replayOntoWt2
+	return w
+}
+
+func madeFor(
+	owns thread.ID,
+	id string,
+	parent string,
+) domainfolder.Folder {
+	stored := ownedBy(id, parent, gitOwner, "wt:"+id)
+	return domainfolder.Restore(stored, stored.Owner(), owns)
+}
+
+func (w *moveWorld) replayOntoWt2() {
+	stored, _ := w.repo.tree.Folder("wt")
+	replayed, err := w.repo.tree.Update("wt", tree.Update{Rev: stored.Rev, Parent: "wt2", Path: stored.Path, State: stored.State})
+	if err == nil {
+		w.repo.tree = replayed
+	}
+}
+
+func (w *moveWorld) targets(
+	t *testing.T,
+) (
+	targets []string,
+) {
+	t.Helper()
+	for _, call := range w.extensions.calls {
+		target, named := mustJSON(t, call.values)["to-folder-id"].(string)
+		require.True(t, named)
+		targets = append(targets, target)
+	}
+	return targets
 }

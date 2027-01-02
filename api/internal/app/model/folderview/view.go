@@ -8,20 +8,21 @@ import (
 )
 
 type View struct {
-	ID        string        `json:"id"`
-	Space     string        `json:"spaceId"`
-	Parent    string        `json:"parentId,omitempty"`
-	Order     int           `json:"order"`
-	Owner     string        `json:"owner"`
-	OwnerKey  string        `json:"ownerKey,omitempty"`
-	Path      string        `json:"path,omitempty"`
-	Style     StyleView     `json:"style"`
-	State     StateView     `json:"state"`
-	ForThread string        `json:"forThread,omitempty"`
-	Detached  bool          `json:"detached,omitempty"`
-	Rev       uint64        `json:"rev"`
-	Enabled   bool          `json:"enabled"`
-	WriteDeny WriteDenyView `json:"writeDeny"`
+	ID           string        `json:"id"`
+	Space        string        `json:"spaceId"`
+	Parent       string        `json:"parentId,omitempty"`
+	ParentThread string        `json:"parentThreadId,omitempty"`
+	Order        int           `json:"order"`
+	Owner        string        `json:"owner"`
+	OwnerKey     string        `json:"ownerKey,omitempty"`
+	Path         string        `json:"path,omitempty"`
+	Style        StyleView     `json:"style"`
+	State        StateView     `json:"state"`
+	ForThread    string        `json:"forThread,omitempty"`
+	Detached     bool          `json:"detached,omitempty"`
+	Rev          uint64        `json:"rev"`
+	Enabled      bool          `json:"enabled"`
+	WriteDeny    WriteDenyView `json:"writeDeny"`
 }
 
 func ViewOf(
@@ -29,20 +30,21 @@ func ViewOf(
 	facts Facts,
 ) View {
 	return View{
-		ID:        source.ID,
-		Space:     source.Space,
-		Parent:    source.Parent,
-		Order:     source.Order,
-		Owner:     source.Owner().String(),
-		OwnerKey:  source.OwnerKey,
-		Path:      source.Path,
-		Style:     StyleViewOf(source.Style),
-		State:     StateViewOf(source.State),
-		ForThread: source.ForThread().String(),
-		Detached:  source.Detached,
-		Rev:       source.Rev,
-		Enabled:   source.Owner().IsUser() || facts.Enabled,
-		WriteDeny: facts.WriteDeny,
+		ID:           source.ID,
+		Space:        source.Space,
+		Parent:       source.Parent,
+		ParentThread: facts.ParentThread,
+		Order:        source.Order,
+		Owner:        source.Owner().String(),
+		OwnerKey:     source.OwnerKey,
+		Path:         source.Path,
+		Style:        StyleViewOf(source.Style),
+		State:        StateViewOf(source.State),
+		ForThread:    source.ForThread().String(),
+		Detached:     source.Detached,
+		Rev:          source.Rev,
+		Enabled:      source.Owner().IsUser() || facts.Enabled,
+		WriteDeny:    facts.WriteDeny,
 	}
 }
 

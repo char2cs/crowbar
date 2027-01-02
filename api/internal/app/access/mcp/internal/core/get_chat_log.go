@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 
 	internalcaller "github.com/char2cs/crowbar/api/internal/app/access/mcp/internal/caller"
@@ -65,6 +66,9 @@ func refuseUnreadable(
 	placement, placed := scope.Placement(thread.ID(chatID))
 	if !placed {
 		return fmt.Errorf("chat %s: %w", chatID, problem.ErrNotFound)
+	}
+	if slices.Contains(scope.Above(), thread.ID(chatID)) {
+		return nil
 	}
 	if !scope.Sees(placement.Folder) {
 		return corescope.ErrOutOfScope

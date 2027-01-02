@@ -1,0 +1,21 @@
+description: reads the chats it is told to through the context MCP tools, then stops
+steps:
+  - do: mcp
+    on: read the chats above
+    tool: list_folders
+    args: {}
+    show: false
+  - do: mcp
+    on: read the chats above
+    tool: get_chat_log
+    args: {chatId: 7a130000-0000-4000-8000-000000001102}
+  - do: mcp
+    on: read the chats above
+    tool: get_chat_log
+    args: {chatId: 7a130000-0000-4000-8000-000000001101}
+  - do: mcp
+    on: read the chat below
+    tool: get_chat_log
+    args: {chatId: 7a130000-0000-4000-8000-000000001103}
+  - do: text
+    text: read

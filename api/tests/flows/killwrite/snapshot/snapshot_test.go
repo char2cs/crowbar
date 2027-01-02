@@ -100,6 +100,17 @@ func TestSnapshot_Lookups(t *testing.T) {
 	require.True(t, snap.Open())
 }
 
+func TestSnapshot_OwnedFolderIsTheTopOne(t *testing.T) {
+	var snap snapshot.Snapshot
+	body := `[{"id":"branch","owner":"git","parentId":"repo"},{"id":"repo","owner":"git"}]`
+	require.NoError(t, json.Unmarshal([]byte(body), &snap.Folders))
+
+	owned, found := snap.OwnedFolder("git")
+
+	require.True(t, found)
+	require.Equal(t, "repo", owned.ID)
+}
+
 func TestSnapshot_OpenWaitsForAPendingMove(t *testing.T) {
 	tests := []struct {
 		name string

@@ -36,19 +36,6 @@ func (w *Writer) Move(
 	return w.tree(ctx, tree.MoveFolder(space, id, parent, index, working))
 }
 
-func (w *Writer) Reorder(
-	ctx context.Context,
-	space string,
-	id string,
-	index int,
-	working threadview.Working,
-) (
-	domaintree.Tree,
-	error,
-) {
-	return w.tree(ctx, tree.ReorderFolder(space, id, index, working))
-}
-
 func (w *Writer) Rename(
 	ctx context.Context,
 	space string,

@@ -83,8 +83,9 @@ func factsOf(
 	shown structure.ReadFolder,
 ) folderview.Facts {
 	return folderview.Facts{
-		Enabled:   shown.OwnerEnabled,
-		WriteDeny: folderview.WriteDenyView{Denied: shown.FileWrite.Denied, Reason: shown.FileWrite.Reason},
+		ParentThread: shown.ParentThread.String(),
+		Enabled:      shown.OwnerEnabled,
+		WriteDeny:    folderview.WriteDenyView{Denied: shown.FileWrite.Denied, Reason: shown.FileWrite.Reason},
 	}
 }
 

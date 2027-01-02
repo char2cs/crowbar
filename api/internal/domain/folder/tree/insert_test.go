@@ -227,13 +227,65 @@ func TestInsert_AfterARemovalTheGapIsLeft(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			removed, _, err := levelOf(t, 0, 1, 2).RemoveThread("b", workingSet{})
+			removed, err := levelOf(t, 0, 1, 2).RemoveThread("b", workingSet{})
 			require.NoError(t, err)
 
 			got, err := removed.InsertThread("new", folder.Placement{}, tc.index)
 
 			require.NoError(t, err)
 			assert.Equal(t, tc.want, orderByID(got))
+		})
+	}
+}
+
+func TestRegression_AWorktreeTakesTheSeatOfItsThread(t *testing.T) {
+	current := withThread(t, branches(t), "first", folder.Placement{Folder: "dev", ParentThread: "talk"})
+	current = withThread(t, current, "last", folder.Placement{Folder: "dev", ParentThread: "talk"})
+	tests := []struct {
+		name       string
+		owns       thread.ID
+		parent     string
+		wantParent string
+		level      string
+		want       []string
+	}{
+		{"under its parent thread", "first", "dev", "dev", "talk", []string{"wt-git", "new", "last"}},
+		{"between the threads of its branch", "aside", "dev", "dev", "dev", []string{"talk", "new", "drawer", "bare", "wt-lone"}},
+		{"in the user folder it was filed in", "drawn", "dev", "drawer", "drawer", []string{"new"}},
+		{"where the extension said when the branch differs", "drawn", "bare", "bare", "bare", []string{"new"}},
+		{"a thread nobody placed", "nobody", "drawer", "drawer", "drawer", []string{"drawn", "new"}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := current.InsertFolder(forThread(t, "new", tc.parent, tc.owns), endOfLevel)
+
+			require.NoError(t, err)
+			assert.Equal(t, tc.want, ids(got.Children(tc.level)))
+			stored, _ := got.Folder("new")
+			assert.Equal(t, tc.wantParent, stored.Parent)
+		})
+	}
+}
+
+func TestRegression_AThreadJoinsTheWorktreeThatWaitsForIt(t *testing.T) {
+	tests := []struct {
+		name  string
+		above thread.ID
+		level string
+		want  []string
+	}{
+		{"where the worktree stands", "", "dev", []string{"talk", "aside", "drawer", "bare", "wt-lone", "waits"}},
+		{"under its parent thread", "talk", "talk", []string{"waits", "wt-git"}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			waiting, err := branches(t).InsertFolder(forThread(t, "waits", "dev", "late"), endOfLevel)
+			require.NoError(t, err)
+
+			got, err := waiting.InsertThread("late", folder.Placement{Folder: "waits", ParentThread: tc.above}, 0)
+
+			require.NoError(t, err)
+			assert.Equal(t, tc.want, ids(got.Children(tc.level)))
 		})
 	}
 }
