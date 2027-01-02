@@ -1,6 +1,8 @@
 import { writeFileSync } from 'node:fs'
 import { until } from './wait.mjs'
 
+const KEY_CODES = { Backspace: 8, Enter: 13 }
+
 export class CdpDriver {
   constructor(ws, debugPort, targetId) {
     this.ws = ws
@@ -65,6 +67,18 @@ export class CdpDriver {
 
   until(describe, fn, arg, options) {
     return until(describe, () => this.eval(fn, arg), options)
+  }
+
+  insert(text) {
+    return this.send('Input.insertText', { text })
+  }
+
+  async press(key) {
+    const windowsVirtualKeyCode = KEY_CODES[key]
+    const text = key === 'Enter' ? '\r' : undefined
+    const pressed = { key, code: key, windowsVirtualKeyCode, text }
+    await this.send('Input.dispatchKeyEvent', { type: text ? 'keyDown' : 'rawKeyDown', ...pressed })
+    await this.send('Input.dispatchKeyEvent', { type: 'keyUp', ...pressed, text: undefined })
   }
 
   async picture() {

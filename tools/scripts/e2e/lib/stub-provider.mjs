@@ -130,10 +130,12 @@ presentation:
 `
 }
 
+export const typedFile = (home) => join(home, 'e2e-typed')
+
 export function stubProviderFiles(home, runDir) {
   const bin = join(runDir, 'bin', STUB_BIN_NAME)
   return {
-    program: { path: bin, text: '#!/bin/sh\nexec cat\n' },
+    program: { path: bin, text: `#!/bin/sh\necho ready\nexec tee -a '${typedFile(home)}'\n` },
     description: {
       path: join(home, 'descriptors', `${STUB_PROVIDER_ID}.yaml`),
       text: descriptor(bin),

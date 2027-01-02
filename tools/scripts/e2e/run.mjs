@@ -13,6 +13,7 @@ import narrowTable from './scenarios/narrow-table.mjs'
 import fullMessage from './scenarios/full-message.mjs'
 import plainDock from './scenarios/plain-dock.mjs'
 import unbrokenWave from './scenarios/unbroken-wave.mjs'
+import typedBytes from './scenarios/typed-bytes.mjs'
 
 const SCENARIOS = [
   subagent,
@@ -25,6 +26,7 @@ const SCENARIOS = [
   plainDock,
   dockKeyboard,
   unbrokenWave,
+  typedBytes,
 ]
 
 const flags = Object.fromEntries(
@@ -62,6 +64,8 @@ try {
     d: {
       eval: (...args) => inst.driver.eval(...args),
       until: (...args) => inst.driver.until(...args),
+      insert: (text) => inst.driver.insert(text),
+      press: (key) => inst.driver.press(key),
       picture: () => inst.driver.picture(),
     },
   }
