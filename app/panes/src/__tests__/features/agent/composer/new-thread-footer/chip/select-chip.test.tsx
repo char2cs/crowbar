@@ -55,7 +55,7 @@ const many: SlotChoice[] = Array.from({ length: 8 }, (_, at) => ({
   label: at === 1 ? 'Beta' : `Choice ${at}`,
   enabled: true,
 }))
-const trigger = () => screen.getByRole('button', { name: 'Branch' })
+const trigger = () => screen.getByRole('button', { name: /^Branch(: |$)/ })
 const open = () => userEvent.click(trigger())
 const search = () => screen.queryByRole('textbox', { name: 'Search Branch' })
 const listbox = () => screen.getByRole('listbox', { name: 'Options' })
@@ -275,6 +275,28 @@ describe('SelectChip', () => {
 
 describe('a select chip where the shell draws the places', () => {
   afterEach(leaveSheetShell)
+
+  it.each([
+    ['nothing chosen', '', 'Branch: Pick a branch'],
+    ['a choice', 'b', 'Branch: Beta'],
+  ])('is a button that says its field and %s', (_name, value, name) => {
+    enterSheetShell('places')
+    draw({ value })
+    const chip = screen.getByRole('button', { name })
+    expect(chip).not.toHaveAttribute('aria-haspopup')
+  })
+
+  it('says only its field and that it has a menu where the page draws them', () => {
+    draw({ value: 'b' })
+    const chip = screen.getByRole('button', { name: 'Branch' })
+    expect(chip).toHaveAttribute('aria-haspopup', 'menu')
+  })
+
+  it('says its field once while that is all it shows', () => {
+    enterSheetShell('places')
+    draw({ source: { kind: 'fromAction', value: 'git.remote-branches' } })
+    expect(screen.getByRole('button', { name: 'Branch' })).toBeTruthy()
+  })
 
   it('asks with what can be picked and what is, and draws no list itself', async () => {
     const shell = enterSheetShell('places')

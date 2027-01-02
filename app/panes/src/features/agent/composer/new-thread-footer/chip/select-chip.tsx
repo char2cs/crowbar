@@ -135,6 +135,10 @@ function Panel({
   )
 }
 
+function spoken(label: string, shown: string): string {
+  return shown === label ? label : `${label}: ${shown}`
+}
+
 const keepFocus = (event: MouseEvent) => event.preventDefault()
 
 function Trigger({
@@ -152,18 +156,19 @@ function Trigger({
   isShellDrawn: boolean
   onToggle: () => void
 }) {
+  const shown = summary(props, known)
   return (
     <button
       ref={anchorRef}
       type="button"
       className="chip inline-flex min-w-0 max-w-full items-center gap-1 rounded-md outline-hidden ring-ring/24 focus-visible:ring-[3px] focus-visible:ring-inset"
-      aria-label={props.field.label}
-      aria-haspopup="menu"
+      aria-label={isShellDrawn ? spoken(props.field.label, shown) : props.field.label}
+      aria-haspopup={isShellDrawn ? undefined : 'menu'}
       aria-expanded={open}
       onMouseDown={isShellDrawn ? keepFocus : undefined}
       onClick={onToggle}
     >
-      <span className="truncate">{summary(props, known)}</span>
+      <span className="truncate">{shown}</span>
       <UpDownIcon size={CARET_PX} className="shrink-0 opacity-55" />
     </button>
   )
