@@ -6,6 +6,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/core/paths"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lookup/limit"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/relay"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/service/edit"
@@ -39,7 +40,7 @@ type Agent struct {
 	ThreadReader     thread.Reader
 	ThreadEditor     edit.Writer
 	ThreadRelocator  relocation.Relocator
-	Runs             run.Run
+	Runs             run.Service
 	Attachments      attachment.Attachment
 	Runners          runner.Runner
 	Providers        providers.Provider
@@ -99,6 +100,13 @@ func New(
 		ports.Emitter,
 		ports.DB,
 	))
+	ports.LedgerFeed.Subscribe(func(
+		threadID string,
+		_ []ledger.Row,
+		st ledger.State,
+	) {
+		stage.Queue.Changed(threadID, st)
+	})
 	built := newServices(ports, stage, parked)
 	built.Lifecycle = &lifecycle{stage: stage, providers: built.Providers, warmStop: func() {}, stop: stop}
 	return built, nil

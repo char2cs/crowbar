@@ -79,7 +79,7 @@ func newServices(
 
 func newRuns(
 	stage *graph.Built,
-) run.Run {
+) run.Service {
 	return run.New(run.Deps{
 		Prompt:     stage.Prompt.Prompt,
 		Answer:     stage.Prompt.Answer,

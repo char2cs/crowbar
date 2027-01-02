@@ -1,10 +1,9 @@
 import { useEffectEvent, useLayoutEffect, useState } from 'react'
 import { useChatStore } from '@/features/agent/stores/chat-store'
-import { NO_OUTBOX } from '@/features/agent/transcript/hooks/use-transcript-rows'
-import { OutboxWatch } from '@/features/agent/transcript/lib/notice/outbox-watch'
+import { SendWatch } from '@/features/agent/transcript/lib/notice/send-watch'
 import { isPhone } from '@/lib/shell/platform'
 
-interface OutboxPinQuery {
+interface SendPinQuery {
   chatId: string
   pinnedId: string | null
   setPinnedId: (id: string) => void
@@ -13,12 +12,13 @@ interface OutboxPinQuery {
   stick: () => void
 }
 
-export function useOutboxPin(query: OutboxPinQuery): void {
+export function useSendPin(query: SendPinQuery): void {
   const { chatId, pinnedId, setPinnedId, working, landed, stick } = query
-  const outbox = useChatStore((s) => s.outbox[chatId] ?? NO_OUTBOX)
-  const [watch] = useState(() => new OutboxWatch())
-  const newest = outbox.at(-1)?.requestId ?? null
-  const sending = outbox.at(-1)?.state === 'sending'
+  const sent = useChatStore((s) => s.sending[chatId]?.at(-1)?.requestId)
+  const queued = useChatStore((s) => s.feeds[chatId]?.facts.queue.at(-1)?.requestId)
+  const [watch] = useState(() => new SendWatch())
+  const newest = sent ?? queued ?? null
+  const sending = sent !== undefined
   const onChange = useEffectEvent(() => {
     const id = watch.pinFor({ newest, sending, working, landed })
     const pinnable = !!id && !isPhone() && id !== pinnedId

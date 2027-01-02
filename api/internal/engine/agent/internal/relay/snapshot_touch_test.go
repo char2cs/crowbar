@@ -7,7 +7,6 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/late"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/terminal"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/relay"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/snapshot/store"
 )
@@ -30,7 +29,7 @@ func TestSnapshotTouch_TouchingAThreadRepublishesItsSnapshot(t *testing.T) {
 		bind func(*late.Late[store.Changes], store.Changes)
 		want []string
 	}{
-		{name: "bound to the snapshot", bind: (*late.Late[store.Changes]).Bind, want: []string{"t1", "t1"}},
+		{name: "bound to the snapshot", bind: (*late.Late[store.Changes]).Bind, want: []string{"t1"}},
 		{name: "not yet bound drops the touch", bind: leaveUnbound[store.Changes]},
 	}
 	for _, tc := range tests {
@@ -40,7 +39,6 @@ func TestSnapshotTouch_TouchingAThreadRepublishesItsSnapshot(t *testing.T) {
 			tc.bind(&changes, touched)
 
 			relay.NewSnapshotTouch(&changes).Touch(t.Context(), "t1")
-			relay.NewWaitPublisher(&changes)("t1", terminal.Wait{})
 
 			assert.Equal(t, tc.want, touched.ids)
 		})

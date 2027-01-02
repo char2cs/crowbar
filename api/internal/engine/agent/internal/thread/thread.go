@@ -83,6 +83,7 @@ func New(
 		setting: setter.New(setter.Deps{
 			Permissions: deps.Permissions,
 			Records:     deps.Records,
+			InChat:      deps.InChat,
 		}),
 		starting: starter.New(
 			deps.Prompts,

@@ -14,7 +14,6 @@ import { useSlashCatalog } from '@/features/agent/hooks/prompt-assist/use-slash-
 import { promptStashRegistry } from '@/features/agent/stores/prompt/prompt-stash-registry'
 import { useMention } from '@/features/agent/hooks/prompt-assist/use-mention'
 import type { ThreadRef } from '@/features/agent/composer/plate/attachments/link/thread-ref'
-import { takeUnsent } from '@/features/agent/stores/outbox/chat-outbox'
 
 const MSG_STASH_FIRST = 'Clear the current draft before restoring a stashed one.'
 const MSG_RESTORE_SAVE = 'Could not update saved prompt stashes. The current draft was not changed.'
@@ -97,16 +96,7 @@ function useStashFlow({ wsId, chatId, editor, resetHistory }: StashFlowDeps) {
   const { setPickerOpen, setError, ...notice } = useStashNotice()
   const editInstead = useEditInstead(wsId, chatId, editor)
 
-  const takeIn = (unsent: string | null) => {
-    setPickerOpen(false)
-    if (unsent !== null) editInstead(unsent)
-    setError('')
-    resetHistory()
-  }
-
   const restoreStash = (item: PromptStash) => {
-    const unsent = takeUnsent(chatId, item.id)
-    if (unsent !== undefined) return takeIn(unsent)
     const busy = editor.read().trim() !== ''
     const failure = busy ? MSG_STASH_FIRST : dropSavedStash(wsId, chatId, item)
     if (busy) setPickerOpen(false)

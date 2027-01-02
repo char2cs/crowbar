@@ -5,7 +5,6 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/submission"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/retractor"
 )
 
 type Run interface {
@@ -18,14 +17,6 @@ type Run interface {
 		selection *selection.Chat,
 	) (
 		submission.Submission,
-		error,
-	)
-	Retract(
-		ctx context.Context,
-		threadID string,
-		requestID string,
-	) (
-		retractor.Result,
 		error,
 	)
 	Answer(
@@ -85,8 +76,8 @@ type Run interface {
 
 func New(
 	deps Deps,
-) Run {
-	return running{
+) Service {
+	runs := running{
 		prompt:     deps.Prompt,
 		answer:     deps.Answer,
 		waitAnswer: deps.WaitAnswer,
@@ -99,4 +90,5 @@ func New(
 		unviewed:   deps.Unviewed,
 		ingest:     deps.Ingest,
 	}
+	return Service{Run: runs, Queue: runs}
 }

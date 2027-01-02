@@ -23,7 +23,7 @@ const { sendPrompt, uploadDraftFiles } = vi.hoisted(() => ({
   sendPrompt: vi.fn(),
   uploadDraftFiles: vi.fn(),
 }))
-vi.mock('@/features/agent/stores/outbox/chat-outbox', () => ({
+vi.mock('@/features/agent/stores/sending/prompt-sender', () => ({
   sendPrompt,
   recordCarriedPrompt: vi.fn(),
   dropCarriedPrompt: vi.fn(),

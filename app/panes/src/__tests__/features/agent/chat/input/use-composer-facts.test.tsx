@@ -15,16 +15,15 @@ const sendingEntry = {
   requestId: 'r1',
   wsId: 'ws-1',
   text: 'hi',
-  state: 'sending' as const,
   enteredAt: '2026-10-01T12:00:00Z',
 }
 
 const push = (row: LedgerRow) => act(() => void applyFeedFrame('chat-1', { type: 'row', row }))
 
-const sendFromOutbox = () => act(() => chatStore.setState({ outbox: { 'chat-1': [sendingEntry] } }))
+const sendNow = () => act(() => chatStore.setState({ sending: { 'chat-1': [sendingEntry] } }))
 
 beforeEach(() => {
-  chatStore.setState({ feeds: {}, outbox: {} })
+  chatStore.setState({ feeds: {}, sending: {}, refused: {} })
   openFeed('chat-1')
   applyFeedFrame('chat-1', { type: 'ready', epoch: 'e1' })
 })
@@ -36,7 +35,7 @@ describe('useComposerFacts', () => {
       view: useComposerFacts('chat-1'),
     }))
     expect(result.current.working).toBe(false)
-    sendFromOutbox()
+    sendNow()
     expect(result.current.working).toBe(true)
     expect(result.current.view.working).toBe(false)
     expect(result.current.since).toBe('2026-10-01T12:00:00Z')
@@ -169,13 +168,17 @@ const factsOf = (over: Partial<ComposerFacts>): ComposerFacts => ({
 
 describe('isBlankChat', () => {
   it.each([
-    { name: 'live, empty, nothing queued', facts: {}, queued: 0, blank: true },
-    { name: 'a queued prompt', facts: {}, queued: 1, blank: false },
-    { name: 'transcript has rows', facts: { empty: false }, queued: 0, blank: false },
-    { name: 'connecting', facts: { status: 'connecting' as const }, queued: 0, blank: false },
-    { name: 'error', facts: { status: 'error' as const }, queued: 0, blank: false },
-    { name: 'status unknown', facts: { status: undefined }, queued: 0, blank: false },
-  ])('$name', ({ facts, queued, blank }) => {
-    expect(isBlankChat(factsOf(facts), queued)).toBe(blank)
+    { name: 'live and empty', facts: {}, blank: true },
+    { name: 'transcript has rows', facts: { empty: false }, blank: false },
+    {
+      name: 'connecting',
+      facts: { status: 'connecting' as const },
+      isUnsettled: false,
+      blank: false,
+    },
+    { name: 'error', facts: { status: 'error' as const }, blank: false },
+    { name: 'status unknown', facts: { status: undefined }, blank: false },
+  ])('$name', ({ facts, blank }) => {
+    expect(isBlankChat(factsOf(facts))).toBe(blank)
   })
 })

@@ -865,11 +865,10 @@ func TestRegression_AnInputLineThatIsNotOursIsNeverTypedInto(t *testing.T) {
 			w, line := midTurnWorld(t)
 			tc.taken(t, w, line)
 
-			err := w.sendMidTurn(t, "hello", nil)
+			_, err := w.sendAsPerson(t, "hello")
 
-			var refusal *problem.Error
-			require.ErrorAs(t, err, &refusal)
-			assert.Equal(t, problem.ChatBusy, refusal.Code)
+			require.NoError(t, err)
+			assert.Equal(t, []string{"hello"}, w.queued(t))
 			assert.Empty(t, w.terminal.wrote(midTurnSession))
 		})
 	}
@@ -2506,4 +2505,354 @@ func TestRunsSend_RefusesAMentionOfARemovedThreadBeforeAnythingIsRecorded(t *tes
 	require.ErrorContains(t, err, "was removed")
 	assert.Zero(t, w.rowCount("t1"))
 	assert.Empty(t, w.terminal.created)
+}
+
+func (w world) atWork(
+	t *testing.T,
+) {
+	t.Helper()
+	w.create(t, "t1")
+	w.record(t, modelledger.KindTurnStarted, session.TurnStarted{RequestID: uuid.NewString(), Provider: claude})
+}
+
+func (w world) enqueue(
+	t *testing.T,
+	text string,
+) (
+	requestID string,
+) {
+	t.Helper()
+	requestID, err := w.sendAsPerson(t, text)
+	require.NoError(t, err)
+	require.Contains(t, w.queued(t), text)
+	return requestID
+}
+
+func (w world) state(
+	t *testing.T,
+) modelledger.State {
+	t.Helper()
+	st, err := w.ledger.State(t.Context(), "t1")
+	require.NoError(t, err)
+	return st
+}
+
+func (w world) queued(
+	t *testing.T,
+) (
+	texts []string,
+) {
+	t.Helper()
+	for _, waiting := range w.state(t).Queue().Waiting() {
+		texts = append(texts, waiting.Text)
+	}
+	return texts
+}
+
+func (w world) heldFor(
+	t *testing.T,
+) string {
+	t.Helper()
+	hold, _ := w.state(t).Queue().Held()
+	return hold.Reason
+}
+
+func (w world) launches() int {
+	w.terminal.mu.Lock()
+	defer w.terminal.mu.Unlock()
+	return len(w.terminal.created)
+}
+
+func (w world) awaitLaunch(
+	t *testing.T,
+	nth int,
+	text string,
+) {
+	t.Helper()
+	require.Eventually(t, func() bool { return w.launches() == nth }, 5*time.Second, 5*time.Millisecond)
+	assert.Contains(t, w.lastLaunch(), text)
+}
+
+func (w world) onItsWay(
+	t *testing.T,
+) string {
+	t.Helper()
+	sent := w.state(t).PendingPrompts()
+	if len(sent) == 0 {
+		return ""
+	}
+	return sent[0].Text
+}
+
+func (w world) finishSent(
+	t *testing.T,
+	turn string,
+) {
+	t.Helper()
+	sent := w.state(t).PendingPrompts()
+	require.Len(t, sent, 1, "two turns never start at once")
+	w.recordIn(t, turn, modelledger.KindTurnStarted, session.TurnStarted{RequestID: sent[0].RequestID, RunnerID: sent[0].RunnerID, Provider: claude})
+	w.recordIn(t, turn, modelledger.KindTurnEnded, ledgerturn.Ended{Status: string(prompt.TurnStatusDone)})
+}
+
+func (w world) enqueueAll(
+	t *testing.T,
+	texts []string,
+) {
+	t.Helper()
+	for _, text := range texts {
+		w.enqueue(t, text)
+	}
+}
+
+func (w world) expectSentInOrder(
+	t *testing.T,
+	texts []string,
+) {
+	t.Helper()
+	for i, text := range texts {
+		require.Eventually(t, func() bool { return w.onItsWay(t) == text }, 5*time.Second, 5*time.Millisecond)
+		assert.Equal(t, texts[i+1:], append([]string{}, w.queued(t)...))
+		w.finishSent(t, fmt.Sprintf("T-%d", i+2))
+	}
+}
+
+func TestQueue_GoesOutByItselfOneMessagePerTurn(t *testing.T) {
+	for name, texts := range map[string][]string{
+		"one message":    {"first"},
+		"three messages": {"first", "second", "third"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			w := newWorld(t)
+			w.atWork(t)
+			w.enqueueAll(t, texts)
+			require.Zero(t, w.launches())
+
+			w.endTurn(t)
+
+			w.expectSentInOrder(t, texts)
+		})
+	}
+}
+
+func TestQueue_AMessageSentTwiceWaitsOnce(t *testing.T) {
+	w := newWorld(t)
+	w.atWork(t)
+	requestID := w.enqueue(t, "first")
+
+	_, same := w.agent.Runs.Send(t.Context(), "t1", "first", requestID, "", nil)
+	_, other := w.agent.Runs.Send(t.Context(), "t1", "something else", requestID, "", nil)
+
+	require.NoError(t, same)
+	require.Error(t, other)
+	assert.Equal(t, []string{"first"}, w.queued(t))
+}
+
+func TestQueue_AMessageTakenOutIsNeverSent(t *testing.T) {
+	w := newWorld(t)
+	w.atWork(t)
+	first := w.enqueue(t, "first")
+	w.enqueue(t, "second")
+
+	got, err := w.agent.Runs.Retract(t.Context(), "t1", first)
+
+	require.NoError(t, err)
+	assert.Equal(t, agent.RetractResult{State: "retracted", Text: "first"}, got)
+	_, again := w.agent.Runs.Send(t.Context(), "t1", "first", first, "", nil)
+	require.Error(t, again)
+	w.endTurn(t)
+	w.awaitLaunch(t, 1, "second")
+}
+
+func TestQueue_TheNextMessageGoesOutAfterStop(t *testing.T) {
+	w := newWorld(t)
+	w.atWork(t)
+	w.enqueue(t, "first")
+
+	require.NoError(t, w.agent.Runs.Stop(t.Context(), "t1"))
+
+	w.awaitLaunch(t, 1, "first")
+}
+
+func TestQueue_ADaemonRestartKeepsTheQueueUntilAPersonSendsIt(t *testing.T) {
+	w := newWorld(t)
+	w.atWork(t)
+	w.enqueue(t, "first")
+	w.enqueue(t, "second")
+
+	require.NoError(t, w.agent.Recover.Run(t.Context()))
+	w.endTurn(t)
+
+	assert.Equal(t, prompt.ReasonDaemonRestart, w.heldFor(t))
+	assert.Equal(t, []string{"first", "second"}, w.queued(t))
+	assert.Zero(t, w.launches())
+	require.NoError(t, w.agent.Runs.ReleaseQueue(t.Context(), "t1"))
+	w.awaitLaunch(t, 1, "first")
+}
+
+func TestQueue_AClosingDaemonStartsNothing(t *testing.T) {
+	w, _ := midTurnWorld(t)
+	w.record(t, modelledger.KindAsk, session.Ask{AskID: "a1", Event: "permission", Kind: "tool_permission", Answerable: true})
+	w.enqueue(t, "first")
+	launched := w.launches()
+
+	require.NoError(t, w.agent.Lifecycle.Shutdown(context.WithoutCancel(t.Context())))
+
+	assert.Equal(t, launched, w.launches())
+	assert.Equal(t, []string{"first"}, w.queued(t))
+}
+
+func TestQueue_HoldsWhileTheThreadWaitsForAnAnswer(t *testing.T) {
+	w, _ := midTurnWorld(t)
+	w.record(t, modelledger.KindAsk, session.Ask{AskID: "a1", Event: "permission", Kind: "tool_permission", Answerable: true})
+	w.enqueue(t, "first")
+
+	_, ready := w.state(t).QueueReady()
+
+	assert.False(t, ready)
+	assert.Equal(t, []string{"first"}, w.queued(t))
+}
+
+func TestQueue_AThreadThatWaitsToMoveMovesFirst(t *testing.T) {
+	w := newWorld(t)
+	w.atWork(t)
+	w.enqueue(t, "first")
+	w.requestMove(t)
+	w.enqueue(t, "second")
+
+	w.endTurn(t)
+
+	w.awaitLaunch(t, 1, "first")
+	got, err := w.agent.ThreadReader.Get(t.Context(), "t1")
+	require.NoError(t, err)
+	assert.Equal(t, w.targetDir, got.Cwd)
+}
+
+func TestQueue_AMentionOpensItsThreadOnlyOnceTheMessageIsSent(t *testing.T) {
+	w := newWorld(t)
+	w.atWork(t)
+	w.create(t, "other")
+	w.enqueue(t, mentionOfOther)
+	require.False(t, w.mentioned(t, "t1", "other"))
+
+	w.endTurn(t)
+
+	w.awaitLaunch(t, 1, `chatId="other"`)
+	assert.True(t, w.mentioned(t, "t1", "other"))
+}
+
+func TestQueue_AFileStaysALinkInTheText(t *testing.T) {
+	w := newWorld(t)
+	w.atWork(t)
+	link := "look at [shot.png](" + filepath.Join(paths.AttachmentsDir(w.home, "t1"), "shot.png") + ")"
+	w.enqueue(t, link)
+
+	w.endTurn(t)
+
+	w.awaitLaunch(t, 1, link)
+}
+
+func TestQueue_AMentionThatIsGoneStopsTheQueueAndSaysWhy(t *testing.T) {
+	w := newWorld(t)
+	w.atWork(t)
+	w.create(t, "other")
+	gone := w.enqueue(t, mentionOfOther)
+	w.enqueue(t, "second")
+	_, err := w.agent.ThreadEditor.Delete(t.Context(), "other")
+	require.NoError(t, err)
+
+	w.endTurn(t)
+
+	require.Eventually(t, func() bool { return w.heldFor(t) != "" }, 5*time.Second, 5*time.Millisecond)
+	hold, _ := w.state(t).Queue().Held()
+	assert.Equal(t, gone, hold.RequestID)
+	assert.Contains(t, hold.Detail, "was removed")
+	assert.Zero(t, w.launches())
+	_, err = w.agent.Runs.Retract(t.Context(), "t1", gone)
+	require.NoError(t, err)
+	w.awaitLaunch(t, 1, "second")
+}
+
+func TestQueue_AMessageTheCLINeverTookGoesBackToTheFront(t *testing.T) {
+	w := newWorld(t)
+	w.atWork(t)
+	failed := w.enqueue(t, "first")
+	w.enqueue(t, "second")
+	w.terminal.broken = errors.New("no terminal")
+
+	w.endTurn(t)
+
+	require.Eventually(t, func() bool { return w.heldFor(t) != "" && len(w.queued(t)) == 2 }, 5*time.Second, 5*time.Millisecond)
+	waiting := w.state(t).Queue().Waiting()
+	require.Equal(t, []string{"first", "second"}, w.queued(t))
+	assert.Equal(t, failed, waiting[0].RetryOf)
+	w.terminal.mu.Lock()
+	w.terminal.broken = nil
+	w.terminal.mu.Unlock()
+	require.NoError(t, w.agent.Runs.ReleaseQueue(t.Context(), "t1"))
+	w.awaitLaunch(t, 1, "first")
+}
+
+func TestQueue_ADeletedThreadTakesItsQueueWithIt(t *testing.T) {
+	w := newWorld(t)
+	w.atWork(t)
+	w.enqueue(t, "first")
+	require.NoError(t, w.agent.Recover.Run(t.Context()))
+	w.endTurn(t)
+
+	_, err := w.agent.ThreadEditor.Delete(t.Context(), "t1")
+
+	require.NoError(t, err)
+	assert.Contains(t, w.ledger.forgotten, "t1")
+	assert.Zero(t, w.launches())
+}
+
+func TestQueue_EveryDeviceReadsTheSameQueue(t *testing.T) {
+	w := newWorld(t)
+	w.atWork(t)
+	var devices []<-chan frame.Frame
+	for range 2 {
+		frames, err := w.agent.Feed.Subscribe(t.Context(), "t1", 0, 1000)
+		require.NoError(t, err)
+		devices = append(devices, frames)
+	}
+
+	requestID := w.enqueue(t, "first")
+	_, err := w.agent.Runs.Retract(t.Context(), "t1", requestID)
+	require.NoError(t, err)
+
+	for _, frames := range devices {
+		assert.Equal(t, ledgerrow.KindPromptQueued, nextRow(t, frames, ledgerrow.KindPromptQueued))
+		assert.Equal(t, ledgerrow.KindPromptSettled, nextRow(t, frames, ledgerrow.KindPromptSettled))
+	}
+}
+
+func nextRow(
+	t *testing.T,
+	frames <-chan frame.Frame,
+	want modelledger.Kind,
+) modelledger.Kind {
+	t.Helper()
+	for sent := range frames {
+		if sent.Row != nil && sent.Row.Kind == want {
+			return want
+		}
+	}
+	return ""
+}
+
+func TestQueue_WaitsWhileTheThreadIsInItsTerminalAndGoesOutOnceItIsBack(t *testing.T) {
+	w := newWorld(t)
+	w.atWork(t)
+	w.enqueue(t, "first")
+	_, err := w.agent.ThreadEditor.SetSurface(t.Context(), "t1", agent.SurfaceTerminal)
+	require.NoError(t, err)
+	w.endTurn(t)
+	launched := w.launches()
+	require.Equal(t, []string{"first"}, w.queued(t))
+
+	_, err = w.agent.ThreadEditor.SetSurface(t.Context(), "t1", agent.SurfaceChat)
+
+	require.NoError(t, err)
+	w.awaitLaunch(t, launched+1, "first")
 }
