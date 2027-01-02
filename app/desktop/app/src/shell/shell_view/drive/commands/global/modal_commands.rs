@@ -12,6 +12,8 @@ use crate::shell::inbox::request::shell_request::ShellRequest;
 use crate::shell::inbox::signal::request_queue::{Requests, send};
 use crate::shell::shell_view::ShellView;
 
+const NOT_RUN: &str = "Failed to run the item";
+
 impl ShellView {
     pub(crate) fn run_row_item(
         &mut self,
@@ -58,7 +60,7 @@ impl ShellView {
             .commands(store::Follower::MAIN)
             .dispatch(command.clone())
         {
-            self.show_refusal("Failed to run the item".to_owned(), error.to_string(), cx);
+            self.show_refusal(NOT_RUN.to_owned(), error.to_string(), cx);
         }
     }
 

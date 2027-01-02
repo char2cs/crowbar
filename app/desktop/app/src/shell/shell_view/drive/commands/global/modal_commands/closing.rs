@@ -4,8 +4,7 @@ use sidebar::{Command, Sink as _};
 
 use crate::shell::dialogs::modal::modal_runner::{Closing, ModalRun};
 use crate::shell::shell_view::ShellView;
-
-const GONE_TITLE: &str = "Failed to run the item";
+use crate::shell::shell_view::drive::commands::global::modal_commands::NOT_RUN;
 
 impl ShellView {
     pub(crate) fn close_pane_modal(
@@ -93,7 +92,7 @@ impl ShellView {
         };
         self.dismiss_pane_modal(window, cx);
         if !run.holds {
-            return self.show_refusal(GONE_TITLE.to_owned(), reason, cx);
+            return self.show_refusal(NOT_RUN.to_owned(), reason, cx);
         }
         self.sidebar.update(cx, |sidebar, cx| {
             sidebar.removal_refused(&run.row, reason, cx);
