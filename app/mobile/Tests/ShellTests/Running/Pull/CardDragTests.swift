@@ -45,4 +45,62 @@ final class CardDragTests: XCTestCase {
     XCTAssertEqual(card.rest, .raised)
     XCTAssertEqual(card.surface.frame.height, 732, accuracy: 0.5)
   }
+
+  @MainActor
+  func testItStaysWhereTheFingerHasItThroughEveryLayout() {
+    let stage = Stage.lit()
+    stage.window.isHidden = false
+    let card = RunningCard(over: stage.view, symbols: SymbolShelf(.main), say: { _ in })
+    card.show(.idle)
+    let pan = SlideTests.HeldPan(.began, speed: CGPoint(x: 0, y: -10))
+    let drag = CardDrag(on: card, pan: pan)
+    drag.drag()
+    pan.held = .changed
+    pan.moved = CGPoint(x: 0, y: -200)
+    drag.drag()
+    let pulled = card.surface.frame.height
+    for _ in 0..<2 {
+      card.setNeedsLayout()
+      card.layoutIfNeeded()
+      XCTAssertEqual(card.surface.frame.height, pulled, accuracy: 0.5)
+    }
+    XCTAssertGreaterThan(pulled, 250)
+  }
+
+  @MainActor
+  func testLetGoSlowlyItOpensPastAThirdAndClosesBelowMostOfTheWay() {
+    let cases: [(CardPull.Rest, CGFloat, CardPull.Rest)] = [
+      (.closed, -260, .raised), (.closed, -100, .closed),
+      (.raised, 260, .closed), (.raised, 100, .raised),
+    ]
+    for (start, moved, end) in cases {
+      XCTAssertEqual(letGo(from: start, after: moved), end, "\(start) \(moved)")
+    }
+  }
+
+  @MainActor
+  private func letGo(
+    from start: CardPull.Rest,
+    after moved: CGFloat
+  ) -> CardPull.Rest {
+    let stage = Stage.lit()
+    stage.window.isHidden = false
+    let card = RunningCard(over: stage.view, symbols: SymbolShelf(.main), say: { _ in })
+    card.show(.idle)
+    card.settle(to: start)
+    card.motion?.stopAnimation(false)
+    card.motion?.finishAnimation(at: .end)
+    let pan = SlideTests.HeldPan(.began, speed: CGPoint(x: 0, y: moved < 0 ? -10 : 10))
+    let drag = CardDrag(on: card, pan: pan)
+    drag.drag()
+    pan.held = .changed
+    pan.moved = CGPoint(x: 0, y: moved)
+    drag.drag()
+    card.setNeedsLayout()
+    card.layoutIfNeeded()
+    pan.held = .ended
+    drag.drag()
+    return card.rest
+  }
 }
+

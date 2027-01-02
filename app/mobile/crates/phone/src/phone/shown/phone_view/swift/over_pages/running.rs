@@ -68,6 +68,7 @@ impl PhoneView {
         };
         Some(RunningPlace {
             page,
+            round: column.round,
             clip: column.seen,
             opacity: self.threads.read(cx).share_of_the_lists() * (1.0 - list.shade),
             come: stage.come(),
@@ -113,6 +114,7 @@ mod tests {
         opened.open_the_hosts();
         let beside = opened.card().expect("a card");
         assert_eq!((beside.page.x, beside.page.width), (88.0, 402.0));
+        assert_eq!((rests.round.0, beside.round), (0.0, (52.0, 0.0)));
         opened.press("shut-strip");
         opened.hear_outcome("chat");
         opened.wait(std::time::Duration::from_millis(100));

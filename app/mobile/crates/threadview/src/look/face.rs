@@ -80,7 +80,7 @@ impl<'a> Face<'a> {
         &self,
         look: &Look,
     ) -> Option<AnyElement> {
-        self.is_busy().then(|| {
+        self.turns().then(|| {
             FlickerSpinner::new(format!("spin-{}", self.row.id.as_str()))
                 .pattern(self.dots())
                 .size(look.picture(SPINNER))

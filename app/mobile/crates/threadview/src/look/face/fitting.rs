@@ -17,7 +17,7 @@ impl Face<'_> {
     ) -> Fit {
         let pictured = |size: f32| f32::from(look.picture(size)) + SHELL_GAP;
         let picture = self.glyph(look).map_or(0.0, |_| pictured(GLYPH));
-        let spinner = self.is_busy().then(|| pictured(SPINNER));
+        let spinner = self.turns().then(|| pictured(SPINNER));
         let others = spinner.unwrap_or_default() + self.badged(look) + seat.end;
         let word = look.is_huge().then(|| self.longest_word(look) + SLACK);
         Fit::of(
