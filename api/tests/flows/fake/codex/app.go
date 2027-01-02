@@ -14,6 +14,7 @@ type app struct {
 	pace     port.Pacer
 	ids      port.Minter
 	sessions port.Sessions
+	tools    port.Tools
 }
 
 func (a *app) Serve(

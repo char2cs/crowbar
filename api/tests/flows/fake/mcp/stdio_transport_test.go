@@ -9,8 +9,9 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/tests/flows/fake/claude/internal/rpc"
-	"github.com/char2cs/crowbar/api/tests/flows/fake/claude/internal/testkit"
+	mcpkit "github.com/char2cs/crowbar/api/tests/flows/fake/mcp/testkit"
+
+	"github.com/char2cs/crowbar/api/tests/flows/fake/mcp/rpc"
 
 	"github.com/stretchr/testify/require"
 )
@@ -47,7 +48,7 @@ func (p *stdioPeer) serve(
 ) {
 	scanner := bufio.NewScanner(requests)
 	for scanner.Scan() {
-		var message testkit.MCPMessage
+		var message mcpkit.MCPMessage
 		if json.Unmarshal(scanner.Bytes(), &message) != nil {
 			continue
 		}
@@ -63,7 +64,7 @@ func (p *stdioPeer) serve(
 }
 
 func stdioOutcome(
-	message testkit.MCPMessage,
+	message mcpkit.MCPMessage,
 	listing string,
 ) string {
 	switch {

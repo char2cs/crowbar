@@ -168,11 +168,7 @@ func orText(
 	return fallback
 }
 
-const (
-	mcpToolSeparator = "/"
-	resultPreviewMax = 2000
-	pageArgument     = "url"
-)
+const pageArgument = "url"
 
 func (t *turn) mcp(
 	ctx context.Context,
@@ -181,7 +177,7 @@ func (t *turn) mcp(
 ) error {
 	action := actionOf[toolcall.MCP](step)
 	client := t.session.config.MCP
-	server, tool := splitMCPTool(action.Tool)
+	server, tool := action.Target()
 	args, err := t.argumentsOf(ctx, action)
 	if err != nil {
 		return err
@@ -232,47 +228,7 @@ func (t *turn) reportMCP(
 	if !action.Shown() {
 		return nil
 	}
-	answer := fmt.Sprintf("`%s` answered:\n\n```json\n%s\n```", action.Tool, truncated(shown, resultPreviewMax))
-	return t.text(ctx, sequence.Step{Kind: contract.KindText, Action: &utter.Text{Text: answer}}, call.Scope)
-}
-
-func splitMCPTool(
-	name string,
-) (
-	server string,
-	tool string,
-) {
-	if prefixed, isPrefixed := strings.CutPrefix(name, payload.McpNamePrefix); isPrefixed {
-		return splitPrefixedMCPTool(prefixed)
-	}
-	server, tool, qualified := strings.Cut(name, mcpToolSeparator)
-	if !qualified {
-		return "", name
-	}
-	return server, tool
-}
-
-func splitPrefixedMCPTool(
-	prefixed string,
-) (
-	server string,
-	tool string,
-) {
-	server, tool, joined := strings.Cut(prefixed, payload.McpNameJoiner)
-	if !joined {
-		return "", prefixed
-	}
-	return server, tool
-}
-
-func truncated(
-	text string,
-	limit int,
-) string {
-	if len(text) <= limit {
-		return text
-	}
-	return text[:limit]
+	return t.text(ctx, sequence.Step{Kind: contract.KindText, Action: &utter.Text{Text: action.Answer(shown)}}, call.Scope)
 }
 
 func outcomeEvent(

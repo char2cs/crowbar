@@ -5,6 +5,8 @@ import (
 
 	"github.com/char2cs/crowbar/api/tests/flows/fake/codex/dispatch"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/codex/port"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/mcp"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/mcp/rpc"
 
 	"github.com/stretchr/testify/require"
 
@@ -20,7 +22,7 @@ func TestNewRefusesStepsWithoutAppServerWire(t *testing.T) {
 	}{
 		{name: "hook post", source: "steps: [{do: post, event: notification}]\n", wantErr: dispatch.ErrUnsupportedStep},
 		{name: "terminal screen", source: "steps: [{do: screen, text: modal}]\n", wantErr: dispatch.ErrUnsupportedStep},
-		{name: "mcp call", source: "steps: [{do: mcp, tool: browser_open}]\n", wantErr: dispatch.ErrUnsupportedStep},
+		{name: "mcp page", source: "steps: [{do: mcp, tool: browser_open, page: p}]\n", wantErr: dispatch.ErrUnsupportedStep},
 		{name: "plan step", source: "steps: [{do: plan-step, id: t1}]\n", wantErr: dispatch.ErrUnsupportedStep},
 		{name: "inside subagent", source: "steps: [{do: subagent, id: a, steps: [{do: post, event: x}]}]\n", wantErr: dispatch.ErrUnsupportedStep},
 		{name: "inside repeat", source: "steps: [{do: repeat, times: 2, steps: [{do: screen, text: x}]}]\n", wantErr: dispatch.ErrUnsupportedStep},
@@ -32,10 +34,14 @@ func TestNewRefusesStepsWithoutAppServerWire(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			plan, err := fake.Parse([]byte(tc.source))
 			require.NoError(t, err)
-			_, err = codex.New(plan, port.SystemPacer, port.Sequence("id"), port.NewFileSessions(t.TempDir()))
+			_, err = codex.New(plan, port.SystemPacer, port.Sequence("id"), port.NewFileSessions(t.TempDir()), noTools())
 			require.ErrorIs(t, err, tc.wantErr)
 		})
 	}
+}
+
+func noTools() port.Tools {
+	return mcp.NewMCPClient(rpc.MCPConfig{})
 }
 
 const supportedKinds = `steps:
@@ -59,4 +65,5 @@ const supportedKinds = `steps:
 - {do: stop}
 - {do: fail}
 - {do: exit}
+- {do: mcp, tool: list_folders}
 `

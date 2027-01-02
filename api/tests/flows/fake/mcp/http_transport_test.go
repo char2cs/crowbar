@@ -4,16 +4,17 @@ import (
 	"context"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/tests/flows/fake/claude/internal/rpc"
-	"github.com/char2cs/crowbar/api/tests/flows/fake/claude/internal/testkit"
+	mcpkit "github.com/char2cs/crowbar/api/tests/flows/fake/mcp/testkit"
+
+	"github.com/char2cs/crowbar/api/tests/flows/fake/mcp/rpc"
 
 	"github.com/stretchr/testify/require"
 )
 
 func TestHTTPTransportRemembersTheSessionAndNotifiesWithoutAReply(t *testing.T) {
-	for _, style := range []string{testkit.ReplyJSON, testkit.ReplyEvents} {
+	for _, style := range []string{mcpkit.ReplyJSON, mcpkit.ReplyEvents} {
 		t.Run(style, func(t *testing.T) {
-			fake, server := testkit.NewMCPFake(t, style)
+			fake, server := mcpkit.NewMCPFake(t, style)
 			transport := &httpTransport{name: "crw", target: rpc.MCPServer{URL: server.URL}}
 			id := 1
 			reply, err := transport.Exchange(context.Background(), id, rpc.Message{JSONRPC: rpc.JsonRPCVersion, ID: &id, Method: "initialize"})

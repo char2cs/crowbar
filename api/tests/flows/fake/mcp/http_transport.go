@@ -11,8 +11,7 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/char2cs/crowbar/api/tests/flows/fake/claude/internal/hook"
-	"github.com/char2cs/crowbar/api/tests/flows/fake/claude/internal/rpc"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/mcp/rpc"
 )
 
 const (
@@ -22,6 +21,8 @@ const (
 	eventDataPrefix      = "data:"
 	statusMCPRefusedFrom = 400
 	maxEventBytes        = 1 << 24
+	headerContentType    = "Content-Type"
+	contentTypeJSON      = "application/json"
 )
 
 var ErrNoReply = errors.New("mcp server sent no reply to the request")
@@ -81,7 +82,7 @@ func (h *httpTransport) send(
 	if err != nil {
 		return nil, fmt.Errorf("send to %s: %w", h.name, err)
 	}
-	request.Header.Set(hook.HeaderContentType, hook.ContentTypeJSON)
+	request.Header.Set(headerContentType, contentTypeJSON)
 	request.Header.Set("Accept", headerAccept)
 	for name, value := range h.target.Headers {
 		request.Header.Set(name, value)
@@ -95,7 +96,7 @@ func (h *httpTransport) send(
 	}
 	if response.StatusCode >= statusMCPRefusedFrom {
 		refusal, readErr := io.ReadAll(response.Body)
-		refused := hook.RefusedError{Route: h.name, Status: response.StatusCode, Body: strings.TrimSpace(string(refusal))}
+		refused := rpc.RefusedError{Server: h.name, Status: response.StatusCode, Body: strings.TrimSpace(string(refusal))}
 		return nil, errors.Join(refused, readErr, response.Body.Close())
 	}
 	return response, nil
@@ -108,7 +109,7 @@ func readReply(
 	reply rpc.Reply,
 	err error,
 ) {
-	if !strings.HasPrefix(response.Header.Get(hook.HeaderContentType), contentTypeEvents) {
+	if !strings.HasPrefix(response.Header.Get(headerContentType), contentTypeEvents) {
 		err = json.NewDecoder(response.Body).Decode(&reply)
 		return reply, err
 	}

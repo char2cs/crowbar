@@ -1,12 +1,14 @@
 package testkit_test
 
 import (
+	"io"
 	"net/http"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/char2cs/crowbar/api/tests/flows/fake/claude/internal/testkit"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/mcp/testkit"
 )
 
 func TestMCPFakeServe(t *testing.T) {
@@ -32,4 +34,24 @@ func TestMCPFakeServe(t *testing.T) {
 			require.Len(t, fake.Methods, 1)
 		})
 	}
+}
+
+func post(
+	t *testing.T,
+	url string,
+	body string,
+) (
+	status int,
+	text string,
+) {
+	t.Helper()
+	request, err := http.NewRequestWithContext(t.Context(), http.MethodPost, url, strings.NewReader(body))
+	require.NoError(t, err)
+	request.Header.Set("Content-Type", "application/json")
+	response, err := http.DefaultClient.Do(request)
+	require.NoError(t, err)
+	t.Cleanup(func() { require.NoError(t, response.Body.Close()) })
+	raw, err := io.ReadAll(response.Body)
+	require.NoError(t, err)
+	return response.StatusCode, string(raw)
 }

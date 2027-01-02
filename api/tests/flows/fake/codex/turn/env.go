@@ -15,6 +15,7 @@ type Env struct {
 	Ids         port.Minter
 	Pace        port.Pacer
 	Sessions    port.Sessions
+	Tools       port.Tools
 	ExitDelayMS *atomic.Int64
 	Play        func(ctx context.Context, t *Turn, steps []sequence.Step) error
 }

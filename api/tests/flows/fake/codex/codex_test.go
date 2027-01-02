@@ -14,7 +14,7 @@ import (
 func TestNew(t *testing.T) {
 	plan, err := fake.Parse([]byte("steps: [{do: text, text: hi}, {do: hang}]\n"))
 	require.NoError(t, err)
-	server, err := codex.New(plan, port.SystemPacer, port.Sequence("id"), port.NewFileSessions(t.TempDir()))
+	server, err := codex.New(plan, port.SystemPacer, port.Sequence("id"), port.NewFileSessions(t.TempDir()), noTools())
 	require.NoError(t, err)
 	require.NotNil(t, server)
 }

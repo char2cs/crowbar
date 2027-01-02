@@ -28,6 +28,8 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/fake"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/codex"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/codex/port"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/mcp"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/mcp/rpc"
 )
 
 const (
@@ -438,7 +440,7 @@ func serveCodex(
 	t.Helper()
 	plan, err := fake.Load(os.DirFS("."), fixture.ProviderScript(name))
 	require.NoError(t, err)
-	server, err := codex.New(plan, instant, port.Sequence("id"), port.NewFileSessions(t.TempDir()))
+	server, err := codex.New(plan, instant, port.Sequence("id"), port.NewFileSessions(t.TempDir()), mcp.NewMCPClient(rpc.MCPConfig{}))
 	require.NoError(t, err)
 	inReader, inWriter := io.Pipe()
 	outReader, outWriter := io.Pipe()

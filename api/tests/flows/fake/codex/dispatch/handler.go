@@ -54,6 +54,7 @@ func handlers() map[contract.Kind]handler {
 		contract.KindStop:        typed(play.Stop),
 		contract.KindFail:        typed(play.Fail),
 		contract.KindExit:        typed(play.Exit),
+		contract.KindMCP:         typed(play.MCP),
 	}
 }
 

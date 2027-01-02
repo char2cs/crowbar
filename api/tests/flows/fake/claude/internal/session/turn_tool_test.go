@@ -8,9 +8,10 @@ import (
 	"slices"
 	"testing"
 
+	mcpkit "github.com/char2cs/crowbar/api/tests/flows/fake/mcp/testkit"
+
 	"github.com/char2cs/crowbar/api/tests/flows/fake/claude/internal/payload"
-	"github.com/char2cs/crowbar/api/tests/flows/fake/claude/internal/rpc"
-	"github.com/char2cs/crowbar/api/tests/flows/fake/claude/internal/testkit"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/mcp/rpc"
 
 	"github.com/stretchr/testify/require"
 
@@ -267,7 +268,7 @@ func TestTurnMCP(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			fake, server := testkit.NewMCPFake(t, testkit.ReplyJSON, "branch_out")
+			fake, server := mcpkit.NewMCPFake(t, mcpkit.ReplyJSON, "branch_out")
 			steps := "steps:\n  - {do: mcp, tool: " + tc.tool + ", args: {base: main}" + tc.show + "}\n"
 			h := newHarness(t, steps, rpc.MCPConfig{"crw_git": {URL: server.URL, Headers: map[string]string{"Authorization": "Bearer tok"}}}, "")
 			require.NoError(t, h.session.Prompt(context.Background(), "go"))
@@ -283,7 +284,7 @@ func TestTurnMCP(t *testing.T) {
 }
 
 func TestTurnMCPOpensAPageServedUntilTheSessionEnds(t *testing.T) {
-	fake, server := testkit.NewMCPFake(t, testkit.ReplyJSON, "browser_open")
+	fake, server := mcpkit.NewMCPFake(t, mcpkit.ReplyJSON, "browser_open")
 	steps := "steps:\n  - {do: mcp, tool: crw/browser_open, page: <button>Press</button>, args: {newTab: true}}\n"
 	h := newHarness(t, steps, rpc.MCPConfig{"crw": {URL: server.URL}}, "")
 	require.NoError(t, h.session.Prompt(context.Background(), "go"))
@@ -325,27 +326,6 @@ func TestTurnMCPReportsAFailure(t *testing.T) {
 			require.NoError(t, h.session.Prompt(context.Background(), "go"))
 			require.Len(t, h.named("PostToolUseFailure"), 1)
 			require.Contains(t, h.out.String(), "answered")
-		})
-	}
-}
-
-func TestSplitMCPTool(t *testing.T) {
-	tests := []struct {
-		name       string
-		input      string
-		wantServer string
-		wantTool   string
-	}{
-		{name: "bare", input: "get_review_scope", wantTool: "get_review_scope"},
-		{name: "qualified", input: "crw_git/get_review_scope", wantServer: "crw_git", wantTool: "get_review_scope"},
-		{name: "claude prefixed", input: "mcp__crowbar__set_chat_title", wantServer: "crowbar", wantTool: "set_chat_title"},
-		{name: "claude prefixed without a server", input: "mcp__set_chat_title", wantTool: "set_chat_title"},
-	}
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			server, tool := splitMCPTool(tc.input)
-			require.Equal(t, tc.wantServer, server)
-			require.Equal(t, tc.wantTool, tool)
 		})
 	}
 }

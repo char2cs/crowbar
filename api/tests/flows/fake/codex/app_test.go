@@ -24,7 +24,7 @@ func TestServeEndsWhenInputCloses(t *testing.T) {
 func TestServeEndsWhenContextIsCanceled(t *testing.T) {
 	plan, err := fake.Parse([]byte("steps: [{do: hang}]\n"))
 	require.NoError(t, err)
-	server, err := codex.New(plan, port.SystemPacer, port.Sequence("id"), port.NewFileSessions(t.TempDir()))
+	server, err := codex.New(plan, port.SystemPacer, port.Sequence("id"), port.NewFileSessions(t.TempDir()), noTools())
 	require.NoError(t, err)
 	reader, writer := io.Pipe()
 	t.Cleanup(func() { _ = writer.Close() })

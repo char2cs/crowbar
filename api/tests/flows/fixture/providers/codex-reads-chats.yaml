@@ -1,0 +1,14 @@
+description: lists the folders through the Crowbar MCP server, then reads another chat of its folder
+steps:
+  - do: text
+    on: remember the milk
+    text: noted
+  - do: mcp
+    on: read the other chat
+    tool: list_folders
+    show: false
+  - do: mcp
+    on: read the other chat
+    tool: get_chat_log
+    args:
+      chatId: 7a130000-0000-4000-8000-002100000001

@@ -18,10 +18,10 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/fake/claude/internal/emission"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/claude/internal/hook"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/claude/internal/host"
-	"github.com/char2cs/crowbar/api/tests/flows/fake/claude/internal/mcp"
-	"github.com/char2cs/crowbar/api/tests/flows/fake/claude/internal/rpc"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/claude/internal/terminal"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/claude/internal/testkit"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/mcp"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/mcp/rpc"
 
 	"github.com/stretchr/testify/require"
 
