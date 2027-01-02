@@ -422,7 +422,6 @@ export function ChatMarkdownEditor(props: ChatMarkdownEditorProps) {
         autoCapitalize={touch ? 'sentences' : undefined}
         enterKeyHint={touch ? 'enter' : undefined}
         aria-label={props.ariaLabel}
-        aria-describedby={props.describedBy}
         aria-expanded={props.expanded}
         aria-controls={props.controls}
         className={cn('field', props.className)}
