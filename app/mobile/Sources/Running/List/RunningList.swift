@@ -34,6 +34,7 @@ final class RunningList: UIScrollView {
     super.init(frame: .zero)
     contentInsetAdjustmentBehavior = .never
     alwaysBounceVertical = false
+    scrollsToTop = false
     nothing.textAlignment = .center
     addSubview(nothing)
     edge.colors = [UIColor.black.cgColor, UIColor.black.cgColor, UIColor.clear.cgColor]
