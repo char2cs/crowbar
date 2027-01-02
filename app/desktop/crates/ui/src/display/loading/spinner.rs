@@ -6,13 +6,10 @@ use gpui::{
 use crate::foundation::CubicBezier;
 use crate::foundation::IconName;
 use crate::foundation::Motion;
-use crate::foundation::Surface;
-use crate::foundation::Theme;
 use crate::foundation::design::tokens::space::spacing;
 use crate::foundation::design::tokens::timing;
 use crate::foundation::opaque_debug;
 
-const OPACITY: f32 = 0.8;
 const DEGREES: f32 = 360.0;
 const CENTRE: &str = "128 128";
 const CLOSE: &str = "</svg>";
@@ -21,8 +18,6 @@ const CLOSE: &str = "</svg>";
 pub struct Spinner {
     id: ElementId,
     size: Pixels,
-    surface: Surface,
-    color: Option<Hsla>,
 }
 
 impl Spinner {
@@ -30,8 +25,6 @@ impl Spinner {
         Self {
             id: id.into(),
             size: spacing::STEP_4,
-            surface: Surface::default(),
-            color: None,
         }
     }
 
@@ -41,24 +34,6 @@ impl Spinner {
         size: Pixels,
     ) -> Self {
         self.size = size;
-        self
-    }
-
-    #[must_use]
-    pub fn on(
-        mut self,
-        surface: Surface,
-    ) -> Self {
-        self.surface = surface;
-        self
-    }
-
-    #[must_use]
-    pub fn color(
-        mut self,
-        color: Hsla,
-    ) -> Self {
-        self.color = Some(color);
         self
     }
 }
@@ -113,13 +88,9 @@ impl RenderOnce for Spinner {
     fn render(
         self,
         window: &mut Window,
-        cx: &mut App,
+        _: &mut App,
     ) -> impl IntoElement {
-        let muted = Theme::of(window, cx)
-            .palette(self.surface)
-            .muted_foreground()
-            .opacity(OPACITY);
-        let color = self.color.unwrap_or(muted);
+        let color = window.text_style().color;
         let size = self.size;
         ring((0.0, color), size).with_animation(
             self.id,
@@ -137,8 +108,8 @@ mod tests {
     use std::time::Duration;
 
     use gpui::{
-        DevicePixels, MonochromeSprite, RenderImage, SvgSize, TestAppContext, TileId,
-        TransformationMatrix, VisualTestContext, px, size,
+        DevicePixels, MonochromeSprite, ParentElement as _, RenderImage, SvgSize, TestAppContext,
+        TileId, TransformationMatrix, VisualTestContext, px, size,
     };
 
     use super::*;
@@ -248,10 +219,16 @@ mod tests {
     }
 
     #[gpui::test]
-    fn an_explicit_colour_does_not_change_the_size(cx: &mut TestAppContext) {
-        let bounds = measure(cx, |_, _| {
-            Spinner::new("s").color(gpui::hsla(0.0, 0.0, 1.0, 1.0))
-        });
-        assert_eq!(f32::from(bounds.size.width), 16.0);
+    fn the_ring_has_the_color_of_the_text_it_stands_in(cx: &mut TestAppContext) {
+        for ink in [gpui::red(), gpui::blue()] {
+            let cx = open(cx, move |_, _| {
+                gpui::div().text_color(ink).child(Spinner::new("s"))
+            });
+            let seen = cx.update(|window, _| {
+                let sprites = window.rendered_scene().monochrome_sprites.iter();
+                sprites.map(|ring| ring.color).collect::<Vec<_>>()
+            });
+            assert_eq!(seen, [ink]);
+        }
     }
 }
