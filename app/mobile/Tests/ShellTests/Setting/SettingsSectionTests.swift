@@ -49,8 +49,21 @@ final class SettingsSectionTests: XCTestCase {
     XCTAssertNil(fixed.step(fixed.rows[0], by: 1))
   }
 
-  private func section(_ order: Order) -> SettingsSection {
-    let rows = ["a", "b", "c"]
+  func testThereIsAGripOnlyWhereARowCanGoElsewhere() {
+    let one = section(.free, rows: ["a"])
+    for (section, hasGrips) in [(section(.free), true), (section(.fixed), false), (one, false)] {
+      let page = SettingsPage(id: "p", title: "P", detail: nil, sections: [section], buttons: [])
+      XCTAssertEqual(section.hasGrips, hasGrips)
+      XCTAssertEqual(page.hasGrips, hasGrips)
+    }
+  }
+
+  private func section(
+    _ order: Order,
+    rows names: [String] = ["a", "b", "c"]
+  ) -> SettingsSection {
+    let rows =
+      names
       .map { name in
         SettingsRow(
           id: name,
