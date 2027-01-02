@@ -4,6 +4,12 @@ import XCTest
 @testable import Crowbar
 
 final class RunningRowViewTests: XCTestCase {
+  private struct Letters {
+    let text: RunningText
+    let size: CGFloat
+    let lines: Int
+  }
+
   @MainActor
   func testItSaysTheNameAndTheSecondLineAndSpinsOnlyWhileTheThreadWorks() throws {
     let content: RunningContent = try Contract.read("requests", "running")
@@ -26,20 +32,27 @@ final class RunningRowViewTests: XCTestCase {
   }
 
   @MainActor
-  func testItsLettersAreTheTreesAndALongNameTakesASecondLineAtAccessibilitySizes() throws {
+  func testItsLettersAreTheTreesAndTakeASecondLineAtAccessibilitySizes() throws {
     let content: RunningContent = try Contract.read("requests", "running")
-    let cases: [(RunningText, CGFloat, Int)] = [(.usual, 17, 1), (.huge, 51, 2)]
-    for (text, size, lines) in cases {
+    let cases = [
+      Letters(text: .usual, size: 17, lines: 1),
+      Letters(text: .huge, size: 51, lines: 2),
+    ]
+    for item in cases {
       let view = RunningRowView(strip: DotStrip(in: .main))
       view.frame = CGRect(x: 0, y: 0, width: 380, height: 300)
-      let style = RunningStyle(colors: nil, text: text)
+      let style = RunningStyle(colors: nil, text: item.text)
       view.show(content.rows[0], in: style, symbols: SymbolShelf(.main))
       view.layoutIfNeeded()
       let font = view.name.attributedText?.attribute(.font, at: 0, effectiveRange: nil)
-      XCTAssertEqual((font as? UIFont)?.pointSize, size)
-      XCTAssertEqual(view.name.numberOfLines, lines)
-      XCTAssertEqual(view.spinner.bounds.width, CGFloat(text.spinner))
+      XCTAssertEqual((font as? UIFont)?.pointSize, item.size)
+      XCTAssertEqual(view.name.numberOfLines, item.lines)
+      XCTAssertEqual(view.spinner.bounds.width, CGFloat(item.text.spinner))
     }
+  }
+
+  @MainActor
+  func testALongNameMakesTheRowTallerAtAccessibilitySizes() {
     let long = RunningRow(
       id: "row home long",
       tile: nil,

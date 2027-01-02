@@ -3,7 +3,9 @@ import UIKit
 final class CardControls: UIView {
   private static let name = "new-thread"
   private static let usual: CGFloat = 50
-  private static let most: CGFloat = 23.0 / 17.0
+  private static let largest: CGFloat = 23
+  private static let plain: CGFloat = 17
+  private static let most = largest / plain
   private static let icon: CGFloat = 16
   private static let gap: CGFloat = 6
   private static let side: CGFloat = 26

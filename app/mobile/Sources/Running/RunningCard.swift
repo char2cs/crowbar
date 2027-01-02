@@ -173,12 +173,24 @@ final class RunningCard: GlassLayer {
     surface.ground.frame = full.offsetBy(dx: -surface.frame.minX, dy: -surface.frame.minY)
     surface.ground.layoutIfNeeded()
     let raised = min(max(value, 0), 1)
+    controls.isHidden = isTyping
+    layTheList(at: value, raised: raised)
+    layTheControls(tall: shape.control)
+    controls.turn(value)
+    surface.fill(value)
+    dim.alpha = raised * Self.dimmed
+    tell()
+  }
+
+  private func layTheList(
+    at value: CGFloat,
+    raised: CGFloat
+  ) {
     let (width, height) = (surface.bounds.width, surface.bounds.height)
     let tall = Self.searched * CGFloat(list.text.scale)
     let under = Self.searchTop + tall + Self.underSearch
     let top = CardShape.above + (under - CardShape.above) * raised
     let bottom = height - (isTyping ? CardShape.edge : shape.control + CardShape.below)
-    controls.isHidden = isTyping
     list.frame = CGRect(x: 0, y: top, width: width, height: max(0, bottom - top))
     list.lay(at: value)
     search.frame = CGRect(
@@ -188,17 +200,16 @@ final class RunningCard: GlassLayer {
       height: tall
     )
     search.alpha = raised
+  }
+
+  private func layTheControls(tall control: CGFloat) {
     controls.frame = CGRect(
       x: CardShape.inset,
-      y: height - CardShape.inset - shape.control,
-      width: width - CardShape.inset - CardShape.inset,
-      height: shape.control
+      y: surface.bounds.height - CardShape.inset - control,
+      width: surface.bounds.width - CardShape.inset - CardShape.inset,
+      height: control
     )
     controls.layoutIfNeeded()
-    controls.turn(value)
-    surface.fill(value)
-    dim.alpha = raised * Self.dimmed
-    tell()
   }
 
   private func tell() {
