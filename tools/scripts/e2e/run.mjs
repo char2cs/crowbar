@@ -10,6 +10,7 @@ import permissionFrame from './scenarios/permission-frame.mjs'
 import threadSwitch from './scenarios/thread-switch.mjs'
 import dockKeyboard from './scenarios/dock-keyboard.mjs'
 import narrowTable from './scenarios/narrow-table.mjs'
+import fullMessage from './scenarios/full-message.mjs'
 import plainDock from './scenarios/plain-dock.mjs'
 import unbrokenWave from './scenarios/unbroken-wave.mjs'
 
@@ -20,6 +21,7 @@ const SCENARIOS = [
   permissionFrame,
   threadSwitch,
   narrowTable,
+  fullMessage,
   plainDock,
   dockKeyboard,
   unbrokenWave,
