@@ -1,0 +1,116 @@
+id: UF-TOL-12
+surfaces: [api]
+variants: [steady]
+given:
+  - provider: claude-branch-out
+  - space: main
+  - repo: {name: app, commits: 2}
+when:
+  - id: space
+    post:
+      action: space.create
+      args: {name: app, path: "${repo.app.path}"}
+      expect: {status: 201}
+    capture: {appSpace: /id}
+  - wait-for: {event: entity, scope: spaces, deadline: 30s, match: {/kind: space, /id: "${appSpace}"}}
+  - id: repo
+    post:
+      action: git.action
+      args:
+        actionId: git.add-repo
+        origin: user
+        spaceId: "${appSpace}"
+        values: {path: "${repo.app.path}", name: app}
+      expect: {status: 200}
+  - get:
+      action: home.folder.list
+      args: {projectId: "${appSpace}"}
+      expect: {status: 200}
+    capture: {repoFolder: "/folders/[parentId=<nil>]/id"}
+  - post:
+      action: thread.create
+      args:
+        projectId: "${appSpace}"
+        id: 7a130000-0000-4000-8000-000000001201
+        folder: "${repoFolder}"
+        provider: claude
+        footers: [{ext: git, submit: git.new-thread, values: {where: this-worktree}}]
+      expect: {status: 201}
+  - get-until:
+      action: operation.list
+      deadline: 30s
+      contains: {/: [{kind: thread.create, threadId: 7a130000-0000-4000-8000-000000001201, state: succeeded}]}
+  - post:
+      action: thread.create
+      args:
+        projectId: "${appSpace}"
+        id: 7a130000-0000-4000-8000-000000001202
+        folder: "${repoFolder}"
+        parentThreadId: 7a130000-0000-4000-8000-000000001201
+        provider: claude
+        footers: [{ext: git, submit: git.new-thread, values: {where: this-worktree}}]
+      expect: {status: 201}
+  - get-until:
+      action: operation.list
+      deadline: 30s
+      contains: {/: [{kind: thread.create, threadId: 7a130000-0000-4000-8000-000000001202, state: succeeded}]}
+  - post:
+      action: thread.create
+      args:
+        projectId: "${appSpace}"
+        id: 7a130000-0000-4000-8000-000000001203
+        folder: "${repoFolder}"
+        parentThreadId: 7a130000-0000-4000-8000-000000001201
+        provider: claude
+        footers: [{ext: git, submit: git.new-thread, values: {where: this-worktree}}]
+      expect: {status: 201}
+  - get-until:
+      action: operation.list
+      deadline: 30s
+      contains: {/: [{kind: thread.create, threadId: 7a130000-0000-4000-8000-000000001203, state: succeeded}]}
+  - post:
+      action: thread.create
+      args:
+        projectId: "${appSpace}"
+        id: 7a130000-0000-4000-8000-000000001204
+        folder: "${repoFolder}"
+        parentThreadId: 7a130000-0000-4000-8000-000000001202
+        provider: claude
+        footers: [{ext: git, submit: git.new-thread, values: {where: this-worktree}}]
+      expect: {status: 201}
+  - get-until:
+      action: operation.list
+      deadline: 30s
+      contains: {/: [{kind: thread.create, threadId: 7a130000-0000-4000-8000-000000001204, state: succeeded}]}
+  - get:
+      action: home.folder.list
+      args: {projectId: "${appSpace}"}
+      expect: {status: 200}
+    capture: {childOrder: "/threads/[thread=7a130000-0000-4000-8000-000000001202]/order", nextOrder: "/threads/[thread=7a130000-0000-4000-8000-000000001203]/order"}
+  - post:
+      action: thread.prompt
+      args: {projectId: "${appSpace}", id: 7a130000-0000-4000-8000-000000001202, text: branch out, clientRequestId: 7a130000-0000-4000-8000-a00000001202}
+      expect: {status: 200}
+  - get-until:
+      action: home.folder.list
+      args: {projectId: "${appSpace}"}
+      deadline: 30s
+      contains: {/folders: [{forThread: 7a130000-0000-4000-8000-000000001202, state: {kind: ready}}]}
+    capture: {childFolder: "/folders/[forThread=7a130000-0000-4000-8000-000000001202]/id"}
+  - get-until:
+      action: home.folder.list
+      args: {projectId: "${appSpace}"}
+      deadline: 30s
+      expect: {"/threads/[thread=7a130000-0000-4000-8000-000000001202]/folderId": "${childFolder}"}
+then:
+  - get:
+      action: home.folder.list
+      args: {projectId: "${appSpace}"}
+      expect:
+        status: 200
+        "/folders/[forThread=7a130000-0000-4000-8000-000000001202]/parentThreadId": 7a130000-0000-4000-8000-000000001201
+        "/folders/[forThread=7a130000-0000-4000-8000-000000001202]/parentId": "${repoFolder}"
+        "/folders/[forThread=7a130000-0000-4000-8000-000000001202]/order": "${childOrder}"
+        "/threads/[thread=7a130000-0000-4000-8000-000000001203]/order": "${nextOrder}"
+        "/threads/[thread=7a130000-0000-4000-8000-000000001204]/folderId": "${childFolder}"
+        "/threads/[thread=7a130000-0000-4000-8000-000000001204]/parentThreadId": 7a130000-0000-4000-8000-000000001202
