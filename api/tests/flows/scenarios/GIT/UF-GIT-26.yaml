@@ -63,7 +63,7 @@ when:
       args: {projectId: "${placeSpace}"}
       expect:
         status: 200
-    capture: {repoFolder: "/folders/[parentId=<nil>]/id"}
+    capture: {mainFolder: "/folders/[style.label=main]/id"}
   - get:
       action: git.action
       args:
@@ -128,8 +128,11 @@ then:
         status: 200
         "/threads/[thread=7a130000-0000-4000-8000-002600000002]/parentThreadId": 7a130000-0000-4000-8000-002600000001
         "/threads/[thread=7a130000-0000-4000-8000-002600000003]/parentThreadId": 7a130000-0000-4000-8000-002600000002
-        "/folders/[id=${movedFolder}]/owner": git
+        "/folders/[forThread=7a130000-0000-4000-8000-002600000002]/id": "${movedFolder}"
+        "/folders/[forThread=7a130000-0000-4000-8000-002600000002]/parentThreadId": 7a130000-0000-4000-8000-002600000001
+        "/folders/[forThread=7a130000-0000-4000-8000-002600000002]/parentId": "${mainFolder}"
   - file: {path: "${workdir}/provider/claude-home/fake-claude-launches/${childSession}", contains: "cwd: ${movedPath}"}
+  - file: {path: "${movedPath}/file-2.txt"}
   - file: {path: "${movedPath}/draft.txt", absent: true}
   - file: {path: "${workdir}/repos/draft.txt", contains: unsaved}
   - file: {path: "${repo.app.path}/.git/refs/heads/feature/moved"}

@@ -171,7 +171,9 @@ then:
         "/threads/[thread=7a130000-0000-4000-8000-002500000003]/parentThreadId": 7a130000-0000-4000-8000-002500000002
         "/threads/[thread=7a130000-0000-4000-8000-002500000004]/parentThreadId": 7a130000-0000-4000-8000-002500000003
         "/threads/[thread=7a130000-0000-4000-8000-002500000002]/folderId": "${cardFolder}"
-        "/folders/[id=${movedFolder}]/owner": git
+        "/folders/[forThread=7a130000-0000-4000-8000-002500000003]/id": "${movedFolder}"
+        "/folders/[forThread=7a130000-0000-4000-8000-002500000003]/parentThreadId": 7a130000-0000-4000-8000-002500000002
+        "/folders/[forThread=7a130000-0000-4000-8000-002500000003]/parentId": "${cardFolder}"
   - file: {path: "${workdir}/provider/claude-home/fake-claude-launches/${childSession}", contains: "cwd: ${movedPath}"}
   - file: {path: "${movedPath}/card.txt", contains: committed}
   - file: {path: "${movedPath}/draft.txt", absent: true}
