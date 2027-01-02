@@ -14,8 +14,6 @@ use crate::schema::TitleControl;
 use crate::schema::catalog::rows::row;
 use crate::values::Value;
 
-const PLACE_ON_TOUCH: u8 = 0;
-
 pub(in crate::schema::catalog) const AGENTS: &str = "agents";
 pub(in crate::schema::catalog) const TOOLS: &str = "mcp";
 pub(in crate::schema::catalog) const ENABLED: &str = "enabled";
@@ -26,7 +24,6 @@ const FAILED: &str = "Crowbar could not load the agent list — it could not rea
 
 pub(super) fn page() -> Page {
     Page::new("providers", "Agents", "robot")
-        .on_touch((PLACE_ON_TOUCH, "Agents"))
         .indexed(crate::schema::catalog::search_index::entries(
             crate::schema::catalog::search_index::AGENTS,
         ))

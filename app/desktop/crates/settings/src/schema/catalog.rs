@@ -17,7 +17,6 @@ pub const AGENT_TOOLS: &str = engine::agents::TOOLS;
 pub const AGENT_ENABLED: &str = engine::agents::ENABLED;
 pub const SESSION_RECORDS: &str = engine::sessions::SESSIONS;
 pub const HOST_RECORDS: &str = client::hosts::HOSTS;
-pub const ADD_HOST: &str = client::hosts::ADD;
 pub const DEVICE_RECORDS: &str = engine::devices::DEVICES;
 pub const DEVICE_CONNECTIONS: &str = engine::devices::ALLOW;
 pub const DEVICE_ADDRESS: &str = engine::devices::ADDRESS;

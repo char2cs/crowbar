@@ -3,5 +3,4 @@ pub(crate) enum Need {
     Window,
     Keyboard,
     Files,
-    Daemon,
 }

@@ -1,8 +1,8 @@
 use settings::{ReviewItem, ReviewSection, ShownReview};
 use sheet::{Page, Role, Row, Section};
 
+use crate::phone::panel::piece;
 use crate::phone::panel::settings::draw::drawing::Drawing;
-use crate::phone::panel::settings::draw::piece;
 use crate::phone::panel::settings::opened::deed::Deed;
 use crate::phone::panel::settings::opened::place::Place;
 

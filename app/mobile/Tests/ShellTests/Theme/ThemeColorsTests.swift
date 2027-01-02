@@ -2,7 +2,7 @@ import XCTest
 
 @testable import Crowbar
 
-final class ThemeContentTests: XCTestCase {
+final class ThemeColorsTests: XCTestCase {
   private struct Case {
     let textures: [String]
     let texture: String?
@@ -18,18 +18,16 @@ final class ThemeContentTests: XCTestCase {
     ]
     for item in cases {
       let amount = ThemeAmount(value: 0, least: 0, most: 1, step: 1)
-      let theme = ThemeContent(
-        title: "Work",
+      let colors = ThemeColors(
         dots: [],
         strength: amount,
         textures: item.textures.map { Choice(id: $0, title: $0, detail: nil, icon: nil) },
         texture: item.texture,
         depth: amount,
-        scheme: .auto,
         swatches: [],
         steps: []
       )
-      XCTAssertEqual(theme.nextTexture, item.next)
+      XCTAssertEqual(colors.nextTexture, item.next)
     }
   }
 }

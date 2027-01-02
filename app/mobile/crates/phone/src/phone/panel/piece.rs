@@ -1,3 +1,4 @@
+use settings::RecordAction;
 use sheet::{Button, Entry, Icon, Role, Row, Section, Tone};
 use ui::IconName;
 
@@ -9,7 +10,7 @@ pub(super) fn glyph(stem: &str) -> Option<Icon> {
     icon.map(Icon::of)
 }
 
-pub(in crate::phone::panel::settings) fn button(
+pub(super) fn button(
     (id, title): (String, &str),
     role: Role,
 ) -> Button {
@@ -33,6 +34,25 @@ pub(super) fn entry((id, title): (String, &str)) -> Entry {
     }
 }
 
+pub(super) fn action(
+    id: String,
+    action: &RecordAction,
+) -> Entry {
+    Entry {
+        detail: action.disabled_reason().map(str::to_owned),
+        icon: action.icon().and_then(glyph),
+        role: role_of(action),
+        enabled: action.disabled_reason().is_none(),
+        ..entry((id, action.name()))
+    }
+}
+
+pub(super) fn role_of(action: &RecordAction) -> Role {
+    action
+        .confirmation()
+        .map_or(Role::Plain, |_| Role::Dangerous)
+}
+
 pub(super) fn section(
     id: &str,
     rows: Vec<Row>,
@@ -41,6 +61,7 @@ pub(super) fn section(
         id: id.to_owned(),
         title: None,
         detail: None,
+        chooser: None,
         columns: Vec::new(),
         rows,
         movable: false,

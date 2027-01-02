@@ -4,8 +4,9 @@ pub(in crate::phone::panel::settings) mod row;
 use settings::{Block, ButtonSpec, EXTENSION_RECORDS, PageId, TitleControl};
 use sheet::{Button, Page, Role, Section};
 
+use crate::phone::panel::piece;
 use crate::phone::panel::settings::draw::drawing::Drawing;
-use crate::phone::panel::settings::draw::{extra, piece, record};
+use crate::phone::panel::settings::draw::{extra, record};
 use crate::phone::panel::settings::opened::deed::Deed;
 
 const LINE: &str = "\n";
@@ -142,18 +143,7 @@ mod tests {
 
     type Case = (&'static str, &'static [&'static str]);
 
-    const SPECIAL: [&str; 2] = ["root:mode", "root:theme"];
-
     const PAGES: &[Case] = &[
-        ("hosts", &["hosts:studio=mark,open", "hosts:box=open"]),
-        (
-            "providers",
-            &[
-                "row:defaultPermissionLevel=select",
-                "row:chatIsDefaultPresentation=switch",
-            ],
-        ),
-        ("extensions", &[]),
         (
             "terminal",
             &[
@@ -216,10 +206,18 @@ mod tests {
             ],
         ),
         (
+            "providers",
+            &[
+                "row:defaultPermissionLevel=select",
+                "row:chatIsDefaultPresentation=switch",
+            ],
+        ),
+        (
             "devices",
             &["row:deviceConnections=switch", "row:deviceListenAddress="],
         ),
         ("active-sessions", &[]),
+        ("extensions", &[]),
     ];
 
     #[test]
@@ -227,7 +225,7 @@ mod tests {
         let shortcuts = vec!["agent.newChat".to_owned()];
         let mut room = Room::open_on(Client::Touch { shortcuts }, backend());
         let doors = room.rows().into_iter().map(|row| row.id);
-        let doors: Vec<String> = doors.filter(|id| !SPECIAL.contains(&id.as_str())).collect();
+        let doors: Vec<String> = doors.filter(|id| !id.contains("extension-")).collect();
         assert_eq!(doors.len(), PAGES.len());
         for (door, (page, rows)) in doors.iter().zip(PAGES) {
             room.press(&format!("{door}/open"));

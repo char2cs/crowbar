@@ -1,16 +1,12 @@
-use settings::{Record, RecordAction};
-use sheet::{Button, Control, Entry, Group, Icon, Role};
-use ui::IconName;
+use settings::RecordAction;
+use sheet::{Button, Control, Entry, Group};
 
+use crate::phone::panel::piece;
 use crate::phone::panel::settings::draw::drawing::Drawing;
-use crate::phone::panel::settings::draw::piece::{self, glyph};
 use crate::phone::panel::settings::opened::deed::Deed;
 use crate::phone::panel::settings::opened::record_name::RecordName;
 
-const RENAME: &str = "rename";
-
 type Place<'a> = (&'a RecordName, &'a str);
-type Offered<'a> = (&'a Record, &'a [RecordAction]);
 
 pub(super) fn buttons(
     drawing: &mut Drawing<'_>,
@@ -31,7 +27,7 @@ fn button(
     let id = offer(drawing, place, action);
     let button = Button {
         enabled: action.disabled_reason().is_none(),
-        ..piece::button((id, action.name()), role(action))
+        ..piece::button((id, action.name()), piece::role_of(action))
     };
     Control::Button { button }
 }
@@ -39,32 +35,16 @@ fn button(
 pub(super) fn menu(
     drawing: &mut Drawing<'_>,
     place: Place<'_>,
-    (record, shown): Offered<'_>,
-) -> Vec<Group<Entry>> {
-    let rename = record
-        .is_renamable()
-        .then(|| rename(drawing, place, record.title()));
-    let actions = record.held_actions().iter().chain(shown);
-    let actions = actions.map(|action| entry(drawing, place, action));
-    let entries: Vec<Entry> = rename.into_iter().chain(actions).collect();
-    let group = (!entries.is_empty()).then_some(Group {
+    actions: &[RecordAction],
+) -> Option<Group<Entry>> {
+    let actions = actions.iter();
+    let entries: Vec<Entry> = actions
+        .map(|action| entry(drawing, place, action))
+        .collect();
+    (!entries.is_empty()).then_some(Group {
         title: None,
         entries,
-    });
-    group.into_iter().collect()
-}
-
-fn rename(
-    drawing: &mut Drawing<'_>,
-    (name, row): Place<'_>,
-    before: &str,
-) -> Entry {
-    let deed = Deed::Rename(name.clone(), before.to_owned());
-    let id = drawing.offer((row, RENAME), deed);
-    Entry {
-        icon: Some(Icon::of(IconName::PencilSimple)),
-        ..piece::entry((id, "Rename\u{2026}"))
-    }
+    })
 }
 
 fn entry(
@@ -72,14 +52,7 @@ fn entry(
     place: Place<'_>,
     action: &RecordAction,
 ) -> Entry {
-    let id = offer(drawing, place, action);
-    Entry {
-        detail: action.disabled_reason().map(str::to_owned),
-        icon: action.icon().and_then(glyph),
-        role: role(action),
-        enabled: action.disabled_reason().is_none(),
-        ..piece::entry((id, action.name()))
-    }
+    piece::action(offer(drawing, place, action), action)
 }
 
 fn offer(
@@ -91,46 +64,41 @@ fn offer(
     drawing.offer((row, action.id()), deed)
 }
 
-fn role(action: &RecordAction) -> Role {
-    action
-        .confirmation()
-        .map_or(Role::Plain, |_| Role::Dangerous)
-}
-
 #[cfg(test)]
 mod tests {
-    use settings::RecordCommand;
+    use settings::{Confirm, PageId, Record, RecordAction, RecordCommand, Records};
     use sheet::Answer;
 
     use crate::phone::panel::settings::test_support::{Room, backend};
 
+    fn notes() -> Record {
+        let confirm = Confirm::new("Remove Notes?", "Its notes stay.", "Remove");
+        Record::new("notes", "Notes")
+            .opening(PageId::of_extension("notes"))
+            .action(RecordAction::text("reload", "Reload"))
+            .action(RecordAction::text("remove", "Remove").confirm(confirm))
+    }
+
     #[test]
-    fn a_host_is_renamed_forgotten_and_called_again_from_its_menu() {
-        type Case = (&'static str, Option<Option<&'static str>>, RecordCommand);
-        let run = |action: &str| RecordCommand::Run {
-            action: action.into(),
-        };
-        let rename = RecordCommand::Rename {
-            to: "Garage".into(),
-        };
-        let cases: [Case; 3] = [
-            ("rename", Some(Some("Garage")), rename),
-            ("reconnect", None, run("reconnect")),
-            ("revoke", Some(None), run("revoke")),
-        ];
-        for (action, asked, command) in cases {
-            let mut room = Room::open(backend());
-            room.press("root:host/open");
-            let entries = room.row("hosts:box").menu.remove(0).entries;
-            assert_eq!(entries.len(), 3);
-            let entry = format!("hosts:box/{action}");
-            let menu = "hosts:box".to_owned();
+    fn what_a_row_has_no_room_for_is_in_its_menu_and_is_asked_first_where_it_must_be() {
+        for (action, is_asked) in [("reload", false), ("remove", true)] {
+            let listed = Records::Ready(vec![notes()]);
+            let mut room = Room::open(backend().with_records("extensions", listed));
+            room.press("root:extensions/open");
+            let entries = room.row("extensions:notes").menu.remove(0).entries;
+            assert_eq!(entries.len(), 2);
+            let entry = format!("extensions:notes/{action}");
+            let menu = "extensions:notes".to_owned();
             room.panel.hear(&Answer::PickEntry { menu, entry });
             let is_run = room.backend.commands().len() == 1;
-            assert_eq!(is_run, asked.is_none(), "{action} is asked first");
-            asked.map(|text| room.answer("yes", text));
-            let want = ("hosts".to_owned(), "box".to_owned(), command);
-            assert_eq!(room.backend.commands(), [want], "{action}");
+            assert_eq!(is_run, !is_asked, "{action}");
+            if is_asked {
+                room.answer("yes");
+            }
+            let action = action.to_owned();
+            let command = RecordCommand::Run { action };
+            let want = ("extensions".to_owned(), "notes".to_owned(), command);
+            assert_eq!(room.backend.commands(), [want]);
         }
     }
 }

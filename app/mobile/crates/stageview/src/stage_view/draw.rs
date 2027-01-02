@@ -3,9 +3,10 @@ mod reading;
 pub(crate) mod seen;
 
 use gpui::{
-    AnyElement, App, Context, InteractiveElement as _, IntoElement, ParentElement as _, Pixels,
-    Render, StatefulInteractiveElement as _, Styled as _, Window, div, px,
+    AnyElement, App, Bounds, Context, InteractiveElement as _, IntoElement, ParentElement as _,
+    Pixels, Point, Render, StatefulInteractiveElement as _, Styled as _, Window, div, px,
 };
+use sidebar::HostId;
 use stage::{Page, Scene};
 use ui::{Fingertip, ReadPart, Readable as _, Surface, Theme};
 
@@ -33,6 +34,14 @@ impl StageView {
         cx: &App,
     ) -> bool {
         self.stage.is_moving(self.moment(window, cx))
+    }
+
+    #[must_use]
+    pub fn host_at(
+        &self,
+        at: Point<Pixels>,
+    ) -> Option<(HostId, Bounds<Pixels>)> {
+        self.host_frames.under(at)
     }
 
     fn hide_all_but(
@@ -121,6 +130,7 @@ impl Render for StageView {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
+        self.host_frames().forget();
         let moment = self.moment(window, cx);
         if self.stage.is_moving(moment) {
             window.request_animation_frame();
