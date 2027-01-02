@@ -1,7 +1,11 @@
 import { getAllLanguages, getLanguageIdFromPath } from '@/features/editor/lib/grammar/language-id'
 import type { TextItem } from '@/features/agent/stores/item/dialogue/text-item'
 import type { MessagePart } from '@/features/agent/transcript/lib/message/message-part'
-import { paragraphCuts } from '@/features/agent/transcript/lib/message/paragraph-cuts'
+import type { BlockCut } from '@/features/agent/transcript/lib/message/cuts/block-cut'
+import { listCuts } from '@/features/agent/transcript/lib/message/cuts/list-cuts'
+import { quoteCuts } from '@/features/agent/transcript/lib/message/cuts/quote-cuts'
+import { tableCuts } from '@/features/agent/transcript/lib/message/cuts/table-cuts'
+import { paragraphCuts } from '@/features/agent/transcript/lib/message/cuts/paragraph-cuts'
 import { cutPlaces } from '@/features/agent/transcript/plate/stream/streaming-markdown-parse'
 
 const FIRST_LENGTH = 64 * 1024
@@ -10,9 +14,7 @@ const PART_LENGTH = 8 * 1024
 type Place = NonNullable<ReturnType<typeof cutPlaces>>[number]
 type Fence = NonNullable<Place['fence']>
 
-interface Cut extends Place {
-  inParagraph?: true
-}
+type Cut = Place & Partial<BlockCut> & { inBlock?: true }
 
 const markOf = ({ char, length }: Fence) => char.repeat(length)
 
@@ -22,16 +24,26 @@ function isCode({ info }: Fence): boolean {
   return !!getLanguageIdFromPath(`a.${lang}`) || getAllLanguages().some(({ id }) => id === lang)
 }
 
+function cutsInBlock(block: string): BlockCut[] {
+  if (block.length <= PART_LENGTH) return []
+  const inText = paragraphCuts(block).map((at) => ({ at }))
+  return [...inText, ...listCuts(block), ...tableCuts(block), ...quoteCuts(block)]
+}
+
+function cutsBetween(text: string, start: number, end: number | undefined): Cut[] {
+  return cutsInBlock(text.slice(start, end)).map(({ at, opening, resume = at }) => ({
+    at: start + at,
+    resume: start + resume,
+    opening,
+    inBlock: true,
+  }))
+}
+
 function placesIn(text: string): Cut[] {
   const places = cutPlaces(`${text}\n`)
   if (!places) return []
   const starts = [0, ...places.flatMap(({ at, fence }) => (fence ? [] : [at]))]
-  const inner = starts.flatMap((start, order) =>
-    paragraphCuts(text.slice(start, starts[order + 1])).map((cut): Cut => ({
-      at: start + cut,
-      inParagraph: true,
-    })),
-  )
+  const inner = starts.flatMap((start, order) => cutsBetween(text, start, starts[order + 1]))
   return [...places, ...inner].sort((a, b) => a.at - b.at)
 }
 
@@ -45,7 +57,7 @@ function cutsOf(text: string): Cut[] {
   })
 }
 
-const isInBlock = (cut: Cut | undefined) => !!cut?.fence || !!cut?.inParagraph
+const isInBlock = (cut: Cut | undefined) => !!cut?.fence || !!cut?.inBlock
 
 function seamOf(from: Cut, to: Cut | undefined): MessagePart['seam'] {
   const above = isInBlock(from)
@@ -56,9 +68,10 @@ function seamOf(from: Cut, to: Cut | undefined): MessagePart['seam'] {
 }
 
 function textBetween(text: string, from: Cut, to: Cut | undefined): string {
-  const opening = from.fence ? `${markOf(from.fence)}${from.fence.info}\n` : ''
+  const fence = from.fence ? `${markOf(from.fence)}${from.fence.info}\n` : ''
+  const opening = from.opening ?? fence
   const closing = to?.fence ? markOf(to.fence) : ''
-  return `${opening}${text.slice(from.at, to?.at)}${closing}`
+  return `${opening}${text.slice(from.resume ?? from.at, to?.at)}${closing}`
 }
 
 export function messageParts(item: TextItem): MessagePart[] {

@@ -51,7 +51,7 @@ interface Scan {
   backward: boolean
 }
 
-function* linesFrom(md: string, from: number): Generator<Line> {
+export function* linesFrom(md: string, from: number): Generator<Line> {
   let pos = from
   while (pos < md.length) {
     const nl = md.indexOf('\n', pos)
@@ -63,7 +63,7 @@ function* linesFrom(md: string, from: number): Generator<Line> {
   }
 }
 
-function openedFence(line: string): Fence | null {
+export function openedFence(line: string): Fence | null {
   const match = FENCE.exec(line)
   if (!match) return null
   const [, marker = '', info = ''] = match
@@ -78,7 +78,7 @@ function closesFence(fence: Fence, line: string): boolean {
   return sameChar && closing.length >= fence.length && closing.info.trim() === ''
 }
 
-function fenceAfter(fence: Fence | null, line: string): Fence | null {
+export function fenceAfter(fence: Fence | null, line: string): Fence | null {
   if (!fence) return openedFence(line)
   return closesFence(fence, line) ? null : fence
 }
@@ -166,13 +166,15 @@ function placeIn(state: ScanState, outcome: LineOutcome, { start }: Line): CutPl
 
 function* placesOf(md: string): Generator<CutPlace | null> {
   const state = freshScan()
+  let codeBegun = false
   for (const line of linesFrom(md, 0)) {
-    const opens = !state.fence
+    const isInCode = codeBegun && !!state.fence
+    codeBegun = !!state.fence
     const outcome = readLine(state, line)
     if (outcome === LINE.backward) yield null
     const place = placeIn(state, outcome, line)
-    const isFenceMark = opens && !!place?.fence
-    if (place && !isFenceMark) yield place
+    const isBeforeCode = !!place?.fence && !isInCode
+    if (place && !isBeforeCode) yield place
   }
 }
 
