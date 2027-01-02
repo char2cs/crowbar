@@ -29,8 +29,7 @@ export function TopTray(props: TopTrayProps) {
     plan,
   )
   const stop = useNewestStop(chatId)
-  const waiting = queued.length + arriving.length + unanswered.length
-  const isUnsent = isRefused || waiting > 0
+  const isUnsent = isRefused || queued.length + arriving.length + unanswered.length > 0
   const idle = !offline && !isUnsent && !stop && !steps && resolved.length === 0
   if (idle) return null
   return (
