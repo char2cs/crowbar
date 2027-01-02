@@ -9,6 +9,8 @@ import type { ControlKey } from '../input/control-key'
 import { followPhoneTyping, forgetTyped, isTypedByKeyboard } from '../input/phone-typing'
 import { isPhone } from '@/lib/shell/platform'
 
+const KEEPS_SPACES = 'pre'
+
 interface MountXtermDeps {
   write: (data: string, origin: string) => void
   links: TerminalLinksOptions
@@ -62,6 +64,7 @@ function watchTextarea(terminal: Terminal, deps: MountXtermDeps): () => void {
   const { element, textarea } = terminal
   if (!element || !textarea) return () => {}
   textarea.spellcheck = false
+  textarea.style.whiteSpace = KEEPS_SPACES
   installInputTapeGlobal()
   const touch = isPhone()
   const stopObserving = observeInputEvents(touch ? element : textarea)

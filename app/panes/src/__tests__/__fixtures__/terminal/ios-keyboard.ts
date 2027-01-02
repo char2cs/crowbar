@@ -25,8 +25,17 @@ function selectionOf(textarea: HTMLTextAreaElement): Selection {
   return { start: textarea.selectionStart, end: textarea.selectionEnd }
 }
 
+const NO_BREAK_SPACE = '\u00a0'
+
+function asWebKitKeeps(textarea: HTMLTextAreaElement, text: string): string {
+  const keepsSpaces = getComputedStyle(textarea).whiteSpace.startsWith('pre')
+  if (keepsSpaces) return text
+  return text.replaceAll(NO_BREAK_SPACE, ' ').replace(/ $/, NO_BREAK_SPACE)
+}
+
 function splice(textarea: HTMLTextAreaElement, { start, end }: Selection, data: string): void {
-  textarea.value = textarea.value.slice(0, start) + data + textarea.value.slice(end)
+  const text = textarea.value.slice(0, start) + data + textarea.value.slice(end)
+  textarea.value = asWebKitKeeps(textarea, text)
   textarea.setSelectionRange(start + data.length, start + data.length)
 }
 

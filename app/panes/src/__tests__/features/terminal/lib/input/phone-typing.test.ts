@@ -1,10 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { readFileSync } from 'node:fs'
 import { forgetTyped } from '@/features/terminal/lib/input/phone-typing'
 import { mountXterm } from '@/features/terminal/lib/xterm/mount-xterm'
 import { iosKeyboard, shellLine } from '@/__tests__/__fixtures__/terminal/ios-keyboard'
 import { setDevice } from '@/__tests__/__fixtures__/shell/set-device'
 
 type Keyboard = ReturnType<typeof iosKeyboard>
+
+const xtermStyles = readFileSync('node_modules/@xterm/xterm/css/xterm.css', 'utf8')
 
 const releases: Array<() => void> = []
 
@@ -36,10 +39,14 @@ function mount() {
   }
 }
 
-beforeEach(() => setDevice('phone'))
+beforeEach(() => {
+  setDevice('phone')
+  document.head.innerHTML = `<style>${xtermStyles}</style>`
+})
 
 afterEach(() => {
   releases.splice(0).forEach((release) => release())
+  document.head.innerHTML = ''
   document.body.innerHTML = ''
   vi.restoreAllMocks()
 })
@@ -182,6 +189,19 @@ describe('typing on the keyboard of an iPhone', () => {
     textarea.select()
     keyboard.type('a')
     expect(sent()).toBe('a')
+  })
+
+  it.each<[string, (keyboard: Keyboard) => void, string]>([
+    ['a space in the middle and at the end', (k) => k.type('git status '), 'git status '],
+    ['two spaces', (k) => k.type('a  b'), 'a  b'],
+    ['letters with marks', (k) => k.type('é ñ'), 'é ñ'],
+    ['an emoji of several signs', (k) => k.insert('👨‍👩‍👧 '), '👨‍👩‍👧 '],
+    ['a no-break space that was typed', (k) => k.type('a\u00a0b'), 'a\u00a0b'],
+    ['a no-break space that was pasted', (k) => k.paste('a\u00a0b\u00a0'), 'a\u00a0b\u00a0'],
+  ])('sends %s as entered, with nothing taken back', (_case, typing, text) => {
+    const { keyboard, sent } = mount()
+    typing(keyboard)
+    expect(sent()).toBe(text)
   })
 
   it.each([
