@@ -41,10 +41,22 @@ func (f feedLedger) Window(
 	ctx context.Context,
 	threadID string,
 	spec modelledger.WindowSpec,
-	keep []string,
 ) (
 	after int64,
 	err error,
 ) {
-	return f.window.Window(ctx, threadID, spec, keep)
+	return f.window.Window(ctx, threadID, spec)
+}
+
+func (f feedLedger) Earlier(
+	ctx context.Context,
+	threadID string,
+	turnIDs []string,
+	upto int64,
+	limit int,
+) (
+	[]modelledger.Row,
+	error,
+) {
+	return f.window.Earlier(ctx, threadID, turnIDs, upto, limit)
 }

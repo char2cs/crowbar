@@ -8,7 +8,6 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store"
-	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/trust"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/row"
 	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
@@ -56,7 +55,7 @@ func (p *Placement) Place(
 	thread domainthread.ID,
 	placement domainfolder.Placement,
 ) error {
-	return p.writer.Place(ctx, space, thread, placement, trust.Idle(nil))
+	return p.writer.Place(ctx, space, thread, placement)
 }
 
 func (p *Placement) Put(
@@ -65,7 +64,7 @@ func (p *Placement) Put(
 	thread domainthread.ID,
 	placement domainfolder.Placement,
 ) error {
-	return p.writer.Put(ctx, space, thread, placement, trust.Idle(nil))
+	return p.writer.Put(ctx, space, thread, placement)
 }
 
 func (p *Placement) Path(

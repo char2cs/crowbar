@@ -20,6 +20,9 @@ function leadingStream(item: Pick<TextItem, 'chunks' | 'finalIndex'>) {
   return { stream, final: false }
 }
 
+export const streamedWhole = (item: Pick<TextItem, 'chunks' | 'finalIndex'>) =>
+  leadingStream(item).final
+
 export function textOf(item: Pick<TextItem, 'chunks' | 'finalIndex' | 'complete'>): {
   text: string
   settled: boolean

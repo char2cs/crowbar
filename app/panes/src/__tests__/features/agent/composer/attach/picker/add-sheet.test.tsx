@@ -18,6 +18,11 @@ vi.mock('@/features/agent/api/upload/upload-chat-attachment', () => ({
 
 const PICTURE = { name: 'shot.png', path: '/tmp/shot.png', mime: 'image/png', bytes: 10 }
 const SHOT: WishAnswer = { kind: 'addFiles', files: [PICTURE] }
+const WAITING = {
+  name: 'shot.png',
+  detail: '10 bytes · Waiting for the computer',
+  state: { kind: 'waiting' },
+}
 const UPLOADED: UploadedChatAttachment = {
   ref: 'chats/c1/attachments/shot.png',
   filename: 'shot.png',
@@ -93,7 +98,7 @@ describe('AddSheet', () => {
 
     await vi.waitFor(() =>
       expect(shell.wishOf('add')).toMatchObject({
-        files: [{ name: 'shot.png', detail: '10 bytes · Waiting for the computer' }],
+        files: [WAITING],
         attach: { title: 'Attach 1 file', enabled: true },
       }),
     )

@@ -5,4 +5,5 @@ export interface UserItem extends ItemBase {
   text: string
   origin: 'crowbar' | 'provider' | 'harness' | 'note'
   requestId?: string
+  fullSeq?: number
 }

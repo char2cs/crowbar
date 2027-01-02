@@ -11,7 +11,6 @@ type Reader interface {
 		ctx context.Context,
 		chatID string,
 		spec ledgerrow.WindowSpec,
-		keep []string,
 	) (
 		int64,
 		error,

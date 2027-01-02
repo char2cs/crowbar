@@ -1,6 +1,7 @@
 import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
 import type { TranscriptItem } from '@/features/agent/stores/item/transcript-item'
 import { FirstTurnDivider } from '@/features/agent/transcript/first-turn-divider'
+import { OlderNotice } from '@/features/agent/transcript/older-notice'
 import type { DisplayRow } from '@/features/agent/transcript/lib/layout/display-row'
 import { compact } from '@/features/agent/transcript/lib/layout/row-places'
 import { ROW_GAP } from '@/features/agent/transcript/lib/layout/row-reach'
@@ -83,8 +84,10 @@ function VirtualRow(props: TranscriptRowsProps & { index: number; start: number 
     <div
       ref={props.virtualizer.measureElement}
       data-index={props.index}
+      data-row={id}
       style={framed(props.start, gap)}
     >
+      {props.index === 0 && <OlderNotice chatId={props.chatId} />}
       <TranscriptRow
         chatId={props.chatId}
         id={id}

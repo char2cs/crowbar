@@ -27,9 +27,18 @@ type FeedLedger interface {
 		ctx context.Context,
 		threadID string,
 		spec WindowSpec,
-		keep []string,
 	) (
 		after int64,
 		err error,
+	)
+	Earlier(
+		ctx context.Context,
+		threadID string,
+		turnIDs []string,
+		upto int64,
+		limit int,
+	) (
+		[]ledger.Row,
+		error,
 	)
 }

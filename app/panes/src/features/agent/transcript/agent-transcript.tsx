@@ -47,6 +47,7 @@ export function AgentTranscript(props: AgentTranscriptProps) {
   return (
     <ScrollFrame anchor={scroll.anchor} floor={layout.floor} released={feed.released}>
       <TranscriptStatus
+        chatId={chatId}
         status={props.status}
         empty={layout.empty}
         refusal={refusal}

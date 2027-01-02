@@ -23,6 +23,7 @@ export function applyUserMessage(fold: FeedFold, row: LedgerRow<'user_message'>)
     text,
     origin,
     requestId,
+    fullSeq: row.trimmed?.includes('text') ? row.seq : undefined,
   })
   fold.place(id, '')
   if (fold.facts.decidedAsks.length > 0) fold.set('decidedAsks', [])

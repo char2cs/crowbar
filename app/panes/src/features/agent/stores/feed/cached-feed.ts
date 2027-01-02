@@ -6,6 +6,7 @@ type Rows = Omit<
   ChatFeed,
   | 'status'
   | 'error'
+  | 'older'
   | 'epoch'
   | 'seq'
   | 'from'

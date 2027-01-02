@@ -167,14 +167,13 @@ func (m *treeMover) placeInPlace(
 	at domainfolder.Placement,
 ) error {
 	moved := thread.ID(req.ID)
-	if _, err := layout.MoveThread(moved, at, at.Order, rule.Quiet(rule.Never)); err != nil {
+	if _, err := layout.MoveThread(moved, at, at.Order); err != nil {
 		return fmt.Errorf("structure: move thread %s: %w", req.ID, err)
 	}
 	if err := m.checkDestination(layout, moved, at); err != nil {
 		return fmt.Errorf("structure: move thread %s: %w", req.ID, err)
 	}
-	withdrawn, err := m.withdraw(ctx, layout, moved, droppedBackReason)
-	if err != nil {
+	if err := m.withdraw(ctx, layout, moved, droppedBackReason); err != nil {
 		return fmt.Errorf("structure: keep thread %s: %w", req.ID, err)
 	}
 	landed, err := m.movedMeanwhile(ctx, layout, req, at)
@@ -184,11 +183,7 @@ func (m *treeMover) placeInPlace(
 	if landed {
 		return m.requestMove(ctx, layout, req, at)
 	}
-	working := m.working
-	if withdrawn != "" {
-		working = rule.Quiet(rule.Never)
-	}
-	if err := m.folders.Put(ctx, req.Space, moved, at, working); err != nil {
+	if err := m.folders.Put(ctx, req.Space, moved, at); err != nil {
 		return fmt.Errorf("structure: place thread %s: %w", req.ID, err)
 	}
 	return nil
@@ -228,7 +223,7 @@ func (m *treeMover) requestMove(
 	}
 	moved := thread.ID(req.ID)
 	if from, _ := layout.Placement(moved); from.Folder == at.Folder {
-		if _, err := m.withdraw(ctx, layout, moved, droppedBackReason); err != nil {
+		if err := m.withdraw(ctx, layout, moved, droppedBackReason); err != nil {
 			return fmt.Errorf("structure: keep thread %s: %w", req.ID, err)
 		}
 	}
@@ -258,7 +253,7 @@ func (m *treeMover) checkRequested(
 	at domainfolder.Placement,
 ) error {
 	moved := thread.ID(req.ID)
-	if _, err := layout.MoveThread(moved, at, at.Order, rule.Quiet(rule.Never)); err != nil {
+	if _, err := layout.MoveThread(moved, at, at.Order); err != nil {
 		return err
 	}
 	if err := m.checkDestination(layout, moved, at); err != nil {

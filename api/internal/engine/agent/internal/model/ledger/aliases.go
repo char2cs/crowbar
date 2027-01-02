@@ -3,6 +3,7 @@ package ledger
 import (
 	"github.com/char2cs/crowbar/api/internal/domain/chat"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger/conversation"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger/move"
 	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
 )
@@ -39,3 +40,7 @@ type (
 type Turn = chat.LedgerTurn
 
 type WindowSpec = ledgerrow.WindowSpec
+
+type PreviewCaps = ledgerrow.PreviewCaps
+
+type Trail = conversation.Trail

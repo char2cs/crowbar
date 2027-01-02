@@ -11,6 +11,7 @@ import type { TextItem } from '@/features/agent/stores/item/dialogue/text-item'
 import { MarkdownMessage } from '@/features/agent/transcript/plate/message/markdown-message'
 import { MarkdownMessageStatic } from '@/features/agent/transcript/plate/message/markdown-message-static'
 import { MessageBoundary } from '@/features/agent/transcript/rows/message-boundary'
+import { ShowFull } from '@/features/agent/transcript/rows/show-full'
 import { toast } from '@/features/window/stores/notice/toast-store'
 
 const COPY_ICON_SIZE = 12
@@ -47,15 +48,17 @@ function TurnBar({ item, effort, model }: { item: TextItem; effort?: string; mod
           {effort}
         </span>
       )}
-      <Button
-        size="icon-sm"
-        variant="ghost"
-        tooltip="Copy"
-        aria-label="Copy this message"
-        onClick={() => void copyTurn(item.text)}
-      >
-        <CopyIcon size={COPY_ICON_SIZE} className="size-3" />
-      </Button>
+      {item.fullSeq === undefined && (
+        <Button
+          size="icon-sm"
+          variant="ghost"
+          tooltip="Copy"
+          aria-label="Copy this message"
+          onClick={() => void copyTurn(item.text)}
+        >
+          <CopyIcon size={COPY_ICON_SIZE} className="size-3" />
+        </Button>
+      )}
       <WithTooltip
         content={turnTimeTitle(item.at)}
         trigger={
@@ -124,6 +127,7 @@ function TextRowBody({
             </MarkdownMessageStatic>
           )}
         </MessageBoundary>
+        <ShowFull chatId={chatId} id={item.id} fullSeq={item.fullSeq} what="message" />
         {hasActions && areActionsShown && <TurnBar item={item} effort={effort} model={model} />}
       </div>
     </article>

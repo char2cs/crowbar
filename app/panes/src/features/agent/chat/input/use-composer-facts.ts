@@ -132,7 +132,8 @@ const isPromptOrigin = (origin: string | undefined) => origin === 'crowbar' || o
 function collectPromptTexts(feed: ChatFeed): string[] {
   return feed.order.flatMap((id) => {
     const item = feed.items.get(id)
-    return item?.kind === 'user' && isPromptOrigin(item.origin) ? [item.text] : []
+    const whole = item?.kind === 'user' && item.fullSeq === undefined
+    return whole && isPromptOrigin(item.origin) ? [item.text] : []
   })
 }
 

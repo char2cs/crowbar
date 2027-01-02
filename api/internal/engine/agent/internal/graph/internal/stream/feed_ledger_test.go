@@ -21,12 +21,24 @@ func (f fixedWindow) Window(
 	context.Context,
 	string,
 	modelledger.WindowSpec,
-	[]string,
 ) (
 	int64,
 	error,
 ) {
 	return f.after, nil
+}
+
+func (f fixedWindow) Earlier(
+	context.Context,
+	string,
+	[]string,
+	int64,
+	int,
+) (
+	[]modelledger.Row,
+	error,
+) {
+	return []modelledger.Row{{Seq: f.after}}, nil
 }
 
 func TestFeedLedger_ReadsAndWindowsThroughItsThreePorts(t *testing.T) {
@@ -41,9 +53,12 @@ func TestFeedLedger_ReadsAndWindowsThroughItsThreePorts(t *testing.T) {
 	require.NoError(t, err)
 	state, err := feed.State(t.Context(), "t1")
 	require.NoError(t, err)
-	after, err := feed.Window(t.Context(), "t1", modelledger.WindowSpec{}, nil)
+	after, err := feed.Window(t.Context(), "t1", modelledger.WindowSpec{})
+	require.NoError(t, err)
+	earlier, err := feed.Earlier(t.Context(), "t1", nil, 7, 1)
 
 	require.NoError(t, err)
+	assert.Equal(t, []modelledger.Row{{Seq: 7}}, earlier)
 	assert.Len(t, page, 1)
 	assert.NotNil(t, state)
 	assert.Equal(t, int64(7), after)

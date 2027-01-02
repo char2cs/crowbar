@@ -63,6 +63,34 @@ when:
       action: home.folder.update
       args: {projectId: "${space.main.id}", folderId: "7a120000-0000-4000-8000-0000000005a1", name: spikes}
       expect: {status: 404}
+  - post:
+      action: home.thread.placement
+      args: {projectId: "${space.main.id}", id: 7a120000-0000-4000-8000-000000000502, parentId: "7a120000-0000-4000-8000-0000000005a2", order: 0}
+      expect: {status: 200}
+  - get:
+      action: home.folder.list
+      args: {projectId: "${space.main.id}"}
+      expect: {status: 200, "/threads/[thread=7a120000-0000-4000-8000-000000000502]/folderId": 7a120000-0000-4000-8000-0000000005a2}
+  - post:
+      action: home.thread.placement
+      args: {projectId: "${space.main.id}", id: 7a120000-0000-4000-8000-000000000502, parentId: "7a120000-0000-4000-8000-000000000501", order: 0}
+      expect: {status: 200}
+  - get:
+      action: home.folder.list
+      args: {projectId: "${space.main.id}"}
+      expect: {status: 200, "/threads/[thread=7a120000-0000-4000-8000-000000000502]/parentThreadId": 7a120000-0000-4000-8000-000000000501}
+  - post:
+      action: home.thread.placement
+      args: {projectId: "${space.main.id}", id: 7a120000-0000-4000-8000-000000000502, parentId: "", order: 0}
+      expect: {status: 200}
+  - get:
+      action: home.folder.list
+      args: {projectId: "${space.main.id}"}
+      expect: {status: 200, "/threads/[thread=7a120000-0000-4000-8000-000000000502]/folderId": null, "/threads/[thread=7a120000-0000-4000-8000-000000000502]/parentThreadId": null, "/threads/[thread=7a120000-0000-4000-8000-000000000502]/order": 0}
+  - get:
+      action: home.thread.get
+      args: {projectId: "${space.main.id}", id: 7a120000-0000-4000-8000-000000000502}
+      expect: {working: true, /pendingMove: null}
 then:
   - get:
       action: home.folder.list

@@ -1024,7 +1024,12 @@
     {"kind": "texts", "texts": ["src", "docs"]}
   ],
   "icons": [{"kind": "symbol", "name": "Trash"}, {"kind": "picture", "data": "iVBORw0KGgo="}],
-  "fileStates": [{"kind": "uploading", "percent": 40}, {"kind": "done"}, {"kind": "failed", "retry": true}],
+  "fileStates": [
+    {"kind": "uploading", "percent": 40},
+    {"kind": "waiting"},
+    {"kind": "done"},
+    {"kind": "failed", "retry": true}
+  ],
   "phases": ["began", "moved", "ended", "cancelled"],
   "roles": ["plain", "main", "cancel", "dangerous"],
   "ticks": ["selection", "light", "success", "refusal"],
@@ -1040,6 +1045,6 @@
   "deviceTraits": ["increasedContrast", "boldText", "reducedMotion", "hardwareKeyboard"],
   "keyboardHolders": ["gpui", "web", "sheet", "nobody"],
   "ownSymbols": [
-    "CaretDown", "CaretLeft", "CaretRight", "Check", "CircleHalfFill", "Minus", "MoonFill", "Plus", "ShareNetwork", "Sun", "X"
+    "CaretDown", "CaretLeft", "CaretRight", "Check", "CircleHalfFill", "Clock", "Minus", "MoonFill", "Plus", "ShareNetwork", "Sun", "X"
   ]
 }

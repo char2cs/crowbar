@@ -196,7 +196,7 @@ export function useHostResolved(key: HostKey): boolean {
   return useResolvedHost(key) !== null
 }
 
-export function unplacedProject(key: HostKey): string | null {
+function unplacedProject(key: HostKey): string | null {
   if (!loaded() || isHostResolved(key)) return null
   return (key.wsId !== undefined ? spaceOfKey(key.wsId) : key.projectId) ?? null
 }

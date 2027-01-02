@@ -14,19 +14,22 @@ import { chatStore } from '@/features/agent/stores/chat-store'
 import {
   applyFeedBatch,
   applyFeedFrame,
+  awaitFeed,
   dropFeed,
   failFeed,
   fillRow,
   foldsLive,
+  noteOlder,
   openFeed,
   prependRows,
+  reachedSeq,
   refoldFeed,
   showStoredFeed,
 } from '@/features/agent/stores/feed/feed-folds'
 import type { LiveFrame } from '@/features/agent/stores/feed/live-frame'
 import { PAGE_BYTES, openRows } from '@/features/agent/lib/feed-window'
 import { readOlderRows, readRow } from '@/features/agent/api/feed/chat-rows-reads'
-import { report } from '@/lib/errors/report'
+import { reportBackground } from '@/lib/errors/report'
 import type { Problem } from '@/lib/errors/problem/problem'
 import {
   forgetChatFeeds,
@@ -43,10 +46,11 @@ interface Attachment {
   hostId: string
   refs: number
   release: () => void
+  hold: () => void
   pending: LiveFrame[]
   frame: number | null
   reasked: boolean
-  widening: boolean
+  stalledAt: number | null
   paging: boolean
   cached: boolean
 }
@@ -204,7 +208,6 @@ function onFrame(chatId: string, attachment: Attachment, f: Frame) {
   const frame = live ?? feedFrameOf(attachment.hostId, f)
   if (frame) applyFeedFrame(chatId, frame)
   if (f.t !== 'synced') return
-  attachment.widening = false
   checkHead(chatId, attachment, f.seq)
   persist(chatId, attachment)
 }
@@ -215,6 +218,7 @@ function checkHead(chatId: string, attachment: Attachment, head: number | undefi
   if (aligned) {
     attachment.reasked = false
     attachment.cached = false
+    attachment.stalledAt = null
     return
   }
   if (attachment.cached) return reconcileAndAsk(chatId, attachment)
@@ -225,7 +229,6 @@ function checkHead(chatId: string, attachment: Attachment, head: number | undefi
 
 function reconcile(chatId: string, attachment: Attachment) {
   attachment.cached = false
-  attachment.widening = true
   void forgetFeed(attachment.hostId, chatId)
   refoldFeed(chatId)
 }
@@ -273,8 +276,7 @@ function forgetHost(hostId: string) {
 registerScopeKind('chat', {
   since: (hostId, chatId) => {
     const attachment = attachments.of(chatId)
-    const held = attachment?.hostId === hostId && !attachment.widening
-    return (held && chatStore.getState().feeds[chatId]?.seq) || -openWindow()
+    return (attachment?.hostId === hostId && reachedSeq(chatId)) || -openWindow()
   },
   bytes: () => PAGE_BYTES,
   epoch: changeEpoch,
@@ -295,12 +297,14 @@ export async function loadOlder(chatId: string) {
   if (!attachment || attachment.paging) return
   if (!from || !foldsLive(chatId)) return
   attachment.paging = true
+  noteOlder(chatId, undefined)
   try {
     const page = await readOlderRows(attachment.hostId, chatId, from)
     const earlier = page.more ? page.from : 0
     if (attachments.of(chatId) === attachment) prependRows(chatId, from, page.rows, earlier)
   } catch (err) {
-    report(err, { action: 'Load older messages' })
+    reportBackground(err, { action: 'Load older messages' })
+    if (attachments.of(chatId) === attachment) noteOlder(chatId, 'missing')
   } finally {
     attachment.paging = false
   }
@@ -328,10 +332,11 @@ function newAttachment(hostId: string): Attachment {
     hostId,
     refs: 0,
     release: () => {},
+    hold: () => {},
     pending: [],
     frame: null,
     reasked: false,
-    widening: false,
+    stalledAt: null,
     paging: false,
     cached: false,
   }
@@ -344,6 +349,34 @@ function refuse(chatId: string, attachment: Attachment, problem: Problem | undef
   dropFeed(chatId)
 }
 
+const isWaiting = (chatId: string) => chatStore.getState().feeds[chatId]?.status === 'connecting'
+
+function followOpening(chatId: string, attachment: Attachment) {
+  streamOpened(attachment.hostId).catch((err: unknown) => {
+    if (attachments.of(chatId) !== attachment) return
+    failFeed(chatId, streamFailureWords(attachment.hostId, err))
+  })
+}
+
+function answerCut(chatId: string, attachment: Attachment) {
+  if (!isWaiting(chatId)) return
+  const reached = reachedSeq(chatId)
+  if (reached === attachment.stalledAt) return failFeed(chatId)
+  attachment.stalledAt = reached
+  followOpening(chatId, attachment)
+}
+
+export function retryFeed(chatId: string) {
+  const attachment = attachments.of(chatId)
+  if (!attachment) return
+  if (attachment.reasked) refoldFeed(chatId)
+  attachment.reasked = false
+  attachment.stalledAt = null
+  awaitFeed(chatId)
+  attachment.hold()
+  followOpening(chatId, attachment)
+}
+
 function startAttachment(hostId: string, chatId: string, fresh: Attachment) {
   const scope = scopeOf(chatId)
   const keptOn = kept.release(chatId)
@@ -352,6 +385,7 @@ function startAttachment(hostId: string, chatId: string, fresh: Attachment) {
   openFeed(chatId)
   const stopWatch = watchScope(hostId, scope, {
     refused: (problem) => refuse(chatId, fresh, problem),
+    failed: () => answerCut(chatId, fresh),
   })
   let letGo = () => {}
   fresh.release = () => {
@@ -359,17 +393,18 @@ function startAttachment(hostId: string, chatId: string, fresh: Attachment) {
     letGo()
   }
   const hold = () => {
-    if (attachments.of(chatId) === fresh) letGo = holdScope(hostId, scope)
+    if (attachments.of(chatId) !== fresh) return
+    letGo()
+    letGo = holdScope(hostId, scope)
   }
+  fresh.hold = hold
   const holdAfterStored = (stored: ChatFeed | undefined) => {
     showStored(chatId, fresh, stored)
     hold()
   }
   if (!unseen) hold()
   if (unseen) void loadFeed(hostId, chatId).then(holdAfterStored)
-  streamOpened(hostId).catch((err: unknown) => {
-    if (attachments.of(chatId) === fresh) failFeed(chatId, streamFailureWords(hostId, err))
-  })
+  followOpening(chatId, fresh)
 }
 
 function openAttachment(hostId: string, chatId: string): Attachment {

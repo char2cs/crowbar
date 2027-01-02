@@ -26,17 +26,12 @@ func (f *feed) Rows(
 		return frame.RowsPage{}, err
 	}
 	bytes = min(max(bytes, 1), MaxPageBytes)
-	spec := frame.WindowSpec{Bytes: bytes, Upto: before, PreviewCap: previewBytes}
-	from, err := f.ledger.Window(ctx, threadID, spec, nil)
+	spec := frame.WindowSpec{Bytes: bytes, Upto: before, Preview: capsOf(bytes)}
+	from, err := f.ledger.Window(ctx, threadID, spec)
 	if err != nil {
 		return frame.RowsPage{}, fmt.Errorf("rows: %s: %w", threadID, err)
 	}
-	page = frame.RowsPage{Rows: []ledger.Row{}, From: from}
-	err = f.replay(ctx, threadID, from, before, previewBytes, func(row ledger.Row) bool {
-		page.Rows = append(page.Rows, row)
-		return true
-	})
-	return page, err
+	return f.page(ctx, threadID, from, spec, ledger.State{}.OpenTrail())
 }
 
 func (f *feed) Row(

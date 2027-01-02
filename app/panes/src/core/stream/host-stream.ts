@@ -14,6 +14,9 @@ type SignalFrame = Extract<Frame, { t: 'signal' }>
 const SPACES = 'spaces'
 const OPERATIONS = 'operations'
 const HOST_SCOPES = [SPACES, OPERATIONS]
+const SPACE = 'space'
+const LIST_KINDS = [SPACES, SPACE]
+const STALLED_AFTER = 2
 const SUB = 'sub'
 const UNSUB = 'unsub'
 
@@ -44,6 +47,7 @@ export class HostStream {
   private readonly current = new Set<string>()
   private readonly awaiting = new Set<string>()
   private readonly failures = new Map<string, number>()
+  private readonly failureListeners = new Set<() => void>()
   private ready = false
   private stopSocket: (() => void) | null = null
   epoch: string | undefined
@@ -58,9 +62,10 @@ export class HostStream {
   start(): void {
     if (this.stopSocket) return
     const stopDrops = wsManager.onDrop(this.endpoint, () => {
+      const unanswered = [...this.holds.keys()].filter((scope) => !this.current.has(scope))
       this.ready = false
       this.current.clear()
-      for (const scope of [...this.awaiting]) this.snapshotFailed(scope)
+      for (const scope of unanswered) this.snapshotFailed(scope)
     })
     const stop = wsManager.subscribe(this.endpoint, (raw) => this.onMessage(raw))
     const letGo = HOST_SCOPES.map((scope) => this.hold(scope))
@@ -147,11 +152,23 @@ export class HostStream {
     })
   }
 
+  isListStalled(): boolean {
+    return [...this.failures].some(
+      ([scope, times]) => LIST_KINDS.includes(kindOf(scope)) && times >= STALLED_AFTER,
+    )
+  }
+
+  onFailure(listener: () => void): () => void {
+    this.failureListeners.add(listener)
+    return () => void this.failureListeners.delete(listener)
+  }
+
   private snapshotFailed(scope: string): void {
     this.awaiting.delete(scope)
     const times = (this.failures.get(scope) ?? 0) + 1
     this.failures.set(scope, times)
     for (const w of [...(this.watches.get(scope) ?? [])]) w.failed?.(times)
+    for (const listener of [...this.failureListeners]) listener()
   }
 
   private dropScope(scope: string, why: unknown, problem?: Problem): void {
@@ -205,7 +222,7 @@ export class HostStream {
   private askAgain(scope: string, err: unknown): void {
     reportBackground(err, { action: `Stream ${scope}` })
     if (this.awaiting.has(scope)) this.snapshotFailed(scope)
-    if ((this.failures.get(scope) ?? 0) < 2) this.resubscribe(scope)
+    if ((this.failures.get(scope) ?? 0) < STALLED_AFTER) this.resubscribe(scope)
   }
 
   private onBadFrame(err: unknown): void {
