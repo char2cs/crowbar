@@ -1,8 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { moveRow } from '@/features/window/row-commands/row-move'
 import { spaceRows } from '@/features/window/space-rows/space-rows'
+import { treeDropTargets } from '@/components/sidebar/drop/tree-drop-targets'
+import { treeLocks } from '@/features/window/row-commands/row-intents'
+import { spaceTree } from '@/core/entities/sidebar/tree/space-tree'
 import { entityStore } from '@/core/entities/entity/entity-store'
 import type { TreeRow } from '@/core/entities/sidebar/tree/tree-row'
+import type { Folder } from '@/core/entities/wire/folder'
 import { folderRecord, threadRecord } from '@/__tests__/__fixtures__/entities/space-entities'
 import { putEntities, resetEntities } from '@/__tests__/__fixtures__/entities/sidebar-entities'
 
@@ -121,5 +125,103 @@ describe('moveRow', () => {
 
     expect(entityStore.getState().byKind.thread).toEqual(before.thread)
     expect(entityStore.getState().byKind.folder).toEqual(before.folder)
+  })
+})
+
+const git = (id: string, over: Partial<Folder>) => folderRecord({ id, owner: 'git', ...over })
+
+const branches = (worktree: Partial<Folder> = {}) => {
+  resetEntities()
+  const style = { label: 'Dev', titleFrom: 'label' }
+  putEntities('folder', [
+    git('dev', { forThread: 'lead', style }),
+    git('wt', { parentId: 'dev', forThread: 'owner', ...worktree }),
+    git('wt2', { parentId: 'dev', forThread: 'peer', order: 1 }),
+    folderRecord({ id: 'notes', parentId: 'dev', order: 2 }),
+  ])
+  putEntities('thread', [
+    threadRecord({ thread: 'lead', folderId: 'dev' }),
+    threadRecord({ thread: 'owner', folderId: 'wt', parentThreadId: worktree.parentThreadId }),
+    threadRecord({ thread: 'peer', folderId: 'wt2' }),
+    threadRecord({ thread: 'plain', folderId: 'dev', order: 3 }),
+  ])
+}
+
+const drawn = () => {
+  const { byKind } = entityStore.getState()
+  const folders = Object.values(byKind.folder).map((held) => held.data)
+  const threads = Object.values(byKind.thread).map((held) => held.data)
+  return spaceRows({
+    spaceId: 's1',
+    hostId: 'local',
+    tree: spaceTree(folders, threads, []),
+    folders: byKind.folder,
+    threads: byKind.thread,
+    decorations: undefined,
+    operations: {},
+  })
+}
+
+const parentOf = (id: string) => drawn().rows.find((row) => row.id === id)?.parentId
+
+const folder = (id: string) => entityStore.getState().byKind.folder[id]!.data
+
+const sent = () => {
+  const [, init] = daemon.apiFetch.mock.calls[0] as [string, RequestInit]
+  return JSON.parse(init.body as string) as { parentId?: string; order: number }
+}
+
+const under = { parentThreadId: 'plain' }
+
+describe('a dropped worktree row', () => {
+  it.each([
+    ['a plain thread', {}, 'plain', 'plain', ['dev', 'plain']],
+    ['a worktree thread', {}, 'peer', 'peer', ['wt2', 'peer']],
+    ['a labelled branch row', under, 'lead', 'dev', ['dev', undefined]],
+    ['a folder', under, 'notes', 'notes', ['notes', undefined]],
+  ] as const)('onto %s names it and is drawn there at once', async (_, from, over, to, filed) => {
+    branches(from)
+
+    const moving = moveRow(space, drawn(), { subjectId: 'owner', targetId: over, mode: 'into' })
+
+    expect(parentOf('owner')).toBe(over)
+    expect([folder('wt').parentId, folder('wt').parentThreadId]).toEqual(filed)
+    await moving
+    expect(sent().parentId).toBe(to)
+    expect(parentOf('owner')).toBe(over)
+  })
+
+  it('goes back when the daemon refuses it', async () => {
+    branches()
+    daemon.apiFetch.mockRejectedValueOnce(new Error('no'))
+
+    await moveRow(space, drawn(), { subjectId: 'owner', targetId: 'plain', mode: 'into' })
+
+    expect(parentOf('owner')).toBe('lead')
+    expect(folder('wt').parentThreadId).toBeUndefined()
+  })
+
+  it('reordered below a thread stays below it and names no parent', async () => {
+    branches(under)
+    putEntities('folder', [
+      git('gone', { parentId: 'dev', detached: true, order: 7 }),
+      git('wt2', { parentId: 'gone', forThread: 'peer', parentThreadId: 'plain', order: 1 }),
+    ])
+
+    await moveRow(space, drawn(), { subjectId: 'owner', targetId: 'peer', mode: 'after' })
+
+    expect(sent()).toEqual({ order: 1 })
+    expect(parentOf('owner')).toBe('plain')
+    expect(folder('wt')).toMatchObject({ parentId: 'dev', parentThreadId: 'plain', order: 1 })
+    expect([folder('wt2').order, folder('gone').order]).toEqual([0, 7])
+  })
+
+  it('is not offered to its parent thread as a place to move into', () => {
+    branches(under)
+    const held = drawn()
+
+    const offered = treeDropTargets(held.rows, 'plain', treeLocks(held))!
+
+    expect(offered.targets.owner!.modes).toEqual({ before: false, after: false, into: false })
   })
 })

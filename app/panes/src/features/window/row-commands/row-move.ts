@@ -1,3 +1,4 @@
+import type { SidebarRow } from '@/components/sidebar/sidebar-row'
 import { dropSlot } from '@/components/sidebar/drop/tree-drop-targets'
 import { entityOf, entityStore, patchEntities } from '@/core/entities/entity/entity-store'
 import type { Folder } from '@/core/entities/wire/folder'
@@ -11,6 +12,7 @@ import type { HostedSpace } from '@/core/entities/hosted-space'
 import { report } from '@/lib/errors/report'
 
 const FOLDER = 'folder'
+const THREAD = 'thread'
 
 type Slot = NonNullable<ReturnType<typeof dropSlot>>
 type Facts = SpaceRows['facts']
@@ -20,6 +22,7 @@ interface Moved {
   facts: Facts
   movedId: string
   slot: Slot
+  into: SidebarRow | undefined
 }
 
 interface Patches {
@@ -33,29 +36,47 @@ function threadParent(containerId: string | null, container: RowFacts | undefine
   return { parentThreadId: undefined, folderId: containerId }
 }
 
+function folderTarget({ facts, slot: { parentId }, into }: Moved): string {
+  if (!parentId) return ''
+  if (into?.kind === 'chat') return parentId
+  return facts.get(parentId)?.folder?.id ?? parentId
+}
+
+function folderParent(moved: Moved): Partial<Folder> {
+  const { facts, slot, into } = moved
+  if (slot.parentId === slot.from) return {}
+  if (into?.kind !== 'chat') return { parentId: folderTarget(moved), parentThreadId: undefined }
+  const worktree = facts.get(into.id)?.folder?.id
+  return { parentThreadId: into.id, ...(worktree && { parentId: worktree }) }
+}
+
 function patchRow(
   patches: Patches,
   hostId: string,
-  { facts, movedId, slot: { parentId } }: Moved,
+  moved: Moved,
   [id, order]: [string, number],
 ): void {
+  const { facts, movedId, slot } = moved
   const held = facts.get(id)
   const folderId = held?.folder?.id ?? entityOf(entityStore.getState(), FOLDER, hostId, id)?.id
-  const moved = id === movedId
-  const container = parentId ? facts.get(parentId) : undefined
+  const isMoved = id === movedId
   if (folderId) {
-    const under = { parentId: container?.folder?.id ?? parentId ?? '' }
-    patches.folders[entityKey(hostId, folderId)] = { order, ...(moved && under) }
+    const under = isMoved && folderParent(moved)
+    patches.folders[entityKey(hostId, folderId)] = { order, ...under }
     return
   }
-  const under = threadParent(parentId, container)
-  patches.threads[entityKey(hostId, id)] = { order, ...(moved && under) }
+  const container = slot.parentId ? facts.get(slot.parentId) : undefined
+  const under = isMoved && threadParent(slot.parentId, container)
+  patches.threads[entityKey(hostId, id)] = { order, ...under }
 }
 
 function holderOf(hostId: string, id: string, held: RowFacts | undefined): string {
   const s = entityStore.getState()
-  const thread = entityOf(s, 'thread', hostId, id)
-  let parent = held?.folder?.parentId ?? (thread?.parentThreadId ? undefined : thread?.folderId)
+  const thread = entityOf(s, THREAD, hostId, id)
+  const above = held?.folder ? held.folder.parentThreadId : thread?.parentThreadId
+  const underThread = above && entityOf(s, THREAD, hostId, above)
+  const filedIn = held?.folder ? held.folder.parentId : thread?.folderId
+  let parent = underThread ? undefined : filedIn
   let holder = id
   while (parent) {
     const folder = entityOf(s, FOLDER, hostId, parent)
@@ -72,7 +93,7 @@ function shownAtOnce({ hostId }: SpaceRef, moved: Moved): () => void {
     id === moved.movedId ? id : holderOf(hostId, id, moved.facts.get(id)),
   )
   ;[...new Set(held)].forEach((id, order) => patchRow(patches, hostId, moved, [id, order]))
-  const undo = [patchEntities(FOLDER, patches.folders), patchEntities('thread', patches.threads)]
+  const undo = [patchEntities(FOLDER, patches.folders), patchEntities(THREAD, patches.threads)]
   return () => undo.forEach((restore) => restore())
 }
 
@@ -82,15 +103,15 @@ function waitsForTurn(rows: SpaceRows['rows'], { facts, movedId }: Moved): boole
   return !facts.get(movedId)?.folder && rows.some((row) => row.id === movedId && row.working)
 }
 
-function send(space: SpaceRef, { facts, movedId, slot }: Moved): Promise<unknown> {
+function send(space: SpaceRef, moved: Moved): Promise<unknown> {
+  const { facts, movedId, slot } = moved
   const { parentId, from, index } = slot
   const folder = facts.get(movedId)?.folder
   if (!folder) {
     const move = { parentId: parentId ?? '', index, requestId: crypto.randomUUID() }
     return setChatPlacement(space.id, movedId, move)
   }
-  const container = parentId ? (facts.get(parentId)?.folder?.id ?? parentId) : ''
-  const change = { order: index, ...(parentId !== from && { parentId: container }) }
+  const change = { order: index, ...(parentId !== from && { parentId: folderTarget(moved) }) }
   return patchFolder(space, folder.id, change)
 }
 
@@ -102,7 +123,8 @@ export async function moveRow(
   const settled = rows.filter((row) => facts.get(row.id)?.ready)
   const slot = dropSlot(settled, drop)
   if (!slot) return
-  const moved = { facts, movedId: drop.subjectId, slot }
+  const into = settled.find((row) => row.id === slot.parentId)
+  const moved = { facts, movedId: drop.subjectId, slot, into }
   const undo = waitsForTurn(rows, moved) ? stays : shownAtOnce(space, moved)
   try {
     await send(space, moved)

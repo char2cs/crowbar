@@ -21,7 +21,7 @@ function folderNode(folder: Folder): Node {
     working: folder.state.kind === 'busy',
     failure: failed ? folder.state.reason : undefined,
   }
-  return { parents: [folder.parentId], row }
+  return { parents: [folder.parentThreadId, folder.parentId], row }
 }
 
 type ChatFields = Pick<TreeRow, 'id' | 'order' | 'createdAt' | 'label' | 'working' | 'failure'>

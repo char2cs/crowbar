@@ -43,10 +43,7 @@ fn parent_of(
     let exists = |id: &str| {
         (!id.is_empty() && id != item.id && by_id.contains_key(id)).then(|| id.to_owned())
     };
-    match item.kind {
-        ItemKind::Folder | ItemKind::Owned => exists(&item.filed),
-        ItemKind::Chat => exists(&item.filed).or_else(|| exists(&item.ground)),
-    }
+    exists(&item.filed).or_else(|| exists(&item.ground))
 }
 
 fn ancestry(
@@ -225,7 +222,7 @@ mod tests {
         &'static [&'static str],
     );
 
-    const CASES: [Scenario; 6] = [
+    const CASES: [Scenario; 7] = [
         (
             "chats sit under their parent or their folder",
             &[
@@ -242,6 +239,17 @@ mod tests {
             &[spec("f", Folder, ("", "")), spec("w", Owned, ("f", ""))],
             None,
             &["f[w[]]"],
+        ),
+        (
+            "an owned folder sits under its parent thread, else under its folder",
+            &[
+                spec("f", Folder, ("", "")),
+                spec("thread", Chat, ("f", "")),
+                spec("under", Owned, ("thread", "f")),
+                spec("filed", Owned, ("missing", "f")),
+            ],
+            None,
+            &["f[filed[],thread[under[]]]"],
         ),
         (
             "a cycle roots its members",

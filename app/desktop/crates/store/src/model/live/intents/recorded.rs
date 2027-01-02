@@ -1,3 +1,5 @@
+use std::collections::HashSet;
+
 use crate::model::live::held::{
     Entities, FolderRecord, FolderStateKind, OperationRecord, OperationState, ThreadRecord,
 };
@@ -74,7 +76,7 @@ fn thread_is_at(
     thread: &ThreadRecord,
     placing: &Placing,
 ) -> bool {
-    let level = (thread.space_id.as_str(), parent_of(thread));
+    let level = (thread.space_id.as_str(), parent_of(store, thread));
     level.1 == placing.parent && rows_before(store, level, thread.order) == placing.index
 }
 
@@ -83,13 +85,18 @@ fn folder_is_at(
     folder: &FolderRecord,
     placing: &Placing,
 ) -> bool {
-    let level = (folder.space_id.as_str(), folder.parent_id.as_str());
+    let level = (folder.space_id.as_str(), folder.row_parent(store));
     level.1 == placing.parent && rows_before(store, level, folder.order) == placing.index
 }
 
-fn parent_of(thread: &ThreadRecord) -> &str {
-    let filed = Some(&thread.parent_thread_id).filter(|parent| !parent.is_empty());
-    filed.unwrap_or(&thread.folder_id)
+fn parent_of<'a>(
+    store: &Entities,
+    thread: &'a ThreadRecord,
+) -> &'a str {
+    if store.threads.get(&thread.parent_thread_id).is_some() {
+        return &thread.parent_thread_id;
+    }
+    &thread.folder_id
 }
 
 fn rows_before(
@@ -97,15 +104,22 @@ fn rows_before(
     level: (&str, &str),
     order: i64,
 ) -> usize {
+    let folded: HashSet<&str> = store
+        .folders
+        .values()
+        .filter(|folder| !folder.detached)
+        .map(|folder| folder.for_thread.as_str())
+        .collect();
     let threads = store
         .threads
         .values()
-        .filter(|thread| (thread.space_id.as_str(), parent_of(thread)) == level)
+        .filter(|thread| !folded.contains(thread.thread.as_str()))
+        .filter(|thread| (thread.space_id.as_str(), parent_of(store, thread)) == level)
         .map(|thread| thread.order);
     let folders = store
         .folders
         .values()
-        .filter(|folder| (folder.space_id.as_str(), folder.parent_id.as_str()) == level)
+        .filter(|folder| (folder.space_id.as_str(), folder.row_parent(store)) == level)
         .map(|folder| folder.order);
     threads
         .chain(folders)
@@ -236,13 +250,28 @@ mod tests {
                 r#"{"thread":"c","folderId":"f","parentThreadId":"t"}"#,
             ),
             ("folder", "f", r#"{"id":"f","parentId":"r","order":7}"#),
+            (
+                "folder",
+                "w",
+                r#"{"id":"w","parentId":"r","parentThreadId":"t","forThread":"kid","order":2}"#,
+            ),
+            (
+                "thread",
+                "kid",
+                r#"{"thread":"kid","folderId":"w","parentThreadId":"t"}"#,
+            ),
+            (
+                "folder",
+                "v",
+                r#"{"id":"v","parentId":"h","parentThreadId":"missing"}"#,
+            ),
         ])
     }
 
     fn placed_intent((id, parent, index): Placed) -> Intent {
         let (id, placing) = (id.to_owned(), placing(parent, index));
         match id.as_str() {
-            "f" | "g" => Intent::FolderPlaced {
+            "f" | "g" | "v" | "w" => Intent::FolderPlaced {
                 folder: id,
                 placing,
             },
@@ -255,7 +284,7 @@ mod tests {
 
     type Placed = (&'static str, &'static str, usize);
 
-    const CASES: [(Placed, bool); 9] = [
+    const CASES: [(Placed, bool); 12] = [
         (("t", "f", 1), true),
         (("t", "f", 0), false),
         (("t", "g", 1), false),
@@ -265,6 +294,9 @@ mod tests {
         (("g", "f", 3), false),
         (("f", "r", 0), true),
         (("f", "", 0), false),
+        (("w", "t", 1), true),
+        (("w", "r", 0), false),
+        (("v", "h", 0), true),
     ];
 
     #[test]

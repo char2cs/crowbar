@@ -11,6 +11,7 @@ export interface Folder {
   id: string
   spaceId: string
   parentId?: string
+  parentThreadId?: string
   order: number
   owner: string
   ownerKey?: string

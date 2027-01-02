@@ -83,13 +83,14 @@ fn items_of(
 }
 
 fn folder_item(folder: &FolderRecord) -> Item {
+    let (filed, ground) = filed_under(&folder.parent_thread_id, &folder.parent_id);
     Item {
         id: folder.id.clone(),
         kind: kind_of(folder),
         order: folder.order,
         created: String::new(),
-        filed: folder.parent_id.clone(),
-        ground: String::new(),
+        filed,
+        ground,
     }
 }
 
@@ -101,7 +102,7 @@ fn kind_of(folder: &FolderRecord) -> ItemKind {
 }
 
 fn thread_item(thread: &ThreadRecord) -> Item {
-    let (filed, ground) = filed_under(thread);
+    let (filed, ground) = filed_under(&thread.parent_thread_id, &thread.folder_id);
     Item {
         id: thread.thread.clone(),
         kind: ItemKind::Chat,
@@ -112,11 +113,14 @@ fn thread_item(thread: &ThreadRecord) -> Item {
     }
 }
 
-fn filed_under(thread: &ThreadRecord) -> (String, String) {
-    if thread.parent_thread_id.is_empty() {
-        return (thread.folder_id.clone(), String::new());
+fn filed_under(
+    parent_thread: &str,
+    folder: &str,
+) -> (String, String) {
+    if parent_thread.is_empty() {
+        return (folder.to_owned(), String::new());
     }
-    (thread.parent_thread_id.clone(), thread.folder_id.clone())
+    (parent_thread.to_owned(), folder.to_owned())
 }
 
 fn pending_item(row: &PendingRow) -> Item {
@@ -327,6 +331,38 @@ mod tests {
         plus([thread_row(json!({"thread": "far", "spaceId": "q"}))])
     }
 
+    fn git_folder(
+        (id, thread): (&str, &str),
+        (parent, order): (&str, i64),
+    ) -> [Frame; 2] {
+        let folder = json!({"id": id, "spaceId": "p", "parentId": "repo", "order": order,
+            "parentThreadId": parent, "forThread": thread});
+        let held = json!({"thread": thread, "folderId": id, "parentThreadId": parent,
+            "title": thread});
+        [tree_row("folder", id, folder), thread_row(held)]
+    }
+
+    fn a_git_thread_below_a_plain_thread_frames() -> Vec<Frame> {
+        let above = thread_row(json!({"thread": "plain", "folderId": "repo", "title": "Plain"}));
+        let below = thread_row(
+            json!({"thread": "note", "folderId": "sub", "parentThreadId": "kid", "title": "note"}),
+        );
+        let beside = thread_row(json!({"thread": "later", "folderId": "repo",
+            "parentThreadId": "plain", "order": 1, "title": "later"}));
+        let git = git_folder(("sub", "kid"), ("plain", 0));
+        plus([above, below, beside].into_iter().chain(git))
+    }
+
+    fn a_git_thread_below_an_unknown_thread_frames() -> Vec<Frame> {
+        plus(git_folder(("sub", "kid"), ("missing", 1)))
+    }
+
+    fn git_threads_below_a_worktree_and_a_branch_thread_frames() -> Vec<Frame> {
+        let inner = git_folder(("sub", "kid"), ("owner", 0));
+        let branch = git_folder(("side", "fork"), ("main", 1));
+        plus(inner.into_iter().chain(branch))
+    }
+
     type Scenario = (
         &'static str,
         fn() -> Vec<Frame>,
@@ -364,8 +400,36 @@ mod tests {
     ];
     const PENDING: [Line<'static>; 1] = [("new", RowKind::Chat, 0, "New thread")];
     const FAR: [Line<'static>; 1] = [("far", RowKind::Chat, 0, UNTITLED_CHAT)];
+    const BELOW_A_THREAD: [Line<'static>; 9] = [
+        ("main", RowKind::Folder, 0, "crowbar"),
+        ("owner", RowKind::Chat, 1, "Fix it"),
+        ("talk", RowKind::Chat, 2, "Idea"),
+        ("plain", RowKind::Chat, 1, "Plain"),
+        ("kid", RowKind::Chat, 2, "kid"),
+        ("note", RowKind::Chat, 3, "note"),
+        ("later", RowKind::Chat, 2, "later"),
+        ("notes", RowKind::Folder, 0, "Notes"),
+        ("loose", RowKind::Chat, 0, UNTITLED_CHAT),
+    ];
+    const BELOW_UNKNOWN: [Line<'static>; 6] = [
+        ("main", RowKind::Folder, 0, "crowbar"),
+        ("owner", RowKind::Chat, 1, "Fix it"),
+        ("talk", RowKind::Chat, 2, "Idea"),
+        ("kid", RowKind::Chat, 1, "kid"),
+        ("notes", RowKind::Folder, 0, "Notes"),
+        ("loose", RowKind::Chat, 0, UNTITLED_CHAT),
+    ];
+    const BELOW_OWN_THREADS: [Line<'static>; 7] = [
+        ("main", RowKind::Folder, 0, "crowbar"),
+        ("owner", RowKind::Chat, 1, "Fix it"),
+        ("kid", RowKind::Chat, 2, "kid"),
+        ("talk", RowKind::Chat, 2, "Idea"),
+        ("fork", RowKind::Chat, 1, "fork"),
+        ("notes", RowKind::Folder, 0, "Notes"),
+        ("loose", RowKind::Chat, 0, UNTITLED_CHAT),
+    ];
 
-    const CASES: [Scenario; 6] = [
+    const CASES: [Scenario; 9] = [
         (
             "owned folders and their threads draw as one row",
             worktree_and_threads,
@@ -401,6 +465,24 @@ mod tests {
             another_space_frames,
             ("q", Vec::new),
             &FAR,
+        ),
+        (
+            "a git thread draws below its parent thread with its own threads below it",
+            a_git_thread_below_a_plain_thread_frames,
+            ("p", Vec::new),
+            &BELOW_A_THREAD,
+        ),
+        (
+            "a git thread with an unknown parent thread draws in its folder",
+            a_git_thread_below_an_unknown_thread_frames,
+            ("p", Vec::new),
+            &BELOW_UNKNOWN,
+        ),
+        (
+            "a git thread draws below a worktree thread and below a branch row's thread",
+            git_threads_below_a_worktree_and_a_branch_thread_frames,
+            ("p", Vec::new),
+            &BELOW_OWN_THREADS,
         ),
     ];
 
