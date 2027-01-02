@@ -8,7 +8,7 @@ use std::ops::Range;
 use std::rc::Rc;
 use std::time::Instant;
 
-use gpui::{AnyElement, App, Context, IntoElement, ParentElement, Styled, div, px};
+use gpui::{AnyElement, App, Context, Div, IntoElement, ParentElement, Styled, div, px};
 use sidebar::{Editing, Nesting, Presence, Row, VisibleRow};
 
 use ui::Theme;
@@ -25,7 +25,7 @@ use pass::{Layout, Pass};
 fn pitched(
     element: AnyElement,
     pitch: f32,
-) -> AnyElement {
+) -> Div {
     div()
         .flex()
         .flex_col()
@@ -33,6 +33,17 @@ fn pitched(
         .w_full()
         .h(px(pitch))
         .child(element)
+}
+
+fn shifted(
+    line: Div,
+    (steps, share): (f32, f32),
+    height: f32,
+) -> AnyElement {
+    let moved = div().ml(px(steps * INDENT_STEP)).child(line);
+    pitched(moved.into_any_element(), height * share)
+        .overflow_hidden()
+        .opacity(share)
         .into_any_element()
 }
 
@@ -123,13 +134,20 @@ impl Sidebar {
         let unfolded = share.unwrap_or_else(|| resting_share(visible.expansion));
         let fold = self.lists.folds.moves(&row.id, time).then_some(unfolded);
         let height = pass.pitch + reason_height(lines, pass.fit.ui_scale);
+        let moves = &pass.frame.moves;
+        let moved = (!moves.is_empty()).then(|| (moves.steps_of(&row), moves.share_of(&row.id)));
+        let depth = row.depth;
+        let line = pitched(
+            self.row_element((row, visible, unfolded, lines), time.0, pass.layout),
+            height,
+        );
         FoldLine {
-            depth: row.depth,
+            depth,
             fold,
-            element: pitched(
-                self.row_element((row, visible, unfolded, lines), time.0, pass.layout),
-                height,
-            ),
+            element: match moved {
+                Some(moved) => shifted(line, moved, height),
+                None => line.into_any_element(),
+            },
         }
     }
 

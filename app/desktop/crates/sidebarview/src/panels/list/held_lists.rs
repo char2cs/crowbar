@@ -5,12 +5,13 @@ use sidebar::RowId;
 
 use crate::chrome::Rotation;
 
-use crate::panels::{FileList, Folds, ReasonLines, ShownCache};
+use crate::panels::{FileList, Folds, ReasonLines, Shifts, ShownCache};
 
 pub(crate) struct HeldLists {
     pub(crate) rotation: Rotation,
     pub(crate) files: Option<Rc<FileList>>,
     pub(crate) folds: Folds,
+    pub(crate) shifts: Shifts,
     pub(crate) revealing: Option<RowId>,
     pub(crate) shown: ShownCache,
     pub(crate) reasons: RefCell<ReasonLines>,
@@ -22,6 +23,7 @@ impl HeldLists {
             rotation,
             files: None,
             folds: Folds::default(),
+            shifts: Shifts::default(),
             revealing: None,
             shown: ShownCache::default(),
             reasons: RefCell::default(),

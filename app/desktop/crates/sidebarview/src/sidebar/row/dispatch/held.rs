@@ -13,7 +13,7 @@ impl Sidebar {
         let Some((tree, row)) = self.listed_row_anywhere(id) else {
             return;
         };
-        let held = tree.subtree(id);
+        let held = tree.taken_by(id, Some(run));
         self.tree.request_removal_run(&row, run, self.clock.now());
         self.schedule_removals(cx);
         cx.emit(crate::Event::Held(held));
@@ -23,12 +23,13 @@ impl Sidebar {
     pub fn hold_for_modal(
         &mut self,
         id: &RowId,
+        run: &Command,
         cx: &mut Context<'_, Self>,
     ) {
         let Some((_, row)) = self.listed_row_anywhere(id) else {
             return;
         };
-        self.tree.await_removal_modal(&row, self.clock.now());
+        self.tree.await_removal_modal(&row, run, self.clock.now());
         cx.notify();
     }
 
@@ -105,6 +106,37 @@ mod tests {
     }
 
     #[gpui::test]
+    fn a_held_item_names_only_the_rows_its_extension_removes(cx: &mut TestAppContext) {
+        let (recorder, sidebar, cx) = open(cx, DemoShell::rich());
+        let discard =
+            r#"[{"id":"git.discard","extension":"git","placement":"menu","on":"always"}]"#;
+        let offered = |id: &str, depth: u8| Row {
+            actions: slotview::Action::read_all(discard).expect("the declared item"),
+            ..git_thread(id, depth)
+        };
+        let listed = vec![
+            offered("far", 0),
+            Row::new("talk", RowKind::Chat, 1, "Talk"),
+            offered("below", 1),
+            git_thread("locked", 1),
+            Row::new("mine", RowKind::Folder, 1, "Mine"),
+        ];
+        recorder.fill("website", listed);
+        let held = Rc::new(std::cell::RefCell::new(Vec::new()));
+        let seen = Rc::clone(&held);
+        let record = move |_, event: &crate::Event, _: &mut gpui::App| {
+            seen.borrow_mut().push(event.clone());
+        };
+        let _subscription = cx.update(|_, cx| cx.subscribe(&sidebar, record));
+        sidebar.update(cx, |this, cx| {
+            this.data_changed(cx);
+            this.hold_then(&RowId::from("far"), &run_item(), cx);
+        });
+        let gone = ["far", "talk", "below"].map(RowId::from).to_vec();
+        assert_eq!(*held.borrow(), [crate::Event::Held(gone)]);
+    }
+
+    #[gpui::test]
     fn an_item_of_a_row_in_another_space_is_held_and_run(cx: &mut TestAppContext) {
         let (recorder, sidebar, cx) = open(cx, DemoShell::rich());
         recorder.fill("website", vec![Row::new("far", RowKind::Chat, 0, "Far")]);
@@ -117,7 +149,7 @@ mod tests {
         assert_eq!(held, Some(run_item()));
         sidebar.update(cx, |this, cx| {
             this.restore_held(&far, cx);
-            this.hold_for_modal(&far, cx);
+            this.hold_for_modal(&far, &run_item(), cx);
         });
         let waiting = sidebar.read_with(cx, |this, _| {
             let tray = this.tree.removals().tray();
@@ -152,7 +184,7 @@ mod tests {
     ) {
         let (_, sidebar, cx) = open(cx, DemoShell::reference());
         let chat = RowId::from("chat");
-        sidebar.update(cx, |this, cx| this.hold_for_modal(&chat, cx));
+        sidebar.update(cx, |this, cx| this.hold_for_modal(&chat, &run_item(), cx));
         assert_eq!(deadline(&sidebar, cx), Some(Deadline::AwaitsConfirmation));
         sidebar.update(cx, |this, cx| this.hide_held(&chat, cx));
         assert_eq!(deadline(&sidebar, cx), Some(Deadline::Committed));

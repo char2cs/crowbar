@@ -35,6 +35,7 @@ pub struct Row {
     pub owner_off: Option<String>,
     pub owned_root: bool,
     pub place: Place,
+    pub filed_in: Option<RowId>,
     pub path: Option<String>,
     pub actions: Vec<Action>,
 }
@@ -67,6 +68,7 @@ impl Row {
             owner_off: None,
             owned_root: false,
             place: Place::Held,
+            filed_in: None,
             path: None,
             actions: Vec::new(),
         }
@@ -103,6 +105,19 @@ impl Row {
     pub fn stays_put(&self) -> bool {
         let is_folder_drawn = self.is_container() || self.owner.is_some();
         is_folder_drawn && self.owner_off.is_some()
+    }
+
+    pub(crate) fn is_plain_thread(&self) -> bool {
+        self.kind == RowKind::Chat && self.owner.is_none()
+    }
+
+    pub(crate) fn offers(
+        &self,
+        (extension, action): (&str, &str),
+    ) -> bool {
+        self.actions
+            .iter()
+            .any(|offered| offered.extension == extension && offered.id == action)
     }
 
     pub fn is_folder_of_off_extension(&self) -> bool {

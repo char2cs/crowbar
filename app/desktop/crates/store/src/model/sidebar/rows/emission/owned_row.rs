@@ -1,4 +1,4 @@
-use sidebar::{Font, Operation, OperationId, OperationPhase, Row, RowKind, Titling};
+use sidebar::{Font, Operation, OperationId, OperationPhase, Row, RowId, RowKind, Titling};
 use slotview::{Item, Subtitle};
 
 use crate::model::live::Entities;
@@ -72,6 +72,21 @@ impl Emitter<'_> {
             .is_some_and(|owned| !owned.style.view.is_empty() && self.decor.is_off(&owned.owner))
     }
 
+    fn filed_apart_from_its_thread(
+        &self,
+        folder: &FolderRecord,
+    ) -> Option<RowId> {
+        let above = self.store.threads.get(&folder.parent_thread_id)?;
+        let home = self.store.folders.get(&folder.parent_id)?;
+        let branch_of = |id: &str| nearest(self.store, id).map(|branch| &branch.id);
+        if branch_of(&above.folder_id) == branch_of(&home.id) {
+            return None;
+        }
+        let own = self.owners.get(&home.id);
+        let drawn = own.filter(|id| self.store.threads.get(id).is_some());
+        Some(RowId::from(drawn.unwrap_or(&home.id).as_str()))
+    }
+
     fn dress(
         &self,
         row: &mut Row,
@@ -89,6 +104,7 @@ impl Emitter<'_> {
         self.decor.offer_retry(&mut row.actions, (folder, &targets));
         row.owner_off = self.off_owner_of(&folder.id);
         row.owned_root = owned && level == Level::Top;
+        row.filed_in = self.filed_apart_from_its_thread(folder);
         row.path = Some(folder.path.clone()).filter(|path| !path.is_empty());
         row.mark = folder_mark::of(folder, level, decor.icons);
         row.view = Some(folder.style.view.clone()).filter(|view| owned && !view.is_empty());

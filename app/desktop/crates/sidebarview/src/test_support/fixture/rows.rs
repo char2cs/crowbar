@@ -18,3 +18,13 @@ pub(crate) fn recording_handler() -> (RowHandler, Seen) {
         seen,
     )
 }
+
+pub(crate) fn git_thread(
+    id: &str,
+    depth: u8,
+) -> Row {
+    Row {
+        owner: Some("git".into()),
+        ..Row::new(id, RowKind::Chat, depth, id)
+    }
+}

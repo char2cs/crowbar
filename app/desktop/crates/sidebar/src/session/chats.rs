@@ -1,9 +1,11 @@
+mod departure;
 mod drag;
 mod entry;
 mod operation;
 mod project_tree;
 mod row_display;
 
+pub(crate) use departure::Departure;
 pub use drag::DropMode;
 pub use drag::MoveTarget;
 pub use drag::Reach;

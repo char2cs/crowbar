@@ -38,6 +38,10 @@ impl RemovalTray {
         self.holds.iter().find(|hold| &hold.row == row)
     }
 
+    pub(crate) fn holds(&self) -> impl Iterator<Item = &Hold> {
+        self.holds.iter()
+    }
+
     pub fn keep(
         &mut self,
         row: &RowId,
@@ -60,8 +64,10 @@ impl RemovalTray {
     pub(crate) fn await_modal(
         &mut self,
         row: &RowId,
+        run: &Command,
     ) {
         for hold in self.holds.iter_mut().filter(|hold| &hold.row == row) {
+            hold.run = Some(run.clone());
             hold.deadline = Deadline::AwaitsConfirmation;
         }
     }
@@ -126,6 +132,14 @@ mod tests {
         (RowId::from(id), (RemovalKind::Chat, id.to_owned()))
     }
 
+    fn run() -> Command {
+        Command::RunHeldRowAction {
+            row: RowId::from("r"),
+            extension: "git".into(),
+            action: "git.remove".into(),
+        }
+    }
+
     const CASES: [RemovalKind; 2] = [RemovalKind::Chat, RemovalKind::Folder];
 
     #[test]
@@ -143,11 +157,7 @@ mod tests {
     fn a_held_run_is_sent_when_due() {
         let now = Instant::now();
         let mut tray = RemovalTray::default();
-        let run = Command::RunHeldRowAction {
-            row: RowId::from("r"),
-            extension: "git".into(),
-            action: "git.remove".into(),
-        };
+        let run = run();
         tray.hold(RowId::from("r"), (RemovalKind::Folder, "demo".into()), now);
         tray.run_on_due(&RowId::from("r"), &run, now);
         assert!(tray.is_counting());
@@ -165,7 +175,7 @@ mod tests {
         let now = Instant::now();
         let mut tray = RemovalTray::default();
         tray.hold(RowId::from("c"), (RemovalKind::Chat, "c".into()), now);
-        tray.await_modal(&RowId::from("c"));
+        tray.await_modal(&RowId::from("c"), &run());
         assert!(!tray.is_counting());
         assert!(
             tray.take_due(now + RemovalTray::DRAIN).is_empty(),

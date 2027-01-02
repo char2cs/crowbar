@@ -1,4 +1,6 @@
-use sidebar::{DropMode, DropModes, FolderTarget, Nesting, Place, Row, RowId, RowKind};
+use std::collections::HashSet;
+
+use sidebar::{DropMode, DropModes, FolderTarget, Nesting, Place, Row, RowId, RowKind, RowTree};
 
 use crate::sidebar::DragPoint;
 
@@ -40,6 +42,24 @@ impl DropHint {
             return Some(hint);
         }
         Self::first_child(rows, (subject, target))
+    }
+
+    pub(crate) fn rests_on(
+        &self,
+        rows: &[Row],
+        leaving: &HashSet<RowId>,
+    ) -> bool {
+        if leaving.is_empty() {
+            return false;
+        }
+        let at = rows.iter().position(|row| row.id == self.row);
+        let holder = at
+            .filter(|_| self.mode != DropMode::Into)
+            .and_then(|at| RowTree::new(rows).parent(at));
+        let stood_on = [at, holder].into_iter().flatten();
+        stood_on
+            .filter_map(|at| rows.get(at))
+            .any(|row| leaving.contains(&row.id))
     }
 
     fn above_the_waiting(

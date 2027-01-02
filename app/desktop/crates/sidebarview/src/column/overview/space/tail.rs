@@ -5,15 +5,20 @@ mod tail_row;
 
 pub(in crate::column::overview) use tail_line::TailLine;
 
-use sidebar::{Project, ProjectId, ProjectTree};
+use std::collections::HashMap;
+
+use sidebar::{Project, ProjectId, ProjectTree, Row};
 
 use crate::column::overview::space::tail::tail_key::TailKey;
 use crate::panels::Extents;
+
+type Settled = HashMap<usize, Vec<Row>>;
 
 #[derive(Debug)]
 pub(in crate::column::overview) struct Tail {
     key: TailKey,
     order: Vec<usize>,
+    settled: Settled,
     lines: Vec<TailLine>,
     extents: Extents,
 }
@@ -21,13 +26,14 @@ pub(in crate::column::overview) struct Tail {
 impl Tail {
     fn new(
         key: TailKey,
-        order: Vec<usize>,
+        (order, settled): (Vec<usize>, Settled),
         lines: Vec<TailLine>,
     ) -> Self {
         Self {
             extents: Extents::Stacked(tops_of(&lines, key.fit.ui_scale).into()),
             key,
             order,
+            settled,
             lines,
         }
     }
@@ -37,6 +43,16 @@ impl Tail {
         nth: usize,
     ) -> Option<&(Project, ProjectTree)> {
         self.key.spaces.get(*self.order.get(nth)?)
+    }
+
+    fn row(
+        &self,
+        nth: usize,
+        index: usize,
+    ) -> Option<(&Project, &Row)> {
+        let (project, tree) = self.space(nth)?;
+        let rows = self.settled.get(&nth).unwrap_or(&tree.rows);
+        Some((project, rows.get(index)?))
     }
 
     pub(in crate::column::overview) fn height(&self) -> f32 {

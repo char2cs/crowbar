@@ -10,8 +10,8 @@ use fold::Fold;
 use sidebar::{Expansion, RowId};
 use ui::{CubicBezier, Glide, Motion};
 
-const SPAN: Duration = Duration::from_millis(180);
-const CURVE: CubicBezier = CubicBezier::new(0.42, 0.0, 0.58, 1.0);
+pub(super) const SPAN: Duration = Duration::from_millis(180);
+pub(super) const CURVE: CubicBezier = CubicBezier::new(0.42, 0.0, 0.58, 1.0);
 pub(crate) const GLIDE_ROWS: usize = 64;
 
 pub(crate) fn resting_share(expansion: Expansion) -> f32 {

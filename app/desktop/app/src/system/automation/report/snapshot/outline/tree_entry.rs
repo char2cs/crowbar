@@ -31,6 +31,8 @@ impl TreeEntry {
         rows: &[Row],
         (tree, chat): (&Tree, Option<&str>),
     ) -> Vec<Self> {
+        let drawn = tree.drawn(rows, &HashSet::new());
+        let rows = drawn.as_deref().unwrap_or(rows);
         let shown = tree.shown(rows, &HashSet::new());
         rows.iter()
             .enumerate()
@@ -127,5 +129,20 @@ mod tests {
             |entries: &[TreeEntry]| entries.iter().map(|row| row.visible).collect::<Vec<_>>();
         assert_eq!(seen(&open), [true, true], "open");
         assert_eq!(seen(&closed), [true, false], "folded");
+    }
+
+    #[test]
+    fn the_rows_that_outlive_a_counting_removal_are_listed_where_they_are_drawn() {
+        let nested = Row {
+            owner: Some("git".into()),
+            ..Row::new("nested", RowKind::Chat, 1, "Nested")
+        };
+        let lead = Row::new("lead", RowKind::Chat, 0, "Lead");
+        let sub = Row::new("sub", RowKind::Chat, 1, "Sub");
+        let mut tree = Tree::default();
+        tree.request_removal(&lead, std::time::Instant::now());
+        let entries = TreeEntry::of_rows(&[lead, sub, nested], (&tree, None));
+        let listed: Vec<(&str, u8)> = entries.iter().map(|row| (&*row.id, row.depth)).collect();
+        assert_eq!(listed, [("lead", 0), ("nested", 0)]);
     }
 }

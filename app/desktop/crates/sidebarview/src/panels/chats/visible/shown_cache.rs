@@ -1,12 +1,14 @@
+mod closing;
 mod shown_key;
 mod shown_rows;
 
+pub(crate) use closing::Closing;
 pub(crate) use shown_rows::ShownRows;
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::rc::Rc;
 
-use sidebar::{ProjectId, RowId};
+use sidebar::ProjectId;
 
 use crate::sidebar::Sidebar;
 use shown_key::ShownKey;
@@ -18,7 +20,7 @@ impl Sidebar {
     pub(crate) fn shown_rows(
         &mut self,
         project: &ProjectId,
-        held: HashSet<RowId>,
+        closing: Closing,
     ) -> Option<Rc<ShownRows>> {
         let listed = self.listed();
         let space = listed
@@ -27,7 +29,7 @@ impl Sidebar {
         let key = ShownKey {
             listed,
             shape: self.tree.shape(),
-            held,
+            closing,
         };
         if let Some(kept) = self
             .lists
@@ -56,8 +58,15 @@ impl Sidebar {
         space: usize,
     ) -> Option<ShownRows> {
         let rows = &key.listed.get(space)?.1.rows;
-        let shown = self.tree.shown(rows, &key.held);
-        Some(ShownRows { key, space, shown })
+        let drawn = self.tree.drawn(rows, &key.closing.rows);
+        let rows = drawn.as_ref().unwrap_or(rows);
+        let shown = self.tree.shown(rows, &key.closing.folds);
+        Some(ShownRows {
+            key,
+            space,
+            drawn,
+            shown,
+        })
     }
 }
 
@@ -72,7 +81,8 @@ mod tests {
     ) -> Rc<ShownRows> {
         sidebar.update(cx, |this, _| {
             let project = this.data.active_project().expect("an active space");
-            this.shown_rows(&project, HashSet::new()).expect("its rows")
+            this.shown_rows(&project, Closing::default())
+                .expect("its rows")
         })
     }
 

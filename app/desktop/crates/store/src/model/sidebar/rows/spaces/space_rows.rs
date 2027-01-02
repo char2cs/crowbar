@@ -149,7 +149,7 @@ mod tests {
 
     use daemonapi::Frame;
     use serde_json::{Value, json};
-    use sidebar::{Activity, Nesting, OperationPhase, RowKind, Titling};
+    use sidebar::{Activity, Nesting, OperationPhase, RowId, RowKind, Titling};
 
     use super::*;
     use crate::model::live::IconCache;
@@ -334,6 +334,33 @@ mod tests {
         }
         let rows = drawn(&held(a_pending_thread_frames()), "p", &the_pending_thread());
         assert_eq!(rows[0].titling, Titling::Provisional);
+    }
+
+    fn branch(
+        (id, thread): (&str, &str),
+        (folder, above): (&str, &str),
+    ) -> Frame {
+        let data = json!({"id": id, "spaceId": "p", "parentId": folder, "owner": "git",
+            "parentThreadId": above, "forThread": thread});
+        tree_row("folder", id, data)
+    }
+
+    #[test]
+    fn a_git_thread_names_its_branch_only_when_the_thread_above_it_is_in_another_one() {
+        let cases = [("repo", None), ("wt", Some("main"))];
+        for (talks_in, filed_in) in cases {
+            let frames = [
+                branch(("repo", "main"), ("", "")),
+                branch(("wt", "owner"), ("repo", "")),
+                branch(("sub", "kid"), ("repo", "plain")),
+                thread_row(json!({"thread": "plain", "folderId": talks_in})),
+                thread_row(json!({"thread": "kid", "folderId": "sub", "parentThreadId": "plain"})),
+            ];
+            let rows = drawn(&held(plus(frames)), "p", &[]);
+            let kid = rows.iter().find(|row| row.id == RowId::from("kid"));
+            let kid = kid.expect("the git thread");
+            assert_eq!(kid.filed_in, filed_in.map(RowId::from), "{talks_in}");
+        }
     }
 
     fn another_space_frames() -> Vec<Frame> {

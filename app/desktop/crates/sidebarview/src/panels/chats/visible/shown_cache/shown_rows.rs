@@ -5,11 +5,15 @@ use super::shown_key::ShownKey;
 pub(crate) struct ShownRows {
     pub(super) key: ShownKey,
     pub(crate) space: usize,
+    pub(super) drawn: Option<Vec<Row>>,
     pub(crate) shown: Shown,
 }
 
 impl ShownRows {
     pub(crate) fn rows(&self) -> &[Row] {
+        if let Some(drawn) = &self.drawn {
+            return drawn;
+        }
         let space = self.key.listed.get(self.space);
         space.map_or(&[], |(_, tree)| tree.rows.as_slice())
     }
@@ -28,8 +32,7 @@ impl ShownRows {
 
 #[cfg(test)]
 mod tests {
-    use std::collections::HashSet;
-
+    use crate::panels::chats::visible::Closing;
     use crate::test_support::prelude::*;
 
     #[gpui::test]
@@ -37,7 +40,9 @@ mod tests {
         let (_, sidebar, cx) = open(cx, DemoShell::rich());
         let (lines, present, past_the_end) = sidebar.update(cx, |this, _| {
             let project = this.data.active_project().expect("an active space");
-            let shown = this.shown_rows(&project, HashSet::new()).expect("its rows");
+            let shown = this
+                .shown_rows(&project, Closing::default())
+                .expect("its rows");
             let present = (0..shown.lines())
                 .filter(|&position| shown.row_at(position).is_some())
                 .count();

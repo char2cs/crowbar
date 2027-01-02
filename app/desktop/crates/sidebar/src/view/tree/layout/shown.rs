@@ -84,9 +84,7 @@ impl Tree {
         let folded = row.nesting == Nesting::Parent
             && self.folded.contains(&row.id)
             && !held.contains(&row.id);
-        let held_by_tray =
-            !self.removals.tray().is_empty() && self.removals.tray().get(&row.id).is_some();
-        *hidden_below = (folded || held_by_tray).then_some(row.depth);
+        *hidden_below = folded.then_some(row.depth);
         false
     }
 

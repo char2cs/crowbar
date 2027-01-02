@@ -223,30 +223,6 @@ mod tests {
     }
 
     #[test]
-    fn a_chat_removal_counts_down_keeps_its_slot_and_hides_children() {
-        let rows = rows();
-        let now = Instant::now();
-        let mut state = Tree::default();
-        state.request_removal(&rows[1], now);
-        let visible = state.visible(&rows);
-        assert_eq!(
-            visible.iter().map(|row| row.index).collect::<Vec<_>>(),
-            vec![0, 1, 3],
-            "children hide"
-        );
-        assert!(
-            visible[1].removal.is_some(),
-            "the held row is drawn as a countdown"
-        );
-        state.removals.keep(&rows[1].id);
-        assert_eq!(
-            indices(&state, &rows),
-            vec![0, 1, 2, 3],
-            "keep restores exactly"
-        );
-    }
-
-    #[test]
     fn due_removals_are_sent_and_then_hidden_until_the_tombstone() {
         let rows = rows();
         let now = Instant::now();

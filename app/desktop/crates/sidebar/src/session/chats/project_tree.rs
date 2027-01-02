@@ -1,8 +1,10 @@
+use crate::session::chats::departure::Departure;
 use crate::session::chats::drag::Reach;
 use crate::session::chats::entry::Row;
 use crate::session::chats::entry::RowId;
 use crate::session::chats::operation::Notice;
 use crate::session::chats::operation::SpaceOperation;
+use crate::session::command::Command;
 use crate::session::switcher::ScopeSync;
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -35,6 +37,16 @@ impl ProjectTree {
             .chain(beneath)
             .map(|row| row.id.clone())
             .collect()
+    }
+
+    #[must_use]
+    pub fn taken_by(
+        &self,
+        id: &RowId,
+        run: Option<&Command>,
+    ) -> Vec<RowId> {
+        let departure = Departure::of(&self.rows, id, run);
+        departure.map_or_else(Vec::new, |departure| departure.taken())
     }
 }
 

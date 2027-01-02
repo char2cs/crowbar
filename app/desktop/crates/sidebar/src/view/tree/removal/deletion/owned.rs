@@ -19,12 +19,13 @@ impl Removals {
     pub(crate) fn await_modal(
         &mut self,
         row: &Row,
+        run: &Command,
         now: Instant,
     ) {
         if self.tray.get(&row.id).is_none() {
             self.request(row, now);
         }
-        self.tray.await_modal(&row.id);
+        self.tray.await_modal(&row.id, run);
     }
 
     pub(crate) fn hide(
@@ -64,7 +65,7 @@ mod tests {
         removals.request_run(&row, &run(), now);
         assert!(removals.confirmation().is_none(), "no core dialog");
         assert!(matches!(deadline(&removals), Some(Deadline::At(_))));
-        removals.await_modal(&row, now);
+        removals.await_modal(&row, &run(), now);
         assert_eq!(deadline(&removals), Some(Deadline::AwaitsConfirmation));
         removals.hide(&row.id);
         assert_eq!(deadline(&removals), Some(Deadline::Committed));

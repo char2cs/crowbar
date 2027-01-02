@@ -39,10 +39,11 @@ impl Tree {
     pub fn await_removal_modal(
         &mut self,
         row: &Row,
+        run: &Command,
         now: Instant,
     ) {
         self.shape.change();
-        self.removals.await_modal(row, now);
+        self.removals.await_modal(row, run, now);
         self.stop_editing_of(&row.id);
     }
 

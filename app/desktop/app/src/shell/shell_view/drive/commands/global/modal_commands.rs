@@ -147,10 +147,7 @@ impl ShellView {
         opening: &ModalOpening,
         (window, cx): (&mut Window, &mut Context<'_, Self>),
     ) {
-        if opening.holds {
-            self.sidebar
-                .update(cx, |sidebar, cx| sidebar.hold_for_modal(row, cx));
-        }
+        self.hold_under_modal(row, opening, cx);
         let page = page_of(opening);
         let Ok(pane) = page.pane_id() else {
             self.restore_held_row(row, cx);
@@ -163,6 +160,24 @@ impl ShellView {
         if !self.show_pane_modal(modal, window, cx) {
             self.restore_held_row(row, cx);
         }
+    }
+
+    fn hold_under_modal(
+        &mut self,
+        row: &RowId,
+        opening: &ModalOpening,
+        cx: &mut Context<'_, Self>,
+    ) {
+        if !opening.holds {
+            return;
+        }
+        let waiting = Waiting {
+            row: row.clone(),
+            opening: opening.clone(),
+        };
+        let held = waiting.held_command();
+        self.sidebar
+            .update(cx, |sidebar, cx| sidebar.hold_for_modal(row, &held, cx));
     }
 
     fn restore_held_row(

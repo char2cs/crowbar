@@ -36,7 +36,10 @@ impl Sidebar {
                 nth,
                 visible,
                 reason_lines,
-            } => self.row_line(tail.space(*nth)?, (visible, *reason_lines), cx),
+            } => {
+                let found = tail.row(*nth, visible.index)?;
+                Some(self.row_line(found, (visible, *reason_lines), cx))
+            },
             TailLine::HostNote(text) => Some(Self::note_line(text, window, cx)),
             TailLine::HostAction(action) => Some(Self::action_line(action, window, cx)),
         };
@@ -72,19 +75,18 @@ impl Sidebar {
 
     fn row_line(
         &self,
-        space: &(Project, ProjectTree),
+        found: (&Project, &Row),
         (visible, lines): (&VisibleRow, u8),
         cx: &mut Context<'_, Self>,
-    ) -> Option<AnyElement> {
-        let (project, tree) = space;
-        let mut row = tree.rows.get(visible.index)?.clone();
+    ) -> AnyElement {
+        let (project, mut row) = (found.0, found.1.clone());
         row.depth += UNDER_ITS_SPACE;
         let selector = format!("tail-row-{}", row.id.as_str());
         let target = (!row.is_container()).then_some(HitTarget::Opens);
         let handler = Self::pick_handler((reference(project), target), cx);
         let element = self.other_row((row, visible), (handler, lines));
         let line = div().debug_selector(move || selector).flex().flex_col();
-        Some(line.child(element).into_any_element())
+        line.child(element).into_any_element()
     }
 
     fn other_row(

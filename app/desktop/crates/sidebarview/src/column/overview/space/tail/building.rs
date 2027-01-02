@@ -1,4 +1,4 @@
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::ops::Range;
 use std::rc::Rc;
 
@@ -42,35 +42,35 @@ impl Sidebar {
     ) -> Tail {
         let spaces = &key.spaces;
         let order = others_after(spaces, key.active.as_ref());
-        let others = order.iter().filter_map(|&at| spaces.get(at));
+        let others = || order.iter().filter_map(|&at| spaces.get(at)).enumerate();
+        let settled: HashMap<usize, Vec<Row>> = others()
+            .filter_map(|(nth, (_, tree))| {
+                Some((nth, self.tree.drawn(&tree.rows, &HashSet::new())?))
+            })
+            .collect();
         let mut lines = Vec::new();
-        for (nth, (_, tree)) in others.enumerate() {
-            lines.extend(self.space_lines((nth, tree), (key.fit, cx)));
+        for (nth, (_, tree)) in others() {
+            let rows = settled.get(&nth).unwrap_or(&tree.rows);
+            lines.extend(head_lines(nth, tree));
+            lines.extend(self.row_lines((nth, rows), (key.fit, cx)));
         }
         lines.extend(self.host_note_lines(spaces.len()));
-        Tail::new(key, order, lines)
+        Tail::new(key, (order, settled), lines)
     }
 
-    fn space_lines(
+    fn row_lines(
         &self,
-        (nth, tree): (usize, &ProjectTree),
+        (nth, rows): (usize, &[Row]),
         (fit, cx): (ReasonFit, &App),
     ) -> Vec<TailLine> {
-        let mut lines = vec![TailLine::Gap, TailLine::Space { nth }];
-        if tree.notice.is_some() {
-            lines.push(TailLine::Notice { nth });
-        }
-        if tree.operation.is_some() {
-            lines.push(TailLine::Operation { nth });
-        }
-        let visible = self.tree.visible_holding(&tree.rows, &HashSet::new());
-        let rows = visible.into_iter();
-        lines.extend(rows.map(|visible| {
-            let row = tree.rows.get(visible.index);
-            let reason_lines = row.map_or(0, |row| self.tail_reason(row, (fit, cx)));
-            row_line(nth, visible, reason_lines)
-        }));
-        lines
+        let visible = self.tree.visible(rows).into_iter();
+        visible
+            .map(|visible| {
+                let row = rows.get(visible.index);
+                let reason_lines = row.map_or(0, |row| self.tail_reason(row, (fit, cx)));
+                row_line(nth, visible, reason_lines)
+            })
+            .collect()
     }
 
     fn tail_reason(
@@ -98,6 +98,19 @@ impl Sidebar {
     }
 }
 
+fn head_lines(
+    nth: usize,
+    tree: &ProjectTree,
+) -> impl Iterator<Item = TailLine> {
+    let notice = tree.notice.is_some().then_some(TailLine::Notice { nth });
+    let operation = tree.operation.is_some();
+    let operation = operation.then_some(TailLine::Operation { nth });
+    [TailLine::Gap, TailLine::Space { nth }]
+        .into_iter()
+        .chain(notice)
+        .chain(operation)
+}
+
 fn row_line(
     nth: usize,
     visible: VisibleRow,
@@ -120,12 +133,12 @@ mod tests {
     use crate::test_support::press;
 
     #[gpui::test]
-    fn a_held_row_hides_its_children_until_it_is_kept(cx: &mut TestAppContext) {
+    fn a_held_row_hides_the_rows_that_go_with_it_until_it_is_kept(cx: &mut TestAppContext) {
         let (recorder, sidebar, cx) = open(cx, DemoShell::rich());
         cx.update(|_, cx| cx.set_global(ui::Motion::reduced()));
         let parent = Row::new("far-parent", RowKind::Chat, 0, "Parent");
         let child = Row::new("far-child", RowKind::Chat, 1, "Child");
-        recorder.fill("website", vec![parent, child]);
+        recorder.fill("website", vec![parent, child, git_thread("far-git", 1)]);
         let held = RowId::from("far-parent");
         let ask = Intent::RequestRemoval(held.clone());
         let select = |project: &str| Intent::Send(Command::SelectProject(project.into()));
@@ -138,6 +151,7 @@ mod tests {
         press(cx, "space-button");
         assert!(cx.debug_bounds("tail-row-far-parent").is_some());
         assert!(cx.debug_bounds("tail-row-far-child").is_none(), "held");
+        assert!(cx.debug_bounds("tail-row-far-git").is_some(), "it stays");
         sidebar.update_in(cx, |this, window, cx| {
             this.apply(Intent::Keep(held), window, cx);
         });

@@ -4,9 +4,10 @@ use gpui::{AnyElement, App, Context, IntoElement, Window, px};
 use sidebar::{ProjectId, RowId};
 use ui::{Motion, Theme};
 
+use crate::panels::chats::tree::Moves;
 use crate::panels::chats::tree::reveal::bring_into_view;
 use crate::panels::chats::visible::region::{self, Region};
-use crate::panels::chats::visible::{Frame, ShownRows};
+use crate::panels::chats::visible::{Closing, Frame, ShownRows};
 use crate::panels::{Extents, ReasonFit, ReasonLines, VirtualRows};
 use crate::sidebar::{Sidebar, reason_height, row_pitch};
 
@@ -28,32 +29,24 @@ impl Sidebar {
         (window, cx): (&mut Window, &mut Context<'_, Self>),
     ) -> Option<AnyElement> {
         let time = (self.clock.now(), Motion::of(cx));
-        let tree = &self.tree;
-        self.lists
-            .folds
-            .retarget(|row| tree.expansion_of_parent(row), time);
-        if self.lists.folds.is_moving(time) {
-            cx.on_next_frame(window, |_, _, cx| cx.notify());
-        }
+        let moves = self.moves(project, time, (window, cx))?;
         let wanted = self.take_revealed(project, time, cx);
-        let held = self.lists.folds.closing(time.0, time.1);
-        let shown = self.shown_rows(project, held)?;
-        let regions = self.regions(&shown, time);
-        let fit = ReasonFit::of(width, cx);
-        let extents = line_extents(&shown, (&mut self.lists.reasons.borrow_mut(), fit), cx);
-        let extents = trimmed(
-            extents,
-            region::trim(&regions, row_pitch(Theme::app(cx).ui_scale())),
-        );
-        let line = wanted.and_then(|id| line_of(&shown, &id));
-        let into = line.map(|line| extents.top_of(line));
+        let closing = Closing {
+            folds: self.lists.folds.closing(time.0, time.1),
+            rows: moves.closing(),
+        };
+        let shown = self.shown_rows(project, closing)?;
         let frame = Frame {
+            regions: self.regions(&shown, time),
             shown,
-            regions,
+            moves,
             time,
             width,
             current: self.data.current_chat(),
         };
+        let extents = self.extents_of(&frame, cx);
+        let line = wanted.and_then(|id| line_of(&frame.shown, &id));
+        let into = line.map(|line| extents.top_of(line));
         let build = cx.processor(move |this, range, _, cx| this.window_lines(&frame, range, cx));
         let rows = VirtualRows::new(extents, build);
         let Some(into) = into else {
@@ -64,6 +57,33 @@ impl Sidebar {
             self.revealing(rows, project, (into, pitch))
                 .into_any_element(),
         )
+    }
+
+    fn moves(
+        &mut self,
+        project: &ProjectId,
+        time: (Instant, Motion),
+        (window, cx): (&mut Window, &mut Context<'_, Self>),
+    ) -> Option<Moves> {
+        let listed = self.listed();
+        let (tree, lists) = (&self.tree, &mut self.lists);
+        let expansion = |row: &RowId| tree.expansion_of_parent(row);
+        lists.folds.retarget(expansion, time);
+        let moves = lists.shifts.follow((&listed, tree), project, time)?;
+        if lists.folds.is_moving(time) || !moves.is_empty() {
+            cx.on_next_frame(window, |_, _, cx| cx.notify());
+        }
+        Some(moves)
+    }
+
+    fn extents_of(
+        &self,
+        frame: &Frame,
+        cx: &App,
+    ) -> Extents {
+        let extents = line_extents(frame, &mut self.lists.reasons.borrow_mut(), cx);
+        let pitch = row_pitch(Theme::app(cx).ui_scale());
+        trimmed(extents, region::trim(&frame.regions, pitch))
     }
 
     fn regions(
@@ -95,20 +115,29 @@ impl Sidebar {
 }
 
 fn line_extents(
-    shown: &ShownRows,
-    (reasons, fit): (&mut ReasonLines, ReasonFit),
+    frame: &Frame,
+    reasons: &mut ReasonLines,
     cx: &App,
 ) -> Extents {
+    let Frame {
+        shown,
+        moves,
+        width,
+        ..
+    } = frame;
+    let fit = ReasonFit::of(*width, cx);
     let pitch = row_pitch(fit.ui_scale);
     let count = shown.lines();
-    if !shown.rows().iter().any(|row| row.operation.is_some()) {
+    let has_reasons = shown.rows().iter().any(|row| row.operation.is_some());
+    if !has_reasons && moves.is_empty() {
         return Extents::Uniform { pitch, count };
     }
     let after = (0..count).scan(0.0, |top, line| {
         let index = shown.shown.index(line);
         let row = index.and_then(|index| shown.rows().get(index));
         let lines = row.map_or(0, |row| reasons.in_tree(row, fit, cx));
-        *top += pitch + reason_height(lines, fit.ui_scale);
+        let share = row.map_or(1.0, |row| moves.share_of(&row.id));
+        *top += (pitch + reason_height(lines, fit.ui_scale)) * share;
         Some(*top)
     });
     Extents::Stacked(std::iter::once(0.0).chain(after).collect::<Vec<_>>().into())
@@ -141,6 +170,7 @@ mod tests {
     use super::*;
     use crate::panels::Outcome;
     use crate::panels::chats::row_elements::RowVerb;
+    use crate::sidebar::INDENT_STEP;
     use crate::test_support::prelude::*;
     use slotview::Hover;
 
@@ -201,6 +231,115 @@ mod tests {
         assert_eq!(clip_height(&sidebar, cx), None, "flat again");
         let lost = unfolded - foot_top(&sidebar, cx);
         assert!((lost - rows * 40.0).abs() < 1.0, "a row is 40px: {lost}");
+    }
+
+    const LISTED: [&str; 5] = ["lead", "sub", "nested", "leaf", "after"];
+
+    fn a_thread_over_git_threads() -> Vec<Row> {
+        vec![
+            Row::new("lead", RowKind::Chat, 1, "Lead"),
+            Row::new("sub", RowKind::Chat, 2, "Sub"),
+            git_thread("nested", 2),
+            git_thread("leaf", 3),
+            Row::new("after", RowKind::Chat, 1, "After"),
+        ]
+    }
+
+    type Corner = Option<(f32, f32)>;
+
+    fn corners(
+        sidebar: &gpui::Entity<Sidebar>,
+        cx: &mut gpui::VisualTestContext,
+    ) -> [Corner; 5] {
+        sidebar.update(cx, |_, cx| cx.notify());
+        cx.run_until_parked();
+        let bounds = sidebar.read_with(cx, |this, _| this.row_bounds.clone());
+        LISTED.map(|id| {
+            let bounds = bounds.of(&RowId::from(id))?;
+            Some((bounds.left().into(), bounds.top().into()))
+        })
+    }
+
+    fn stopped_clock(
+        sidebar: &gpui::Entity<Sidebar>,
+        cx: &mut gpui::VisualTestContext,
+    ) -> Rc<Cell<Instant>> {
+        let time = Rc::new(Cell::new(Instant::now()));
+        let read = Rc::clone(&time);
+        sidebar.update(cx, |this, _| this.clock = Rc::new(move || read.get()));
+        time
+    }
+
+    fn remove_lead(
+        sidebar: &gpui::Entity<Sidebar>,
+        cx: &mut gpui::VisualTestContext,
+    ) {
+        sidebar.update_in(cx, |this, window, cx| {
+            this.apply(Intent::RequestRemoval("lead".into()), window, cx);
+        });
+    }
+
+    type BringBack = fn(&mut Sidebar, &mut Window, &mut Context<'_, Sidebar>);
+
+    const BROUGHT_BACK: [BringBack; 2] = [
+        |this, window, cx| this.apply(Intent::Keep("lead".into()), window, cx),
+        |this, _, cx| this.removal_refused(&"lead".into(), "busy".into(), cx),
+    ];
+
+    #[gpui::test]
+    fn rows_that_outlive_a_removal_glide_to_their_new_place_and_back(cx: &mut TestAppContext) {
+        let (recorder, sidebar, cx) = open(cx, DemoShell::reference());
+        let time = stopped_clock(&sidebar, cx);
+        let pass = |millis| time.set(time.get() + Duration::from_millis(millis));
+        listed_in(&recorder, &sidebar, cx, a_thread_over_git_threads());
+        let before = corners(&sidebar, cx);
+        let [Some(_), Some(sub), Some(nested), Some(leaf), Some(after)] = before else {
+            panic!("every row is drawn: {before:?}");
+        };
+        for bring_back in BROUGHT_BACK {
+            remove_lead(&sidebar, cx);
+            assert_eq!(corners(&sidebar, cx)[1..], before[1..], "no jump");
+            pass(90);
+            let [_, closing, moving, ..] = corners(&sidebar, cx);
+            assert_eq!(closing, Some(sub), "the plain thread closes where it was");
+            let halfway = (nested.0 - 0.5 * INDENT_STEP, nested.1 - 20.0);
+            assert_eq!(moving, Some(halfway));
+            pass(90);
+            let settled = [
+                None,
+                Some((nested.0 - INDENT_STEP, nested.1 - 40.0)),
+                Some((leaf.0 - INDENT_STEP, leaf.1 - 40.0)),
+                Some((after.0, after.1 - 40.0)),
+            ];
+            assert_eq!(corners(&sidebar, cx)[1..], settled, "one level up");
+            sidebar.update_in(cx, bring_back);
+            let back = corners(&sidebar, cx);
+            assert_eq!(back[2..], settled[1..], "no jump back");
+            pass(180);
+            assert_eq!(corners(&sidebar, cx), before, "exactly as it was");
+        }
+    }
+
+    #[gpui::test]
+    fn the_daemons_answer_moves_no_row_that_has_already_settled(cx: &mut TestAppContext) {
+        let (recorder, sidebar, cx) = open(cx, DemoShell::reference());
+        let time = stopped_clock(&sidebar, cx);
+        listed_in(&recorder, &sidebar, cx, a_thread_over_git_threads());
+        remove_lead(&sidebar, cx);
+        corners(&sidebar, cx);
+        time.set(time.get() + Duration::from_millis(180));
+        let settled = corners(&sidebar, cx);
+        let left = vec![
+            git_thread("nested", 1),
+            git_thread("leaf", 2),
+            Row::new("after", RowKind::Chat, 1, "After"),
+        ];
+        listed_in(&recorder, &sidebar, cx, left);
+        let answered = corners(&sidebar, cx);
+        for at in 2..LISTED.len() {
+            let wanted = settled[at].map(|(left, top)| (left, top - 40.0));
+            assert_eq!(answered[at], wanted, "{}", LISTED[at]);
+        }
     }
 
     #[gpui::test]

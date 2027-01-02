@@ -1,14 +1,14 @@
-use std::collections::HashSet;
 use std::rc::Rc;
 
-use sidebar::{RowId, TreeShape};
+use sidebar::TreeShape;
 
 use crate::panels::chats::Listed;
+use crate::panels::chats::visible::Closing;
 
 pub(super) struct ShownKey {
     pub(super) listed: Listed,
     pub(super) shape: TreeShape,
-    pub(super) held: HashSet<RowId>,
+    pub(super) closing: Closing,
 }
 
 impl ShownKey {
@@ -18,7 +18,7 @@ impl ShownKey {
     ) -> bool {
         Rc::ptr_eq(&self.listed, &other.listed)
             && self.shape == other.shape
-            && self.held == other.held
+            && self.closing == other.closing
     }
 }
 
@@ -27,8 +27,18 @@ mod tests {
     use super::*;
     use crate::test_support::prelude::*;
 
+    fn closing(
+        fold: &str,
+        row: &str,
+    ) -> Closing {
+        Closing {
+            folds: [RowId::from(fold)].into(),
+            rows: [RowId::from(row)].into(),
+        }
+    }
+
     #[gpui::test]
-    fn a_key_matches_only_while_the_listing_shape_and_held_rows_are_the_same(
+    fn a_key_matches_only_while_the_listing_shape_and_closing_rows_are_the_same(
         cx: &mut TestAppContext
     ) {
         let (_, sidebar, cx) = open(cx, DemoShell::rich());
@@ -37,18 +47,19 @@ mod tests {
             this.tree.toggle_fold(&RowId::from("demo"));
             (listed, before, this.tree.shape())
         });
-        let key = |listed: &Listed, shape: TreeShape, held: &[&str]| ShownKey {
+        let key = |listed: &Listed, shape, closing| ShownKey {
             listed: Rc::clone(listed),
             shape,
-            held: held.iter().map(|id| RowId::from(*id)).collect(),
+            closing,
         };
         let other: Listed = Rc::from(Vec::new());
-        let base = key(&listed, before, &["a"]);
+        let base = key(&listed, before, closing("a", "c"));
         let cases = [
-            (key(&listed, before, &["a"]), true),
-            (key(&other, before, &["a"]), false),
-            (key(&listed, after, &["a"]), false),
-            (key(&listed, before, &["b"]), false),
+            (key(&listed, before, closing("a", "c")), true),
+            (key(&other, before, closing("a", "c")), false),
+            (key(&listed, after, closing("a", "c")), false),
+            (key(&listed, before, closing("b", "c")), false),
+            (key(&listed, before, closing("a", "")), false),
         ];
         for (candidate, same) in cases {
             assert_eq!(base.matches(&candidate), same);

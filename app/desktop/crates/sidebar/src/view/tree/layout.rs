@@ -1,3 +1,4 @@
+mod drawn;
 mod lines;
 mod shown;
 mod tree_shape;

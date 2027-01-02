@@ -179,7 +179,9 @@ impl Sidebar {
         }
         let space = self.active_listed()?;
         let folded = |row: &RowId| self.tree.folded().any(|id| id == row);
-        DropHint::resolve(space.rows(), point, folded)
+        let hint = DropHint::resolve(space.rows(), point, folded)?;
+        let leaving = self.tree.leaving(space.rows());
+        (!hint.rests_on(space.rows(), &leaving)).then_some(hint)
     }
 }
 
@@ -221,6 +223,36 @@ mod tests {
             row: RowId::from(row),
             at: point(px(0.0), px(ROW_TOP)),
         }
+    }
+
+    fn mode_over_nested(
+        this: &mut Sidebar,
+        y: f32,
+        cx: &mut Context<'_, Sidebar>,
+    ) -> Option<DropMode> {
+        this.press_row(press("talk"));
+        this.drag_over(&over("talk", "nested", (20.0, y)), cx);
+        let mode = this.drag.hint.take().map(|hint| hint.mode);
+        this.end_drag(cx);
+        mode
+    }
+
+    #[gpui::test]
+    fn a_row_that_outlives_a_counting_removal_takes_drops_only_into_it(cx: &mut TestAppContext) {
+        let (recorder, sidebar, cx) = open(cx, DemoShell::rich());
+        let lead = Row::new("lead", RowKind::Chat, 0, "Lead");
+        let talk = Row::new("talk", RowKind::Chat, 0, "Talk");
+        recorder.fill("inv", vec![lead, git_thread("nested", 1), talk]);
+        sidebar.update(cx, Sidebar::data_changed);
+        let mut mode_at = |y| sidebar.update(cx, |this, cx| mode_over_nested(this, y, cx));
+        assert_eq!(mode_at(18.0), Some(DropMode::Into));
+        assert_eq!(mode_at(34.0), Some(DropMode::After));
+        sidebar.update_in(cx, |this, window, cx| {
+            this.apply(Intent::RequestRemoval("lead".into()), window, cx);
+        });
+        let mut mode_at = |y| sidebar.update(cx, |this, cx| mode_over_nested(this, y, cx));
+        assert_eq!(mode_at(18.0), Some(DropMode::Into));
+        assert_eq!(mode_at(34.0), None, "its parent is going");
     }
 
     #[gpui::test]
