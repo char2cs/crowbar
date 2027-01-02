@@ -12,7 +12,7 @@ final class CardSpringTests: XCTestCase {
   }
 
   @MainActor
-  func testFadedTheOldPictureLeavesAboveTheNewOneAndNothingMoves() throws {
+  func testFadedAPictureOfTheWholeScreenLeavesOverTheNewOneAndNothingMoves() throws {
     let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
     let window = UIWindow(windowScene: try XCTUnwrap(scenes.first, "no window scene"))
     let root = UIViewController()
@@ -26,7 +26,7 @@ final class CardSpringTests: XCTestCase {
     root.view.addSubview(view)
     commit(window)
     _ = try XCTUnwrap(view.window, "the view is in no window")
-    _ = try XCTUnwrap(view.snapshotView(afterScreenUpdates: false), "a drawn view has no picture")
+    _ = try XCTUnwrap(root.view.snapshotView(afterScreenUpdates: false), "no picture of the screen")
     CardSpring.fade(on: view) {
       part.frame = CGRect(x: 0, y: 30, width: 10, height: 10)
     }
@@ -34,6 +34,7 @@ final class CardSpringTests: XCTestCase {
     XCTAssertFalse(part.layer.animationKeys()?.contains("position") ?? false)
     XCTAssertEqual(root.view.subviews.count, 2)
     XCTAssertEqual(root.view.subviews.last?.isUserInteractionEnabled, false)
+    XCTAssertEqual(root.view.subviews.last?.frame, root.view.bounds)
   }
 
   @MainActor

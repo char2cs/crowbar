@@ -23,15 +23,18 @@ final class RunningListTests: XCTestCase {
   }
 
   @MainActor
-  func testThatNothingRunsIsSaidFromTheLeft() {
+  func testThatNothingRunsIsSaidFromTheLeftInTheColorOfTheText() throws {
+    let look: LookRequest = try Contract.read("requests", "look")
     let list = RunningList(symbols: SymbolShelf(.main), say: { _ in })
     list.show(.idle)
     XCTAssertEqual(list.nothing.textAlignment, .natural)
-    let cases: [(CGFloat, CGFloat)] = [(380, 340), (30, 0)]
+    list.follow(look.colors)
+    XCTAssertEqual(list.nothing.textColor, look.colors.text.ink)
+    let cases: [(CGFloat, CGFloat)] = [(380, 332), (30, 0)]
     for (across, room) in cases {
       list.frame = CGRect(x: 0, y: 0, width: across, height: 156)
       list.lay(at: 1)
-      XCTAssertEqual(list.nothing.frame.minX, 20, "\(across)")
+      XCTAssertEqual(list.nothing.frame.minX, 24, "\(across)")
       XCTAssertEqual(list.nothing.frame.width, room, "\(across)")
     }
   }

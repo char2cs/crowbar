@@ -40,7 +40,7 @@ impl View {
     }
 
     pub(crate) fn has_a_card(&self) -> bool {
-        self.shelf.active().is_some() && !self.shelf.computer().is_offline()
+        self.shelf.active().is_some()
     }
 
     pub(crate) fn keep_the_card(
@@ -92,7 +92,7 @@ impl View {
             space: shown.as_str().to_owned(),
             rows: rows.collect(),
             more,
-            empty: spaces.is_empty().then(|| self.empty_words()),
+            empty: spaces.is_empty().then(|| self.empty_words()).flatten(),
             spaces,
             search: SEARCH.to_owned(),
             new_thread: NEW_THREAD.to_owned(),
@@ -107,9 +107,11 @@ impl View {
     ) -> (Busy, Vec<Busy>) {
         let spaces = self.shelf.spaces().to_vec();
         let tray = self.tree.removals().tray();
-        let busy = spaces
-            .iter()
-            .map(|space| Busy::of(space, &self.shelf.tree(&space.id), tray));
+        let is_away = self.shelf.computer().is_offline();
+        let busy = spaces.iter().map(|space| {
+            let known = (!is_away).then(|| self.shelf.tree(&space.id));
+            Busy::of(space, &known.unwrap_or_default(), tray)
+        });
         let (mut here, others): (Vec<_>, Vec<_>) = busy.partition(|busy| &busy.space.id == shown);
         (here.remove(0), others)
     }
@@ -129,12 +131,15 @@ impl View {
         }
     }
 
-    fn empty_words(&self) -> String {
+    fn empty_words(&self) -> Option<String> {
+        if self.shelf.computer().is_offline() {
+            return None;
+        }
         let sought = self.card.sought.trim();
         if sought.is_empty() {
-            return NOTHING.to_owned();
+            return Some(NOTHING.to_owned());
         }
-        format!("No working thread matches “{sought}”.")
+        Some(format!("No working thread matches “{sought}”."))
     }
 }
 
@@ -320,18 +325,24 @@ mod tests {
     }
 
     #[gpui::test]
-    fn an_offline_computer_has_no_card(cx: &mut TestAppContext) {
+    fn an_offline_computer_claims_no_rows_and_keeps_the_button(cx: &mut TestAppContext) {
         let mut screen = with_spaces(cx);
-        for (state, has_one) in [
-            (HostState::Down, false),
-            (HostState::NotAvailable, false),
-            (HostState::Probing, true),
-            (HostState::Up, true),
+        screen.shell.put("home", &working(home(), &["map"]));
+        screen.shell.put("Quiver", &working(home(), &["map"]));
+        for (state, claimed) in [
+            (HostState::Down, 0),
+            (HostState::NotAvailable, 0),
+            (HostState::Probing, 1),
+            (HostState::Up, 1),
         ] {
             screen.shell.is(state);
             screen.refresh();
-            let running = screen.view.read_with(screen.cx, |view, _| view.running());
-            assert_eq!(running.is_some(), has_one, "{state:?}");
+            let running = told(&screen);
+            assert_eq!(running.new_thread, "New thread", "{state:?}");
+            assert_eq!(running.rows.len(), claimed, "{state:?}");
+            assert_eq!(running.spaces.len(), 2 * claimed, "{state:?}");
+            assert_eq!(running.heading.is_some(), claimed > 0, "{state:?}");
+            assert_eq!((&running.more, &running.empty), (&None, &None), "{state:?}");
         }
     }
 
