@@ -5,6 +5,7 @@ import type { FollowedListing } from '@/listing/feed/followed-listing'
 import type { SearchHit } from '@/review/search/search-hit'
 import { CenteredState } from '@/review/pane/centered-state'
 import { LoadingSpinner } from '@/review/control/loading-spinner'
+import { useShownLayout } from './use-shown-layout'
 import type { DiffLayout } from './diff-layout'
 import { DiffTabControls } from './diff-tab-controls'
 import type { ReviewCodeViewHandle } from '@/review/code/review-code-view-handle'
@@ -135,14 +136,15 @@ function DiffBody(props: ReviewDiffTabProps & { attachSurface: Ref<ReviewCodeVie
 }
 
 function LoadedDiffTab(props: ReviewDiffTabProps) {
-  const { diffStyle, toolbarHost, lineRequest, reveal, commit } = props
+  const { toolbarHost, lineRequest, reveal, commit } = props
+  const { shown, choice } = useShownLayout(props.diffStyle)
   const [searchOpen, setSearchOpen] = useState(false)
   const { attachSurface, surfaceRef } = useRevealRequests(reveal, lineRequest, commit)
   const selectHit = (hit: SearchHit) =>
     surfaceRef.current?.revealLine(hit.path, hit.lineNumber, hit.side)
   const controls = (
     <DiffTabControls
-      diffStyle={diffStyle}
+      choice={choice}
       searchOpen={searchOpen}
       onDiffStyleChange={props.onDiffStyleChange}
       onToggleSearch={() => setSearchOpen((open) => !open)}
@@ -159,7 +161,7 @@ function LoadedDiffTab(props: ReviewDiffTabProps) {
         <DiffSearch {...props} onSelectHit={selectHit} onClose={() => setSearchOpen(false)} />
       )}
       {props.listing.failed && <IncompleteNote {...props.listing} />}
-      <DiffBody {...props} attachSurface={attachSurface} />
+      <DiffBody {...props} diffStyle={shown} attachSurface={attachSurface} />
     </div>
   )
 }
