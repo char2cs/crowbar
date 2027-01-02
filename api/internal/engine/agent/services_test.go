@@ -1799,9 +1799,9 @@ func TestExtensionThreadsGet_ATurnThatStartsDuringTheReadIsReportedAsOneState(t 
 	w.ownedFolders()
 	found, err := w.agent.ExtensionThreads.Create(t.Context(), owner, threadview.Spec{SpaceID: spaceID, Folder: ownedKey})
 	require.NoError(t, err)
-	w.ledger.beforeNextState(func() { w.busy(t, found.String()) })
+	reading := beforeNextState(t.Context(), func() { w.busy(t, found.String()) })
 
-	info, err := w.agent.ExtensionThreads.Get(t.Context(), found)
+	info, err := w.agent.ExtensionThreads.Get(reading, found)
 
 	require.NoError(t, err)
 	require.NotNil(t, info.LastTurn)
