@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { KeyedFollower } from '@/core/stream/keyed-follower'
 import { isHostListStalled, onHostStreamFailure } from '@/core/stream/stream'
 import { hostSources } from '@/lib/host/host-sources'
 import {
@@ -24,23 +25,13 @@ function paneUnavailability(key: HostKey): HostUnavailable | null {
 }
 
 function followStreamFailures(onChange: () => void): () => void {
-  const followed = new Map<string, () => void>()
-  const follow = () => {
-    const hostIds = hostSources().hostIds()
-    for (const [hostId, stop] of followed) {
-      if (hostIds.includes(hostId)) continue
-      stop()
-      followed.delete(hostId)
-    }
-    for (const hostId of hostIds) {
-      if (!followed.has(hostId)) followed.set(hostId, onHostStreamFailure(hostId, onChange))
-    }
-  }
+  const streams = new KeyedFollower((hostId) => onHostStreamFailure(hostId, onChange))
+  const follow = () => streams.set(hostSources().hostIds())
   follow()
   const stopHosts = hostSources().subscribeHosts(follow)
   return () => {
     stopHosts()
-    for (const stop of followed.values()) stop()
+    streams.stop()
   }
 }
 
