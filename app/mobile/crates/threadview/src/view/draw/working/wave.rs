@@ -21,6 +21,9 @@ pub(super) fn wave(look: &Look) -> impl IntoElement + use<> {
     line.flex_1().h(look.points(HIGH))
 }
 
+type Spot = (f32, f32);
+type Arc = (Spot, Spot);
+
 fn drawn(
     bounds: Bounds<Pixels>,
     scale: f32,
@@ -35,7 +38,7 @@ fn drawn(
     line.build().ok()
 }
 
-fn points(width: f32) -> impl Iterator<Item = ((f32, f32), (f32, f32))> {
+fn points(width: f32) -> impl Iterator<Item = Arc> {
     let waves = (width / LONG).round().max(1.0);
     let half = width / waves / 2.0;
     let halves = (0_u16..).map(f32::from);
@@ -59,7 +62,11 @@ mod tests {
             let end = points.last().map(|(end, _)| end.0);
             assert!(end.is_some_and(|end| (end - width).abs() < 0.01), "{end:?}");
             let swings = points.iter().map(|(_, over)| over.1);
-            assert!(swings.zip([0.5, 8.5]).all(|(is, want)| is == want));
+            assert!(
+                swings
+                    .zip([0.5, 8.5])
+                    .all(|(is, want)| (is - want).abs() < 0.01)
+            );
         }
     }
 }

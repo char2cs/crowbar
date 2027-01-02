@@ -111,7 +111,7 @@ mod tests {
     use super::*;
     use crate::test_support::screen::{Screen, WIDTH};
     use crate::test_support::shell::{Shell, project};
-    use crate::view::draw::finder::FIELD;
+    use crate::view::draw::finder::field::FIELD;
     use crate::view::draw::header::chip::PILL;
 
     #[gpui::test]

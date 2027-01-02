@@ -165,6 +165,8 @@ mod tests {
         }
     }
 
+    type Case = (Vec<Row>, &'static [&'static str]);
+
     #[gpui::test]
     fn only_a_page_with_nothing_but_branches_says_there_are_no_threads(cx: &mut TestAppContext) {
         let empty = vec![
@@ -175,7 +177,7 @@ mod tests {
         let beneath = thread("refunds", 2, "Partial refunds");
         let beside = thread("refunds", 1, "Partial refunds");
         let held = |row| empty.iter().cloned().chain([row]).collect();
-        let cases: [(Vec<Row>, &[&str]); 3] = [
+        let cases: [Case; 3] = [
             (empty.clone(), &[NO_THREADS]),
             (held(beneath), &[]),
             (held(beside), &[]),

@@ -2,7 +2,7 @@ pub(crate) mod edge;
 pub(crate) mod faded;
 pub(crate) mod rows;
 pub(crate) mod seen;
-mod strip;
+pub(super) mod strip;
 
 use std::ops::Range;
 

@@ -44,7 +44,9 @@ pub(super) fn in_a_row(
     });
     let mut chips: Vec<Chip> = placed.collect();
     let shift = middle - weighted(&chips, |chip| chip.left + chip.width * HALF);
-    chips.iter_mut().for_each(|chip| chip.left += shift);
+    for chip in &mut chips {
+        chip.left += shift;
+    }
     chips
 }
 

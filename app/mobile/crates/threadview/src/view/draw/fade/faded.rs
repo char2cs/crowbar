@@ -66,8 +66,11 @@ impl Element for Faded {
         cx: &mut App,
     ) -> (LayoutId, ()) {
         let whole = self.whole.request_layout(window, cx);
-        let mut style = Style::default();
-        style.size = Size::full();
+        let size = Size::full();
+        let style = Style {
+            size,
+            ..Style::default()
+        };
         (window.request_layout(style, [whole], cx), ())
     }
 
@@ -90,7 +93,7 @@ impl Element for Faded {
             let mut picture = self.copied(nth, strip);
             let untouchable = masked(Bounds::new(strip.frame.origin, Size::default()));
             let place = |window: &mut Window| lay(&mut picture, bounds, window, cx);
-            window.with_content_mask(untouchable, place);
+            window.with_content_mask(Some(untouchable), place);
             (strip.frame, picture)
         });
         pictures.collect()
@@ -109,12 +112,12 @@ impl Element for Faded {
         let all = window.content_mask().bounds;
         let solids = self.fades.iter().map(|fade| fade.solid(bounds, window));
         let solid = solids.fold(all, |held, one| held.intersect(&one));
-        window.with_content_mask(masked(solid), |window| {
+        window.with_content_mask(Some(masked(solid)), |window| {
             self.whole.paint(window, cx);
         });
         for (frame, picture) in pictures {
             let mask = masked(*frame);
-            window.with_content_mask(mask, |window| picture.paint(window, cx));
+            window.with_content_mask(Some(mask), |window| picture.paint(window, cx));
         }
     }
 }
@@ -129,8 +132,8 @@ fn lay(
     picture.prepaint_as_root(bounds.origin, room, window, cx);
 }
 
-fn masked(bounds: Bounds<Pixels>) -> Option<ContentMask<Pixels>> {
-    Some(ContentMask { bounds })
+fn masked(bounds: Bounds<Pixels>) -> ContentMask<Pixels> {
+    ContentMask { bounds }
 }
 
 #[cfg(test)]

@@ -164,7 +164,8 @@ mod tests {
 
     #[test]
     fn open_threads_stand_before_newer_ones_and_only_four_are_shown() {
-        const CASES: [(&[&str], [&str; 4]); 3] = [
+        type Case = (&'static [&'static str], [&'static str; 4]);
+        const CASES: [Case; 3] = [
             (
                 &["notes"],
                 ["Release notes", "Lock files", "A map", "A game"],
