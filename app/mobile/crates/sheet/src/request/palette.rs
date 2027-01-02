@@ -12,4 +12,7 @@ pub struct Palette {
     pub accent: Color,
     pub on_accent: Color,
     pub danger: Color,
+    pub waiting: Color,
+    pub positive: Color,
+    pub link: Color,
 }
