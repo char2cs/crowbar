@@ -15,16 +15,14 @@ final class SettingsRowViewTests: XCTestCase {
 
   @MainActor
   func testOnlyWhatNeedsRoomStandsUnderTheWordsOfAPhoneWithTheLargestText() {
-    let mark = SettingsControl.mark(MarkSetting(label: "Current", isOn: true))
-    let open = SettingsControl.open(OpenSetting(id: "open", text: nil))
-    let told = SettingsControl.open(OpenSetting(id: "open", text: "4 hosts"))
+    let open = SettingsControl.open(OpenSetting(id: "open"))
+    let words = SettingsControl.readout(ReadoutSetting(text: "4 hosts"))
     let toggle = SettingsControl.toggle(
       SwitchSetting(id: "on", label: "On", isOn: true, enabled: true)
     )
     let cases = [
       Case(controls: [open], columns: [], rows: Self.one),
-      Case(controls: [mark, open], columns: [], rows: Self.one),
-      Case(controls: [told], columns: [], rows: Self.more),
+      Case(controls: [words, open], columns: [], rows: Self.more),
       Case(controls: [toggle, toggle], columns: ["Tools", "Enabled"], rows: Self.more),
     ]
     let sized = Sized(textSize: .accessibility5)

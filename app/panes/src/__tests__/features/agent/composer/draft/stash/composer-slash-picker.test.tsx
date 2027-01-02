@@ -67,6 +67,50 @@ describe('ComposerSlashPicker commands', () => {
   })
 })
 
+describe('ComposerSlashPicker threads', () => {
+  const thread = (id: string, name: string, space: string): PickerItem => ({
+    id: `thread:${id}`,
+    insertText: name,
+    description: '',
+    threadId: id,
+    group: `Threads in ${space}`,
+  })
+  const file: PickerItem = { id: 'a.ts', insertText: '@a.ts ', description: '', name: 'a.ts' }
+  const threads = [thread('t2', 'Ledger', 'Shop'), thread('t3', 'Main page', 'Site')]
+  const NOTE = 'The agent can read the thread you mention.'
+
+  it.each([
+    ['files', [file, ...threads], ['Files', 'Threads in Shop', 'Threads in Site']],
+    ['threads', threads, ['Threads in Shop', 'Threads in Site']],
+  ] as const)(
+    'lists %s by where they are and says what a mention means',
+    (variant, items, heads) => {
+      render(
+        <ComposerSlashPicker
+          variant={variant}
+          items={[...items]}
+          selected={0}
+          onSelect={() => {}}
+        />,
+      )
+      const listbox = screen.getByRole('listbox')
+      expect([...listbox.querySelectorAll('.gh')].map((el) => el.textContent)).toEqual(heads)
+      expect(listbox).toHaveTextContent(NOTE)
+      expect(screen.queryByText('open folder') !== null).toBe(variant === 'files')
+    },
+  )
+
+  it('does not speak of threads over files alone', () => {
+    render(<ComposerSlashPicker variant="files" items={[file]} selected={0} onSelect={() => {}} />)
+    expect(screen.queryByText(NOTE)).not.toBeInTheDocument()
+  })
+
+  it('says so when no thread is found', () => {
+    render(<ComposerSlashPicker variant="threads" items={[]} selected={0} onSelect={() => {}} />)
+    expect(screen.getByRole('status')).toHaveTextContent('No other thread found on this computer.')
+  })
+})
+
 describe('ComposerSlashPicker files', () => {
   const file: PickerItem = {
     id: 'pricing/total.go',

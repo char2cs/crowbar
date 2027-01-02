@@ -16,7 +16,7 @@ func _(
 }
 
 func TestNewChatReader_AThreadThatIsGoneIsRefused(t *testing.T) {
-	_, err := feed.NewChatReader(listed{}, nil).ReadChatLog(t.Context(), "nope")
+	_, err := feed.NewChatReader(listed{}, nil, nil).ReadChatLog(t.Context(), "nope")
 
 	require.Error(t, err)
 }

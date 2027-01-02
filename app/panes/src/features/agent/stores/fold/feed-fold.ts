@@ -109,17 +109,21 @@ export class FeedFold {
     return this.from > 0 || this.facts.ran
   }
 
+  get reached(): number {
+    return this.seq
+  }
+
   startAt(from: number) {
-    if (this.seq !== 0) return
-    this.seq = from
-    this.from = from
+    if (this.seq === 0) this.from = from
   }
 
   apply(row: LedgerRow) {
-    if (row.seq !== this.seq + 1) return
+    const carried = this.seq === 0 && row.seq <= this.from
+    const follows = row.seq === Math.max(this.seq, this.from) + 1
+    if (!carried && !follows) return
     const apply = appliers[row.kind] as Apply<RowKind> | undefined
     apply?.(this, row)
-    this.seq = row.seq
+    if (follows) this.seq = row.seq
   }
 
   item<T extends TranscriptItem>(id: string): T | undefined {

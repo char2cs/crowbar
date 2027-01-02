@@ -14,9 +14,8 @@ func (w *Writer) Place(
 	space string,
 	thread domainthread.ID,
 	at folder.Placement,
-	working threadview.Working,
 ) error {
-	_, err := w.send(ctx, place.Thread(space, thread, at, working))
+	_, err := w.send(ctx, place.Thread(space, thread, at))
 	return err
 }
 
@@ -25,9 +24,8 @@ func (w *Writer) Put(
 	space string,
 	thread domainthread.ID,
 	at folder.Placement,
-	working threadview.Working,
 ) error {
-	_, err := w.send(ctx, place.Exact(space, thread, at, working))
+	_, err := w.send(ctx, place.Exact(space, thread, at))
 	return err
 }
 

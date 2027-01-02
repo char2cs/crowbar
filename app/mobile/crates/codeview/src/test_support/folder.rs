@@ -16,6 +16,7 @@ pub(crate) struct TestFolder {
     pub(crate) is_locked: bool,
     closed: RefCell<BTreeSet<String>>,
     stamp: Cell<u64>,
+    chat: RefCell<String>,
 }
 
 impl TestFolder {
@@ -29,7 +30,15 @@ impl TestFolder {
             is_locked: false,
             closed: RefCell::default(),
             stamp: Cell::default(),
+            chat: RefCell::new("t1".to_owned()),
         }
+    }
+
+    pub(crate) fn shows(
+        &self,
+        chat: &str,
+    ) {
+        chat.clone_into(&mut self.chat.borrow_mut());
     }
 
     pub(crate) fn toggle(
@@ -69,7 +78,7 @@ impl FolderSource for TestFolder {
     }
 
     fn files_chat(&self) -> Option<String> {
-        Some("t1".to_owned())
+        Some(self.chat.borrow().clone())
     }
 
     fn workspace_root(&self) -> Option<String> {
@@ -140,6 +149,10 @@ pub(crate) fn file(
     }
 }
 
+pub(crate) fn folder(path: &str) -> FileRow {
+    file(path, FileKind::Directory(Expansion::Expanded))
+}
+
 pub(crate) fn some_files() -> Vec<FileRow> {
     let changed = Badge {
         icon: None,
@@ -150,7 +163,7 @@ pub(crate) fn some_files() -> Vec<FileRow> {
         compact: false,
     };
     vec![
-        file("src", FileKind::Directory(Expansion::Expanded)),
+        folder("src"),
         FileRow {
             badges: vec![changed],
             ..file("src/lib.rs", FileKind::File)

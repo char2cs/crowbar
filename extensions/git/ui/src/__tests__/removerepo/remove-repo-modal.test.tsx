@@ -8,6 +8,7 @@ vi.mock('@crowbar/pane-sdk', () => ({
   request: vi.fn(),
   modal: { close: vi.fn(), setTitle: vi.fn() },
   followTheme: vi.fn(),
+  events: { on: vi.fn(() => () => {}) },
   page: vi.fn(),
 }))
 

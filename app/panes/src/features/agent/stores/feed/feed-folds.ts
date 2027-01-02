@@ -46,6 +46,10 @@ export function clearStopping(chatId: string) {
   writeStopping(chatId, () => null)
 }
 
+export function reachedSeq(chatId: string): number {
+  return drafts.of(chatId)?.reached ?? chatStore.getState().feeds[chatId]?.seq ?? 0
+}
+
 export function openFeed(chatId: string) {
   if (!chatStore.getState().feeds[chatId]) publish(chatId, emptyFeed())
 }
@@ -71,6 +75,16 @@ export function prependRows(chatId: string, heldFrom: number, rows: LedgerRow[],
 export function fillRow(chatId: string, id: string, row: LedgerRow) {
   const feed = chatStore.getState().feeds[chatId]
   if (feed) publish(chatId, fillFull(feed, id, row))
+}
+
+export function awaitFeed(chatId: string) {
+  const feed = chatStore.getState().feeds[chatId]
+  if (feed) publish(chatId, { ...feed, status: 'connecting', error: undefined })
+}
+
+export function noteOlder(chatId: string, older: ChatFeed['older']) {
+  const feed = chatStore.getState().feeds[chatId]
+  if (feed && feed.older !== older) publish(chatId, { ...feed, older })
 }
 
 export function failFeed(chatId: string, error?: string) {
@@ -110,8 +124,8 @@ export function applyFeedFrame(chatId: string, frame: FeedFrame) {
   switch (frame.type) {
     case 'row': {
       let draft = drafts.of(chatId)
-      const replaying = feed.status !== 'live' || frame.from
-      if (!draft && replaying) draft = drafts.open(chatId, feed)
+      if (frame.from) draft = drafts.open(chatId, emptyFeed())
+      if (!draft && feed.status !== 'live') draft = drafts.open(chatId, feed)
       if (!draft) return publish(chatId, applyRow(feed, frame.row))
       if (frame.from) draft.startAt(frame.from)
       draft.apply(frame.row)

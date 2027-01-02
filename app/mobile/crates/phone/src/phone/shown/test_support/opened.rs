@@ -2,14 +2,15 @@ use std::cell::Cell;
 use std::rc::Rc;
 use std::time::Duration;
 
+use codeview::Parts;
 use gpui::{
     AppContext as _, Bounds, Context, Edges, Modifiers, Pixels, Point, TestAppContext, TouchEvent,
     TouchId, TouchPhase, VisualTestContext, Window, WindowBounds, WindowHandle, WindowOptions,
     point, px, size,
 };
 use platform::KeyboardKind;
-use settings::{FakeBackend, Read as _, Write as _};
-use sheet::{Alert, Answer, Capsule, Color, GlassButton, Request, Scheme};
+use settings::{FakeBackend, Read as _, Record, RecordCommand, Records, Write as _};
+use sheet::{Alert, Answer, Capsule, Color, GlassButton, HeldRow, Request, RunningPlace, Scheme};
 use sidebar::{Command, DemoShell, HostState, Sink as _};
 use stage::Page;
 use stageview::SafeArea;
@@ -23,7 +24,7 @@ use crate::phone::panel::settings::test_support::{backend, source};
 use crate::phone::route::Route;
 use crate::phone::shown::phone_view::PhoneView;
 use crate::phone::shown::ports::Ports;
-use crate::phone::shown::test_support::desk::Desk;
+use crate::phone::shown::test_support::desk::{Desk, coloured};
 use crate::phone::shown::test_support::linked::{Linked, linked};
 use crate::phone::shown::test_support::shelf::Shelf;
 use crate::phone::shown::test_support::spoken::Spoken;
@@ -105,6 +106,8 @@ fn begun_on_the_shelf(
     ports.safe_area = safe_area(&sides);
     let toasts = cx.new(|_| ToastQueue::new(ToastPlacement::default()));
     let parts = link.parts((web.host(), ParentWindow::X11(1)), toasts);
+    let folder = Rc::new(DemoShell::rich());
+    let parts = Parts { folder, ..parts };
     let inbox = Inbox::default();
     let ends = inbox.clone();
     let window = window(cx, width, |window, cx| {
@@ -496,17 +499,43 @@ impl Opened {
         self.settle();
     }
 
+    pub(crate) fn know_hosts(
+        &self,
+        hosts: Vec<Record>,
+    ) {
+        let hosts = Records::Ready(hosts);
+        let _known = self.settings.clone().with_records("hosts", hosts);
+    }
+
+    pub(crate) fn host_commands(&self) -> Vec<(String, String, RecordCommand)> {
+        self.settings.commands()
+    }
+
+    pub(crate) fn refuse_settings(&self) {
+        self.settings.refuse_writes();
+    }
+
+    pub(crate) fn held(
+        &mut self,
+        row: &str,
+    ) -> Option<HeldRow> {
+        let at = self.part(row).center();
+        let (x, y) = (f32::from(at.x), f32::from(at.y));
+        let asked = format!(r#"{{"kind":"findRow","at":{{"x":{x},"y":{y}}}}}"#);
+        match self.ear.asked(&asked) {
+            Some(Request::Row { row }) => row,
+            other => panic!("{row} is no answer: {other:?}"),
+        }
+    }
+
     pub(crate) fn pick(
         &mut self,
         row: &str,
         label: &str,
     ) {
-        let at = self.part(row).center();
-        let (x, y) = (f32::from(at.x), f32::from(at.y));
-        let asked = format!(r#"{{"kind":"findRow","at":{{"x":{x},"y":{y}}}}}"#);
-        let Some(Request::Row { row: Some(held) }) = self.ear.asked(&asked) else {
-            panic!("{row} has no menu");
-        };
+        let held = self
+            .held(row)
+            .unwrap_or_else(|| panic!("{row} has no menu"));
         assert_eq!(held.id, row);
         let mut entries = held.groups.iter().flat_map(|group| &group.entries);
         let entry = entries.find(|entry| entry.title == label).expect(label);
@@ -584,13 +613,13 @@ impl Opened {
         (self.desk.left.get(), self.desk.woken.get())
     }
 
-    pub(crate) fn button_at(&self) -> Option<f32> {
-        let button = self.spoken.last(|said| match said {
-            Request::NewThread { frame, .. } => Some(Some(frame.x)),
-            Request::HideNewThread => Some(None),
+    pub(crate) fn card(&self) -> Option<RunningPlace> {
+        let card = self.spoken.last(|said| match said {
+            Request::PlaceRunning(place) => Some(Some(*place)),
+            Request::HideRunning => Some(None),
             _ => None,
         });
-        button.flatten()
+        card.flatten()
     }
 
     pub(crate) fn shortcuts(&self) -> Vec<String> {
@@ -632,7 +661,8 @@ impl Opened {
         &mut self,
         space: &'static str,
     ) {
-        self.desk.painted.set(space);
+        let themes = &self.desk.themes;
+        themes.borrow_mut().insert(space.to_owned(), coloured());
         self.change();
     }
 

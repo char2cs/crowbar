@@ -18,6 +18,9 @@
   max-height: calc(var(--visible-height, 100dvh) - 330px);
   overflow: hidden auto;
 }
+.agent-chat .dock:has(.pill[data-touch]) :is(.tray-head, .tray-list[data-flat] li) {
+  padding-inline: calc(var(--touch-text-edge) - 1px) var(--touch-inset);
+}
 .agent-chat .tray-top {
   margin: 0 var(--tray-inset) calc(var(--tray-tuck) * -1);
   padding-bottom: var(--tray-tuck);

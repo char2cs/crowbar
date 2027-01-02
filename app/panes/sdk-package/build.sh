@@ -59,9 +59,9 @@ cp "$panes/public/fonts/CalSansUI.woff2" "$geist"/files/*.woff2 "$instrument"/fi
 cp "$licenses/CalSans-OFL-1.1.txt" "$licenses/Geist-OFL-1.1.txt" "$licenses/InstrumentSerif-OFL-1.1.txt" "$stage/dist/licenses/"
 cp "$here/fonts.css" "$stage/dist/fonts.css"
 sed -e '/^\/\*/d' -e "s/'Geist Mono Variable'/'Geist Mono'/" -e 's#\./files/#./fonts/#' \
-  "$geist/index.css" "$geist/wght-italic.css" >>"$stage/dist/fonts.css"
+  "$geist/index.css" "$geist/wght-italic.css" | awk 1 >>"$stage/dist/fonts.css"
 sed -e '/^\/\*/d' -e 's#, url([^)]*\.woff) [^;]*##' -e 's#\./files/#./fonts/#' \
-  "$instrument"/latin{,-ext}-400{,-italic}.css >>"$stage/dist/fonts.css"
+  "$instrument"/latin{,-ext}-400{,-italic}.css | awk 1 >>"$stage/dist/fonts.css"
 chmod -R u=rwX,go=rX "$stage"
 (cd "$stage" && npm pack --silent --pack-destination "$stage" >/dev/null)
 

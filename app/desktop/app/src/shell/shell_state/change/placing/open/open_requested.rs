@@ -139,6 +139,30 @@ mod tests {
         }
     }
 
+    #[test]
+    fn a_page_opens_another_thread_in_a_view_of_its_own() {
+        let mut rig = shell_rig();
+        open_chat(&mut rig.shell, "t1");
+        resync(&mut rig);
+        let chat = rig.shell.layout().tabs()[0].pane_ids()[0].clone();
+        let text =
+            r#"{"sdk":1,"kind":"pane.open","typeId":"core.chat","params":{"threadId":"t2"}}"#;
+        let outcome = rig.shell.handle_ipc(IpcMessage {
+            pane: chat,
+            text: text.to_owned(),
+        });
+        rig.shell.apply(outcome.opens);
+        let shown = rig.shell.showing().unwrap().pane_ids();
+        let shown = shown
+            .iter()
+            .filter_map(|pane| rig.shell.layout().pane(pane));
+        let threads: Vec<_> = shown
+            .filter_map(|pane| pane.params.get(THREAD_ID))
+            .collect();
+        assert_eq!(threads, ["t2"]);
+        assert_eq!(rig.shell.layout().tabs().len(), 2, "the first stays open");
+    }
+
     fn shown_after_the_chat_opens((file, mode): (&str, OpenMode)) -> Option<serde_json::Value> {
         let mut rig = shell_rig();
         open_chat(&mut rig.shell, "t1");

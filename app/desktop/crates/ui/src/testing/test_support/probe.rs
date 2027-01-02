@@ -1,7 +1,7 @@
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, App, Bounds, Context, InteractiveElement, IntoElement, ParentElement, Pixels,
+    AnyElement, App, Bounds, Context, Hsla, InteractiveElement, IntoElement, ParentElement, Pixels,
     Render, Styled, TestAppContext, VisualTestContext, Window, div,
 };
 
@@ -53,6 +53,15 @@ pub(crate) fn open<E: IntoElement>(
     cx
 }
 
+pub(crate) fn inks_within<E: IntoElement>(
+    cx: &mut TestAppContext,
+    text: Hsla,
+    build: impl Fn() -> E + 'static,
+) -> Vec<Hsla> {
+    let cx = open(cx, move |_, _| div().text_color(text).child(build()));
+    inks(cx)
+}
+
 pub(crate) fn open_floating<E: IntoElement>(
     cx: &mut TestAppContext,
     build: impl Fn(&mut Window, &mut App) -> E + 'static,
@@ -62,7 +71,7 @@ pub(crate) fn open_floating<E: IntoElement>(
     VisualTestContext::from_window(window, cx)
 }
 
-pub(crate) fn inks(cx: &mut VisualTestContext) -> Vec<gpui::Hsla> {
+pub(crate) fn inks(cx: &mut VisualTestContext) -> Vec<Hsla> {
     cx.update(|window, _| {
         let sprites = window.rendered_scene().monochrome_sprites.iter();
         sprites.map(|sprite| sprite.color).collect()

@@ -1,4 +1,4 @@
-use sidebar::{Activity, Row, RowKind};
+use sidebar::{Activity, Attention, Row, RowKind};
 use slotview::{Item, Segment, Subtitle, Tone};
 
 pub(crate) fn folder(
@@ -64,6 +64,17 @@ pub(crate) fn working(
     rows.iter_mut()
         .filter(|row| busy.contains(&row.id.as_str()))
         .for_each(|row| row.activity = Activity::Working);
+    rows
+}
+
+pub(crate) fn waiting(
+    rows: Vec<Row>,
+    asking: &[&str],
+) -> Vec<Row> {
+    let mut rows = rows;
+    rows.iter_mut()
+        .filter(|row| asking.contains(&row.id.as_str()))
+        .for_each(|row| row.attention = Attention::Needed);
     rows
 }
 

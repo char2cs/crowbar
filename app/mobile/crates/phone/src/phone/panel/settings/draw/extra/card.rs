@@ -1,8 +1,8 @@
 use settings::{Card, CardSource, Fact, Line};
 use sheet::{Control, Row, Section, Tone};
 
+use crate::phone::panel::piece;
 use crate::phone::panel::settings::draw::drawing::Drawing;
-use crate::phone::panel::settings::draw::piece;
 use crate::phone::panel::settings::draw::record::tone_of;
 
 const LINE: &str = "\n";

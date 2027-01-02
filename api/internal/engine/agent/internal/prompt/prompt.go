@@ -6,6 +6,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/entry"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/guard"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/launch"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/lead"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/reference"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/relay"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/retractor"
@@ -87,6 +88,12 @@ func New(
 		Fail:            settling.Fail,
 		Commit:          carrying.Commit,
 	})
+	leading := lead.New(lead.Deps{
+		Record:     deps.Records.Get,
+		Logs:       deps.Logs,
+		MCPEnabled: deps.Providers.MCPEnabled,
+		Keep:       deps.Files.Keep,
+	})
 	sending := sender.New(sender.Deps{
 		Holds:            deps.Holds,
 		Record:           deps.Records.Get,
@@ -99,13 +106,14 @@ func New(
 		RequireIdle:      pending.RequireIdle,
 		RequireNoPending: pending.RequireNoPending,
 
+		Lead:      leading.Lead,
 		SendTyped: typing.Send,
 		SendRelay: relaying.Send,
 		Resolve:   resolver.Resolve,
 		Launch:    carrying.Launch,
 	})
 	selector := newSelector(deps, pending)
-	reviving := newReviver(deps, pending, resolver, carrying)
+	reviving := newReviver(deps, pending, resolver, carrying, leading)
 	return &Prompt{
 		sender:    sending,
 		switcher:  newSwitcher(deps, selector, sending, reviving),
@@ -168,6 +176,7 @@ func newReviver(
 	pending guard.Guard,
 	resolver delivery.Resolver,
 	carrying carrier.Carrier,
+	leading lead.Lead,
 ) reviver.Reviver {
 	return reviver.New(reviver.Deps{
 		RequireEnabled: deps.Providers.RequireEnabled,
@@ -176,6 +185,7 @@ func newReviver(
 		ByThread:       deps.Runners.ByThread,
 		Resolve:        resolver.Resolve,
 		Launch:         carrying.Launch,
+		Lead:           leading.Lead,
 	})
 }
 

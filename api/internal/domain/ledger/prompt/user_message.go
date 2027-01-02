@@ -8,4 +8,5 @@ type UserMessage struct {
 	RunnerID  string `json:"runnerId,omitempty"`
 	Dispatch  string `json:"dispatch,omitempty"`
 	RetryOf   string `json:"retryOf,omitempty"`
+	Person    bool   `json:"person,omitempty"`
 }

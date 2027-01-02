@@ -24,8 +24,13 @@ impl PhoneView {
             return false;
         }
         let (stage, threads) = (self.stage.read(cx), self.threads.read(cx));
-        let (across, along) = match stage.scene(window, cx).page_at(at.x.into()) {
-            Some(Page::Threads) => (Reach::default(), threads.reach(at)),
+        let page = stage.scene(window, cx).page_at(at.x.into());
+        if page == Some(Page::Threads) && threads.is_card_raised() {
+            self.chosen = None;
+            return false;
+        }
+        let (across, along) = match page {
+            Some(Page::Threads) => (Reach::default(), threads.reach()),
             Some(Page::Code) => self.work.beside.code.read(cx).reach(at, cx),
             _ => (Reach::default(), Reach::default()),
         };
@@ -48,26 +53,50 @@ impl PhoneView {
         if self.is_covered(cx) || self.is_carrying(cx) {
             return None;
         }
-        let scene = self.stage.read(cx).scene(window, cx);
-        let page = scene.page_at(at.x.into());
-        let row = match page? {
-            Page::Threads => self.threads.update(cx, |threads, _| threads.row_at(at)),
-            Page::Code => self.work.beside.code.read(cx).row_at(at, cx),
-            Page::Files => self.work.beside.files.read(cx).row_at(at, cx),
-            Page::Thread => None,
-        };
+        let row = self
+            .host_at(at, cx)
+            .or_else(|| self.page_row_at(at, window, cx));
         if row.is_some() {
             Fingertip::lift(cx);
         }
         row
     }
 
+    pub(crate) fn running_row(
+        &self,
+        row: &str,
+        frame: sheet::Frame,
+        cx: &mut Context<'_, Self>,
+    ) -> Option<HeldRow> {
+        if self.is_covered(cx) || self.is_carrying(cx) {
+            return None;
+        }
+        self.threads
+            .update(cx, |threads, _| threads.running_row(row, frame))
+    }
+
+    fn page_row_at(
+        &self,
+        at: Point<Pixels>,
+        window: &Window,
+        cx: &mut Context<'_, Self>,
+    ) -> Option<HeldRow> {
+        let scene = self.stage.read(cx).scene(window, cx);
+        match scene.page_at(at.x.into())? {
+            Page::Threads => self.threads.update(cx, |threads, _| threads.row_at(at)),
+            Page::Code => self.work.beside.code.read(cx).row_at(at, cx),
+            Page::Files => self.work.beside.files.read(cx).row_at(at, cx),
+            Page::Thread => None,
+        }
+    }
+
     fn is_carrying(
         &self,
         cx: &gpui::App,
     ) -> bool {
-        let code = self.work.beside.code.read(cx);
-        self.threads.read(cx).is_carrying() || code.is_carrying()
+        let beside = &self.work.beside;
+        let is_page = beside.code.read(cx).is_carrying() || beside.files.read(cx).is_carrying();
+        is_page || self.threads.read(cx).is_carrying()
     }
 
     pub(crate) fn carry(
@@ -82,7 +111,10 @@ impl PhoneView {
             .update(cx, |threads, cx| threads.carry(row, told, cx));
         let code = self.work.beside.code.clone();
         let tabbed = || code.update(cx, |code, cx| code.carry(row, told, cx));
-        listed.or_else(tabbed).unwrap_or(Request::Drop {
+        let taken = listed.or_else(tabbed);
+        let files = self.work.beside.files.clone();
+        let filed = || files.update(cx, |files, cx| files.carry(row, told, cx));
+        taken.or_else(filed).unwrap_or(Request::Drop {
             operation: DropOperation::Cancel,
             frame: None,
         })
@@ -245,6 +277,38 @@ mod tests {
         assert!(!has_menu(&opened), "a second finger's touch opens no menu");
         opened.press_part("row inv folder");
         assert_eq!(opened.standing().1, 2, "the tap opens the folder");
+    }
+
+    #[gpui::test]
+    fn a_file_is_taken_by_the_finger_on_the_files_page(cx: &mut TestAppContext) {
+        let mut route = Route::default();
+        route.enter_host("local");
+        route.open_thread(("inv", "chat"));
+        let mut opened = open(cx, (route, PHONE));
+        for button in ["open-code-thread", "open-files-code"] {
+            opened.press(button);
+            opened.settle();
+        }
+        let rows = opened.ids_of("file ");
+        let (row, other) = (&rows[0], &rows[1]);
+        let at = opened.part(row).center();
+        let at = format!(
+            r#""at":{{"x":{},"y":{}}}"#,
+            f32::from(at.x),
+            f32::from(at.y)
+        );
+        let find = format!(r#"{{"kind":"findRow",{at}}}"#);
+        let Some(Request::Row { row: Some(held) }) = opened.ear.asked(&find) else {
+            panic!("no row at {at}");
+        };
+        assert_eq!((&held.id, held.movable), (row, true));
+        for (phase, is_free) in [("began", false), ("cancelled", true)] {
+            let told = format!(r#"{{"kind":"carry","row":"{other}",{at},"phase":"{phase}"}}"#);
+            assert!(opened.ear.asked(&told).is_some());
+            let found = opened.ear.asked(&find);
+            let is_found = matches!(found, Some(Request::Row { row: Some(_) }));
+            assert_eq!(is_found, is_free, "{phase}");
+        }
     }
 
     #[gpui::test]

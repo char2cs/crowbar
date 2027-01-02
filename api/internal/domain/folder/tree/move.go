@@ -40,7 +40,6 @@ func (t Tree) MoveThread(
 	id thread.ID,
 	to folder.Placement,
 	index int,
-	working threadview.Working,
 ) (
 	moved Tree,
 	err error,
@@ -50,7 +49,7 @@ func (t Tree) MoveThread(
 	if !found {
 		return Tree{}, row.Missing(operation)
 	}
-	if err = t.checkThreadMove(id, to, working, operation); err != nil {
+	if err = t.checkThreadMove(id, to, operation); err != nil {
 		return Tree{}, err
 	}
 	moved = t.clone()
@@ -100,7 +99,6 @@ func (t Tree) checkFolderMove(
 func (t Tree) checkThreadMove(
 	id thread.ID,
 	to folder.Placement,
-	working threadview.Working,
 	operation string,
 ) error {
 	if err := t.checkThreadParents(to, operation); err != nil {
@@ -108,9 +106,6 @@ func (t Tree) checkThreadMove(
 	}
 	if to.ParentThread != "" && t.inside(id.String(), to.ParentThread.String()) {
 		return row.Cycle(operation)
-	}
-	if err := t.refuseWorking(row.Row{Kind: row.Thread, ID: id.String()}, working, operation); err != nil {
-		return err
 	}
 	return t.checkThreadRepo(id, to, operation)
 }

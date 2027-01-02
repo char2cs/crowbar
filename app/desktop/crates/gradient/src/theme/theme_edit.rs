@@ -53,6 +53,17 @@ impl ThemeEdit {
         true
     }
 
+    pub fn follow(
+        &mut self,
+        theme: SpaceTheme,
+    ) -> bool {
+        if self.is_unsaved || self.theme == theme {
+            return false;
+        }
+        self.theme = theme;
+        true
+    }
+
     pub fn settle(&mut self) -> Option<&SpaceTheme> {
         std::mem::take(&mut self.is_unsaved).then_some(&self.theme)
     }
@@ -80,6 +91,19 @@ mod tests {
             assert_eq!(edit.settle().is_some(), waits, "{touch:?} {strength}");
             assert_eq!(edit.settle(), None, "{touch:?} {strength}");
         }
+    }
+
+    #[test]
+    fn a_theme_from_elsewhere_waits_for_the_finger_to_let_go() {
+        let mut edit = ThemeEdit::new(SpaceTheme::default(), Backing::Opaque);
+        let mut elsewhere = SpaceTheme::default();
+        elsewhere.set_opacity(0.4);
+        edit.change(Touch::Held, |theme| theme.set_opacity(0.7));
+        assert!(!edit.follow(elsewhere.clone()), "held");
+        edit.settle();
+        assert!(edit.follow(elsewhere.clone()), "taken");
+        assert_eq!((edit.theme(), edit.unsaved()), (&elsewhere, None));
+        assert!(!edit.follow(elsewhere), "nothing new");
     }
 
     #[test]

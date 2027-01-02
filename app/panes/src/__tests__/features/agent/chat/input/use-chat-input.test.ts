@@ -1,6 +1,8 @@
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { askItem } from '@/__tests__/__fixtures__/transcript/ledger-rows'
+import { resetHostWorld } from '@/__tests__/__fixtures__/entities/remote-host'
+import { seedHomeTree } from '@/__tests__/__fixtures__/entities/sidebar-entities'
 import * as commands from '@/features/agent/api/chat/agent-chat-commands'
 import { refusal } from '@/features/agent/stores/outbox/outbox'
 import * as threads from '@/components/layout/draft/draft-thread'
@@ -112,6 +114,18 @@ describe('useChatInput send', () => {
     const t = setup({ offline: true }, { ok: true })
     t.send()
     expect(t.composer.setError).toHaveBeenCalledWith(OFFLINE)
+    expect(t.prompts.send).not.toHaveBeenCalled()
+    expect(t.composer.clear).not.toHaveBeenCalled()
+  })
+
+  it('keeps a message that mentions a removed thread, and says which', () => {
+    resetHostWorld()
+    seedHomeTree('p1', { chats: [{ id: 'ws', title: 'This', order: 0, repoId: '' }] })
+    const t = setup({}, { ok: true })
+    t.send('see [Ledger](chats/gone)')
+    expect(t.composer.setError).toHaveBeenCalledWith(
+      expect.stringContaining('“Ledger” was removed'),
+    )
     expect(t.prompts.send).not.toHaveBeenCalled()
     expect(t.composer.clear).not.toHaveBeenCalled()
   })

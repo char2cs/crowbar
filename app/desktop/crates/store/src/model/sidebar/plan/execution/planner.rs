@@ -19,6 +19,7 @@ use crate::model::sidebar::plan::{
     mutation::edit as plan_edit,
     mutation::operation_retry as plan_retry,
     mutation::relocate as plan_move,
+    mutation::space_edit as plan_space,
     row_action as plan_row,
 };
 use crate::model::sidebar::reads::active_project;
@@ -42,6 +43,7 @@ pub(crate) fn plan(
         | Command::CreateFolder(_)
         | Command::CreateNamedFolder { .. }
         | Command::CreateSpace { .. }
+        | Command::CreateThemedSpace { .. }
         | Command::CreateSpaceWithIcon { .. } => creation((state, files), command, &id).map(landed),
         other => edit((state, files), other),
     };
@@ -120,8 +122,27 @@ fn creation(
             let row = within.as_ref().map(sidebar::RowId::as_str);
             plan_folder::named_folder(state, (row, Some(space)), id, name)
         },
+        other => space(files, other, id),
+    }
+}
+
+fn space(
+    files: &dyn Files,
+    command: &Command,
+    id: &str,
+) -> Result<Plan, PlanError> {
+    match command {
         Command::CreateSpace { name, folder, host } => {
             Ok(plan_create::space((name, folder), host, id))
+        },
+        Command::CreateThemedSpace {
+            name,
+            folder,
+            host,
+            theme,
+        } => {
+            let plan = plan_create::space((name, folder), host, id);
+            Ok(plan_create::themed(plan, theme))
         },
         Command::CreateSpaceWithIcon {
             name,
@@ -143,10 +164,13 @@ fn edit(
     command: &Command,
 ) -> Result<Plan, PlanError> {
     match command {
-        Command::DeleteProject(project) => plan_edit::remove_project(state, project),
+        Command::DeleteProject(project) => plan_space::remove_project(state, project),
         Command::Rename { row, name } => plan_edit::rename(state, (row.as_str(), name)),
         Command::RenameProject { project, name } => {
-            plan_edit::rename_project(state, (project, name))
+            plan_space::rename_project(state, (project, name))
+        },
+        Command::SetSpaceTheme { project, theme } => {
+            plan_space::theme_project(state, (project, theme))
         },
         Command::CommitRemoval(row) => plan_edit::remove(state, row),
         Command::RetryOperation(operation) => plan_retry::retry_operation(state, operation),
@@ -259,14 +283,19 @@ mod tests {
                 project: ProjectId::from(row.as_str()),
                 name,
             },
+            "theme-space" => Command::SetSpaceTheme {
+                project: ProjectId::from(row.as_str()),
+                theme: "{}".into(),
+            },
             _ => Command::DeleteProject(ProjectId::from("p")),
         }
     }
 
     type Route = (&'static str, &'static str, &'static str, &'static str);
 
-    const CASES: [Route; 8] = [
+    const CASES: [Route; 9] = [
         ("rename-space", "p", "PATCH", "/v1/spaces/p"),
+        ("theme-space", "p", "PATCH", "/v1/spaces/p"),
         ("rename", "t", "POST", "THREADS/t/rename"),
         ("rename", "f", "PATCH", "/v1/spaces/p/folders/f"),
         ("rename", "rdo", "PATCH", "/v1/spaces/p/folders/r"),
@@ -307,6 +336,21 @@ mod tests {
         let plan = plan_of(&command).unwrap();
         let key = plan.calls[0].headers[0].1.clone();
         assert_eq!(plan.after, After::SelectProject(key));
+    }
+
+    #[test]
+    fn a_space_made_with_a_theme_has_it_from_its_first_call() {
+        let plan = plan_of(&Command::CreateThemedSpace {
+            name: "N".into(),
+            folder: "/x".into(),
+            host: HostId::from("local"),
+            theme: "{}".into(),
+        })
+        .unwrap();
+        assert_eq!(plan.calls.len(), 1);
+        let body = plan.calls[0].body.clone().unwrap();
+        let wanted = serde_json::json!({"name": "N", "path": "/x", "theme": "{}"});
+        assert_eq!(body, wanted);
     }
 
     #[test]

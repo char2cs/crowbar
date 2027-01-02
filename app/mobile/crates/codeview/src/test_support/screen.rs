@@ -27,6 +27,7 @@ use crate::workspace::part::choices::Choices;
 use crate::workspace::part::event::Event;
 use crate::workspace::part::thread::Thread;
 
+const FIRST: &str = "t1";
 const WIDTH: f32 = 402.0;
 const HEIGHT: f32 = 874.0;
 const FRAMES: usize = 2;
@@ -91,6 +92,33 @@ impl<'a> Screen<'a> {
         Self::over(cx, Doubles::over(documents), start)
     }
 
+    pub(crate) fn started_away(
+        cx: &'a mut TestAppContext,
+        kept: (Rc<FakeDocuments>, Layout),
+    ) -> Self {
+        let mut screen = Self::started_connecting(cx, kept);
+        screen.stay_away();
+        screen
+    }
+
+    pub(crate) fn started_connecting(
+        cx: &'a mut TestAppContext,
+        (documents, saved): (Rc<FakeDocuments>, Layout),
+    ) -> Self {
+        documents.unloading(FIRST);
+        let doubles = Doubles::over(documents);
+        doubles.connecting.set(true);
+        doubles.offline.replace(vec![FIRST.to_owned()]);
+        let start = Start {
+            folder: TestFolder::new(some_files(), Vec::new()),
+            saved,
+            page: Page::Code,
+        };
+        let mut screen = Self::standing_over(cx, doubles, start);
+        screen.show(FIRST);
+        screen
+    }
+
     pub(crate) fn on_the_chat(cx: &'a mut TestAppContext) -> Self {
         let folder = TestFolder::new(some_files(), Vec::new());
         Self::standing(cx, (folder, Layout::default()), Page::Thread)
@@ -121,6 +149,16 @@ impl<'a> Screen<'a> {
         doubles: Doubles,
         start: Start,
     ) -> Self {
+        let mut screen = Self::standing_over(cx, doubles, start);
+        screen.show_thread(FIRST);
+        screen
+    }
+
+    fn standing_over(
+        cx: &'a mut TestAppContext,
+        doubles: Doubles,
+        start: Start,
+    ) -> Self {
         let Start {
             folder,
             saved,
@@ -138,7 +176,7 @@ impl<'a> Screen<'a> {
         let kept = keeping(&workspace, cx);
         cx.update(|window, _| window.activate_window());
         cx.simulate_resize(size(px(WIDTH), px(HEIGHT)));
-        let mut screen = Self {
+        let screen = Self {
             documents: Rc::clone(&doubles.documents),
             work,
             cx,
@@ -152,7 +190,6 @@ impl<'a> Screen<'a> {
         screen
             .workspace
             .update(screen.cx, Workspace::keep_a_chat_ready);
-        screen.show_thread("t1");
         screen
     }
 
@@ -161,6 +198,13 @@ impl<'a> Screen<'a> {
         id: &str,
     ) {
         self.documents.loading(id);
+        self.show(id);
+    }
+
+    fn show(
+        &mut self,
+        id: &str,
+    ) {
         let thread = thread(id);
         self.workspace
             .update(self.cx, |workspace, cx| workspace.show_thread(thread, cx));

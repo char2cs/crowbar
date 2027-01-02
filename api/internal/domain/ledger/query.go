@@ -21,6 +21,8 @@ func (s State) PendingPrompts() []prompt.Prompt { return s.prompts.Pending() }
 
 func (s State) JoinedPrompts() []prompt.Prompt { return s.prompts.Joined() }
 
+func (s State) Mentions(threadID string) bool { return s.prompts.Mentions(threadID) }
+
 func (s State) Receipt(requestID string) (
 	prompt.Prompt,
 	bool,

@@ -6,8 +6,10 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/chat"
 	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/chatlog"
+	ledgerport "github.com/char2cs/crowbar/api/internal/engine/agent/port/ledger"
 )
 
 type chatReading struct {
@@ -15,7 +17,8 @@ type chatReading struct {
 		Get(ctx context.Context, threadID string) (record.Record, error)
 		ListBySpace(ctx context.Context, spaceID string) ([]record.Record, error)
 	}
-	log chatlog.Read
+	log    chatlog.Read
+	ledger ledgerport.Reader
 }
 
 func (c chatReading) List(
@@ -44,4 +47,22 @@ func (c chatReading) ReadChatLog(
 	error,
 ) {
 	return c.log.ReadChatLog(ctx, threadID)
+}
+
+func (c chatReading) Mentioned(
+	ctx context.Context,
+	threadID string,
+	mentionedID string,
+) (
+	mentioned bool,
+	err error,
+) {
+	err = c.ledger.View(ctx, threadID, func(held ledger.State) error {
+		mentioned = held.Mentions(mentionedID)
+		return nil
+	})
+	if err != nil {
+		return false, fmt.Errorf("agent: mentions of %s: %w", threadID, err)
+	}
+	return mentioned, nil
 }

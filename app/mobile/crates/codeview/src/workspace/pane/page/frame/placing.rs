@@ -115,7 +115,10 @@ impl Workspace {
     pub(super) fn tab_place(&self) -> Option<VisiblePane> {
         let pane = self.shown_pane()?;
         let is_page = !self.editors.draws(&pane) && !self.terminals.is_terminal(&pane);
-        let place = self.pages.code.filter(|_| is_page)?;
+        let place = self
+            .pages
+            .code
+            .filter(|_| is_page && !self.is_out_of_reach(&pane))?;
         Some(placed(
             VisiblePane::whole(pane, within(Bounds::default()), Corners::default()),
             place,

@@ -1,6 +1,7 @@
 package spaceargument_test
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -50,6 +51,34 @@ func TestRequireName(t *testing.T) {
 
 			require.ErrorIs(t, err, tc.err)
 			assert.Equal(t, tc.want, got)
+		})
+	}
+}
+
+func TestRequireTheme(t *testing.T) {
+	t.Parallel()
+
+	sized := func(bytes int) string { return `{"a":"` + strings.Repeat("x", bytes-len(`{"a":""}`)) + `"}` }
+	tests := []struct {
+		name  string
+		theme string
+		err   error
+	}{
+		{"plain", "{}", nil},
+		{"fields nobody here knows", `{"field":{"dots":[1,2]},"opacity":0.5}`, nil},
+		{"the largest", sized(4 << 10), nil},
+		{"one byte more", sized(4<<10 + 1), spaceargument.ErrThemeTooLarge},
+		{"empty", "", spaceargument.ErrThemeMalformed},
+		{"cut off", `{"opacity":`, spaceargument.ErrThemeMalformed},
+		{"two in a row", `{}{}`, spaceargument.ErrThemeMalformed},
+		{"null", "null", spaceargument.ErrThemeMalformed},
+		{"a list", "[]", spaceargument.ErrThemeMalformed},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			assert.ErrorIs(t, spaceargument.RequireTheme(tc.theme), tc.err)
 		})
 	}
 }

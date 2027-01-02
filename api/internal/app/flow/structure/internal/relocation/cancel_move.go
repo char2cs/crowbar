@@ -23,7 +23,7 @@ func (m *treeMover) CancelMove(
 	if err != nil {
 		return fmt.Errorf("structure: cancel move of thread %s: tree: %w", id, err)
 	}
-	if _, err = m.withdraw(ctx, held.Tree, thread.ID(id), reason); err != nil {
+	if err = m.withdraw(ctx, held.Tree, thread.ID(id), reason); err != nil {
 		return fmt.Errorf("structure: cancel move of thread %s: %w", id, err)
 	}
 	return nil
@@ -34,16 +34,13 @@ func (m *treeMover) withdraw(
 	layout tree.Tree,
 	id thread.ID,
 	reason string,
-) (
-	withdrawn string,
-	err error,
-) {
-	withdrawn, err = m.threads.CancelMove(ctx, id.String(), ledgermove.Withdrawal{Reason: reason})
+) error {
+	withdrawn, err := m.threads.CancelMove(ctx, id.String(), ledgermove.Withdrawal{Reason: reason})
 	if err != nil || withdrawn == "" {
-		return "", err
+		return err
 	}
 	order := ledgermove.Withdrawal{RequestID: withdrawn, Reason: reason}
-	return withdrawn, m.cancelCompanions(ctx, layout.Companions(id), order)
+	return m.cancelCompanions(ctx, layout.Companions(id), order)
 }
 
 func (m *treeMover) cancelCompanions(

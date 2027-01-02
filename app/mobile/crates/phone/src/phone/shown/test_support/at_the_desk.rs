@@ -69,13 +69,9 @@ impl Opened {
         notes.unwrap_or_default()
     }
 
-    pub(crate) fn button_top(&self) -> Option<f32> {
-        let button = self.spoken.last(|said| match said {
-            Request::NewThread { frame, .. } => Some(Some(frame.y)),
-            Request::HideNewThread => Some(None),
-            _ => None,
-        });
-        button.flatten()
+    pub(crate) fn times_running_was_said(&self) -> usize {
+        self.spoken
+            .times(|said| matches!(said, Request::Running(_)))
     }
 
     pub(crate) fn tabs(&self) -> usize {

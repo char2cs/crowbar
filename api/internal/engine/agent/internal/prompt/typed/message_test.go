@@ -78,6 +78,12 @@ func TestMessage_AWorkingCLIIsNotGiven(t *testing.T) {
 	}{
 		{"anything while its question is open", "hello", asked},
 		{"a command behind the note of a move", "/context", moved},
+		{"a command behind the note of a thread", "/context", func(
+			_ *testing.T,
+			f *typing,
+		) {
+			f.lead = "a thread is meant\n"
+		}},
 		{"a command on several lines", "/review one\ntwo", func(
 			*testing.T,
 			*typing,

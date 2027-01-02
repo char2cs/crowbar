@@ -42,7 +42,7 @@ func (r *recording) Record(
 			if err != nil {
 				return nil, err
 			}
-			note = st.MoveNote()
+			note = st.MoveNote() + entry.Lead
 			return []ledger.Row{row}, nil
 		},
 	)
@@ -83,6 +83,7 @@ func admit(
 		RunnerID:  entry.Carrier,
 		Dispatch:  dispatch,
 		RetryOf:   refusedRetry(st, submission.RetryOf(ctx)),
+		Person:    submission.FromPerson(ctx),
 	})
 }
 

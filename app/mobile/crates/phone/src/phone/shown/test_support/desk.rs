@@ -1,4 +1,5 @@
 use std::cell::{Cell, RefCell};
+use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use gradient::{Point, SpaceTheme};
@@ -33,7 +34,8 @@ pub(crate) struct Desk {
     pub(crate) woken: Cell<usize>,
     pub(crate) browsed: RefCell<Vec<String>>,
     pub(crate) mode: Cell<Option<&'static str>>,
-    pub(crate) painted: Cell<&'static str>,
+    pub(crate) themes: RefCell<BTreeMap<String, String>>,
+    pub(crate) refuses: Cell<bool>,
     pub(crate) chord: Cell<Option<&'static str>>,
     pub(crate) state: Cell<Option<HostState>>,
     pub(crate) viewed: Cell<Option<&'static str>>,
@@ -59,7 +61,8 @@ impl Desk {
             woken: Cell::default(),
             browsed: RefCell::default(),
             mode: Cell::default(),
-            painted: Cell::new("website"),
+            themes: RefCell::new(BTreeMap::from([("website".to_owned(), coloured())])),
+            refuses: Cell::default(),
             chord: Cell::default(),
             state: Cell::default(),
             viewed: Cell::default(),
@@ -75,6 +78,19 @@ impl Desk {
 }
 
 impl Desk {
+    fn take_theme(
+        &self,
+        space: &str,
+        theme: String,
+    ) -> std::result::Result<(), Error> {
+        if self.refuses.get() {
+            let reason = "the computer is busy".to_owned();
+            return Err(Error::Refused { reason });
+        }
+        self.themes.borrow_mut().insert(space.to_owned(), theme);
+        Ok(())
+    }
+
     fn marked(
         &self,
         mut tree: ProjectTree,
@@ -90,6 +106,12 @@ impl Desk {
         }
         tree
     }
+}
+
+pub(crate) fn coloured() -> String {
+    let mut theme = SpaceTheme::default();
+    theme.field_mut().place(Point::at_share([0.2, 0.2]));
+    store::theme_text(&theme).expect("a text")
 }
 
 fn offered() -> Vec<Action> {
@@ -252,6 +274,13 @@ impl ActiveSpace for Desk {
         }
         ProjectTree::default()
     }
+
+    fn space_theme(
+        &self,
+        project: &ProjectId,
+    ) -> Option<String> {
+        self.themes.borrow().get(project.as_str()).cloned()
+    }
 }
 
 impl Sink for Desk {
@@ -263,22 +292,14 @@ impl Sink for Desk {
         if let Command::SelectHost(host) = &command {
             self.shown.replace(Some(host.clone()));
         }
+        if let Command::SetSpaceTheme { project, theme } = command {
+            return self.take_theme(project.as_str(), theme);
+        }
         self.demo.dispatch(command)
     }
 }
 
 impl Hosts for Desk {
-    fn theme(
-        &self,
-        space: Option<&str>,
-    ) -> SpaceTheme {
-        let mut theme = SpaceTheme::default();
-        if space == Some(self.painted.get()) {
-            theme.field_mut().place(Point::at_share([0.2, 0.2]));
-        }
-        theme
-    }
-
     fn read(
         &self,
         thread: Option<&str>,

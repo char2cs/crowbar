@@ -18,19 +18,11 @@ struct ThemeView: View {
   }
 
   private var parts: some View {
-    VStack(spacing: Spacing.medium) {
-      DotField(theme: theme, say: say)
-      SwatchRow(theme: theme, say: say)
-      dials
+    ZStack(alignment: .top) {
+      theme.colors.map { ColorParts(colors: $0, say: say) }
+      SchemeButtons(scheme: theme.scheme, say: say)
     }
     .padding(.horizontal, Spacing.large)
     .padding(.bottom, Spacing.xwide)
-  }
-
-  private var dials: some View {
-    HStack(spacing: Spacing.medium) {
-      StrengthWave(theme: theme, say: say)
-      TextureKnob(theme: theme, say: say)
-    }
   }
 }

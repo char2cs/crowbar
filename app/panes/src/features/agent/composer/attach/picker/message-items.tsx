@@ -1,10 +1,16 @@
-import { ArrowCounterClockwiseIcon, AtIcon, TerminalWindowIcon } from '@phosphor-icons/react'
+import {
+  ArrowCounterClockwiseIcon,
+  AtIcon,
+  ChatsCircleIcon,
+  TerminalWindowIcon,
+} from '@phosphor-icons/react'
 import type { PlusItem } from '@/features/agent/composer/attach/picker/plus-item'
 
 export const ITEM_ICON_PX = 16
 
 interface MessageActions {
   onMentionFile: () => void
+  onMentionThread: () => void
   onStartCommand: () => void
   onRestoreStash?: () => void
 }
@@ -44,6 +50,14 @@ export function messageItems(actions: MessageActions, declared: PlusItem[]): Plu
       hint: '/',
       takesKeyboard: true,
       run: actions.onStartCommand,
+    },
+    {
+      id: 'thread',
+      label: 'Another thread',
+      icon: <ChatsCircleIcon size={ITEM_ICON_PX} />,
+      glyph: 'ChatsCircle',
+      takesKeyboard: true,
+      run: actions.onMentionThread,
     },
     ...stashItems(actions),
     ...declared.map((item, index) => ({ ...item, divider: index === 0 })),

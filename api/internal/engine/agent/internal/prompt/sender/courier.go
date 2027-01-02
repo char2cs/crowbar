@@ -105,6 +105,9 @@ func (s *courier) deliver(
 		return submission.Submission{}, fmt.Errorf("prompt: send: resolve descriptor: %w", err)
 	}
 	sending := submission.Request[*mapping.AliasDescriptor]{Record: record, ID: requestID, Text: text, Live: live, Target: target}
+	if sending.Lead, err = s.deps.Lead(ctx, sending); err != nil {
+		return submission.Submission{}, err
+	}
 	if sent, handled, err := s.deps.SendTyped(ctx, sending); handled {
 		return sent, err
 	}

@@ -1,7 +1,7 @@
 pub(crate) mod daemon;
 pub(crate) mod host;
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use editorview::{ChatReads, FakeDocuments, memory_drafts};
@@ -14,13 +14,15 @@ use webview::{MockPlatform, ParentWindow};
 
 use crate::test_support::doubles::host::host;
 use crate::test_support::work::TestWork;
+use crate::workspace::pane::document::saving::standing::Standing;
 use crate::workspace::part::choices::Choices;
-use crate::workspace::part::parts::Parts;
+use crate::workspace::part::parts::{Parts, Standings};
 
 pub(crate) struct Doubles {
     pub(crate) documents: Rc<FakeDocuments>,
     pub(crate) mock: Rc<MockPlatform>,
     pub(crate) offline: Rc<RefCell<Vec<String>>>,
+    pub(crate) connecting: Rc<Cell<bool>>,
     sessions: TerminalSessions,
     _runtime: Box<dyn std::any::Any>,
 }
@@ -37,9 +39,22 @@ impl Doubles {
             documents,
             mock: Rc::new(MockPlatform::default()),
             offline: Rc::default(),
+            connecting: Rc::default(),
             sessions,
             _runtime: Box::new(runtime),
         }
+    }
+
+    fn standing(&self) -> Standings {
+        let (offline, connecting) = (Rc::clone(&self.offline), Rc::clone(&self.connecting));
+        Rc::new(move |thread| {
+            let is_off = offline.borrow().iter().any(|off| off == thread);
+            match (is_off, connecting.get()) {
+                (false, _) => Standing::Online,
+                (true, true) => Standing::Connecting,
+                (true, false) => Standing::Away,
+            }
+        })
     }
 
     pub(crate) fn parts(
@@ -49,7 +64,6 @@ impl Doubles {
         toasts: Entity<ToastQueue>,
     ) -> Parts {
         let nowhere = ChatHosts::new(Rc::new(|_| None), Rc::new(|_| None));
-        let offline = Rc::clone(&self.offline);
         Parts {
             folder: Rc::clone(&work.folder) as _,
             work,
@@ -58,7 +72,7 @@ impl Doubles {
             drafts: memory_drafts(&self.documents.drafts()),
             terminals: (self.sessions.clone(), nowhere),
             pages: (host(&self.mock), ParentWindow::X11(1)),
-            is_online: Rc::new(move |thread| !offline.borrow().iter().any(|off| off == thread)),
+            standing: self.standing(),
             toasts,
             choices: Choices::default(),
             shared: "/shared".into(),
@@ -68,9 +82,10 @@ impl Doubles {
 }
 
 fn reads(documents: &Rc<FakeDocuments>) -> ChatReads {
+    let known = Rc::clone(documents);
     ChatReads {
         locks: Rc::new(|_| None),
-        workspaces: Rc::new(|_| Some("w1".to_owned())),
+        workspaces: Rc::new(move |chat| known.knows(chat).then(|| chat.to_owned())),
         listed: Rc::new(|_| true),
         servers: documents.servers().servers(),
     }

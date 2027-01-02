@@ -27,6 +27,14 @@ describe('openChannel', () => {
     expect(ctx.parked.watch).toHaveBeenCalledWith(hostId)
   })
 
+  it('leaves nobody waiting on a channel parked for a lost host', () => {
+    const reject = vi.fn()
+    const old = fakeChannel({ waiters: [{ resolve: vi.fn(), reject }] })
+    const ports = fakePorts({ mayDial: () => false, isHostLost: () => true })
+    openChannel(fakeContext({ ports }), old.endpoint, retryOf(old, 4000))
+    expect(reject).toHaveBeenCalledOnce()
+  })
+
   it.each([2, 3])(
     'does not close again a socket in state %s when the host needs an update',
     (state) => {

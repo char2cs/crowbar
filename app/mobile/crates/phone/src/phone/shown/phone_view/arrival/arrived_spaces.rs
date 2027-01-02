@@ -6,11 +6,10 @@ use sidebar::{Activity, Attention, Project, Row, RowKind, ScopeSync};
 use threadview::Source;
 use welcome::{Space, Spaces, Threads};
 
-use crate::phone::shown::ports::hosts::Hosts;
+use crate::phone::shown::phone_view::panels::following::theme_of;
 
 pub(super) struct ArrivedSpaces {
     pub(super) places: Rc<dyn Source>,
-    pub(super) hosts: Rc<dyn Hosts>,
 }
 
 impl Spaces for ArrivedSpaces {
@@ -33,7 +32,7 @@ impl ArrivedSpaces {
     ) -> Space {
         let rows = self.places.tree(&space.id).rows;
         Space {
-            theme: self.hosts.theme(Some(space.id.as_str())),
+            theme: theme_of(&*self.places, &space.id),
             threads: counted(&rows),
             id: space.id.as_str().to_owned(),
             name: space.name,
@@ -64,10 +63,8 @@ mod tests {
         demo: DemoShell,
         cx: &mut TestAppContext,
     ) -> Option<Vec<Space>> {
-        let desk = Rc::new(Desk::of(demo));
         let arrived = ArrivedSpaces {
-            places: Rc::clone(&desk) as _,
-            hosts: desk,
+            places: Rc::new(Desk::of(demo)),
         };
         let local = HostId::new("local").unwrap();
         cx.update(|cx| arrived.arrived_from(&local, cx))

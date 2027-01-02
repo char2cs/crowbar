@@ -17,6 +17,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/submission"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/delivery"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/lease"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/chatlog"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port/ledger"
 	terminalport "github.com/char2cs/crowbar/api/internal/engine/agent/port/terminal"
 )
@@ -108,6 +109,11 @@ type Deps struct {
 	}
 	Providers interface {
 		RequireEnabled(ctx context.Context, id string) error
+		MCPEnabled(ctx context.Context, id string) (bool, error)
+	}
+	Logs  chatlog.Read
+	Files interface {
+		Keep(threadID, name string, data []byte) (path string, err error)
 	}
 	Phases interface {
 		Enter(ctx context.Context, threadID string, current model.Phase) (leave func())

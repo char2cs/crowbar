@@ -1,10 +1,10 @@
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, App, Context, IntoElement as _, ParentElement as _, SharedString, Styled as _,
+    AnyElement, App, Context, Div, IntoElement as _, ParentElement as _, SharedString, Styled as _,
     Window, div, px,
 };
-use sidebar::FolderPhase;
+use sidebar::{FileDrop, FolderPhase};
 use stage::Page;
 use stageview::Rise;
 use ui::{
@@ -12,6 +12,7 @@ use ui::{
 };
 
 use crate::files_page::FilesPage;
+use crate::files_page::carry::carried::Carried;
 use crate::files_page::drawing::{Drawing, ROW_TEXT};
 use crate::files_page::listed::{Listed, Rows};
 use crate::look::line::tall_enough;
@@ -19,6 +20,7 @@ use crate::look::line::tall_enough;
 const PITCH: f32 = 44.0;
 const TEXT: f32 = 15.0;
 const PADDING: f32 = 24.0;
+const ROOT_WASH: f32 = 0.04;
 const NO_MATCH: &str = "No matching files";
 
 impl FilesPage {
@@ -60,6 +62,8 @@ impl FilesPage {
             workspace,
             view,
             frames,
+            carried: self.carried.as_ref().map(|it| it.path().to_owned()),
+            target: self.carried.as_ref().and_then(Carried::target).cloned(),
         });
         let build = move |range: std::ops::Range<usize>, window: &mut Window, cx: &mut App| {
             let shown = rows.get(range).unwrap_or_default();
@@ -70,6 +74,19 @@ impl FilesPage {
         };
         let list = VirtualRows::new(extents, build);
         ScrollArea::new("files", &self.scroll, list).into_any_element()
+    }
+
+    pub(super) fn root_wash(
+        &self,
+        window: &Window,
+        cx: &App,
+    ) -> Div {
+        let target = self.carried.as_ref().and_then(Carried::target);
+        if !target.is_some_and(FileDrop::is_root) {
+            return div();
+        }
+        let palette = Theme::of(window, cx).palette(Surface::Ground);
+        div().bg(palette.pane_accent().opacity(ROOT_WASH))
     }
 
     fn rows(

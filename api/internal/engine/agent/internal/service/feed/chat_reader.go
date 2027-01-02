@@ -8,6 +8,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lookup"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/chatlog"
+	ledgerport "github.com/char2cs/crowbar/api/internal/engine/agent/port/ledger"
 )
 
 type ChatReader interface {
@@ -25,6 +26,14 @@ type ChatReader interface {
 		[]chat.Turn,
 		error,
 	)
+	Mentioned(
+		ctx context.Context,
+		threadID string,
+		mentionedID string,
+	) (
+		bool,
+		error,
+	)
 }
 
 func NewChatReader(
@@ -33,9 +42,11 @@ func NewChatReader(
 		ListBySpace(ctx context.Context, spaceID string) ([]record.Record, error)
 	},
 	turns chatlog.ReadTurns,
+	ledger ledgerport.Reader,
 ) ChatReader {
 	return chatReading{
 		records: records,
 		log:     chatlog.NewRead(lookup.NewPresence(records.Get), turns),
+		ledger:  ledger,
 	}
 }

@@ -15,6 +15,8 @@ describe('host ports', () => {
       mayDial: () => true,
       hasLocalDaemon: () => true,
       onHostReady: () => () => undefined,
+      isHostLost: () => false,
+      onHostLost: () => () => undefined,
       onHostOutdated: () => () => undefined,
     }
     bindHostPorts(ports)

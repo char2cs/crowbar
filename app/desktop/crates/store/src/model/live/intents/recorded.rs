@@ -11,9 +11,10 @@ impl Intent {
     ) -> bool {
         let (_, id) = self.record();
         match self {
-            Self::FolderNamed { .. } | Self::ThreadNamed { .. } | Self::SpaceNamed { .. } => {
-                self.is_named(store)
-            },
+            Self::FolderNamed { .. }
+            | Self::ThreadNamed { .. }
+            | Self::SpaceNamed { .. }
+            | Self::SpaceThemed { .. } => self.is_written(store),
             Self::ThreadPlaced { placing, .. } => store
                 .threads
                 .get(id)
@@ -47,7 +48,7 @@ impl Intent {
         }
     }
 
-    fn is_named(
+    fn is_written(
         &self,
         store: &Entities,
     ) -> bool {
@@ -64,6 +65,10 @@ impl Intent {
             Self::SpaceNamed { name, .. } => {
                 store.spaces.get(id).is_none_or(|space| &space.name == name)
             },
+            Self::SpaceThemed { theme, .. } => store
+                .spaces
+                .get(id)
+                .is_none_or(|space| &space.theme == theme),
             _ => false,
         }
     }
@@ -172,6 +177,10 @@ mod tests {
             folder,
             thread,
             space,
+            Intent::SpaceThemed {
+                space: "p".into(),
+                theme: "{}".into(),
+            },
             Intent::FolderMade {
                 space: "p".into(),
                 folder: "n".into(),

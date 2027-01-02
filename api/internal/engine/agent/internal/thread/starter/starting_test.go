@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
+	domainprompt "github.com/char2cs/crowbar/api/internal/domain/prompt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/failer"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/starter"
@@ -69,18 +70,19 @@ func (m *memory) Apply(
 
 type prompts struct {
 	delivered map[string]string
+	person    bool
 	err       error
 }
 
 func (p *prompts) Deliver(
-	_ context.Context,
+	ctx context.Context,
 	id string,
 	prompt string,
 ) error {
 	if p.err != nil {
 		return p.err
 	}
-	p.delivered[id] = prompt
+	p.delivered[id], p.person = prompt, domainprompt.FromPerson(ctx)
 	return nil
 }
 
@@ -118,6 +120,21 @@ func TestStarterStart_AThreadWithoutAPromptDeliversNothing(t *testing.T) {
 
 	require.NoError(t, err)
 	assert.Empty(t, sending.delivered)
+}
+
+func TestStarterStart_OnlyAThreadAPersonMadeIsStartedInTheirName(t *testing.T) {
+	makers := map[string]bool{"": true, "git": false}
+	for maker, person := range makers {
+		t.Run("made by "+maker, func(t *testing.T) {
+			sending := &prompts{delivered: map[string]string{}}
+			made := record.Record{ID: threadID, State: record.StatePending, Prompt: "hi", CreatedBy: maker}
+
+			_, err := newStarter(newMemory(made), sending).Start(t.Context(), threadID)
+
+			require.NoError(t, err)
+			assert.Equal(t, person, sending.person)
+		})
+	}
 }
 
 func TestStarterStart_ARepeatDeliversOnce(t *testing.T) {

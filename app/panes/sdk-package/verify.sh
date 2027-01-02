@@ -25,6 +25,8 @@ for family in 'Cal Sans UI' 'Geist Mono' 'Instrument Serif'; do
 done
 faces=$(grep -c '@font-face' "$dist/fonts.css")
 test "$(grep -c 'font-display: swap;' "$dist/fonts.css")" -eq "$faces"
+test "$(grep -c '^@font-face' "$dist/fonts.css")" -eq "$faces"
+test "$(tail -c 1 "$dist/fonts.css" | wc -l)" -eq 1
 sed -n "s/.*url(\(['\"]\{0,1\}\)\([^'\")]*\).*/\2/p" "$dist/fonts.css" | while read -r file; do
   test -s "$dist/$file"
 done

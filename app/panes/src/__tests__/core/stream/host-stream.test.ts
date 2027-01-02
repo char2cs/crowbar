@@ -126,6 +126,24 @@ describe('HostStream', () => {
     expect(failed).toHaveBeenCalledWith(1)
   })
 
+  it('a drop before the scope was ever asked for is reported as failed too', () => {
+    wire.drop()
+    stream.hold('chat:a')
+    const failed = vi.fn()
+    stream.watch('chat:a', { failed })
+    wire.drop()
+    expect(failed).toHaveBeenCalledTimes(1)
+  })
+
+  it('a scope that is current has nothing to fail when the socket drops', () => {
+    stream.hold('chat:a')
+    const failed = vi.fn()
+    stream.watch('chat:a', { failed })
+    wire.deliver({ t: 'synced', scope: 'chat:a' })
+    wire.drop()
+    expect(failed).not.toHaveBeenCalled()
+  })
+
   it('signals reach only the listener of that kind', () => {
     stream.hold('chat:a')
     const wanted = vi.fn()

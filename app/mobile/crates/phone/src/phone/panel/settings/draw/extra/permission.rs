@@ -1,8 +1,8 @@
 use settings::ExtensionSection;
 use sheet::Page;
 
+use crate::phone::panel::piece;
 use crate::phone::panel::settings::draw::drawing::Drawing;
-use crate::phone::panel::settings::draw::piece;
 use crate::phone::panel::settings::draw::record::listed;
 use crate::phone::panel::settings::opened::place::Place;
 

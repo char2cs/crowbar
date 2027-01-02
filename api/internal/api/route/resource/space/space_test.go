@@ -1,6 +1,7 @@
 package space_test
 
 import (
+	"cmp"
 	"context"
 	"io/fs"
 	"net/http"
@@ -60,12 +61,13 @@ func (w *world) Create(
 	id string,
 	name string,
 	root string,
+	theme string,
 ) (
 	created domainspace.Space,
 	err error,
 ) {
 	w.creates++
-	created = domainspace.Space{ID: id, Name: name, Root: root, Order: len(w.spaces)}
+	created = domainspace.Space{ID: id, Name: name, Root: root, Order: len(w.spaces), Theme: theme}
 	w.spaces = append(w.spaces, created)
 	return created, nil
 }
@@ -79,6 +81,28 @@ func (w *world) Rename(
 	error,
 ) {
 	return w.edit(id, func(held *domainspace.Space) { held.Name = name })
+}
+
+func (w *world) SetTheme(
+	_ context.Context,
+	id string,
+	theme string,
+) (
+	domainspace.Space,
+	error,
+) {
+	return w.edit(id, func(held *domainspace.Space) { held.Theme = theme })
+}
+
+func (w *world) OfferTheme(
+	_ context.Context,
+	id string,
+	theme string,
+) (
+	domainspace.Space,
+	error,
+) {
+	return w.edit(id, func(held *domainspace.Space) { held.Theme = cmp.Or(held.Theme, theme) })
 }
 
 func (w *world) Reorder(

@@ -59,5 +59,14 @@ func (r *reviving) Launch(
 	error,
 ) {
 	planned.Selection = selection
-	return r.deps.Launch(ctx, held, submission.Request[*mapping.AliasDescriptor]{Record: record, ID: requestID, Text: text}, planned)
+	sending := submission.Request[*mapping.AliasDescriptor]{
+		Record: record, ID: requestID, Text: text,
+		Target: submission.Target[*mapping.AliasDescriptor]{Descriptor: planned.Descriptor},
+	}
+	lead, err := r.deps.Lead(ctx, sending)
+	if err != nil {
+		return submission.Submission{}, err
+	}
+	sending.Lead = lead
+	return r.deps.Launch(ctx, held, sending, planned)
 }

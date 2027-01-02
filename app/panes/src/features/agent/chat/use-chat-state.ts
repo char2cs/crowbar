@@ -3,8 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { finishUnsentFiles } from '@/components/layout/draft/draft-thread'
 import { openDraftFiles, useDraftFiles } from '@/features/agent/composer/draft/persist/draft-file'
 import { useDraftSendingStore } from '@/features/agent/lib/chat/draft-chat'
-import { resolveChatProjectId } from '@/features/panes/lib/chat/chat-project'
-import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
+import { openThread } from '@/features/window/lib/open-thread'
 import { resumeChat } from '@/features/agent/api/chat/agent-chat-commands'
 import { offeredCompact } from '@/features/agent/chat/keyboard/offered-compact'
 import { offeredStopShell } from '@/features/agent/chat/keyboard/offered-stop-shell'
@@ -110,14 +109,6 @@ function useChatBlank(props: AgentChatViewProps, feed: ChatFeedState, draft: Cha
   return { blank, settling, dock, emptyDocRef, greeting, noteArrival }
 }
 
-function openChatIn(wsId: string) {
-  return (target: string) =>
-    windowPaneStore.getState().paneActions.openChat(target, {
-      projectId: resolveChatProjectId(target, wsId) ?? undefined,
-      workspaceId: wsId,
-    })
-}
-
 function useRowActions(
   props: AgentChatViewProps,
   feed: ChatFeedState,
@@ -143,7 +134,7 @@ function useRowActions(
       ...actions,
       openTerminal: onOpenTerminal,
       compact: onCompact,
-      openChat: openChatIn(wsId),
+      openChat: (target) => openThread(target, wsId),
       newConversation: () =>
         void resumeChat(wsId, chatId).catch((err: unknown) =>
           toastSpawnFailure(err, providerLabel, 'start'),

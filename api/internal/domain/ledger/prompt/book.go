@@ -37,7 +37,7 @@ func (b *Book) Receive(r ledgerrow.Row) {
 	}
 	b.receipts[body.RequestID] = Prompt{
 		RequestID: body.RequestID, TurnID: r.TurnID, Text: body.Text, Dispatch: body.Dispatch,
-		Delivery: body.Delivery, RunnerID: body.RunnerID, Status: StatusPending, At: r.At,
+		Delivery: body.Delivery, RunnerID: body.RunnerID, Status: StatusPending, At: r.At, Person: body.Person,
 	}
 	b.pending = append(b.pending, body.RequestID)
 }
@@ -93,6 +93,15 @@ func (b Book) receiptsOf(ids []string) (out []Prompt) {
 		out = append(out, b.receipts[id])
 	}
 	return out
+}
+
+func (b Book) Mentions(threadID string) bool {
+	for _, p := range b.receipts {
+		if p.Mentions(threadID) {
+			return true
+		}
+	}
+	return false
 }
 
 func (b Book) Receipt(requestID string) (

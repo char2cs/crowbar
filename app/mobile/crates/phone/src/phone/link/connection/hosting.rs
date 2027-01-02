@@ -1,12 +1,11 @@
 use std::sync::Arc;
 
-use gradient::SpaceTheme;
 use keymap::Keymap;
 use protocol::HostId;
 use settings::{
     KEYBINDING_OVERRIDES, KEYBINDING_PRESET, Key, LookChoice, Read as _, chosen_chords,
 };
-use store::{Follower, StoredTheme};
+use store::Follower;
 use tokio::runtime::Handle;
 use transport::{Relay, Transport};
 
@@ -15,14 +14,6 @@ use crate::phone::link::error::Result;
 use crate::phone::shown::ports::hosts::Hosts;
 
 impl Hosts for Connection {
-    fn theme(
-        &self,
-        space: Option<&str>,
-    ) -> SpaceTheme {
-        let stored = store::stored_theme(&self.settings, space);
-        stored.map_or_default(|stored| StoredTheme::read(&stored))
-    }
-
     fn look(&self) -> LookChoice {
         LookChoice::read(&self.settings)
     }

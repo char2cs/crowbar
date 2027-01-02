@@ -27,7 +27,7 @@ func NewRow[B any](
 
 func Preview(
 	r ledgerrow.Row,
-	limit int,
+	caps ledgerrow.PreviewCaps,
 ) ledgerrow.Row {
-	return ledgerrow.Preview(r, limit)
+	return ledgerrow.Preview(r, caps)
 }

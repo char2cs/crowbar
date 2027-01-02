@@ -7,6 +7,7 @@ use crate::phone::route::row_kind::RowKind;
 use crate::phone::shown::phone_view::PhoneView;
 use crate::phone::shown::phone_view::threads::{level_of, rows};
 
+const NO_THREAD: &str = "That thread is no longer on this computer.";
 const NO_PAGE: &str = "The extension that brings this page is off.";
 
 impl PhoneView {
@@ -66,6 +67,25 @@ impl PhoneView {
         cx: &mut Context<'_, Self>,
     ) {
         self.open_row((thread, RowKind::Thread), window, cx);
+    }
+
+    pub(crate) fn open_an_asked_thread(
+        &mut self,
+        thread: &str,
+        window: &Window,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let places = &self.ports.places;
+        let mut spaces = places.projects().into_iter().map(|space| space.id);
+        let lists = |space: &ProjectId| {
+            let rows = places.tree(space).rows;
+            let mut chats = rows.iter().filter(|row| row.kind == sidebar::RowKind::Chat);
+            chats.any(|row| row.id.as_str() == thread)
+        };
+        let Some(space) = spaces.find(lists) else {
+            return self.show_note(NO_THREAD.to_owned(), cx);
+        };
+        self.open_thread((space.as_str(), thread), window, cx);
     }
 
     pub(crate) fn open_page(
@@ -192,6 +212,27 @@ mod tests {
         opened.press("back-thread");
         assert_eq!(opened.route().page(), Page::Threads);
         assert!(opened.route().thread().is_some(), "a swipe opens it again");
+    }
+
+    #[gpui::test]
+    fn a_page_opens_another_thread_and_says_when_it_is_gone(cx: &mut TestAppContext) {
+        let cases = [
+            ("working", Some("working"), vec![]),
+            ("folder", Some("chat"), vec![NO_THREAD.to_owned()]),
+            ("gone", Some("chat"), vec![NO_THREAD.to_owned()]),
+        ];
+        for (asked, shown, notes) in cases {
+            let mut route = Route::default();
+            route.enter_host("local");
+            route.open_thread(("inv", "chat"));
+            let mut opened = open(cx, (route, px(402.0)));
+            opened.page_says(&format!(
+                r#"{{"sdk":1,"kind":"pane.open","typeId":"core.chat","params":{{"threadId":"{asked}"}}}}"#
+            ));
+            assert_eq!(opened.route().thread_id(), shown, "{asked}");
+            assert_eq!(opened.standing().0, Page::Thread, "{asked}");
+            assert_eq!(opened.notes(), notes, "{asked}");
+        }
     }
 
     fn made() -> Outcome {

@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { FeedFrame } from '@/features/agent/api/feed/feed-frame'
+import type { LedgerRow } from '@/features/agent/api/row/ledger-row'
 import { chatStore } from '@/features/agent/stores/chat-store'
 import {
   applyFeedBatch,
@@ -7,6 +8,7 @@ import {
   dropFeed,
   failFeed,
   openFeed,
+  reachedSeq,
 } from '@/features/agent/stores/feed/feed-folds'
 import {
   keepAnswerDraft,
@@ -21,6 +23,59 @@ beforeEach(() => {
   resetChatStore()
   dropFeed('chat-1')
   localStorage.clear()
+})
+
+const at = (rows: LedgerRow[], seq: number) => rows[seq - 1] as LedgerRow
+const arrive = (row: LedgerRow, from?: number) =>
+  applyFeedFrame('chat-1', { type: 'row', row, from })
+
+function longChat() {
+  const l = ledger()
+  const head = [l.prompt('r1', 'go'), l.start('t1', 'r1')]
+  const work = Array.from({ length: 8 }, (_, i) => l.tool('t1', `x${i}`, 'post'))
+  return [...head, ...work]
+}
+
+describe('an answer that comes in parts', () => {
+  beforeEach(() => openFeed('chat-1'))
+
+  it('counts what has arrived before the answer is whole', () => {
+    const rows = longChat()
+    arrive(at(rows, 7), 6)
+    arrive(at(rows, 8))
+    expect(reachedSeq('chat-1')).toBe(8)
+    expect(feed()?.status).toBe('connecting')
+  })
+
+  it('goes on from there and is shown whole', () => {
+    const rows = longChat()
+    arrive(at(rows, 7), 6)
+    arrive(at(rows, 8))
+    arrive(at(rows, 9))
+    applyFeedFrame('chat-1', { type: 'ready', epoch: 'e1' })
+    expect(feed()).toMatchObject({ status: 'live', from: 6, seq: 9 })
+    expect(feed()?.order).toEqual(['t:x4', 't:x5', 't:x6'])
+  })
+
+  it('takes the earlier rows its first part hangs on without moving its place', () => {
+    const rows = longChat()
+    arrive(at(rows, 1), 6)
+    arrive(at(rows, 2))
+    expect(reachedSeq('chat-1')).toBe(0)
+    arrive(at(rows, 7))
+    applyFeedFrame('chat-1', { type: 'ready', epoch: 'e1' })
+    expect(feed()).toMatchObject({ status: 'live', from: 6, seq: 7 })
+    expect(feed()?.facts.running?.turnId).toBe('t1')
+    expect(feed()?.order).toEqual(['p:r1', 't:x4'])
+  })
+
+  it('starts anew when the daemon answers with another window', () => {
+    const rows = longChat()
+    arrive(at(rows, 3), 2)
+    arrive(at(rows, 9), 8)
+    applyFeedFrame('chat-1', { type: 'ready', epoch: 'e1' })
+    expect(feed()).toMatchObject({ from: 8, seq: 9, order: ['t:x6'] })
+  })
 })
 
 describe('feed folds', () => {

@@ -19,6 +19,7 @@ const holding = (from: number) =>
 
 beforeEach(() => {
   vi.mocked(loadOlder).mockClear()
+  vi.stubGlobal('onscrollend', null)
   holding(40)
 })
 
@@ -41,6 +42,23 @@ describe('useOlderTurns', () => {
     ref.current.dispatchEvent(new Event('scrollend'))
     expect(loadOlder).toHaveBeenCalledTimes(1)
     expect(loadOlder).toHaveBeenCalledWith('chat-1')
+  })
+
+  it('still loads where the browser never tells that scrolling ended', () => {
+    Reflect.deleteProperty(window, 'onscrollend')
+    const ref = scroller(700)
+    renderHook(() => useOlderTurns('chat-1', ref, () => {}))
+    ref.current.dispatchEvent(new Event('scroll'))
+    expect(loadOlder).toHaveBeenCalledTimes(1)
+  })
+
+  it('goes on loading while a page that landed leaves the reader near the top', () => {
+    const ref = scroller(100)
+    const { rerender } = renderHook(() => useOlderTurns('chat-1', ref, () => {}))
+    expect(loadOlder).not.toHaveBeenCalled()
+    holding(20)
+    rerender()
+    expect(loadOlder).toHaveBeenCalledTimes(1)
   })
 
   it('loads at mount while the loaded rows cannot fill the view', () => {

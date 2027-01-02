@@ -365,6 +365,27 @@ func (s *stub) RequireEnabled(
 	return err
 }
 
+func (s *stub) MCPEnabled(
+	context.Context,
+	string,
+) (
+	bool,
+	error,
+) {
+	return true, nil
+}
+
+func (s *stub) Keep(
+	string,
+	string,
+	[]byte,
+) (
+	string,
+	error,
+) {
+	return "", nil
+}
+
 func (s *stub) Enter(
 	ctx context.Context,
 	threadID string,
@@ -551,6 +572,7 @@ func newPrompt(
 		Handoffs:      s,
 		Selections:    s,
 		Providers:     s,
+		Files:         s,
 		Phases:        s,
 		Replacements:  s,
 		Interrupts:    s,

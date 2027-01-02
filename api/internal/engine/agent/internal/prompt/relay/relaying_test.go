@@ -200,7 +200,7 @@ func (p *pushes) send(
 ) {
 	t.Helper()
 	return p.sender().Send(t.Context(), submission.Request[*mapping.AliasDescriptor]{
-		ID: requestID, Text: "hello", Record: record.Record{ID: threadID},
+		ID: requestID, Text: "hello", Lead: "a thread is meant", Record: record.Record{ID: threadID},
 		Live:   model.Runner{ID: runnerID, ProviderID: "codex"},
 		Target: submission.Target[*mapping.AliasDescriptor]{Descriptor: &mapping.AliasDescriptor{ID: "codex"}, Cwd: "/work"},
 	})
@@ -229,6 +229,7 @@ func TestSenderSend_PushesOverAnOpenAPIConnection(t *testing.T) {
 	assert.Equal(t, runnerID, got.RunnerID)
 	require.Len(t, p.recorded, 1)
 	assert.Equal(t, prompt.DeliveryAPI, p.recorded[0].Delivery)
+	assert.Equal(t, "a thread is meant", p.recorded[0].Lead)
 }
 
 func TestSenderSend_PushesTheBoundSession(t *testing.T) {

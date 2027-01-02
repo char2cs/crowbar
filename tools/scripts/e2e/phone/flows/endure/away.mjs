@@ -15,7 +15,6 @@ const DRAFT = 'They nest under the roof, and'
 
 export default {
   name: 'away',
-  family: 'iPhone',
   async run(scene) {
     const { phone, simulator, computer } = scene
     await start(scene)

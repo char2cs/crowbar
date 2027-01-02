@@ -54,6 +54,7 @@ func TestSendCarriesTheRetriedRequest(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "runner", submission.RunnerID)
 	assert.Equal(t, "r0", fake.RetryOf)
+	assert.True(t, fake.Person, "what comes through the app is a person's message")
 }
 
 func TestSendMapsSelectionAndSubmission(t *testing.T) {
@@ -103,6 +104,7 @@ type fakeEngine struct {
 	Calls     []string
 	Runner    string
 	RetryOf   string
+	Person    bool
 	Selection *agent.ChatSelection
 	Retracted agent.RetractResult
 	Terminal  string
@@ -127,7 +129,7 @@ func (f *fakeEngine) Send(
 	agent.PromptSubmission,
 	error,
 ) {
-	f.RetryOf = prompt.RetryOf(ctx)
+	f.RetryOf, f.Person = prompt.RetryOf(ctx), prompt.FromPerson(ctx)
 	f.Selection = selection
 	return agent.PromptSubmission{RunnerID: f.Runner, TerminalSessionID: f.Terminal}, f.record("send %s %s %s %s", threadID, text, requestID, provider)
 }

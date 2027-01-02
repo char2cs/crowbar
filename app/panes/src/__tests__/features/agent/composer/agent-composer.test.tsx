@@ -53,6 +53,7 @@ function baseProps(editorRef: AgentComposerProps['editorRef']): AgentComposerPro
     onKeyDown: vi.fn(),
     onSend: vi.fn(),
     onStop: vi.fn(),
+    onMentionThread: vi.fn(),
     onOpenTerminal: vi.fn(),
   }
 }

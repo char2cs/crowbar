@@ -1,6 +1,7 @@
 mod approval;
-mod following;
+pub(crate) mod following;
 mod hearing;
+mod hosts;
 mod opening;
 #[cfg(test)]
 pub(crate) mod test_support;
@@ -9,7 +10,9 @@ use std::rc::Rc;
 
 use store::Outcome;
 
+use crate::phone::panel::host::host_panel::HostPanel;
 use crate::phone::panel::settings::settings_panel::SettingsPanel;
+use crate::phone::panel::theme::kept::Kept;
 use crate::phone::panel::theme::theme_panel::ThemePanel;
 use crate::phone::shown::ports::Ports;
 
@@ -17,6 +20,7 @@ use crate::phone::shown::ports::Ports;
 pub(crate) struct Panels {
     settings: SettingsPanel,
     theme: ThemePanel,
+    hosts: HostPanel,
     approval: Option<String>,
 }
 
@@ -24,9 +28,16 @@ impl Panels {
     pub(crate) fn new(ports: &Ports) -> Self {
         let (source, voice) = (ports.settings.clone(), &ports.voice);
         let backend = Rc::clone(&source.settings);
+        let records = Rc::clone(&source.records);
+        let kept = Kept {
+            settings: backend,
+            places: Rc::clone(&ports.places),
+            sink: Rc::clone(&ports.sink),
+        };
         Self {
             settings: SettingsPanel::new(source, Rc::clone(voice)),
-            theme: ThemePanel::new(backend, Rc::clone(voice)),
+            theme: ThemePanel::new(kept, Rc::clone(voice)),
+            hosts: HostPanel::new(records, Rc::clone(voice)),
             approval: None,
         }
     }

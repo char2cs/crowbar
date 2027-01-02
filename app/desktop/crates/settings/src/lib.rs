@@ -10,7 +10,7 @@ pub use keys::Capture;
 pub use keys::ChordSource;
 pub use keys::{ModifierKey, Pressed, Refusal, Shortcut, ShortcutGroup};
 pub use schema::catalog::{
-    ADD_HOST, AGENT_ENABLED, AGENT_RECORDS, AGENT_TOOLS, DEVICE_ADDRESS, DEVICE_CONNECTIONS,
+    AGENT_ENABLED, AGENT_RECORDS, AGENT_TOOLS, DEVICE_ADDRESS, DEVICE_CONNECTIONS,
     DEVICE_CONNECTIONS_ERROR, DEVICE_LISTENING, DEVICE_RECORDS, EXTENSION_RECORDS,
     EXTENSION_SAFE_MODE, ExtensionSection, ExtensionSpec, HOST_RECORDS, KEYBINDING_OVERRIDES,
     KEYBINDING_PRESET, SESSION_RECORDS, SettingKind, SettingSpec, chosen_chords, default_schema,

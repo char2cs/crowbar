@@ -13,19 +13,24 @@ const LISTED = {
 
 describe('the simulator that is taken', () => {
   test.each([
-    ['the newest iPhone', { family: 'iPhone' }, 'c'],
-    ['an iPad', { family: 'iPad' }, 'b'],
-    ['the one that is named', { udid: 'a', family: 'iPad' }, 'a'],
+    ['the newest iPhone', {}, 'c'],
+    ['the one that is named', { udid: 'a' }, 'a'],
+    ['no iPad, though it is named', { udid: 'b' }, undefined],
     ['none', { udid: 'z' }, undefined],
   ])('%s', (_, wish, udid) => {
     expect(chosenFrom(LISTED, wish)?.udid).toBe(udid)
+  })
+
+  test('no iPad when there is no iPhone', () => {
+    const pads = { [`${RUNTIME}.iOS-26-5`]: [device('b', 'iPad mini', 'Booted')] }
+    expect(chosenFrom({ devices: pads }, {})).toBeUndefined()
   })
 
   test('one that runs already goes first', () => {
     const phones = {
       [`${RUNTIME}.iOS-26-5`]: [device('a', 'iPhone 17'), device('b', 'iPhone 17e', 'Booted')],
     }
-    expect(chosenFrom({ devices: phones }, { family: 'iPhone' }).udid).toBe('b')
+    expect(chosenFrom({ devices: phones }, {}).udid).toBe('b')
   })
 })
 
