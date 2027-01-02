@@ -10,7 +10,6 @@ export interface ChatMarkdownEditorProps {
   onAttachFiles?(files: File[]): void
   placeholder: string
   ariaLabel: string
-  describedBy?: string
   onShapeChange(shape: ComposerShape, origin: ShapeOrigin): void
   onKeyDown(
     event: KeyboardEvent<HTMLDivElement>,
