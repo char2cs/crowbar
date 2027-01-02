@@ -50,8 +50,13 @@ final class CapsuleView: GlassLayer {
     card.accessibilityLabel = request.label
     frame = request.clip.rect
     let most = request.frame.rect
-    let width = words.width(within: most.width)
-    let place = most.insetBy(dx: (most.width - width) * Self.half, dy: 0)
+    let size = words.size(within: most.width)
+    let place = CGRect(
+      x: most.midX - size.width * Self.half,
+      y: most.minY,
+      width: size.width,
+      height: max(most.height, size.height)
+    )
     card.stand(in: place.offsetBy(dx: -frame.minX, dy: -frame.minY))
   }
 }

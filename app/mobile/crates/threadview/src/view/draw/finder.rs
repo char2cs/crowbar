@@ -5,15 +5,16 @@ use std::rc::Rc;
 
 use gpui::{
     AnyElement, Context, InteractiveElement, IntoElement, ParentElement,
-    StatefulInteractiveElement, Styled, div, px,
+    StatefulInteractiveElement, Styled, Window, div, px,
 };
 use ui::{Extents, VirtualRows};
 
-use crate::look::Look;
+use crate::look::{Look, PLAIN_REM};
 use crate::view::View;
 use crate::view::draw::fade;
 use crate::view::draw::fade::faded::Faded;
 use crate::view::draw::fade::rows::rows_within;
+use crate::view::draw::finder::field::height;
 use crate::view::draw::rowset::hit::Hit;
 use crate::view::draw::words;
 
@@ -48,6 +49,16 @@ impl View {
             .children(self.search_note(look, cx))
             .child(self.hits(look, cx));
         Some(finder.into_any_element())
+    }
+
+    #[must_use]
+    pub fn search_ends_at(
+        &self,
+        window: &Window,
+    ) -> Option<f32> {
+        let is_seen = self.finder.slide.position(self.clock.now()) > 0.0;
+        let scale = f32::from(window.rem_size()) / PLAIN_REM;
+        is_seen.then(|| self.stand.insets.top + TOP + height(scale))
     }
 
     fn found_extents(

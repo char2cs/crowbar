@@ -41,6 +41,11 @@ final class CapsuleViewTests: XCTestCase {
     XCTAssertEqual(capsule.card.frame.midX, request.frame.rect.midX, accuracy: 0.5)
     let name = capsule.words.name
     XCTAssertGreaterThanOrEqual(name.frame.width, name.intrinsicContentSize.width)
+    let height = capsule.card.frame.height
+    stage.size(.accessibilityExtraExtraExtraLarge)
+    XCTAssertGreaterThan(capsule.card.frame.height, height)
+    XCTAssertEqual(capsule.card.frame.minY, request.frame.rect.minY, accuracy: 0.5)
+    XCTAssertLessThanOrEqual(capsule.card.frame.width, request.frame.rect.width)
   }
 
   @MainActor
