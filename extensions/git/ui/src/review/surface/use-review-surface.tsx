@@ -10,7 +10,7 @@ import { isDraftThread } from '@/review/thread/composer/use-thread-draft'
 import type { ReviewThread } from '@/review/thread/review-thread'
 import type { PatchState } from '@/review/window/plan/patch-state'
 import { useReviewPatchWindow } from '@/review/window/use-review-patch-window'
-import { useFileHeaderHeight } from './use-file-header-height'
+import { useFileHeaderRoom } from './use-file-header-room'
 import { useLoadDiffFiles } from './use-load-diff-files'
 import { useReviewPieces } from './use-review-pieces'
 
@@ -77,8 +77,8 @@ export function useReviewSurface(props: ReviewCodeViewProps) {
     onMeasured: measure,
   })
   const { patchStates, reveal, retry } = patchWindow
-  const headerHeight = useFileHeaderHeight()
-  const options = useSurfaceOptions({ wsId, commit, diffStyle, headerHeight })
+  const header = useFileHeaderRoom()
+  const options = useSurfaceOptions({ wsId, commit, diffStyle, headerHeight: header.height })
   const renderHeader = useHeaderRenderer({ list, patchStates, toggleViewed, reveal, retry })
-  return { binaries, annotations, patchWindow, options, headerHeight, renderHeader }
+  return { binaries, annotations, patchWindow, options, header, renderHeader }
 }

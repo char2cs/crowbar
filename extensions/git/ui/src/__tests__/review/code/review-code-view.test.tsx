@@ -37,6 +37,7 @@ function wire(binaries: unknown[]) {
     annotations: annotationHandlers(),
     patchWindow: { handleRef: vi.fn(), scrolled: vi.fn() },
     options: { diffStyle: 'split' },
+    header: { height: 44, rows: 1 },
     renderHeader: vi.fn(),
   }
 }
