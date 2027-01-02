@@ -118,7 +118,7 @@ func TestMoveThread_Moves(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			got, err := fixture(t).MoveThread(tc.id, tc.to, tc.index, workingSet{})
+			got, err := fixture(t).MoveThread(tc.id, tc.to, tc.index)
 
 			require.NoError(t, err)
 			assert.Equal(t, tc.want, ids(got.Children(tc.wantParent)))
@@ -130,7 +130,7 @@ func TestMoveThread_Moves(t *testing.T) {
 func TestMoveThread_WithNoPositionGoesFirstAndLeavesTheOthersAlone(t *testing.T) {
 	current := fixture(t)
 
-	got, err := current.MoveThread("t-ideas", folder.Placement{}, folder.NoPosition, workingSet{})
+	got, err := current.MoveThread("t-ideas", folder.Placement{}, folder.NoPosition)
 
 	require.NoError(t, err)
 	assert.Equal(t, []string{"t-ideas", "u-ideas", "repo", "repo2", "t-notes"}, ids(got.Children(noParent)))
@@ -141,7 +141,7 @@ func TestMoveThread_WithNoPositionGoesFirstAndLeavesTheOthersAlone(t *testing.T)
 }
 
 func TestMoveThread_TakesItsSubThreadsAlong(t *testing.T) {
-	got, err := fixture(t).MoveThread("t-a", folder.Placement{Folder: "wt-b"}, 0, workingSet{})
+	got, err := fixture(t).MoveThread("t-a", folder.Placement{Folder: "wt-b"}, 0)
 
 	require.NoError(t, err)
 	assert.Equal(t, []string{"t-a-sub"}, ids(got.Children("t-a")))
@@ -153,21 +153,18 @@ func TestMoveThread_Refused(t *testing.T) {
 		name    string
 		id      thread.ID
 		to      folder.Placement
-		working workingSet
 		wantErr problem.Code
 	}{
-		{"unknown thread", "nowhere", folder.Placement{}, workingSet{}, problem.NotFound},
-		{"unknown folder", "t-a", folder.Placement{Folder: "nowhere"}, workingSet{}, problem.NotFound},
-		{"a thread named as folder", "t-a", folder.Placement{Folder: "t-notes"}, workingSet{}, problem.TreeNotAContainer},
-		{"unknown parent thread", "t-a", folder.Placement{ParentThread: "nowhere"}, workingSet{}, problem.NotFound},
-		{"under itself", "t-a", folder.Placement{Folder: "wt-a", ParentThread: "t-a"}, workingSet{}, problem.TreeCycle},
-		{"under its own sub-thread", "t-a", folder.Placement{Folder: "wt-a", ParentThread: "t-a-sub"}, workingSet{}, problem.TreeCycle},
-		{"itself working", "t-a-sub", folder.Placement{}, workingSet{"t-a-sub": true}, problem.TreeSubtreeWorking},
-		{"a sub-thread working", "t-a", folder.Placement{}, workingSet{"t-a-sub": true}, problem.TreeSubtreeWorking},
+		{"unknown thread", "nowhere", folder.Placement{}, problem.NotFound},
+		{"unknown folder", "t-a", folder.Placement{Folder: "nowhere"}, problem.NotFound},
+		{"a thread named as folder", "t-a", folder.Placement{Folder: "t-notes"}, problem.TreeNotAContainer},
+		{"unknown parent thread", "t-a", folder.Placement{ParentThread: "nowhere"}, problem.NotFound},
+		{"under itself", "t-a", folder.Placement{Folder: "wt-a", ParentThread: "t-a"}, problem.TreeCycle},
+		{"under its own sub-thread", "t-a", folder.Placement{Folder: "wt-a", ParentThread: "t-a-sub"}, problem.TreeCycle},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			_, err := fixture(t).MoveThread(tc.id, tc.to, 0, tc.working)
+			_, err := fixture(t).MoveThread(tc.id, tc.to, 0)
 
 			requireCode(t, tc.wantErr, err)
 		})
@@ -249,7 +246,7 @@ func (m repoMove) run(
 	t *testing.T,
 ) error {
 	t.Helper()
-	_, err := withCheckoutFor(t, fixture(t), m.holds).MoveThread(m.id, m.to, 0, workingSet{})
+	_, err := withCheckoutFor(t, fixture(t), m.holds).MoveThread(m.id, m.to, 0)
 	return err
 }
 

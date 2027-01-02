@@ -143,7 +143,6 @@ func (f *fakePlaceWorld) Place(
 	_ string,
 	id thread.ID,
 	at domainfolder.Placement,
-	_ threadview.Working,
 ) error {
 	f.rows[id] = at
 	f.writes++

@@ -14,7 +14,6 @@ type BootPlaceRows interface {
 		space string,
 		thread thread.ID,
 		at domainfolder.Placement,
-		working threadview.Working,
 	) error
 	Drop(
 		ctx context.Context,
