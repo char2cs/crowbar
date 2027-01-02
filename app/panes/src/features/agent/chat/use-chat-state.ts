@@ -18,11 +18,8 @@ import type { AgentChatViewProps } from '@/features/agent/chat/view/agent-chat-v
 import { useChatOpenMark } from '@/features/agent/chat/use-chat-open-mark'
 import { useConfirmedModel } from '@/features/agent/chat/send/use-confirmed-model'
 import { useComposerDraft } from '@/features/agent/chat/input/use-composer-draft'
-import {
-  isBlankChat,
-  promptTextsMemo,
-  useComposerFacts,
-} from '@/features/agent/chat/input/use-composer-facts'
+import { useBlankPlace } from '@/features/agent/chat/use-blank-place'
+import { promptTextsMemo, useComposerFacts } from '@/features/agent/chat/input/use-composer-facts'
 import { useDock } from '@/features/agent/chat/dock/use-dock'
 import {
   useChatFeed,
@@ -105,12 +102,12 @@ function useChatBlank(props: AgentChatViewProps, feed: ChatFeedState, draft: Cha
   const greeting = useNewThreadGreeting({ isVisible: visible })
   const nothingYet = facts.empty && !draft.prompts.isUnsettled
   const unborn = !!props.threadBlocked && nothingYet
-  const blank = unborn || (isBlankChat(facts) && nothingYet)
-  const settling = !unborn && nothingYet && facts.status === 'connecting'
+  const empty = useBlankPlace(props.chatId, { status: facts.status, nothingYet })
+  const blank = unborn || empty
   const noteArrival = () => {
     if (blank) dock.noteArrivalOrigin(emptyDocRef.current?.getHandleRect() ?? null)
   }
-  return { blank, settling, dock, emptyDocRef, greeting, noteArrival }
+  return { blank, dock, emptyDocRef, greeting, noteArrival }
 }
 
 function useRowActions(
