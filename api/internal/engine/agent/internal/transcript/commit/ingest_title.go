@@ -1,6 +1,10 @@
 package commit
 
-import "strings"
+import (
+	"strings"
+
+	"github.com/char2cs/crowbar/api/internal/domain/thread"
+)
 
 const (
 	maxDerivedTitle  = 60
@@ -10,7 +14,7 @@ const (
 func DeriveTitle(
 	prompt string,
 ) string {
-	for _, line := range strings.Split(prompt, "\n") {
+	for _, line := range strings.Split(thread.Spoken(prompt), "\n") {
 		line = dropHeadingMark(strings.TrimSpace(line))
 		if line == "" {
 			continue

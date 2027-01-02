@@ -23,6 +23,7 @@ func TestIngestTitle_IsThePromptsFirstLine(
 		"a multi-byte line is kept": {"héllo wörld", "héllo wörld"},
 		"a heading loses its mark":  {"# md tools\n\nbody", "md tools"},
 		"a deeper heading too":      {"### deep", "deep"},
+		"a mention is its name":     {"go on from [Ledger](chats/t2)", "go on from Ledger"},
 		"a number sign stays":       {"#123 is broken", "#123 is broken"},
 	} {
 		t.Run(name, func(

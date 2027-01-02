@@ -33,3 +33,22 @@ func TestMentioned(t *testing.T) {
 		})
 	}
 }
+
+func TestSpoken_NamesTheThreadAMentionMeans(t *testing.T) {
+	cases := []struct {
+		name string
+		text string
+		want string
+	}{
+		{name: "a mention", text: "go on from [Ledger](chats/t-2) now", want: "go on from Ledger now"},
+		{name: "a name with escapes", text: `[a \[b\] \_c\_](chats/t2)`, want: "a [b] _c_"},
+		{name: "a file", text: "[a](chats/t2/attachments/a.png)", want: "[a](chats/t2/attachments/a.png)"},
+		{name: "in code", text: "`[a](chats/t2)`", want: "`[a](chats/t2)`"},
+		{name: "a picture", text: "![a](chats/t2)", want: "![a](chats/t2)"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			assert.Equal(t, tc.want, thread.Spoken(tc.text))
+		})
+	}
+}
