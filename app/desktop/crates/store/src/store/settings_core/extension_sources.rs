@@ -1,4 +1,4 @@
-use std::sync::{Arc, Weak};
+use std::sync::Arc;
 
 use protocol::HostId;
 use settings::{Change, EXTENSION_RECORDS, Error, ExtensionSpec, RecordCommand, Records};
@@ -25,21 +25,19 @@ mod values;
 impl SettingsCore {
     pub(crate) fn follow_extensions(self: &Arc<Self>) {
         let core = Arc::downgrade(self);
+        let tell = |core: Arc<Self>| core.announce_extensions();
         self.extensions
-            .on_contributions(move |_, _| Self::announce_extensions(&core));
+            .on_contributions(move |_, _| core.upgrade().map_or((), tell));
         let hub = Arc::clone(&self.hub);
         let core = Arc::downgrade(self);
         let active = self.active_space();
         self.handle.spawn(space::watch(hub, core, active));
     }
 
-    fn announce_extensions(core: &Weak<Self>) {
-        let Some(core) = core.upgrade() else {
-            return;
-        };
-        core.push(Change::Records(EXTENSION_RECORDS.to_owned()));
-        core.push(Change::Extensions);
-        core.announce_values();
+    pub(crate) fn announce_extensions(&self) {
+        self.push(Change::Records(EXTENSION_RECORDS.to_owned()));
+        self.push(Change::Extensions);
+        self.announce_values();
     }
 
     pub(crate) fn extension_specs(&self) -> Vec<ExtensionSpec> {

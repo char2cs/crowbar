@@ -44,13 +44,16 @@ mod tests {
     use std::sync::Arc;
 
     use settings::{HOST_RECORDS, Records};
+    use sheet::Control;
     use transport::{HostRegistry, MemoryTokenStore, TokenStore};
 
     use super::*;
     use crate::phone::link::connection::Connection;
     use crate::phone::link::inbox::Inbox;
+    use crate::phone::panel::host::host_panel::HostPanel;
     use crate::phone::panel::settings::test_support::Room;
     use crate::phone::shown::test_support::linked::started;
+    use crate::phone::shown::test_support::spoken::Spoken;
 
     const HOME: &str = "/nonexistent-crowbar-home";
 
@@ -68,16 +71,18 @@ mod tests {
     }
 
     #[test]
-    fn each_paired_computer_is_on_the_page_of_hosts_with_what_can_be_done_with_it() {
+    fn each_paired_computer_has_a_menu_and_can_be_chosen_for_the_engine() {
         let connection = started(&["laptop", "studio"]);
         let source = SettingsSource::new(connection.settings(), SvgRenderer::new(Arc::new(())));
-        let mut room = Room::open_from(source);
-        room.press("root:host/open");
-        let rows = room.rows();
-        let found: Vec<_> = rows
-            .iter()
-            .map(|row| (row.id.as_str(), row.menu.is_empty()))
-            .collect();
-        assert_eq!(found, [("hosts:laptop", false), ("hosts:studio", false)]);
+        let panel = HostPanel::new(Rc::clone(&source.records), Rc::new(Spoken::default()));
+        for host in ["laptop", "studio"] {
+            assert!(panel.menu(host).is_some(), "{host}");
+        }
+        let mut sections = Room::open_from(source).page().sections.into_iter();
+        let chooser = sections.find_map(|section| section.chooser);
+        let Some(Control::Select { choices, .. }) = chooser else {
+            panic!("a chooser: {chooser:?}");
+        };
+        assert_eq!(choices.len(), 2);
     }
 }

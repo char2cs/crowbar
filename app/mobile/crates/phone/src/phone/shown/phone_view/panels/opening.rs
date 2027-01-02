@@ -1,4 +1,4 @@
-use gpui::{Context, Window};
+use gpui::{App, Context, Window};
 use panehost::{SidebarPanel, VisiblePane};
 use settings::{Client, PageId};
 use sidebar::ProjectId;
@@ -12,6 +12,7 @@ use crate::phone::swift::heard::key_command::KeyCommand;
 
 const PANEL: &str = "settings";
 const TITLE: &str = "Settings";
+const THEME: &str = "Theme";
 
 impl PhoneView {
     pub(crate) fn open_settings(
@@ -19,11 +20,9 @@ impl PhoneView {
         page: Option<PageId>,
     ) {
         let host = self.ports.places.shown_host();
-        let space = self.ports.places.active_project();
         let shortcuts = KeyCommand::rebindable();
         self.panels.settings.open(Opening {
             host: host.map(|host| host.as_str().to_owned()),
-            space: space.map(|space| self.name_of(&space)),
             client: Client::Touch { shortcuts },
             page,
         });
@@ -42,11 +41,20 @@ impl PhoneView {
                 .update(cx, |threads, cx| threads.open_path(path, cx));
             self.follow(window, cx);
         }
-        let backing = backdrop::conditions_of(&Theme::app(cx)).backing();
+        self.show_the_theme_of(Some(space), cx);
+    }
+
+    fn show_the_theme_of(
+        &mut self,
+        space: Option<&ProjectId>,
+        cx: &App,
+    ) {
+        let name = space.map(|space| self.name_of(space));
+        let name = name.filter(|name| !name.is_empty());
         self.panels.theme.open(ThemeOpening {
-            space: space.as_str().to_owned(),
-            title: self.name_of(space),
-            backing,
+            space: space.map(|space| space.as_str().to_owned()),
+            title: name.unwrap_or_else(|| THEME.to_owned()),
+            backing: backdrop::conditions_of(&Theme::app(cx)).backing(),
         });
     }
 
@@ -55,8 +63,9 @@ impl PhoneView {
         window: &Window,
         cx: &mut Context<'_, Self>,
     ) {
-        if let Some(space) = self.ports.places.active_project() {
-            self.open_theme(&space, window, cx);
+        match self.ports.places.active_project() {
+            Some(space) => self.open_theme(&space, window, cx),
+            None => self.show_the_theme_of(None, cx),
         }
     }
 
@@ -106,7 +115,7 @@ mod tests {
 
     use crate::phone::shown::phone_view::PhoneView;
     use crate::phone::shown::phone_view::panels::test_support::{
-        SETTINGS_KEY, at_home, pages, theme_row, theme_title,
+        SETTINGS_KEY, at_home, pages, theme_title,
     };
 
     #[gpui::test]
@@ -133,9 +142,9 @@ mod tests {
     fn a_space_goes_by_its_name_and_never_by_its_id(cx: &mut TestAppContext) {
         let mut opened = at_home(cx);
         opened.desk.name.set(Some("Studio"));
-        opened.tell(SETTINGS_KEY);
-        assert_eq!(theme_row(&opened).as_deref(), Some("Studio"));
-        opened.tell(r#"{"kind":"press","id":"root:theme/open"}"#);
+        opened.change();
+        opened.open_the_hosts();
+        opened.press_part("rail-theme");
         assert_eq!(theme_title(&opened).as_deref(), Some("Studio"));
     }
 

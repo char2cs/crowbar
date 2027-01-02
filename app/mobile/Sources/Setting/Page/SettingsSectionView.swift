@@ -10,7 +10,7 @@ struct SettingsSectionView: View {
       rows
       if section.loading { ProgressView().frame(maxWidth: .infinity) }
     } header: {
-      SettingsHeader(section: section)
+      SettingsHeader(section: section, say: say)
     } footer: {
       section.detail.map { Text($0).crowbarUI(.footnote).foregroundStyle(look.quiet) }
     }
