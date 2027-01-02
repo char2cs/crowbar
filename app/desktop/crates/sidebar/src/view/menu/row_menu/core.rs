@@ -4,6 +4,12 @@ use crate::view::menu::menu_entry::MenuEntry;
 use crate::view::menu::row_verb::{RowVerb, owner_discards_failure};
 
 const RENAME: &str = "Rename";
+const RENAME_ICON: &str = "pencil-simple";
+const CANCEL_ICON: &str = "x-circle";
+const FOLDER_ICON: &str = "folder";
+const NEW_FOLDER_ICON: &str = "folder-plus";
+const MOVE_ICON: &str = "folder-open";
+const KILL_ICON: &str = "skull";
 pub(super) const NEW_THREAD: &str = "New thread";
 pub(super) const REMOVE: &str = "Remove";
 
@@ -29,7 +35,7 @@ pub(super) fn core_entries(
 
 fn cancel_entry(operation: OperationId) -> MenuEntry {
     let command = Command::CancelOperation(operation);
-    MenuEntry::action("Cancel", Intent::Send(command))
+    MenuEntry::action("Cancel", Intent::Send(command)).with_icon(CANCEL_ICON)
 }
 
 pub(super) fn verb_entry(
@@ -38,24 +44,19 @@ pub(super) fn verb_entry(
     label: &str,
 ) -> Option<MenuEntry> {
     let intent = verb.intent(row)?;
-    Some(MenuEntry::action(label, intent))
+    Some(MenuEntry::action(label, intent).with_icon(verb.icon()))
 }
 
 fn rename_entry(row: &Row) -> Option<MenuEntry> {
     if has_lead_badge(row) {
         return None;
     }
-    if row.is_folder_of_off_extension() {
-        return Some(unavailable_rename());
-    }
-    Some(MenuEntry::action(
-        RENAME,
-        Intent::StartRename(row.id.clone()),
-    ))
-}
-
-fn unavailable_rename() -> MenuEntry {
-    MenuEntry::unavailable(RENAME)
+    let off = row
+        .is_folder_of_off_extension()
+        .then(|| MenuEntry::unavailable(RENAME));
+    let entry =
+        off.unwrap_or_else(|| MenuEntry::action(RENAME, Intent::StartRename(row.id.clone())));
+    Some(entry.with_icon(RENAME_ICON))
 }
 
 fn has_lead_badge(row: &Row) -> bool {
@@ -64,7 +65,7 @@ fn has_lead_badge(row: &Row) -> bool {
 
 fn folder_entry(row: &Row) -> Option<MenuEntry> {
     let folder = Command::CreateFolder(Some(row.id.clone()));
-    let entry = MenuEntry::action("New folder", Intent::Send(folder));
+    let entry = MenuEntry::action("New folder", Intent::Send(folder)).with_icon(NEW_FOLDER_ICON);
     row.owner_off.is_none().then_some(entry)
 }
 
@@ -75,7 +76,7 @@ fn move_entries(
     let submenu = (!context.targets.is_empty()).then(|| move_submenu(row, context));
     let cancel = row.pending_move.is_some().then(|| {
         let intent = Intent::Send(Command::CancelMove(row.id.clone()));
-        MenuEntry::action("Cancel move", intent)
+        MenuEntry::action("Cancel move", intent).with_icon(CANCEL_ICON)
     });
     submenu
         .into_iter()
@@ -100,7 +101,11 @@ fn move_entry(
         row: row.id.clone(),
         target: target.id.clone(),
     };
-    MenuEntry::action(&target.label, Intent::Send(command))
+    let icon = match target.kind {
+        RowKind::Folder => FOLDER_ICON,
+        RowKind::Chat => RowVerb::Thread.icon(),
+    };
+    MenuEntry::action(&target.label, Intent::Send(command)).with_icon(icon)
 }
 
 fn move_submenu(
@@ -109,6 +114,7 @@ fn move_submenu(
 ) -> MenuEntry {
     MenuEntry::Submenu {
         label: "Move to…".into(),
+        icon: Some(MOVE_ICON.into()),
         entries: move_targets(row, context),
     }
 }
@@ -119,7 +125,7 @@ fn kill_entries(
 ) -> Option<[MenuEntry; 2]> {
     let title = context.running.as_deref()?;
     let question = Question::kill(row.clone(), title);
-    let kill = MenuEntry::action("Kill agent", Intent::Ask(question));
+    let kill = MenuEntry::action("Kill agent", Intent::Ask(question)).with_icon(KILL_ICON);
     Some([MenuEntry::Separator, kill])
 }
 
@@ -145,7 +151,8 @@ mod tests {
         };
         let move_to = MenuEntry::Submenu {
             label: "Move to…".into(),
-            entries: vec![MenuEntry::action("src", Intent::Send(command))],
+            icon: Some(MOVE_ICON.into()),
+            entries: vec![MenuEntry::action("src", Intent::Send(command)).with_icon(FOLDER_ICON)],
         };
         assert!(core_entries(&row, &context).contains(&move_to));
     }

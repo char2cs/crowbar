@@ -47,7 +47,12 @@ struct AlertRequest: Decodable, Equatable {
       input.clearButtonMode = .whileEditing
       input.autocapitalizationType = .none
       input.autocorrectionType = .no
+      input.addAction(selecting, for: .editingDidBegin)
     }
+  }
+
+  @MainActor private var selecting: UIAction {
+    UIAction { ($0.sender as? UITextField)?.selectAll(nil) }
   }
 
   private static func style(_ role: PartRole) -> UIAlertAction.Style {

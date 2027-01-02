@@ -1,3 +1,5 @@
+use slotview::Action;
+
 use crate::session::{Command, Intent, Stakes};
 use crate::view::menu::check::Check;
 
@@ -5,6 +7,7 @@ use crate::view::menu::check::Check;
 pub enum MenuEntry {
     Action {
         label: String,
+        icon: Option<String>,
         intent: Intent,
         checked: Option<Check>,
         tooltip: Option<String>,
@@ -13,11 +16,13 @@ pub enum MenuEntry {
     Separator,
     Unavailable {
         label: String,
+        icon: Option<String>,
         tooltip: Option<String>,
         destructive: bool,
     },
     Submenu {
         label: String,
+        icon: Option<String>,
         entries: Vec<MenuEntry>,
     },
 }
@@ -29,6 +34,7 @@ impl MenuEntry {
     ) -> Self {
         Self::Action {
             label: label.to_owned(),
+            icon: None,
             intent,
             checked: None,
             tooltip: None,
@@ -39,8 +45,32 @@ impl MenuEntry {
     pub fn unavailable(label: &str) -> Self {
         Self::Unavailable {
             label: label.to_owned(),
+            icon: None,
             tooltip: None,
             destructive: false,
+        }
+    }
+
+    #[must_use]
+    pub fn with_icon(
+        mut self,
+        name: &str,
+    ) -> Self {
+        if let Self::Action { icon, .. }
+        | Self::Unavailable { icon, .. }
+        | Self::Submenu { icon, .. } = &mut self
+        {
+            *icon = Some(name.to_owned());
+        }
+        self
+    }
+
+    pub fn icon(&self) -> Option<&str> {
+        match self {
+            Self::Action { icon, .. }
+            | Self::Unavailable { icon, .. }
+            | Self::Submenu { icon, .. } => icon.as_deref(),
+            Self::Separator => None,
         }
     }
 
@@ -51,6 +81,20 @@ impl MenuEntry {
     ) -> Self {
         if let Self::Action { tooltip, .. } | Self::Unavailable { tooltip, .. } = &mut self {
             *tooltip = Some(text);
+        }
+        self
+    }
+
+    pub(super) fn declared_by(
+        mut self,
+        action: &Action,
+    ) -> Self {
+        self = self.with_tooltip(action.tooltip_text());
+        if let Some(icon) = &action.icon {
+            self = self.with_icon(icon);
+        }
+        if action.is_destructive() {
+            self = self.destructive();
         }
         self
     }
@@ -92,6 +136,7 @@ impl MenuEntry {
     ) -> Self {
         Self::Action {
             label: label.to_owned(),
+            icon: None,
             intent,
             checked: Some(check),
             tooltip: None,
@@ -143,6 +188,26 @@ mod tests {
             MenuEntry::Separator.with_tooltip(tip()),
             MenuEntry::Separator
         );
+    }
+
+    #[test]
+    fn whatever_can_be_read_can_have_an_icon() {
+        let submenu = MenuEntry::Submenu {
+            label: "More".into(),
+            icon: None,
+            entries: Vec::new(),
+        };
+        let keep = MenuEntry::action("Keep", Intent::Keep(RowId::from("r")));
+        let cases = [
+            (keep, Some("check")),
+            (MenuEntry::unavailable("Lock"), Some("check")),
+            (submenu, Some("check")),
+            (MenuEntry::Separator, None),
+        ];
+        for (entry, icon) in cases {
+            assert_eq!(entry.icon(), None, "{entry:?}");
+            assert_eq!(entry.with_icon("check").icon(), icon);
+        }
     }
 
     #[test]

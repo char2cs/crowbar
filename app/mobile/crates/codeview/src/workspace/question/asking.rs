@@ -1,5 +1,5 @@
 use editorview::{FileQuestion, name_taken};
-use gpui::Context;
+use gpui::{App, Context};
 use protocol::{PaneId, WishAnchor};
 use sheet::{Alert, Button, Field, Frame, Request, Role};
 
@@ -27,7 +27,7 @@ impl Workspace {
         cx: &mut Context<'_, Self>,
     ) {
         let id = self.questions.next_id();
-        let request = self.request_of(id.clone(), &inquiry);
+        let request = self.request_of(id.clone(), &inquiry, cx);
         self.questions.wait_for(id, inquiry);
         cx.emit(Event::Ask(Box::new(request)));
     }
@@ -36,6 +36,7 @@ impl Workspace {
         &self,
         id: String,
         inquiry: &Inquiry,
+        cx: &App,
     ) -> Request {
         match inquiry {
             Inquiry::Unsaved(pane) => {
@@ -48,6 +49,7 @@ impl Workspace {
                 file_alert(id, &FileQuestion::Recreate { name }, None)
             },
             Inquiry::Name(pane, taken) => self.name_alert(id, (pane, taken.as_ref())),
+            Inquiry::Line(pane) => self.line_alert(id, pane, cx),
             Inquiry::File(inquiry) => Request::Alert(inquiry.alert(id)),
             Inquiry::Upload(upload) => {
                 let sheet = upload.sheet();
@@ -69,6 +71,27 @@ impl Workspace {
         }
     }
 
+    fn line_alert(
+        &self,
+        id: String,
+        pane: &PaneId,
+        cx: &App,
+    ) -> Request {
+        let view = self.editors.view(pane);
+        let hint = view.map(|view| view.read(cx).target_of("", cx).label().to_owned());
+        let field = Field {
+            text: String::new(),
+            placeholder: Some("Line".to_owned()),
+        };
+        Request::Alert(Alert {
+            id,
+            title: "Go to Line".to_owned(),
+            message: hint,
+            field: Some(field),
+            buttons: vec![cancel_button(), button(AGREE, "Go", Role::Main)],
+        })
+    }
+
     fn name_alert(
         &self,
         id: String,
@@ -85,12 +108,13 @@ impl Workspace {
             title: "Save as".to_owned(),
             message: taken.map(name_taken),
             field: Some(field),
-            buttons: vec![
-                button(CANCEL, "Cancel", Role::Cancel),
-                button(AGREE, "Save", Role::Main),
-            ],
+            buttons: vec![cancel_button(), button(AGREE, "Save", Role::Main)],
         })
     }
+}
+
+fn cancel_button() -> Button {
+    button(CANCEL, "Cancel", Role::Cancel)
 }
 
 fn file_alert(
@@ -98,7 +122,7 @@ fn file_alert(
     question: &FileQuestion,
     other: Option<Button>,
 ) -> Request {
-    let cancel = button(CANCEL, "Cancel", Role::Cancel);
+    let cancel = cancel_button();
     let agree = button(AGREE, question.agreement(), Role::Main);
     let buttons = [Some(cancel), other, Some(agree)];
     Request::Alert(Alert {
