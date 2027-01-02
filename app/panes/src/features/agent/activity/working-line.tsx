@@ -134,23 +134,23 @@ export function WorkingLine(props: WorkingLineProps) {
   const override = overrideOf(props)
   const text = override ?? (props.activeTool ? undefined : thought?.headline || undefined)
   const live = liveLineOf(props, thought?.headline)
-  const idle = !working && !connecting
   const touch = isPhone()
   const answering = touch && waitsForAnswer(props)
   const elsewhere = !answering && waitsElsewhere(props, thought?.headline)
   const nothingToShow = !live && !openWork && elsewhere
   const body = live && text === thought?.headline ? thought?.body : undefined
+  const fold = touch ? undefined : openWork
 
   return (
     <LazyMotion features={domAnimation}>
-      <Leaving as={m.div} shown={!idle && !nothingToShow}>
+      <Leaving as={m.div} shown={(working || !!connecting) && !nothingToShow}>
         <div
           className="activity"
           data-testid="agent-activity-strip"
-          data-row-id={openWork?.id}
+          data-row-id={fold?.id}
           data-touch={touch || undefined}
         >
-          <LiveToggle openWork={openWork}>
+          <LiveToggle openWork={fold}>
             {touch ? (
               <PhoneLine facts={props} text={text} live={live} />
             ) : (
@@ -162,7 +162,7 @@ export function WorkingLine(props: WorkingLineProps) {
               {body}
             </p>
           </Leaving>
-          {openWork && <LiveFold key={openWork.id} openWork={openWork} />}
+          {fold && <LiveFold key={fold.id} openWork={fold} />}
         </div>
       </Leaving>
     </LazyMotion>
