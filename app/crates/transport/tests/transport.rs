@@ -984,8 +984,11 @@ struct Answer {
 impl Answer {
     fn hear(
         &mut self,
-        told: &str,
+        told: &Message,
     ) -> TestResult {
+        let Message::Text(told) = told else {
+            return Ok(());
+        };
         let frame: serde_json::Value = serde_json::from_str(told)?;
         let number = |place: &str| frame.pointer(place).and_then(serde_json::Value::as_u64);
         self.bytes += told.len();
@@ -1021,9 +1024,7 @@ async fn listen(
     let mut answer = Answer::default();
     while !is_enough(&answer) {
         let told = page.next().await.ok_or("the stream ended")??;
-        if let Message::Text(told) = told {
-            answer.hear(&told)?;
-        }
+        answer.hear(&told)?;
     }
     Ok(answer)
 }

@@ -1,8 +1,9 @@
 import json
+import pathlib
 import sqlite3
 import sys
 
-database, chat, calls, letters = sys.argv[1], sys.argv[2], int(sys.argv[3]), int(sys.argv[4])
+home, chat, calls, letters = sys.argv[1], sys.argv[2], int(sys.argv[3]), int(sys.argv[4])
 STARTED_MICROS = 1_790_000_000_000_000
 STEP_MICROS = 1_000
 
@@ -20,6 +21,7 @@ rows = [
     (chat, seq, kind, turn, "", STARTED_MICROS + seq * STEP_MICROS, json.dumps(body).encode())
     for seq, (kind, turn, body) in enumerate(bodies, start=1)
 ]
+database = next(pathlib.Path(home).rglob("agents.db"))
 with sqlite3.connect(database, timeout=10) as db:
     db.executemany("insert into chat_ledger values (?, ?, ?, ?, ?, ?, ?)", rows)
     db.execute("insert or replace into chat_ledger_heads values (?, ?, 0)", (chat, len(rows)))
