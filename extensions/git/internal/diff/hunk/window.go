@@ -2,6 +2,7 @@ package hunk
 
 import (
 	"slices"
+	"unsafe"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/cli/output"
 	"github.com/char2cs/crowbar/extensions/git/internal/diff/scan"
@@ -41,7 +42,9 @@ func (w *Window) Patch() (patch Patch) {
 	if w.cut && w.at.inside() {
 		w.closeCut()
 	}
-	patch = Patch{Text: string(w.text), Lines: w.taken, Truncated: w.cut}
+	text := w.text
+	w.text = nil
+	patch = Patch{Text: unsafe.String(unsafe.SliceData(text), len(text)), Lines: w.taken, Truncated: w.cut}
 	if w.cut {
 		patch.Next = w.span.Offset + w.taken
 	}
