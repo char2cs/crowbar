@@ -20,7 +20,9 @@ function ButtonContent({ children, loading }: ButtonContentProps) {
     <>
       {children}
       {loading && (
-        <Spinner className="pointer-events-none absolute" data-slot="button-loading-indicator" />
+        <span className="pointer-events-none absolute flex" data-slot="button-loading-indicator">
+          <Spinner />
+        </span>
       )}
     </>
   )
