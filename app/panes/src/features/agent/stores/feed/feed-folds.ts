@@ -1,3 +1,4 @@
+import type { RowsPage } from '@/features/agent/api/feed/rows-page'
 import type { FeedFrame } from '@/features/agent/api/feed/feed-frame'
 import type { LedgerRow } from '@/features/agent/api/row/ledger-row'
 import { forgetWithChat } from '@/features/agent/stores/chat-lifecycle'
@@ -63,12 +64,13 @@ export function showStoredFeed(chatId: string, stored: ChatFeed): boolean {
   return true
 }
 
-export function prependRows(chatId: string, heldFrom: number, rows: LedgerRow[], from: number) {
+export function prependRows(chatId: string, heldFrom: number, page: RowsPage) {
   const feed = chatStore.getState().feeds[chatId]
   if (!feed || drafts.has(chatId)) return false
+  const from = page.more ? page.from : 0
   const reachesFurtherBack = feed.from === heldFrom && from < heldFrom
   if (!reachesFurtherBack) return false
-  publish(chatId, prependOlder(feed, rows, from))
+  publish(chatId, prependOlder(feed, page.rows, from, page.earlier))
   return true
 }
 
@@ -127,7 +129,7 @@ export function applyFeedFrame(chatId: string, frame: FeedFrame) {
       if (frame.from) draft = drafts.open(chatId, emptyFeed())
       if (!draft && feed.status !== 'live') draft = drafts.open(chatId, feed)
       if (!draft) return publish(chatId, applyRow(feed, frame.row))
-      if (frame.from) draft.startAt(frame.from)
+      if (frame.from) draft.startAt(frame.from, frame.earlier)
       draft.apply(frame.row)
       return
     }

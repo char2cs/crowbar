@@ -12,6 +12,7 @@ import {
   WORKING,
   cardHas,
   lower,
+  partsOnTheCard,
   raiseByHand,
   raiseByTheChevron,
   rowsOnTheCard,
@@ -21,12 +22,14 @@ import {
 } from '../../moves/card.mjs'
 import { chosenSpace, connectByLink, start } from '../../moves/connect.mjs'
 import { ATTIC, DUSTY, furnish, hostsOn } from '../../moves/hosts.mjs'
-import { THREAD_BACK, inThread, openHosts } from '../../moves/walk.mjs'
+import { tapTheStatusBar } from '../../moves/status-bar.mjs'
+import { THREAD_BACK, inThread, openHosts, placesOf, scrollOn } from '../../moves/walk.mjs'
 
 const [STUDIO, GARDEN] = SPACES
 const CELLAR = 'Cellar'
 const BOTTLES = 'Count the bottles'
 const MORE = ['Rake the gravel', 'Fold the chairs', 'Oil the hinges']
+const LOGS = Array.from({ length: 12 }, (_, at) => `Stack the log ${at + 1}`)
 const A_HIT = 'gate'
 const NO_HIT = 'zebra'
 const DONE = 'It is done.'
@@ -49,17 +52,24 @@ export default {
     await searches(phone)
     await opensAThread(scene)
     await pagesTheSpaces(scene)
-    await endsOneByOne(scene, [...more, household.threads.asking], below)
+    const logs = await tapsTheStatusBar(scene)
+    await endsOneByOne(scene, [...more, ...logs, household.threads.asking], below)
     await closesWithTheComputer(scene)
     await goesWithTheComputer(scene)
   },
 }
 
-async function startMore({ phone, agent, household }) {
-  phone.step('more than three are at work')
+async function begin({ agent, household }, titles) {
   const studio = { spaceId: household.spaces[STUDIO] }
-  const more = []
-  for (const title of MORE) more.push(await agent.start(studio, title))
+  const begun = []
+  for (const title of titles) begun.push(await agent.start(studio, title))
+  return begun
+}
+
+async function startMore(scene) {
+  const { phone } = scene
+  phone.step('more than three are at work')
+  const more = await begin(scene, MORE)
   await phone.see(running('2 more running'))
   const rows = rowsOnTheCard(await phone.list())
   assertEqual([rows.length, rows[0]], [ROWS, WAITS], 'three and the rest, the one that waits first')
@@ -113,6 +123,28 @@ async function pagesTheSpaces({ phone, household }) {
   await cardHas(phone, [`6 in ${STUDIO} and ${CELLAR}`])
   await swipeOnTheCard(phone, 'right')
   await phone.see(chosenSpace(household.spaces[STUDIO]))
+}
+
+async function tapsTheStatusBar(scene) {
+  const { phone } = scene
+  phone.step('a tap on the status bar brings the card’s list to its top, and then closes the card')
+  const logs = await begin(scene, LOGS)
+  await phone.see(running(`${MORE.length + LOGS.length - 1} more running`))
+  await scrollOn(phone)
+  const tree = placesOf(await phone.list())
+  await raiseByTheChevron(phone)
+  const [top] = partsOnTheCard(await phone.list())
+  await phone.pull('up')
+  await phone.seeGone(running(top.label))
+  await tapTheStatusBar(phone)
+  await phone.see(running(top.label))
+  await phone.see(LOWER)
+  await tapTheStatusBar(phone)
+  await phone.see(RAISE)
+  await phone.seeGone(SEARCH)
+  assertEqual(placesOf(await phone.list()), tree, 'the tree beneath the card stands where it stood')
+  await tapTheStatusBar(phone)
+  return logs
 }
 
 async function endsOneByOne({ phone, agent, household }, most, below) {

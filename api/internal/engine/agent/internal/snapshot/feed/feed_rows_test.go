@@ -1,6 +1,7 @@
 package feed_test
 
 import (
+	"strconv"
 	"strings"
 	"testing"
 
@@ -132,6 +133,40 @@ func TestFeedRowReadsOneRow(t *testing.T) {
 
 			requireOutcome(t, err, tc.wantErr)
 			assert.Equal(t, tc.wantSeq, row.Seq)
+		})
+	}
+}
+
+func TestFeedRowsTellsTheStepsThatStandBeforeThePage(t *testing.T) {
+	const steps = 1000
+	rows := []ledger.Row{rowAt(t, 1, ledger.KindTurnStarted, session.TurnStarted{})}
+	for seq := int64(2); seq <= steps+1; seq++ {
+		id := strconv.FormatInt(seq, 10)
+		rows = append(rows, rowAt(t, seq, ledger.KindToolCall, session.ToolCall{ToolID: id, Phase: session.ToolPost}))
+	}
+	tests := []struct {
+		name string
+		from int64
+		want int64
+	}{
+		{"in the middle of a long turn", 901, 900},
+		{"at the beginning of the turn", 1, 0},
+		{"with nothing before it", 0, 0},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			subject, led, _ := NewFeed(rows)
+			led.StubbedWindow = tc.from
+
+			page, err := subject.Rows(t.Context(), "t1", steps+1, 5000)
+
+			require.NoError(t, err)
+			if tc.want == 0 {
+				assert.Nil(t, page.Earlier)
+				return
+			}
+			require.NotNil(t, page.Earlier)
+			assert.Equal(t, tc.want, page.Earlier.Steps)
 		})
 	}
 }

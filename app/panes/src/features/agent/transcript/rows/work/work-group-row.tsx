@@ -1,5 +1,6 @@
 import { memo, useMemo } from 'react'
 import { CaretRightIcon } from '@phosphor-icons/react'
+import type { EarlierWork } from '@/features/agent/api/feed/earlier-work'
 import { formatClock } from '@/features/agent/activity/lib/text-clock'
 import { useWorkBlock } from '@/features/agent/hooks/use-work-block'
 import { useChatStore } from '@/features/agent/stores/chat-store'
@@ -17,6 +18,7 @@ interface WorkGroupRowProps {
   id: string
   members: string[]
   earlier?: string[]
+  before?: EarlierWork
   until?: string
   live?: boolean
   onHandedOver?: () => void
@@ -37,10 +39,11 @@ function memberSelector(chatId: string, members: string[]) {
 }
 
 function WorkGroupRowBody(props: WorkGroupRowProps) {
-  const { chatId, id, members, earlier, until, live, onHandedOver } = props
+  const { chatId, id, members, earlier, before, until, live, onHandedOver } = props
   const { open, toggle, mounted } = useWorkBlock(chatId, { members, earlier }, 'ledger', live)
   const select = useMemo(() => memberSelector(chatId, members), [chatId, members])
   const held = useChatStore(select)
+  const steps = members.length + (before?.steps ?? 0)
   const running = live || held.some((item) => item.kind === 'tool' && item.status === 'running')
   return (
     <article
@@ -56,9 +59,13 @@ function WorkGroupRowBody(props: WorkGroupRowProps) {
         onClick={toggle}
         onAnimationEnd={onHandedOver}
       >
-        <span>{running ? 'Working' : `Worked for ${formatClock(workedSeconds(held, until))}`}</span>
         <span>
-          · {members.length} {members.length === 1 ? 'step' : 'steps'}
+          {running
+            ? 'Working'
+            : `Worked for ${formatClock(workedSeconds(held, until, before?.since))}`}
+        </span>
+        <span>
+          · {steps} {steps === 1 ? 'step' : 'steps'}
         </span>
         <span className="work-group-grow" />
         <CaretRightIcon size={CARET_PX} className="work-caret" />

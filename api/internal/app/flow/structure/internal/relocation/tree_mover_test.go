@@ -100,9 +100,9 @@ func (r *treeRepo) Put(
 	_ context.Context,
 	_ string,
 	id thread.ID,
-	at domainfolder.Placement,
+	drop domainfolder.Drop,
 ) error {
-	moved, err := r.tree.MoveThread(id, at, at.Order)
+	moved, err := r.tree.MoveThread(id, drop.At, r.tree.DropIndex(id.String(), drop))
 	if err != nil {
 		return err
 	}
@@ -182,6 +182,7 @@ type threadsFake struct {
 	moves   []ledgermove.Move
 	applied []string
 	waiting map[string]string
+	with    map[string]string
 	moving  error
 	lands   string
 	err     error
@@ -244,6 +245,31 @@ func (f *threadsFake) CancelMove(
 	return pending.RequestID, f.err
 }
 
+func (f *threadsFake) Latest(
+	_ context.Context,
+	id string,
+) (
+	move ledgermove.Move,
+	found bool,
+	err error,
+) {
+	requestID, waits := f.waiting[id]
+	if !waits {
+		return ledgermove.Move{}, false, nil
+	}
+	return ledgermove.Move{Phase: ledgermove.Requested, RequestID: requestID, To: "elsewhere", With: f.with[id]}, true, nil
+}
+
+func (f *threadsFake) LetIn(
+	context.Context,
+	string,
+	string,
+	string,
+	[]string,
+) error {
+	return nil
+}
+
 type spacesFake struct {
 	err error
 }
@@ -293,7 +319,7 @@ func (w *moveWorld) trace(
 }
 
 func (w *moveWorld) mover() relocation.Mover {
-	return relocation.New(w.repo, w.threads, w.threads, w.spaces, w.extensions, w.extensions, w.extensions, w.working)
+	return relocation.New(w.repo, w.threads, w.threads, w.spaces, w.extensions, w.extensions, w.extensions, w.threads, w.working)
 }
 
 func ownedBy(

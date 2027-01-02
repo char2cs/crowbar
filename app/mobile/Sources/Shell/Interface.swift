@@ -34,7 +34,7 @@ final class Interface {
     let view: UIView = host.view
     let say = wire.say
     self.window = window
-    covers = Self.covers(over: host, say: say)
+    covers = Covers(over: host)
     camera = Camera(in: view, source: source, say: say)
     picks = Picks(over: covers, say: say)
     let art = SheetArt(look: look, symbols: symbols)
@@ -42,10 +42,12 @@ final class Interface {
     sheets = Sheets(over: covers, art: art, picks: picks, say: felt)
     menu = AnchorMenu(in: view, symbols: symbols, say: say)
     running = RunningCard(over: view, symbols: symbols, say: say)
+    covers.uncovered = Self.statusBar(over: view, card: running, say: say)
+    header = HeaderView(over: view, symbols: symbols, say: say)
+    running.order = CardOrder(header: header)
     let strip = DotStrip(in: .main)
     capsule = CapsuleView(over: view, strip: strip)
     notes = NotesView(over: view, strip: strip, say: say)
-    header = HeaderView(over: view, symbols: symbols, say: say)
     driver = DriverView(over: view, wire: wire, header: header)
     view.keyboardLayoutGuide.usesBottomSafeArea = false
     keyboard = Keyboard(under: view, from: view.keyboardLayoutGuide, say: say)
@@ -56,21 +58,18 @@ final class Interface {
     rows.watch(running.list)
     let fingers = Fingers(on: host, answers: Answers(ask: wire.ask), tell: say)
     watchers = [
-      fingers,
-      RowCarry(in: view, pictures: pictures, fingers: fingers, wire: wire),
-      SurroundingsView(in: view, say: say),
-      Presence(say: say),
+      fingers, RowCarry(in: view, pictures: pictures, fingers: fingers, wire: wire),
+      SurroundingsView(in: view, say: say), Presence(say: say),
     ]
   }
 
-  private static func covers(
-    over host: UIViewController,
+  private static func statusBar(
+    over view: UIView,
+    card: RunningCard,
     say: @escaping Message.Say
-  ) -> Covers {
-    let covers = Covers(over: host)
-    let statusBar = StatusBar(over: host.view, say: say)
-    covers.uncovered = { statusBar.scrollsToTop = $0 }
-    return covers
+  ) -> @MainActor (Bool) -> Void {
+    let bar = StatusBar(over: view, card: card, say: say)
+    return { bar.scrollsToTop = $0 }
   }
 
   func follow(_ request: LookRequest) {

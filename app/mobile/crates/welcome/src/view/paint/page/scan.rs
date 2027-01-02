@@ -24,7 +24,7 @@ impl View {
         let place = drawing.easel.layout.under_camera();
         let texts = drawing.titled(&self.scan_title(), self.scan_words(drawing), place);
         let is_idle = !self.meeting.is_busy();
-        let settings = (is_idle && self.is_without_camera())
+        let settings = (is_idle && self.filming.is_refused() && !self.can_retry())
             .then(|| beside([Self::settings(drawing, Weight::Main, cx)], drawing.look));
         let again = self.again(drawing, cx);
         let by_hand = is_idle.then(|| {

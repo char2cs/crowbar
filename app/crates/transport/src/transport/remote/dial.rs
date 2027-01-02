@@ -24,42 +24,50 @@ use tokio_rustls::client::TlsStream;
 
 use crate::error::Error;
 use crate::transport::remote::dial::first_right::first_right;
+use crate::transport::remote::link::{Heard, SILENCE_LIMIT};
 use crate::transport::remote::tls::pinned_client_config;
 
 pub(crate) const SERVER_NAME: &str = "crowbar-remote";
-
-pub(crate) const DIAL_TIMEOUT: Duration = Duration::from_secs(5);
 
 const KEEPALIVE_IDLE: Duration = Duration::from_secs(15);
 
 const KEEPALIVE_INTERVAL: Duration = Duration::from_secs(5);
 
 pub(crate) async fn dial_any(hosts: Vec<Host>) -> Result<Dialled, Error> {
-    let (dialled, _) = race(hosts).await?;
+    let (dialled, _) = race(hosts, &Heard::default()).await?;
     Ok(dialled)
 }
 
-pub(crate) async fn race(hosts: Vec<Host>) -> Result<(Dialled, Slower<Dialled>), Error> {
-    first_right(hosts.into_iter().map(dial_one)).await
+pub(crate) async fn race(
+    hosts: Vec<Host>,
+    heard: &Heard,
+) -> Result<(Dialled, Slower<Dialled>), Error> {
+    let calls = hosts.into_iter().map(|host| dial_one(host, heard.clone()));
+    first_right(calls).await
 }
 
-async fn dial_one(host: Host) -> Result<Dialled, Error> {
-    let tls = dial(&host).await?;
+async fn dial_one(
+    host: Host,
+    heard: Heard,
+) -> Result<Dialled, Error> {
+    let tls = dial(&host, &heard).await?;
     Ok(Dialled {
         endpoint: host.endpoint,
         tls,
     })
 }
 
-async fn dial(host: &Host) -> Result<TlsStream<TcpStream>, Error> {
-    let dialled = tokio::time::timeout(DIAL_TIMEOUT, connect_pinned(host)).await;
-    dialled.map_err(|elapsed| {
-        tracing::debug!("dial deadline: {elapsed}");
-        Error::HostUnreachable(format!(
-            "{} did not answer within {DIAL_TIMEOUT:?}",
+async fn dial(
+    host: &Host,
+    heard: &Heard,
+) -> Result<TlsStream<TcpStream>, Error> {
+    let dialled = heard.unless_silent(connect_pinned(host)).await;
+    dialled.unwrap_or_else(|| {
+        Err(Error::HostUnreachable(format!(
+            "{} was silent for {SILENCE_LIMIT:?}",
             host.endpoint
-        ))
-    })?
+        )))
+    })
 }
 
 async fn connect_pinned(host: &Host) -> Result<TlsStream<TcpStream>, Error> {

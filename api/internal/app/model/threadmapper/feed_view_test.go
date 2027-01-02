@@ -11,6 +11,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/model/threadmapper"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger/work"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
@@ -33,8 +34,9 @@ func TestFeedFrameViewsMapsEveryFrame(t *testing.T) {
 
 	row := ledgerrow.Row{ChatID: "t1", Seq: 4}
 	delta := ledger.Delta{ID: "m1", N: 1, Text: "he"}
+	earlier := work.Earlier{Steps: 9}
 	feed := feedOf(
-		agent.Frame{Type: "row", Row: &row, From: 2},
+		agent.Frame{Type: "row", Row: &row, From: 2, Earlier: &earlier},
 		agent.Frame{Type: "delta", Delta: &delta},
 		agent.Frame{Type: "ready", Seq: 4},
 	)
@@ -45,7 +47,7 @@ func TestFeedFrameViewsMapsEveryFrame(t *testing.T) {
 	}
 
 	assert.Equal(t, []feedview.Frame{
-		{Type: "row", Row: &row, From: 2},
+		{Type: "row", Row: &row, From: 2, Earlier: &earlier},
 		{Type: "delta", Delta: &delta},
 		{Type: "ready", Seq: 4},
 	}, got)

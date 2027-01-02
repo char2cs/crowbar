@@ -71,16 +71,18 @@ mod tests {
 
     #[gpui::test]
     fn a_page_whose_folder_is_gone_is_left(cx: &mut TestAppContext) {
-        let mut screen = Screen::at_home(cx);
-        screen.press("row home crowbar");
-        screen.press("row home later");
-        let rows = home().into_iter().filter(|row| row.id.as_str() != "later");
-        let rows: Vec<_> = rows.collect();
-        screen.shell.put("home", &rows);
-        screen.refresh();
-        assert_eq!(screen.last(), Some(Event::OpenLevel { level: 1 }));
-        screen.follow_level();
-        assert_eq!(screen.element("title").label, "crowbar");
+        for gone in ["later", "main"] {
+            let mut screen = Screen::at_home(cx);
+            screen.press("row home crowbar");
+            screen.press(&format!("row home {gone}"));
+            let rows = home().into_iter().filter(|row| row.id.as_str() != gone);
+            let rows: Vec<_> = rows.collect();
+            screen.shell.put("home", &rows);
+            screen.refresh();
+            assert_eq!(screen.last(), Some(Event::OpenLevel { level: 1 }), "{gone}");
+            screen.follow_level();
+            assert_eq!(screen.element("title").label, "crowbar", "{gone}");
+        }
     }
 
     #[gpui::test]

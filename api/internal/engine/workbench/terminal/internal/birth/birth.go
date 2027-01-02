@@ -1,6 +1,7 @@
 package birth
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -8,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"slices"
+	"strings"
 
 	"github.com/google/uuid"
 
@@ -178,7 +180,7 @@ func (b *Birth) RestorePersisted(
 	if err != nil {
 		return fmt.Errorf("terminal: restore: list: %w", err)
 	}
-	slices.SortStableFunc(rows, newestFirst)
+	slices.SortFunc(rows, newestFirst)
 	counts := make(map[outcome]int)
 	for _, row := range rows {
 		counts[b.restoreRow(ctx, row, absent)]++
@@ -227,7 +229,7 @@ func newestFirst(
 	a sessionrow.Row,
 	b sessionrow.Row,
 ) int {
-	return b.LastActiveAt.Compare(a.LastActiveAt)
+	return cmp.Or(b.LastActiveAt.Compare(a.LastActiveAt), strings.Compare(a.ID, b.ID))
 }
 
 const restoreHomeNotice = "\r\n[crowbar] previous directory unavailable; restored in %s\r\n"

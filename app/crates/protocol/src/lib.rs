@@ -26,5 +26,5 @@ pub use proxy::{
     DAEMON_UNAVAILABLE, DaemonRequest, DaemonResponse, DaemonTransport, HOST_IDENTITY_CHANGED,
     HOST_UNREACHABLE, Handshake, HttpMethod, KEY_REFUSED, NO_CREDENTIAL, NO_HOST_NAMED,
     PROXY_HEADER, RelayEndpoint, RelayScope, RequestTarget, Responder, UNKNOWN_HOST,
-    UPDATE_THIS_HOST, hello_target,
+    UPDATE_THIS_HOST, hello_target, is_hello,
 };

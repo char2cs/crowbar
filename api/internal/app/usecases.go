@@ -74,7 +74,7 @@ func newUsecases(
 		flows.Structure.Delete, repos.Folder)
 	cases.Threads = threadusecase.New(threadPorts(in, flows))
 	cases.Providers = providerusecase.New(in.Engines.Agents.Providers, in.Engines.Agents.Providers, in.Engines.Agents.Providers,
-		in.Engines.Agents.Providers, in.Engines.Agents.Descriptors, in.Engines.Agents.Providers)
+		in.Engines.Agents.Providers, in.Engines.Agents.Descriptors, in.Engines.Agents.Providers, repos.Folder.Access.Folders)
 	cases.PairCodes, cases.Clients = pairingusecase.New(repos.ClientReader, repos.ClientWriter, computer.System)
 	cases.Permissions = permissionusecase.New(host.Grant, in.Registry.Records, in.Clock)
 	extensionReads := struct {

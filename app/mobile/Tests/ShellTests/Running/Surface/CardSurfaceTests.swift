@@ -20,4 +20,81 @@ final class CardSurfaceTests: XCTestCase {
       XCTAssertEqual(surface.ground.alpha, alpha, accuracy: 0.001, "\(progress)")
     }
   }
+
+  @MainActor
+  func testTheGroundOfAWholePageIsCutToTheShapeOfTheCard() throws {
+    let cases: [(CGFloat, [CGPoint])] = [
+      (84, [CGPoint(x: 13, y: 713), CGPoint(x: 4, y: 748), CGPoint(x: 200, y: 690)]),
+      (408, [CGPoint(x: 13, y: 389), CGPoint(x: 396, y: 600), CGPoint(x: 200, y: 360)]),
+    ]
+    for (height, outside) in cases { try requireCut(height, outside: outside) }
+  }
+
+  @MainActor
+  private func requireCut(
+    _ height: CGFloat,
+    outside: [CGPoint]
+  ) throws {
+    let page = paged(height)
+    for point in outside {
+      XCTAssertEqual(try red(of: page, at: point), 0, "\(height) \(point)")
+    }
+    let inside = CGPoint(x: 200, y: 790 - height * 0.5)
+    XCTAssertGreaterThan(try red(of: page, at: inside), 200, "\(height)")
+  }
+
+  @MainActor
+  private func paged(_ height: CGFloat) -> UIView {
+    let surface = CardSurface(frame: CGRect(x: 10, y: 790 - height, width: 380, height: height))
+    surface.shadow.isHidden = true
+    surface.ground.backgroundColor = .red
+    surface.ground.frame = CGRect(x: -10, y: height - 790, width: 402, height: 874)
+    let page = UIView(frame: CGRect(x: 0, y: 0, width: 402, height: 874))
+    page.addSubview(surface)
+    page.layoutIfNeeded()
+    return page
+  }
+
+  @MainActor
+  private func red(
+    of view: UIView,
+    at point: CGPoint
+  ) throws -> UInt8 {
+    let format = UIGraphicsImageRendererFormat()
+    format.scale = 1
+    format.preferredRange = .standard
+    let dot = CGSize(width: 1, height: 1)
+    let picture = UIGraphicsImageRenderer(size: dot, format: format)
+      .image { drawing in
+        drawing.cgContext.translateBy(x: -point.x, y: -point.y)
+        view.layer.render(in: drawing.cgContext)
+      }
+    var pixel = [UInt8](repeating: 0, count: 4)
+    let context = try XCTUnwrap(
+      CGContext(
+        data: &pixel,
+        width: 1,
+        height: 1,
+        bitsPerComponent: 8,
+        bytesPerRow: 4,
+        space: CGColorSpaceCreateDeviceRGB(),
+        bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+      )
+    )
+    context.draw(try XCTUnwrap(picture.cgImage), in: CGRect(origin: .zero, size: dot))
+    return pixel[0]
+  }
+
+  @MainActor
+  func testTheRimOfTheGlassIsLeftAboveTheGround() {
+    let surface = CardSurface(frame: CGRect(x: 0, y: 0, width: 380, height: 300))
+    surface.layoutIfNeeded()
+    XCTAssertEqual(surface.bed.frame, CGRect(x: 1, y: 1, width: 378, height: 298))
+    XCTAssertEqual(surface.bed.bounds.origin, CGPoint(x: 1, y: 1))
+    XCTAssertTrue(surface.bed.clipsToBounds)
+    XCTAssertTrue(surface.ground.superview === surface.bed)
+    surface.frame = .zero
+    surface.layoutIfNeeded()
+    XCTAssertEqual(surface.bed.frame.size, .zero)
+  }
 }

@@ -1,6 +1,8 @@
 package stop
 
 import (
+	"slices"
+
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	ledgerask "github.com/char2cs/crowbar/api/internal/domain/ledger/ask"
 	ledgermessage "github.com/char2cs/crowbar/api/internal/domain/ledger/message"
@@ -64,6 +66,9 @@ func MapIdle(
 	if err != nil {
 		return nil, ingest.Effects{}, err
 	}
+	if closes && heldOpen(st, turnID) {
+		return nil, ingest.Effects{}, nil
+	}
 	if closes {
 		return idleClosing(st, turnID, rows, src)
 	}
@@ -74,6 +79,15 @@ func MapIdle(
 		return p.RunnerID == src.RunnerID
 	}, src.Command)
 	return settled, ingest.Effects{}, err
+}
+
+func heldOpen(
+	st modelledger.State,
+	turnID string,
+) bool {
+	return slices.ContainsFunc(st.PendingAsks(), func(ask ledgerask.Pending) bool {
+		return ask.TurnID == turnID && ask.Answerable
+	})
 }
 
 func idleClosing(

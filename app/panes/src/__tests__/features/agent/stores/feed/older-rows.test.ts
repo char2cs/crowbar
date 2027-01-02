@@ -63,6 +63,14 @@ describe('prependOlder', () => {
     expect(merged.items.get('p:r3')).toBe(held.items.get('p:r3'))
   })
 
+  it('takes over what the older page says stood before it', () => {
+    const rows = turns(3)
+    const held = { ...windowOf(rows.slice(8), 8), earlierWork: { steps: 9, since: '' } }
+    const earlier = { steps: 4, since: '' }
+    expect(prependOlder(held, rows.slice(4, 8), 4, earlier).earlierWork).toBe(earlier)
+    expect(prependOlder(held, rows.slice(0, 8), 0).earlierWork).toBeUndefined()
+  })
+
   it('keeps the held copy of an item both pages name', async () => {
     const rows = turns(2)
     const held = windowOf(rows.slice(4), 4)
@@ -210,18 +218,21 @@ describe('older turns over REST', () => {
   ]
   const opened = async () => {
     await attachFeed('chat-1')
-    push({ t: 'row', row: p41, from: 40 })
+    push({ t: 'row', row: p41, from: 40, earlier: { steps: 9, since: '' } })
     push({ t: 'row', row: s41 })
     push({ t: 'synced', seq: 42 })
   }
   it('opens on a window and pages older turns over REST, never through the stream', async () => {
     await opened()
     expect(feed()).toMatchObject({ status: 'live', from: 40, seq: 42, order: ['p:r41'] })
-    vi.mocked(readOlderRows).mockResolvedValue({ rows: [p39, s39], from: 38, more: true })
+    expect(feed()?.earlierWork?.steps).toBe(9)
+    const earlier = { steps: 4, since: '' }
+    vi.mocked(readOlderRows).mockResolvedValue({ rows: [p39, s39], from: 38, more: true, earlier })
 
     await loadOlder('chat-1')
     expect(readOlderRows).toHaveBeenCalledWith('local', 'chat-1', 40)
     expect(feed()).toMatchObject({ from: 38, seq: 42, order: ['p:r39', 'p:r41'] })
+    expect(feed()?.earlierWork).toBe(earlier)
     expect(subs()).toHaveLength(1)
   })
 

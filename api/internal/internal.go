@@ -25,6 +25,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/core/perf"
 	"github.com/char2cs/crowbar/api/internal/internal/boot"
 	stepmigrate "github.com/char2cs/crowbar/api/internal/internal/migrate"
+	"github.com/char2cs/crowbar/api/internal/internal/silent"
 	"github.com/char2cs/crowbar/api/internal/internal/stack"
 	"github.com/char2cs/crowbar/api/internal/internal/system"
 	"github.com/char2cs/crowbar/api/internal/option"
@@ -67,6 +68,7 @@ func New(
 	}
 	c = &Container{version: version, home: h, gate: gate, listeners: listeners, serveErr: make(chan error, len(listeners)+1)}
 	c.server = newHTTPServer(c.gate, idleConnTimeout)
+	c.silent = silent.Watch(c.server)
 	for _, ln := range listeners {
 		c.serve(func() error { return c.server.Serve(ln) })
 	}

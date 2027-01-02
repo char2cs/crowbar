@@ -162,6 +162,7 @@ func mountCapabilities(
 ) {
 	threads := v1.Group(threadsGroup)
 	spaces := v1.Group(spacesGroup)
+	providerroute.RegisterPlaces(spaces, threads, cases.Providers.Slash)
 	file.Register(threads, access.FileViewer, access.FileMaker, access.FileChanger)
 	file.Register(spaces, access.SpaceFileViewer, access.SpaceFileMaker, access.SpaceFileChanger)
 	search.Register(threads, access.Search)

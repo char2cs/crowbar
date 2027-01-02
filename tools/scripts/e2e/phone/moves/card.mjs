@@ -25,15 +25,17 @@ export function isAboveTheCard(screen, part) {
   return part.area.y + part.area.height < end
 }
 
-export function rowsOnTheCard(screen) {
+export function partsOnTheCard(screen) {
   const card = cardOn(screen)
   const isRow = (part) =>
     part.id === UNNAMED.id && part.role === UNNAMED.role && !CONTROLS.includes(part.label)
   const isOnIt = ({ area }) => area.height > 0 && area.y >= card.area.y
   const rows = card ? screen.parts.filter((part) => isRow(part) && isOnIt(part)) : []
-  const ordered = rows.toSorted((one, other) => one.area.y - other.area.y)
-  return ordered.map(({ label, value }) => [label, value].filter(Boolean).join(': '))
+  return rows.toSorted((one, other) => one.area.y - other.area.y)
 }
+
+export const rowsOnTheCard = (screen) =>
+  partsOnTheCard(screen).map(({ label, value }) => [label, value].filter(Boolean).join(': '))
 
 export async function cardHas(phone, wanted) {
   phone.step(`the card has ${JSON.stringify(wanted)}`)

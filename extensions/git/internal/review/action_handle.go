@@ -30,11 +30,11 @@ func handle[V any](apply func(owner string, values V) (any, error)) route.Action
 		if err != nil {
 			return answer.ActionResult{}, fault.AsGuest(err)
 		}
-		encoded, err := codec.EncodeJSON(reply)
+		encoded, err := codec.EncodeJSONText(reply)
 		if err != nil {
 			return answer.ActionResult{}, fmt.Errorf("review: encode reply: %w", err)
 		}
-		return answer.ActionResult{Value: string(encoded)}, nil
+		return answer.ActionResult{Value: encoded}, nil
 	}
 }
 
