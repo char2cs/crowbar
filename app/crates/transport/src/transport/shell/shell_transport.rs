@@ -2,6 +2,7 @@ use std::sync::Arc;
 
 use protocol::{
     DaemonRequest, DaemonResponse, DaemonTransport, HostId, RelayEndpoint, RelayScope, Responder,
+    is_hello,
 };
 use tokio::runtime::Handle;
 
@@ -57,6 +58,9 @@ async fn answer(
     limits: &HostLimits,
     request: DaemonRequest,
 ) -> DaemonResponse {
+    if is_hello(request.target().as_str()) {
+        return handled(transport, request).await;
+    }
     let host: HostId = request.host().clone();
     let queued = tokio::time::timeout(PROXY_TIMEOUT, limits.acquire(&host)).await;
     let Ok(Some(_slot)) = queued else {
@@ -65,6 +69,13 @@ async fn answer(
             "too many requests are waiting for this host",
         ));
     };
+    handled(transport, request).await
+}
+
+async fn handled(
+    transport: &Transport,
+    request: DaemonRequest,
+) -> DaemonResponse {
     match to_http(request) {
         Ok((origin, http_request)) => from_http(transport.handle(&origin, http_request).await),
         Err(e) => refusal(&e),
@@ -109,9 +120,12 @@ mod tests {
 
     use protocol::{DaemonResponse, ExtensionId, HttpMethod, PaneId, PaneOrigin, RequestTarget};
 
+    use tokio::sync::OwnedSemaphorePermit;
+
     use super::*;
     use crate::host::hosts::HostRegistry;
     use crate::transport::remote::MemoryTokenStore;
+    use crate::transport::shell::host_limits::REQUESTS_PER_HOST;
 
     #[derive(Default)]
     struct RecordingAccess {
@@ -193,6 +207,33 @@ mod tests {
         let acme = PaneOrigin::Extension(ExtensionId::new("acme").unwrap());
         let answer = answer_of(&shell, request("/v1/projects", acme)).await;
         assert_eq!(answer.status(), 403);
+    }
+
+    async fn fill_up(
+        limits: &HostLimits,
+        host: &HostId,
+    ) -> Vec<Option<OwnedSemaphorePermit>> {
+        let mut held = Vec::new();
+        for _ in 0..REQUESTS_PER_HOST {
+            held.push(limits.acquire(host).await);
+        }
+        held
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_hello_does_not_wait_behind_the_requests_of_a_busy_host() {
+        let (shell, _) = shell();
+        let _held = fill_up(&shell.limits, &HostId::new("local").unwrap()).await;
+        assert!(was_queued(&shell, "/v1/projects").await);
+        assert!(!was_queued(&shell, "/v1/hello").await);
+    }
+
+    async fn was_queued(
+        shell: &ShellTransport,
+        path: &str,
+    ) -> bool {
+        let answer = answer_of(shell, request(path, PaneOrigin::Core)).await;
+        String::from_utf8_lossy(answer.body()).contains("requests are waiting")
     }
 
     fn forward_to(

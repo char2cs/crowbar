@@ -304,6 +304,7 @@ fn computer() -> Handler {
         let paired = seen.header("authorization") == Some("Bearer tok-1");
         let first = || silent_once.swap(false, Ordering::SeqCst);
         let (status, body) = match (seen.method.as_str(), seen.target.as_str()) {
+            ("GET", "/v1/hello?unanswered") => (NEVER_ANSWERS, ""),
             ("GET", target) if target.starts_with("/v1/hello?") => (200, HELLO),
             ("POST", "/v1/pair") => redeemed(&seen.body),
             ("DELETE", _) => (200, "{}"),
@@ -798,6 +799,28 @@ async fn a_removed_computer_stays_removed_when_an_answer_comes_after_all() -> Te
 async fn pass_the_limit(arrived: &mut UnboundedReceiver<String>) {
     arrival(arrived, "/v1/silent").await;
     tokio::time::pause();
+}
+
+#[tokio::test]
+#[ignore = "real-infra: fake computers on loopback TLS sockets"]
+async fn a_computer_that_leaves_a_hello_unanswered_is_unreachable_without_a_long_wait() -> TestResult
+{
+    const HELLO_TO_THE_SILENT: &str = "/v1/hello?unanswered";
+    let (tell, mut arrived) = tokio::sync::mpsc::unbounded_channel();
+    let street = Street::open(telling(tell, computer())).await?;
+    let phone = Phone::start()?;
+    phone
+        .pair(&street.link(&[Address::Right], "482913")?)
+        .await?;
+    let began = tokio::time::Instant::now();
+    let limit_passes = async {
+        arrival(&mut arrived, HELLO_TO_THE_SILENT).await;
+        tokio::time::pause();
+    };
+    let (answer, ()) = tokio::join!(phone.ask("GET", HELLO_TO_THE_SILENT), limit_passes);
+    assert_eq!(answer?.status(), 503);
+    assert!(began.elapsed() < 2 * LEFT);
+    Ok(())
 }
 
 #[tokio::test]

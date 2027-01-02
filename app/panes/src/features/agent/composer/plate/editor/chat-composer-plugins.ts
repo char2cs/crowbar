@@ -37,6 +37,7 @@ import {
 import { remarkListItemBlocks } from '@/features/editor/markdown/rule/markdown-list-rules'
 import { tableMarkdownRules } from '@/features/editor/markdown/rule/markdown-table-rules'
 import { ChatFreshTextPlugin } from '@/features/agent/transcript/plate/chat-fresh-text-plugin'
+import { LongWordPlugin } from '@/features/agent/transcript/plate/long-word-plugin'
 import { ChatMissingPathPlugin } from '@/features/agent/transcript/plate/message/chat-missing-path-plugin'
 import { TypographicLigaturePlugin } from '@/components/editor/plugins/basic/typographic-ligature-kit'
 import { createShikiLowlight } from '@/components/editor/plugins/code-block/shiki-lowlight'
@@ -93,6 +94,7 @@ export const chatComposerPlugins = [
   ParagraphPlugin.withComponent(ChatParagraphElement),
   ...MarkFloatingToolbarKit,
   ChatFreshTextPlugin,
+  LongWordPlugin,
   ChatMissingPathPlugin,
   TypographicLigaturePlugin,
   MarkdownPlugin.configure({

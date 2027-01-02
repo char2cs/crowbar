@@ -5,7 +5,11 @@ import type { ReasoningItem } from '@/features/agent/stores/item/dialogue/reason
 import type { ToolItem } from '@/features/agent/stores/item/work/tool-item'
 import type { TranscriptItem } from '@/features/agent/stores/item/transcript-item'
 import { toolFamily } from '@/features/agent/transcript/lib/tool-family'
-import { workedSeconds, workRows } from '@/features/agent/transcript/lib/layout/work-groups'
+import {
+  workAhead,
+  workedSeconds,
+  workRows,
+} from '@/features/agent/transcript/lib/layout/work-groups'
 
 let n = 0
 function tool(
@@ -66,7 +70,7 @@ const at = (s: number) => new Date(Date.UTC(2026, 9, 1, 12, 0, s)).toISOString()
 const ids = (list: TranscriptItem[]) => list.map((item) => item.id)
 
 const rowsOf = (list: TranscriptItem[], openTurn: string | null = null) =>
-  workRows(ids(list), ItemMap.of(list), openTurn)
+  workRows(ids(list), ItemMap.of(list), { openTurn })
 
 describe('workRows', () => {
   it('groups every finished call and thought of one turn under its first call’s id', () => {
@@ -128,9 +132,10 @@ describe('workRows', () => {
   it('keeps unchanged rows identical when a later row lands', () => {
     const list = [tool({ kind: 'read' }), text('m:1'), tool({ kind: 'search' })]
     const items = ItemMap.of(list)
-    const before = workRows(ids(list), items, 'turn-1')
-    expect(workRows(ids(list), items, 'turn-1', before)).toBe(before)
-    const after = workRows([...ids(list), 'later'], items, 'turn-1', before)
+    const edges = { openTurn: 'turn-1' }
+    const before = workRows(ids(list), items, edges)
+    expect(workRows(ids(list), items, edges, before)).toBe(before)
+    const after = workRows([...ids(list), 'later'], items, edges, before)
     expect(after[0]).toBe(before[0])
     expect(after[1]).toBe(before[1])
     expect(after[2]).not.toBe(before[2])
@@ -163,6 +168,34 @@ describe('workRows', () => {
     const asked = { ...tool({ kind: 'plan', name: 'ExitPlanMode' }), askId: 'q1' }
     const answered = { ...tool({ kind: 'plan', name: 'ExitPlanMode' }), askNote: 'Allowed' }
     expect(rowsOf([asked, answered])).toEqual([{ id: asked.id }, { id: answered.id }])
+  })
+})
+
+describe('the work before the first loaded row', () => {
+  const before = { steps: 70, since: at(1) }
+  const list = [
+    { ...tool({ kind: 'read' }), at: at(5) },
+    { ...tool({ kind: 'read' }), at: at(6) },
+    text('m1'),
+    { ...tool({ kind: 'read' }), at: at(8) },
+    tool({ kind: 'read' }),
+  ]
+  const all = ids(list)
+  const items = ItemMap.of(list)
+
+  it('belongs to the first block alone', () => {
+    const rows = workRows(all, items, { openTurn: null, before })
+    expect(rows.map((row) => row.before)).toEqual([before, undefined, undefined])
+  })
+
+  it.each([
+    [0, before],
+    [1, { steps: 71, since: at(1) }],
+    [2, undefined],
+    [3, undefined],
+    [4, { steps: 1, since: at(8) }],
+  ])('grows by what is cut off at %i', (cut, want) => {
+    expect(workAhead(all, items, cut, before)).toEqual(want)
   })
 })
 

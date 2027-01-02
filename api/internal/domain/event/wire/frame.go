@@ -5,6 +5,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger/row"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger/work"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
@@ -53,6 +54,7 @@ type Frame struct {
 	Gone    bool             `json:"gone,omitempty"`
 	Seq     int64            `json:"seq,omitempty"`
 	From    int64            `json:"from,omitempty"`
+	Earlier *work.Earlier    `json:"earlier,omitempty"`
 	Row     *row.Row         `json:"row,omitempty"`
 	Delta   *ledger.Delta    `json:"delta,omitempty"`
 	Reason  string           `json:"reason,omitempty"`
