@@ -49,6 +49,28 @@ final class CapsuleViewTests: XCTestCase {
   }
 
   @MainActor
+  func testItIsAsHighAsItsRoomUntilTheTextIsLargerThanUsual() throws {
+    let stage = Stage.lit()
+    let capsule = CapsuleView(over: stage.view, strip: nil)
+    let request: CapsuleRequest = try Contract.read("requests", "capsule")
+    capsule.show(request)
+    let usual: [UIContentSizeCategory] = [.extraSmall, .small, .medium, .large]
+    for size in usual {
+      stage.size(size)
+      XCTAssertEqual(capsule.card.frame.height, request.frame.rect.height, "\(size)")
+    }
+    let larger: [UIContentSizeCategory] = [
+      .extraLarge, .extraExtraLarge, .extraExtraExtraLarge, .accessibilityExtraLarge,
+    ]
+    var before = request.frame.rect.height
+    for size in larger {
+      stage.size(size)
+      XCTAssertGreaterThan(capsule.card.frame.height, before, "\(size)")
+      before = capsule.card.frame.height
+    }
+  }
+
+  @MainActor
   func testTheSpinnerRestsOnceTheCapsuleIsGone() throws {
     let stage = Stage.lit()
     stage.window.isHidden = false

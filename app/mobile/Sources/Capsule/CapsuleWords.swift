@@ -4,7 +4,7 @@ final class CapsuleWords: UIView {
   private static let gap: CGFloat = 11
   private static let leading: CGFloat = 15
   private static let trailing: CGFloat = 20
-  private static let edge: CGFloat = 10
+  private static let edge: CGFloat = 9
   private static let half: CGFloat = 0.5
   private static let smallest: CGFloat = 0.5
   private static let largest = UIContentSizeCategory.accessibilityExtraLarge
