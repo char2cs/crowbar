@@ -179,15 +179,14 @@ describe('Retry on a refused row', () => {
     expect(refused()).toBeDefined()
   })
 
-  it('keeps its request while nobody knows if it arrived', async () => {
+  it('asks for nothing new while nobody knows if it arrived', async () => {
     refusedRow()
     submit.mockRejectedValueOnce(new TypeError('Failed to fetch'))
     retryPrompt('w1', 'c1', 'r1')
     await flush()
     retryPrompt('w1', 'c1', 'r1')
 
-    expect(submit).toHaveBeenCalledTimes(2)
-    expect(sentId(1)).toBe(sentId(0))
-    expect(submit.mock.calls[1]?.[0]).toMatchObject({ text: 'again', retryOf: 'r1' })
+    expect(submit).toHaveBeenCalledTimes(1)
+    expect(submit.mock.calls[0]?.[0]).toMatchObject({ text: 'again', retryOf: 'r1' })
   })
 })

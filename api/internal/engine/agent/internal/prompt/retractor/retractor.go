@@ -9,6 +9,7 @@ type Retractor interface {
 		ctx context.Context,
 		threadID string,
 		requestID string,
+		takeBack string,
 	) (
 		Result,
 		error,
@@ -17,6 +18,7 @@ type Retractor interface {
 		ctx context.Context,
 		threadID string,
 		requestID string,
+		takeBack string,
 	) (
 		Result,
 		error,

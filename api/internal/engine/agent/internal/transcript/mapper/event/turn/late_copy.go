@@ -1,11 +1,14 @@
 package turn
 
 import (
+	"slices"
+
 	ledgerprompt "github.com/char2cs/crowbar/api/internal/domain/ledger/prompt"
 	ledgerqueue "github.com/char2cs/crowbar/api/internal/domain/ledger/queue"
 	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ingest"
 	modelledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	modelprompt "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/prompt"
 	modelqueue "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/queue"
 )
 
@@ -31,18 +34,27 @@ func lateCopy(
 	return ledgerqueue.Message{}, false
 }
 
-func withdrawCopy(
+func withdrawCopies(
 	st modelledger.State,
-	src ingest.Source,
+	taken []modelprompt.Prompt,
 ) (
-	[]modelledger.Row,
-	error,
+	rows []modelledger.Row,
+	err error,
 ) {
-	again, late := lateCopy(st, src)
-	if !late {
-		return nil, nil
+	for _, waiting := range st.Queue().Waiting() {
+		isCopy := slices.ContainsFunc(taken, func(sent modelprompt.Prompt) bool {
+			return sent.RequestID == waiting.RetryOf
+		})
+		if !isCopy {
+			continue
+		}
+		left, err := modelqueue.Withdraw(waiting.RequestID, "")
+		if err != nil {
+			return nil, err
+		}
+		rows = append(rows, left...)
 	}
-	return modelqueue.Withdraw(again.RequestID)
+	return rows, nil
 }
 
 func joinLate(
@@ -62,6 +74,6 @@ func joinLate(
 	if err != nil {
 		return nil, err
 	}
-	left, err := withdrawCopy(st, src)
+	left, err := modelqueue.Withdraw(again.RequestID, "")
 	return append([]modelledger.Row{row}, left...), err
 }

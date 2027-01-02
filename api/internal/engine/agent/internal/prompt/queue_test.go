@@ -21,7 +21,7 @@ func TestPromptQueue_KeepsWhatIsSentWhileAPersonIsAtTheTerminal(t *testing.T) {
 	assert.False(t, sent)
 	require.NoError(t, p.HoldQueueOnBoot(t.Context()))
 	require.NoError(t, p.ReleaseQueue(t.Context(), threadID))
-	taken, err := p.Retract(t.Context(), threadID, requestID)
+	taken, err := p.Retract(t.Context(), threadID, requestID, "")
 	require.NoError(t, err)
 	assert.Equal(t, "hi", taken.Text)
 }

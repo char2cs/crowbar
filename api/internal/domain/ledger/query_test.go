@@ -140,3 +140,59 @@ func TestQueue_KeepsAChatOpen(t *testing.T) {
 
 	assert.True(t, st.HasOpenWork())
 }
+
+type outcomeCase struct {
+	name string
+	rows []ledgerrow.Row
+	want prompt.Outcome
+}
+
+func (tc outcomeCase) run(t *testing.T) {
+	assert.Equal(t, tc.want, ledger.Fold("c1", sequenced(t, tc.rows...)).Outcome("r1"))
+}
+
+func TestStateOutcome(t *testing.T) {
+	waiting := row(t, ledgerrow.KindPromptQueued, "", queue.Message{RequestID: "r1", Text: "a"})
+	sent := crowbarPrompt(t, "r1", "a", "T1")
+	started := row(t, ledgerrow.KindTurnStarted, "T1", turn.Started{RequestID: "r1", RunnerID: "run-1"})
+	settled := func(body prompt.Settled) ledgerrow.Row {
+		body.RequestID = "r1"
+		return row(t, ledgerrow.KindPromptSettled, "", body)
+	}
+	tests := []outcomeCase{
+		{name: "never heard of", want: prompt.Outcome{State: prompt.FateUnknown}},
+		{name: "waits", rows: []ledgerrow.Row{waiting}, want: prompt.Outcome{State: prompt.FateWaiting}},
+		{name: "on its way", rows: []ledgerrow.Row{sent}, want: prompt.Outcome{State: prompt.FatePending}},
+		{name: "its turn began", rows: []ledgerrow.Row{sent, started}, want: prompt.Outcome{State: prompt.FateDelivered}},
+		{
+			name: "taken out of the queue",
+			rows: []ledgerrow.Row{waiting, settled(prompt.Settled{Reason: prompt.ReasonRetracted, TakeBack: "tb"})},
+			want: prompt.Outcome{State: prompt.FateRetracted, TakeBack: "tb"},
+		},
+		{
+			name: "taken back before its turn",
+			rows: []ledgerrow.Row{sent, settled(prompt.Settled{Reason: prompt.ReasonRetracted, TakeBack: "tb"})},
+			want: prompt.Outcome{State: prompt.FateRetracted, TakeBack: "tb"},
+		},
+		{
+			name: "its turn was taken back",
+			rows: []ledgerrow.Row{sent, started, row(t, ledgerrow.KindTurnEnded, "T1", turn.Ended{
+				Status: string(turn.StatusInterrupted), Reason: prompt.ReasonRetracted, TakeBack: "tb",
+			})},
+			want: prompt.Outcome{State: prompt.FateRetracted, TakeBack: "tb"},
+		},
+		{
+			name: "the agent took it",
+			rows: []ledgerrow.Row{sent, settled(prompt.Settled{Consumed: true, Reason: prompt.ReasonJoinedTurn})},
+			want: prompt.Outcome{State: prompt.FateConsumed},
+		},
+		{
+			name: "it did not get through",
+			rows: []ledgerrow.Row{sent, settled(prompt.Settled{Reason: prompt.ReasonDeliveryFailed})},
+			want: prompt.Outcome{State: prompt.FateFailed},
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, tc.run)
+	}
+}

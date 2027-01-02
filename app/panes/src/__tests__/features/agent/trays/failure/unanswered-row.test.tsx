@@ -2,12 +2,12 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { resetChatStore } from '@/__tests__/__fixtures__/chat/agent-chat'
 import * as commands from '@/features/agent/api/chat/agent-chat-commands'
-import { holdUnanswered } from '@/features/agent/stores/sending/unanswered/unanswered'
+import { showUnanswered } from '@/features/agent/stores/sending/unanswered/unanswered'
 import type { UnansweredSend } from '@/features/agent/stores/sending/unanswered/unanswered-send'
 import { UnansweredRow } from '@/features/agent/trays/failure/unanswered-row'
 
 const sent: UnansweredSend = { requestId: 'r1', wsId: 'ws', text: 'ship it' }
-const takenBack: UnansweredSend = { ...sent, takingBack: true }
+const takenBack: UnansweredSend = { ...sent, takeBack: { id: 't1', isKept: true } }
 const onEdit = vi.fn()
 
 beforeEach(() => {
@@ -25,15 +25,17 @@ describe('UnansweredRow', () => {
   it('sends a message again under its id, edits it or removes it', () => {
     const submit = vi.spyOn(commands, 'submitAgentPrompt').mockReturnValue(new Promise(() => {}))
     const retract = vi.spyOn(commands, 'retractPrompt').mockReturnValue(new Promise(() => {}))
-    holdUnanswered('c1', sent)
+    showUnanswered('c1', sent)
     draw(sent)
 
     press('Edit unanswered message')
-    press('Remove unanswered message')
     press('Send message again')
+    press('Remove unanswered message')
 
     expect(onEdit.mock.calls).toEqual([[sent]])
-    expect(retract.mock.calls).toEqual([['ws', 'c1', 'r1', 'queued']])
+    expect(retract.mock.calls).toEqual([
+      ['ws', 'c1', expect.objectContaining({ requestId: 'r1', reach: 'queued' })],
+    ])
     expect(submit.mock.calls[0]?.[0]).toMatchObject({ clientRequestId: 'r1', text: 'ship it' })
   })
 

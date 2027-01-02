@@ -27,11 +27,12 @@ func (r *retracting) Retract(
 	ctx context.Context,
 	threadID string,
 	requestID string,
+	takeBack string,
 ) (
 	Result,
 	error,
 ) {
-	taken, out, err := r.takeOut(ctx, threadID, requestID)
+	taken, out, err := r.takeOut(ctx, threadID, requestID, takeBack)
 	if out || err != nil {
 		return taken, err
 	}
@@ -45,7 +46,7 @@ func (r *retracting) Retract(
 	if !live {
 		held = notHeld
 	}
-	_, _, err = r.deps.Ledger.Do(ctx, threadID, planInLedger(&plan, requestID, held))
+	_, _, err = r.deps.Ledger.Do(ctx, threadID, planInLedger(&plan, request{requestID: requestID, id: takeBack}, held))
 	carrierLive := live && plan.carrier != "" && view.Runner.ID == plan.carrier
 	retiring := err == nil && carrierLive && r.signal(ctx, view.Runner, plan)
 	hold.Release()
@@ -65,11 +66,12 @@ func (r *retracting) Unqueue(
 	ctx context.Context,
 	threadID string,
 	requestID string,
+	takeBack string,
 ) (
 	Result,
 	error,
 ) {
-	taken, out, err := r.takeOut(ctx, threadID, requestID)
+	taken, out, err := r.takeOut(ctx, threadID, requestID, takeBack)
 	if out || err != nil {
 		return taken, err
 	}
@@ -87,6 +89,7 @@ func (r *retracting) takeOut(
 	ctx context.Context,
 	threadID string,
 	requestID string,
+	takeBack string,
 ) (
 	taken Result,
 	out bool,
@@ -98,12 +101,18 @@ func (r *retracting) takeOut(
 		[]ledger.Row,
 		error,
 	) {
+		if taken, out = alreadyTaken(st, requestID, takeBack); out {
+			return nil, nil
+		}
+		if st.Queue().IsWithdrawn(requestID) {
+			return nil, fmt.Errorf("%s was taken out before: %w", requestID, problem.ErrConflict)
+		}
 		var message queue.Message
 		if message, out = st.Queue().Of(requestID); !out {
 			return nil, nil
 		}
 		taken = Result{State: OutcomeRetracted, Text: message.Text}
-		return queue.Withdraw(requestID)
+		return queue.Withdraw(requestID, takeBack)
 	})
 	if err != nil {
 		return Result{}, false, fmt.Errorf("prompt: retract: %w", err)
@@ -154,7 +163,7 @@ func notHeld(
 
 func planInLedger(
 	plan *retraction,
-	requestID string,
+	asked request,
 	held func(prompt modelprompt.Prompt) bool,
 ) func(
 	st ledger.State,
@@ -168,7 +177,30 @@ func planInLedger(
 		rows []ledger.Row,
 		err error,
 	) {
-		*plan, err = planRetraction(st, requestID, held)
+		*plan, err = planRetraction(st, asked, held)
 		return plan.rows, err
 	}
+}
+
+func alreadyTaken(
+	st ledger.State,
+	requestID string,
+	takeBack string,
+) (
+	Result,
+	bool,
+) {
+	outcome := st.Outcome(requestID)
+	isSame := takeBack != "" && outcome.TakeBack == takeBack
+	if outcome.State != modelprompt.FateRetracted || !isSame {
+		return Result{}, false
+	}
+	if withdrawn, queued := st.Queue().Withdrawn(requestID); queued {
+		return Result{State: OutcomeRetracted, Text: withdrawn.Text}, true
+	}
+	receipt, _ := st.Receipt(requestID)
+	if receipt.Interrupted {
+		return Result{State: OutcomeInterrupted, Text: receipt.Text}, true
+	}
+	return Result{State: OutcomeRetracted, Text: receipt.Text}, true
 }

@@ -3,13 +3,7 @@ import { isSpaceKey, spaceOfKey } from '@/core/entities/operation/list/space-of-
 import { entityKey } from '@/core/stream/scope/host-scope'
 import { qualify } from '@/lib/host/host-path'
 import { hostIdForWorkspace } from '@/lib/host/host-resolve'
-
-class SpaceNotRecordedError extends Error {
-  constructor(readonly key: string) {
-    super(`no space known for ${key}`)
-    this.name = 'SpaceNotRecordedError'
-  }
-}
+import { SpaceNotRecordedError } from '@/lib/workspace/space-not-recorded-error'
 
 const spaceThreads = (spaceId: string) => `/v1/spaces/${encodeURIComponent(spaceId)}/threads`
 

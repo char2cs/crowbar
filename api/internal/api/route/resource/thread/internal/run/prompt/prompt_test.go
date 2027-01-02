@@ -102,10 +102,12 @@ func serve(
 var errBusy = problem.New(problem.ChatBusy, "chat is busy")
 
 type fakeRuns struct {
+	domainprompt.Prompts
+
 	sends     []domainprompt.SendRequest
 	released  string
-	retracted [2]string
-	unqueued  [2]string
+	retracted [3]string
+	unqueued  [3]string
 	answered  domainanswer.AnswerRequest
 	waited    [2]string
 	switched  session.SwitchRequest
@@ -140,11 +142,12 @@ func (f *fakeRuns) Retract(
 	_ context.Context,
 	id string,
 	requestID string,
+	takeBack string,
 ) (
 	result promptview.RetractView,
 	err error,
 ) {
-	f.retracted = [2]string{id, requestID}
+	f.retracted = [3]string{id, requestID, takeBack}
 	return promptview.RetractView{State: "retracted", Text: "draft"}, f.err
 }
 
@@ -152,11 +155,12 @@ func (f *fakeRuns) Unqueue(
 	_ context.Context,
 	id string,
 	requestID string,
+	takeBack string,
 ) (
 	result promptview.RetractView,
 	err error,
 ) {
-	f.unqueued = [2]string{id, requestID}
+	f.unqueued = [3]string{id, requestID, takeBack}
 	return promptview.RetractView{State: "retracted", Text: "draft"}, f.err
 }
 

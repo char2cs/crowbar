@@ -49,6 +49,12 @@ export const useConnectionStore = create<ConnectionState>(() => ({
   channels: {},
 }))
 
+export function isLinkDown(hostId: string): boolean {
+  const { status, hostStreams } = useConnectionStore.getState()
+  const link = hostId === LOCAL_HOST_ID ? status : hostStreams[hostId]
+  return link === STATUS.disconnected || link === STATUS.migrating
+}
+
 function publish(migrating: Migrating | null): void {
   const prev = useConnectionStore.getState()
   const { channels } = prev

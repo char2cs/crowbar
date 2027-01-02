@@ -520,7 +520,7 @@ describe('AgentChatPane view toggle', () => {
 
       await act(async () => seedFeed('c1', [turn.queue(requestId, 'queued while busy')]))
       fireEvent.click(screen.getByRole('button', { name: /cancel unsent prompts/i }))
-      expect(retract).toHaveBeenCalledWith('w1', 'c1', requestId, 'queued')
+      expect(retract.mock.calls).toMatchObject([['w1', 'c1', { requestId, reach: 'queued' }]])
       await act(async () => seedFeed('c1', [turn.settle(requestId, false, 'retracted')]))
 
       expect(screen.queryByText(/pending in Chat/i)).not.toBeInTheDocument()

@@ -3,6 +3,7 @@ package run
 import (
 	"context"
 
+	ledgerprompt "github.com/char2cs/crowbar/api/internal/domain/ledger/prompt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/retractor"
 )
 
@@ -15,6 +16,7 @@ type Queue interface {
 		ctx context.Context,
 		threadID string,
 		requestID string,
+		takeBack string,
 	) (
 		retractor.Result,
 		error,
@@ -23,8 +25,17 @@ type Queue interface {
 		ctx context.Context,
 		threadID string,
 		requestID string,
+		takeBack string,
 	) (
 		retractor.Result,
+		error,
+	)
+	Outcomes(
+		ctx context.Context,
+		threadID string,
+		requestIDs []string,
+	) (
+		map[string]ledgerprompt.Outcome,
 		error,
 	)
 }

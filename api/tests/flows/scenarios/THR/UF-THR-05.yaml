@@ -75,6 +75,26 @@ when:
       action: home.thread.retract
       args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000005, requestId: 7a110000-0000-4000-8000-e00000000005}
       expect: {status: 404}
+  - post:
+      action: home.thread.unqueue
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000005, requestId: 7a110000-0000-4000-8000-a00000000005}
+      expect: {status: 409}
+  - post:
+      action: home.thread.unqueue
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000005, requestId: 7a110000-0000-4000-8000-c00000000005}
+      expect: {status: 409}
+  - get:
+      action: home.thread.prompt-outcomes
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000005, requestId: 7a110000-0000-4000-8000-b00000000005}
+      expect: {7a110000-0000-4000-8000-b00000000005: {state: waiting}}
+  - get:
+      action: home.thread.prompt-outcomes
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000005, requestId: 7a110000-0000-4000-8000-c00000000005}
+      expect: {7a110000-0000-4000-8000-c00000000005: {state: retracted}}
+  - get:
+      action: home.thread.prompt-outcomes
+      args: {projectId: "${space.main.id}", id: 7a110000-0000-4000-8000-000000000005, requestId: 7a110000-0000-4000-8000-e00000000005}
+      expect: {7a110000-0000-4000-8000-e00000000005: {state: unknown}}
   - get-until:
       action: thread.row.list
       args: {projectId: "${space.main.id}", chatId: 7a110000-0000-4000-8000-000000000005, before: 80}

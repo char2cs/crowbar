@@ -52,7 +52,11 @@ describe('usePromptTakeBack in the chat view', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Stop this turn' }))
 
-    expect(retract).toHaveBeenCalledWith('w1', 'c1', requestId, 'anywhere')
+    expect(retract).toHaveBeenCalledWith(
+      'w1',
+      'c1',
+      expect.objectContaining({ requestId: requestId, reach: 'anywhere' }),
+    )
     await waitFor(() => expect(markdown()).toBe('never mind'))
   })
 
@@ -69,7 +73,11 @@ describe('usePromptTakeBack in the chat view', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Edit queued message' })),
     )
 
-    expect(retract).toHaveBeenCalledWith('w1', 'c1', 'q1', 'queued')
+    expect(retract).toHaveBeenCalledWith(
+      'w1',
+      'c1',
+      expect.objectContaining({ requestId: 'q1', reach: 'queued' }),
+    )
     expect(markdown()).toBe('see [notes](chats/c1/a.md)')
   })
 

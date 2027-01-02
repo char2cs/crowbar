@@ -65,3 +65,16 @@ func TestRegression_AMessageThatArrivedAfterAllLeavesTheQueue(t *testing.T) {
 		t.Run(tc.name, tc.run)
 	}
 }
+
+func TestRegression_TheSameWordsSentOnPurposeLeaveTheWaitingCopyAlone(t *testing.T) {
+	c := LiveChatRows(t)
+	offeredAgain(t, c)
+	c.Commit(CrowbarPrompt(t, "on-purpose", "rename it", prompt.DeliveryType))
+
+	c.Mapped(Received("rename it", "pt-1"))
+
+	turn, running := c.St.RunningTurn()
+	require.True(t, running)
+	assert.Equal(t, "on-purpose", turn.RequestID)
+	assert.Len(t, c.St.Queue().Waiting(), 1)
+}

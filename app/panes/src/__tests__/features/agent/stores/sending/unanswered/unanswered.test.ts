@@ -7,6 +7,7 @@ import { readDraft, writeDraft } from '@/features/agent/composer/draft/persist/d
 import { chatStore } from '@/features/agent/stores/chat-store'
 import { sendAgain, sendPrompt } from '@/features/agent/stores/sending/prompt-sender'
 import { removeQueued, takeOut } from '@/features/agent/stores/sending/take-back/take-back'
+import { followSavedSends } from '@/features/agent/stores/sending/unanswered/unanswered'
 import { ApiError } from '@/lib/errors/problem/api-error'
 import * as errors from '@/lib/errors/report'
 
@@ -34,6 +35,29 @@ async function sendAndLose(...texts: string[]) {
   texts.forEach((text) => sendPrompt('w1', 'c1', { text }))
   await flush()
 }
+
+describe('a message another page holds too', () => {
+  const key = () => localStorage.key(0)
+  const tell = (name: string | null) =>
+    act(() => void window.dispatchEvent(new StorageEvent('storage', { key: name })))
+
+  it('leaves this page when the other one took it out, and comes when it is open there', async () => {
+    const stop = followSavedSends()
+    seedFeed('c1', [])
+    await sendAndLose('mine')
+    const name = key()!
+    const saved = localStorage.getItem(name)!
+
+    localStorage.removeItem(name)
+    tell(name)
+    expect(openTexts()).toEqual([])
+
+    localStorage.setItem(name, saved)
+    tell(name)
+    expect(openTexts()).toEqual(['mine'])
+    stop()
+  })
+})
 
 describe('a message nobody knows the outcome of', () => {
   it.each(['rename foo_bar_baz', '*a* ~b~ [x] `c`', 'one\n\n\ntwo'])(
@@ -76,16 +100,6 @@ describe('a message nobody knows the outcome of', () => {
     expect(openTexts()).toEqual([])
   })
 
-  it('keeps its id when the same words are typed again, and not for other words', async () => {
-    seedFeed('c1', [])
-    await sendAndLose('again')
-    sendPrompt('w1', 'c1', { text: 'else' })
-    sendPrompt('w1', 'c1', { text: 'again' })
-    const [first, other, same] = sentIds()
-    expect(other).not.toBe(first)
-    expect(same).toBe(first)
-  })
-
   it('is settled by an answer that says its id is used up', async () => {
     seedFeed('c1', [])
     await sendAndLose('long done')
@@ -100,12 +114,17 @@ describe('a message nobody knows the outcome of', () => {
   })
 
   it.each([
-    { name: 'never arrived', error: new ApiError('unknown', 404), back: 'mine', left: 0 },
+    {
+      name: 'never arrived',
+      error: new ApiError('unknown', 404, 'not_found'),
+      back: 'mine',
+      left: 0,
+    },
     {
       name: 'is with the agent',
       error: new ApiError('it runs', 409, 'prompt_with_provider'),
       back: null,
-      left: 1,
+      left: 0,
     },
   ])('gives its text back to edit only when it $name', async ({ error, back, left }) => {
     seedFeed('c1', [])
@@ -120,8 +139,8 @@ describe('a message nobody knows the outcome of', () => {
   it('is gone once it is removed', async () => {
     seedFeed('c1', [])
     await sendAndLose('mine')
-    vi.spyOn(commands, 'retractPrompt').mockRejectedValue(new ApiError('unknown', 404))
-    await removeQueued('w1', 'c1', open()[0]!.requestId)
+    vi.spyOn(commands, 'retractPrompt').mockRejectedValue(new ApiError('unknown', 404, 'not_found'))
+    await removeQueued('w1', 'c1', open()[0]!)
     expect(openTexts()).toEqual([])
     expect(readDraft('c1')).toBe('')
   })
