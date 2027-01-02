@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { keepFocus } from '@/lib/interaction/keep-focus'
 import { WithTooltip } from '@/components/ui/tooltip/with-tooltip'
 
 interface TrayIconButtonProps {
@@ -19,6 +20,7 @@ export function TrayIconButton({ tip, label, disabled, onClick, children }: Tray
           className="tray-remove"
           aria-label={label}
           disabled={disabled}
+          onMouseDown={keepFocus}
           onClick={onClick}
         >
           {children}

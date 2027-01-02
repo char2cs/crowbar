@@ -67,6 +67,17 @@ export class CdpDriver {
     return until(describe, () => this.eval(fn, arg), options)
   }
 
+  async press({ x, y }) {
+    await this.send('Page.bringToFront')
+    const at = { x, y, button: 'left', clickCount: 1 }
+    await this.send('Input.dispatchMouseEvent', { ...at, type: 'mousePressed' })
+    await this.send('Input.dispatchMouseEvent', { ...at, type: 'mouseReleased' })
+  }
+
+  async type(text) {
+    await this.send('Input.insertText', { text })
+  }
+
   async picture() {
     const { data } = await this.send('Page.captureScreenshot', { format: 'png' })
     return data
