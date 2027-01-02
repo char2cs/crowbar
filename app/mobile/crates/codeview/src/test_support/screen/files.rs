@@ -1,5 +1,6 @@
 use gpui::{Pixels, Point, point, px};
 use sheet::{Answer, HeldRow};
+use stage::Page;
 
 use crate::test_support::screen::Screen;
 
@@ -17,6 +18,23 @@ impl Screen<'_> {
         by: f32,
     ) {
         self.scroll(point(px(200.0), px(500.0)), (0.0, by));
+    }
+
+    pub(crate) fn tap_the_status_bar(
+        &mut self,
+        page: Page,
+    ) {
+        if page == Page::Files {
+            let files = self
+                .stand
+                .read_with(self.cx, |stand, _| stand.files.clone());
+            files.update_in(self.cx, |files, window, cx| files.scroll_to_top(window, cx));
+            self.settle();
+            return self.come_to_rest();
+        }
+        self.workspace
+            .update(self.cx, |workspace, cx| workspace.scroll_to_top(page, cx));
+        self.settle();
     }
 
     pub(crate) fn row_in_files(

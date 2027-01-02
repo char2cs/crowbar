@@ -96,6 +96,17 @@ impl TerminalPanes {
         Some(views.get(pane)?.read(cx).scroll_facts())
     }
 
+    pub fn scroll_to_top(
+        &self,
+        pane: &PaneId,
+        cx: &mut App,
+    ) {
+        let view = self.views.borrow().get(pane).cloned();
+        if let Some(view) = view {
+            view.update(cx, TerminalView::scroll_to_top);
+        }
+    }
+
     pub fn release(&self) {
         self.end_unshown();
         self.views

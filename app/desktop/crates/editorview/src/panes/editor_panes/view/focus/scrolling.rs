@@ -17,6 +17,18 @@ impl EditorPanes {
         view.map_or(ScrollFacts::STILL, |view| view.read(cx).scroll_facts(cx))
     }
 
+    pub fn scroll_to_top(
+        &self,
+        pane: &PaneId,
+        cx: &mut App,
+    ) {
+        let Some(view) = self.view(pane) else {
+            return;
+        };
+        let state = view.read(cx).state().clone();
+        state.update(cx, |state, cx| state.set_scroll_y_f64(0.0, cx));
+    }
+
     pub fn view(
         &self,
         pane: &PaneId,

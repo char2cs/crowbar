@@ -387,6 +387,7 @@
     },
     {"kind": "newThread"},
     {"kind": "escape"},
+    {"kind": "scrollToTop"},
     {"kind": "pressHeaderButton", "id": "back-thread"},
     {"kind": "dismissNote", "id": "7"},
     {"kind": "keyboard", "height": 336.0, "duration": 0.25, "curve": 7, "holder": "gpui"},

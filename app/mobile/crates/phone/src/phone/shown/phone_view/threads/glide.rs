@@ -8,7 +8,7 @@ use crate::phone::shown::phone_view::PhoneView;
 
 const NOBODY: TouchId = TouchId(u64::MAX);
 
-fn stop(
+pub(super) fn stop(
     window: &mut Window,
     cx: &mut App,
 ) {

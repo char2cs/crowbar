@@ -12,6 +12,7 @@ final class KeyRowTests: XCTestCase {
     let row = KeyRow(in: host, above: host.keyboardLayoutGuide, say: rust.say)
     let request: KeyRowRequest = try Contract.read("requests", "keys")
     XCTAssertEqual(row.height, 0)
+    XCTAssertFalse(row.scrollsToTop, "The status bar leads only one page to its top")
     row.follow(request.items)
     XCTAssertGreaterThan(row.height, 0)
     let keys = row.subviews.compactMap { $0 as? UIStackView }.flatMap(\.arrangedSubviews)
