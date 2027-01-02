@@ -5,7 +5,7 @@ import {
   chatMarkdownToValue,
 } from '@/features/agent/composer/plate/shape/chat-composer-serialization'
 
-const LONG = 300_000
+const LONG = 20_000
 const STEPS = ['enter', 'exit']
 const filled = (line: string, length: number) => line.repeat(Math.ceil(length / line.length)).trim()
 const prose = filled('some words where the *log* goes on ', LONG)
@@ -37,7 +37,7 @@ function eventsWalkedToTakeSomeBack(read: () => unknown) {
   return walked
 }
 
-describe('a paragraph of hundreds of thousands of letters', () => {
+describe('a paragraph of many thousands of letters', () => {
   it('is read without walking over what was read, again and again', () => {
     const walked = eventsWalkedToTakeSomeBack(() => chatMarkdownToReading(prose))
     expect(walked).toBeLessThan(prose.length)
@@ -54,6 +54,12 @@ describe('a paragraph of hundreds of thousands of letters', () => {
     expect(value[2]?.children).toContainEqual({ text: 'more', italic: true })
   })
 
+  it('is shown so in place of a heading that never ends', () => {
+    const value = chatMarkdownToReading(`# Title\n# ${prose}\n## Part`)
+    expect(value.map((node) => node.type)).toEqual(['h1', 'p', 'h2'])
+    expect(NodeApi.string(value[1]!)).toBe(`# ${prose}`)
+  })
+
   it('keeps its place in a list', () => {
     const [item] = chatMarkdownToReading(`- ${prose}\n- short`)
     expect(item).toMatchObject({ type: 'p', listStyleType: 'disc' })
@@ -61,7 +67,7 @@ describe('a paragraph of hundreds of thousands of letters', () => {
   })
 
   it('stays Markdown while it is of an ordinary length', () => {
-    const text = filled('some *strong* `words` and [a link](https://a.b)\n', 50_000)
+    const text = filled('some *strong* `words` and [a link](https://a.b)\n', 15_000)
     expect(chatMarkdownToReading(text)).toEqual(chatMarkdownToValue(text))
   })
 })

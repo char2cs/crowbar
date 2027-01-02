@@ -1,7 +1,8 @@
 import type { SerializeMdOptions } from '@platejs/markdown'
 
-const LONGEST_PARAGRAPH = 128 * 1024
+const LONGEST_PARAGRAPH = 16 * 1024
 const LAST_LINE_ENDING = -3
+const HEADING_MARK = 35
 const PARAGRAPH = 'paragraph'
 const DATA = 'data'
 
@@ -19,39 +20,54 @@ interface Reader {
   now: () => { offset: number }
 }
 
-interface Extension {
-  contentInitial: {
-    null: { partial: true; tokenize: typeof readPlain }
-  }
+type Tokenize = (this: Reader, effects: Effects, ok: Reading, nok: Reading) => Reading
+
+interface Construct {
+  partial: true
+  tokenize: Tokenize
 }
 
-const isLineEnding = (code: number) => code <= LAST_LINE_ENDING
+interface Extension {
+  contentInitial: { null: Construct }
+  flow: { [HEADING_MARK]: Construct }
+}
 
-function readPlain(this: Reader, effects: Effects, ok: Reading, nok: Reading): Reading {
-  const from = this.now().offset
-  const atEnd = (code: Code) => {
-    if (this.now().offset - from <= LONGEST_PARAGRAPH) return nok(code)
-    effects.exit(DATA)
-    effects.exit(PARAGRAPH)
-    return ok(code)
+const isLineEnding = (code: Code) => code !== null && code <= LAST_LINE_ENDING
+const isTextEnd = (code: Code) => code === null
+const isLineOver = (code: Code) => isTextEnd(code) || isLineEnding(code)
+
+function plainUntil(isOver: (code: Code) => boolean): Construct {
+  const tokenize: Tokenize = function (effects, ok, nok) {
+    const from = this.now().offset
+    const end: Reading = (code) => {
+      if (this.now().offset - from <= LONGEST_PARAGRAPH) return nok(code)
+      effects.exit(DATA)
+      effects.exit(PARAGRAPH)
+      return ok(code)
+    }
+    const read: Reading = (code) => {
+      if (isOver(code)) return end(code)
+      effects.consume(code)
+      if (!isLineEnding(code)) return read
+      effects.exit(DATA)
+      effects.enter(DATA)
+      return read
+    }
+    return (code) => {
+      effects.enter(PARAGRAPH)
+      effects.enter(DATA)
+      return read(code)
+    }
   }
-  const read: Reading = (code) => {
-    if (code === null) return atEnd(code)
-    effects.consume(code)
-    if (!isLineEnding(code)) return read
-    effects.exit(DATA)
-    effects.enter(DATA)
-    return read
-  }
-  return (code) => {
-    effects.enter(PARAGRAPH)
-    effects.enter(DATA)
-    return read(code)
-  }
+  return { partial: true, tokenize }
+}
+
+const PLAIN: Extension = {
+  contentInitial: { null: plainUntil(isTextEnd) },
+  flow: { [HEADING_MARK]: plainUntil(isLineOver) },
 }
 
 export function remarkLongParagraph(this: ThisParameterType<RemarkPlugin>) {
   const data = this.data() as { micromarkExtensions?: Extension[] }
-  const plain: Extension = { contentInitial: { null: { partial: true, tokenize: readPlain } } }
-  data.micromarkExtensions = [...(data.micromarkExtensions ?? []), plain]
+  data.micromarkExtensions = [...(data.micromarkExtensions ?? []), PLAIN]
 }
