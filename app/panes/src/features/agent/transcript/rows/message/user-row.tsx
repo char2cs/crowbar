@@ -1,6 +1,7 @@
 import { memo } from 'react'
 import { ArrowCounterClockwiseIcon } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/button/button'
+import { keepFocus } from '@/lib/interaction/keep-focus'
 import { cn } from '@/lib/styling/class-names'
 import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
 import { PencilIcon } from '@/features/agent/agent-icons'
@@ -136,6 +137,7 @@ function PromptActs({
           variant="ghost"
           tooltip="Retry"
           aria-label="Retry prompt"
+          onMouseDown={keepFocus}
           onClick={() => actions.retry(requestId)}
         >
           <ArrowCounterClockwiseIcon />
@@ -146,6 +148,7 @@ function PromptActs({
         variant="ghost"
         tooltip="Edit"
         aria-label="Edit prompt"
+        onMouseDown={keepFocus}
         onClick={() => actions.edit(requestId, text)}
       >
         <PencilIcon />

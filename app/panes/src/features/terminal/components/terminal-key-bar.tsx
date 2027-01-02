@@ -1,6 +1,7 @@
-import { useEffect, type MouseEvent, type ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import { ArrowDownIcon, ArrowLeftIcon, ArrowRightIcon, ArrowUpIcon } from '@phosphor-icons/react'
 import { cn } from '@/lib/styling/class-names'
+import { keepFocus } from '@/lib/interaction/keep-focus'
 import { useControlKeyStore } from '../stores/control-key-store'
 
 const ARROWS = [
@@ -36,8 +37,6 @@ function Key({ name, held, onPress, children }: KeyProps) {
     </button>
   )
 }
-
-const keepFocus = (event: MouseEvent) => event.preventDefault()
 
 interface TerminalKeyBarProps {
   sessionId: string

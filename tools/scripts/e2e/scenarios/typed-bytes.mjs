@@ -6,8 +6,8 @@ import { assertEqual, until } from '../lib/wait.mjs'
 
 const FAMILY = '\u{1F468}\u200D\u{1F469}\u200D\u{1F467}'
 const DEVICES = {
-  computer: '',
   phone: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)',
+  computer: '',
 }
 
 const become = (agent) => {
@@ -36,8 +36,8 @@ const pasteText = (text) => {
   document.activeElement.dispatchEvent(paste)
 }
 
-const insert = (text) => (d) => d.insert(text)
-const erase = (d) => d.press('Backspace')
+const insert = (text) => (d) => d.type(text)
+const erase = (d) => d.strike('Backspace')
 const paste = (text) => (d) => d.eval(pasteText, text)
 
 const typed = (text) => [...text].map(insert)
@@ -65,7 +65,7 @@ async function checkLine({ d, home }, { device, name, steps, line }) {
   const bytes = () => readFileSync(typedFile(home))
   const before = bytes().length
   for (const step of steps) await step(d)
-  await d.press('Enter')
+  await d.strike('Enter')
   const sent = await until(`${name} to arrive`, () => {
     const arrived = bytes().subarray(before)
     return arrived.includes('\n') ? arrived : null

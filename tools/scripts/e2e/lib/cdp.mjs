@@ -69,11 +69,18 @@ export class CdpDriver {
     return until(describe, () => this.eval(fn, arg), options)
   }
 
-  insert(text) {
-    return this.send('Input.insertText', { text })
+  async press({ x, y }) {
+    await this.send('Page.bringToFront')
+    const at = { x, y, button: 'left', clickCount: 1 }
+    await this.send('Input.dispatchMouseEvent', { ...at, type: 'mousePressed' })
+    await this.send('Input.dispatchMouseEvent', { ...at, type: 'mouseReleased' })
   }
 
-  async press(key) {
+  async type(text) {
+    await this.send('Input.insertText', { text })
+  }
+
+  async strike(key) {
     const windowsVirtualKeyCode = KEY_CODES[key]
     const text = key === 'Enter' ? '\r' : undefined
     const pressed = { key, code: key, windowsVirtualKeyCode, text }

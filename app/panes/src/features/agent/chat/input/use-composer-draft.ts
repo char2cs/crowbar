@@ -28,6 +28,7 @@ interface EditorAccess {
   read: () => string
   load: (text: string) => void
   clear: () => void
+  focus: () => void
   putBack: (text: string) => boolean
 }
 
@@ -39,6 +40,7 @@ function useEditorAccess(): EditorAccess & {
   const read = useCallback(() => editorRef.current?.getMarkdown() ?? '', [])
   const load = useCallback((text: string) => editorRef.current?.setMarkdown(text), [])
   const clear = useCallback(() => editorRef.current?.clear(), [])
+  const focus = useCallback(() => editorRef.current?.focus(), [])
   const completeMention = useCallback(
     (mention: string | ThreadRef) => editorRef.current?.completeMention(mention),
     [],
@@ -51,7 +53,7 @@ function useEditorAccess(): EditorAccess & {
     editorRef.current?.appendMarkdown(text)
     return editorRef.current !== null
   }, [])
-  return { editorRef, read, load, clear, completeMention, completeCommand, putBack }
+  return { editorRef, read, load, clear, focus, completeMention, completeCommand, putBack }
 }
 
 interface StashFlowDeps {
@@ -79,15 +81,20 @@ function usePromptStashes(wsId: string, chatId: string): PromptStash[] {
   )
 }
 
-function useEditInstead(wsId: string, chatId: string, { read, load, putBack }: EditorAccess) {
+function useEditInstead(
+  wsId: string,
+  chatId: string,
+  { read, load, focus, putBack }: EditorAccess,
+) {
   return useCallback(
     (text: string) => {
       const typed = read()
-      if (typed.trim() === '') return load(text)
-      if (!stashPrompt(promptStashRegistry, wsId, chatId, typed)) return void putBack(text)
-      load(text)
+      const isFree = typed.trim() === '' || stashPrompt(promptStashRegistry, wsId, chatId, typed)
+      const put = isFree ? load : putBack
+      put(text)
+      focus()
     },
-    [wsId, chatId, read, load, putBack],
+    [wsId, chatId, read, load, focus, putBack],
   )
 }
 

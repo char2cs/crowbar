@@ -10,6 +10,7 @@ import permissionFrame from './scenarios/permission-frame.mjs'
 import threadSwitch from './scenarios/thread-switch.mjs'
 import dockKeyboard from './scenarios/dock-keyboard.mjs'
 import narrowTable from './scenarios/narrow-table.mjs'
+import editRaisesKeyboard from './scenarios/edit-raises-keyboard.mjs'
 import fullMessage from './scenarios/full-message.mjs'
 import plainDock from './scenarios/plain-dock.mjs'
 import unbrokenWave from './scenarios/unbroken-wave.mjs'
@@ -24,9 +25,10 @@ const SCENARIOS = [
   narrowTable,
   fullMessage,
   plainDock,
-  dockKeyboard,
-  unbrokenWave,
   typedBytes,
+  dockKeyboard,
+  editRaisesKeyboard,
+  unbrokenWave,
 ]
 
 const flags = Object.fromEntries(
@@ -64,8 +66,9 @@ try {
     d: {
       eval: (...args) => inst.driver.eval(...args),
       until: (...args) => inst.driver.until(...args),
-      insert: (text) => inst.driver.insert(text),
-      press: (key) => inst.driver.press(key),
+      press: (...args) => inst.driver.press(...args),
+      type: (...args) => inst.driver.type(...args),
+      strike: (key) => inst.driver.strike(key),
       picture: () => inst.driver.picture(),
     },
   }

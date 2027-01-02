@@ -66,6 +66,7 @@ function fakeEditor(typed: string): Partial<ChatMarkdownEditorHandle> {
     getMarkdown: () => chunks.join('\n\n'),
     setMarkdown: (next) => void chunks.splice(0, chunks.length, next),
     appendMarkdown: (next) => void chunks.push(next),
+    focus: vi.fn(),
   }
 }
 
@@ -73,7 +74,7 @@ function composing(typed: string) {
   const rendered = renderComposer()
   const handle = fakeEditor(typed)
   rendered.result.current.editorRef.current = handle as ChatMarkdownEditorHandle
-  return { ...rendered, shown: () => handle.getMarkdown?.() }
+  return { ...rendered, shown: () => handle.getMarkdown?.(), focus: handle.focus }
 }
 
 describe('useComposerDraft — taking a prompt in to edit', () => {
@@ -81,21 +82,23 @@ describe('useComposerDraft — taking a prompt in to edit', () => {
     { name: 'an empty composer takes it and stashes nothing', typed: '', kept: [] },
     { name: 'text already typed moves to the stash', typed: 'half typed', kept: ['half typed'] },
   ])('$name', ({ typed, kept }) => {
-    const { result, shown } = composing(typed)
+    const { result, shown, focus } = composing(typed)
 
     act(() => result.current.editInstead('the queued one'))
 
     expect(shown()).toBe('the queued one')
+    expect(focus).toHaveBeenCalled()
     expect(stored()).toEqual(kept)
   })
 
   it('keeps both in the composer when the typed text cannot be stashed', () => {
     const long = 'x'.repeat(70 * 1024)
-    const { result, shown } = composing(long)
+    const { result, shown, focus } = composing(long)
 
     act(() => result.current.editInstead('the queued one'))
 
     expect(shown()).toBe(`${long}\n\nthe queued one`)
+    expect(focus).toHaveBeenCalled()
   })
 })
 
