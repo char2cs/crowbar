@@ -69,10 +69,10 @@ final class RunningList: UIScrollView {
     let isSameSpace = content?.space == next.space
     content = next
     let kept = Set(plan.lines(at: progress).map(\.item))
-    for (item, view) in rows where !kept.contains(item) {
-      rows[item] = nil
-      isSameSpace ? slip(view) : view.removeFromSuperview()
-    }
+    let left = rows.filter { !kept.contains($0.key) }
+    for item in left.keys { rows[item] = nil }
+    for view in left.values where isSameSpace { slip(view) }
+    for view in left.values where !isSameSpace { view.removeFromSuperview() }
     draw(next)
     guard isSameSpace else { return lay(at: progress) }
     UIView.animate(withDuration: Self.moves) { [weak self] in

@@ -33,7 +33,6 @@ final class Interface {
   ) {
     let view: UIView = host.view
     let say = wire.say
-    let answers = Answers(ask: wire.ask)
     self.window = window
     covers = Self.covers(over: host, say: say)
     camera = Camera(in: view, source: source, say: say)
@@ -55,7 +54,7 @@ final class Interface {
     sharing = Sharing(over: covers, in: view)
     rows = RowHold(in: view, symbols: symbols, pictures: pictures, wire: wire)
     rows.watch(running.list)
-    let fingers = Fingers(on: host, answers: answers, tell: say)
+    let fingers = Fingers(on: host, answers: Answers(ask: wire.ask), tell: say)
     watchers = [
       fingers,
       RowCarry(in: view, pictures: pictures, fingers: fingers, wire: wire),

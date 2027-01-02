@@ -64,13 +64,7 @@ final class RunningCard: GlassLayer {
     )
     controls.chevron.accessibilityLabel = "Show every working thread"
     list.pull = { [weak self] in self?.settle(to: .raised) }
-    floor.isHidden = true
-    floor.translatesAutoresizingMaskIntoConstraints = false
-    addSubview(floor)
-    NSLayoutConstraint.activate([
-      floor.topAnchor.constraint(equalTo: topAnchor),
-      floor.bottomAnchor.constraint(equalTo: host.keyboardLayoutGuide.topAnchor),
-    ])
+    layFloor(above: host.keyboardLayoutGuide)
     addSubview(dim)
     addSubview(surface)
     for part in [list, search] { surface.glass.contentView.addSubview(part) }
@@ -156,6 +150,16 @@ final class RunningCard: GlassLayer {
     guard rest == .raised else { return false }
     settle(to: .closed)
     return true
+  }
+
+  private func layFloor(above keyboard: UILayoutGuide) {
+    floor.isHidden = true
+    floor.translatesAutoresizingMaskIntoConstraints = false
+    addSubview(floor)
+    NSLayoutConstraint.activate([
+      floor.topAnchor.constraint(equalTo: topAnchor),
+      floor.bottomAnchor.constraint(equalTo: keyboard.topAnchor),
+    ])
   }
 
   private func place(_ value: CGFloat) {

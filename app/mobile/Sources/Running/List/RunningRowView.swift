@@ -54,10 +54,11 @@ final class RunningRowView: UIControl {
     tile.map(addSubview)
     spinner.isHidden = !row.spins
     spinner.ink = Self.ink(.muted, in: colors)
-    row.spins ? spinner.turn() : spinner.rest()
     accessibilityLabel = row.name.text
     accessibilityValue = row.words
     setNeedsLayout()
+    guard row.spins else { return spinner.rest() }
+    spinner.turn()
   }
 
   func words(

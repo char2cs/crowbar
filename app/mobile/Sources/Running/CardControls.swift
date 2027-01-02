@@ -56,12 +56,12 @@ final class CardControls: UIView {
   }
 
   static func span(
-    from: CGFloat,
-    to: CGFloat
+    from before: CGFloat,
+    to after: CGFloat
   ) -> (start: Double, length: Double) {
-    guard from != to else { return (0, 0) }
-    let edge = min(max((gone - from) / (to - from), 0), 1)
-    return to > from ? (0, edge) : (edge, 1 - edge)
+    guard before != after else { return (0, 0) }
+    let edge = min(max((gone - before) / (after - before), 0), 1)
+    return after > before ? (0, edge) : (edge, 1 - edge)
   }
 
   override func layoutSubviews() {
@@ -100,11 +100,11 @@ final class CardControls: UIView {
   }
 
   func fade(
-    from: CGFloat,
-    to: CGFloat
+    from before: CGFloat,
+    to after: CGFloat
   ) {
-    let seen = max(0, min(1, 1 - to / Self.gone))
-    let span = Self.span(from: from, to: to)
+    let seen = max(0, min(1, 1 - after / Self.gone))
+    let span = Self.span(from: before, to: after)
     UIView.animateKeyframes(withDuration: 0, delay: 0) { [weak self] in
       self?.keyframe(seen, over: span)
     }
