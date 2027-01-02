@@ -4,6 +4,6 @@ struct RunningRow: Decodable, Equatable {
   let name: RunningPart
   let detail: [RunningPart]
   let badges: [RunningPart]
-  let spins: Bool
+  let dots: String?
   let words: String?
 }
