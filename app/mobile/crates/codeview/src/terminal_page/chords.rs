@@ -119,7 +119,8 @@ mod tests {
         screen.open_file("a.rs");
         screen.cx.update(gpui::Window::blur);
         screen.settle();
-        assert_eq!(screen.shortcuts(), []);
+        let left: Vec<_> = screen.shortcuts().into_iter().map(|it| it.id).collect();
+        assert_eq!(left, ["find-in-file"], "only the file's own");
     }
 
     #[gpui::test]

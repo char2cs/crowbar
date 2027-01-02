@@ -8,6 +8,7 @@ use webview::Corners;
 use crate::look::page_look::look_of;
 use crate::workspace::Workspace;
 use crate::workspace::pane::page::kinds::Kinds;
+use crate::workspace::part::event::Event;
 use crate::workspace::part::section::Section;
 use crate::workspace::part::trouble::Trouble as _;
 
@@ -18,12 +19,14 @@ impl Workspace {
         place: Option<WebPlace>,
         cx: &mut Context<'_, Self>,
     ) {
-        let Some(held) = self.pages.place_on(page) else {
+        let sights = self.pages.sights();
+        let Some(held) = self.pages.place_on(page).filter(|held| **held != place) else {
             return;
         };
-        if *held != place {
-            *held = place;
-            self.sync(cx);
+        *held = place;
+        self.sync(cx);
+        if self.pages.sights() != sights {
+            cx.emit(Event::Shown);
         }
     }
 
@@ -100,7 +103,7 @@ impl Workspace {
         }
     }
 
-    fn chat_place(&self) -> Option<VisiblePane> {
+    pub(super) fn chat_place(&self) -> Option<VisiblePane> {
         let corners = self.pages.chat_corners;
         let nowhere = VisiblePane::whole(self.chat()?, within(Bounds::default()), corners);
         let Some(place) = self.pages.chat else {
@@ -109,7 +112,7 @@ impl Workspace {
         Some(placed(nowhere, place))
     }
 
-    fn tab_place(&self) -> Option<VisiblePane> {
+    pub(super) fn tab_place(&self) -> Option<VisiblePane> {
         let pane = self.shown_pane()?;
         let is_page = !self.editors.draws(&pane) && !self.terminals.is_terminal(&pane);
         let place = self.pages.code.filter(|_| is_page)?;
@@ -119,7 +122,7 @@ impl Workspace {
         ))
     }
 
-    fn panel_place(&self) -> Option<VisiblePane> {
+    pub(super) fn panel_place(&self) -> Option<VisiblePane> {
         let place = self.pages.panel?;
         let entry = self.shown_panel()?;
         let context = self.folder.panel_context();

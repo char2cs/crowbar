@@ -103,6 +103,7 @@ mod tests {
         let target = MenuEntry::action("main", keep());
         let move_to = MenuEntry::Submenu {
             label: "Move to…".to_owned(),
+            icon: None,
             entries: vec![target],
         };
         vec![rename, MenuEntry::Separator, move_to]

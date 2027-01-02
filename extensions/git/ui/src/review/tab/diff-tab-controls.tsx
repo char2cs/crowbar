@@ -4,21 +4,21 @@ import type { DiffLayout } from './diff-layout'
 import { DiffLayoutToggle } from './diff-layout-toggle'
 
 interface DiffTabControlsProps {
-  diffStyle: DiffLayout
+  choice?: DiffLayout
   searchOpen: boolean
   onDiffStyleChange(next: DiffLayout): void
   onToggleSearch(): void
 }
 
 export function DiffTabControls({
-  diffStyle,
+  choice,
   searchOpen,
   onDiffStyleChange,
   onToggleSearch,
 }: DiffTabControlsProps) {
   return (
     <div className="rv-inline-row">
-      <DiffLayoutToggle value={diffStyle} onChange={onDiffStyleChange} />
+      {choice && <DiffLayoutToggle value={choice} onChange={onDiffStyleChange} />}
       <Button
         variant="ghost"
         size="icon-sm"

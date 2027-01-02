@@ -31,5 +31,6 @@
   "{\"kind\":\"sheet.show\",\"id\":5,\"wish\":{\"kind\":\"name\",\"title\":\"Rename\",\"text\":\"Old\",\"accept\":{\"id\":\"accept\",\"title\":\"Rename\",\"role\":\"main\",\"enabled\":true},\"cancel\":{\"id\":\"cancel\",\"title\":\"Cancel\",\"role\":\"cancel\",\"enabled\":true}}}",
   "{\"kind\":\"sheet.show\",\"id\":6,\"wish\":{\"kind\":\"confirm\",\"title\":\"Delete the thread?\",\"message\":\"This can\u2019t be undone.\",\"accept\":{\"id\":\"accept\",\"title\":\"Delete\",\"role\":\"dangerous\",\"enabled\":true},\"cancel\":{\"id\":\"cancel\",\"title\":\"Cancel\",\"role\":\"cancel\",\"enabled\":true}}}",
   "{\"kind\":\"sheet.change\",\"id\":4,\"wish\":{\"kind\":\"places\",\"title\":\"Where it runs\",\"places\":[{\"id\":\"here\",\"title\":\"main\",\"icon\":{\"kind\":\"symbol\",\"name\":\"GitBranch\"}}],\"chosen\":\"here\"}}",
+  "{\"kind\":\"sheet.change\",\"id\":4,\"wish\":{\"kind\":\"places\",\"title\":\"Where it runs\",\"places\":[{\"id\":\"here\",\"title\":\"main\",\"icon\":{\"kind\":\"symbol\",\"name\":\"GitBranch\"}}],\"chosen\":\"here\",\"note\":{\"text\":\"Loading\",\"busy\":true,\"retry\":\"Try again\"}}}",
   "{\"kind\":\"sheet.close\",\"id\":4}"
 ]

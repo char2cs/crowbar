@@ -16,6 +16,7 @@ const BIG: f32 = 40.0;
 const BIG_LINE: f32 = 44.0;
 const ROUTE: f32 = 12.5;
 const ROUTE_LINE: f32 = 18.0;
+const ROUTE_TOP: f32 = 2.0;
 const NOTE: f32 = 15.0;
 const NOTE_LINE: f32 = 20.0;
 const SIDE: f32 = 18.0;
@@ -47,6 +48,8 @@ impl Rowset {
             .child(
                 div()
                     .truncate()
+                    .mt(look.points(ROUTE_TOP))
+                    .font_family(look.mono)
                     .text_color(look.quiet())
                     .text_size(Look::size(ROUTE))
                     .line_height(look.points(ROUTE_LINE))
@@ -149,7 +152,9 @@ mod tests {
         let title = screen.element("title");
         assert_eq!(title.label, "Later");
         assert_eq!(title.value.as_deref(), Some("home/crowbar/main"));
-        assert!(title.frame.top() < screen.element("row home dark").frame.top());
+        let row = screen.element("row home dark").frame;
+        assert_eq!(title.frame.size.height, px(4.0 + 44.0 + 2.0 + 18.0));
+        assert_eq!(row.top() - title.frame.bottom(), px(12.0 + 2.0));
     }
 
     #[gpui::test]

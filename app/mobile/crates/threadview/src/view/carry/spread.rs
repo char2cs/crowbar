@@ -234,11 +234,11 @@ mod tests {
         let ideas = [("locks", Room::Into(id("ideas")), "game map _")];
         shows(&Place::Inside(id("ideas")), &ideas);
         let branches = [
-            ("drafts", Room::Home, "main _ later release notes old -"),
+            ("drafts", Room::Home, "main _ later release notes old"),
             (
                 "notes",
                 Room::Into(id("main")),
-                "main drafts stops later release old -",
+                "main drafts stops later release old",
             ),
         ];
         shows(&Place::Inside(id("crowbar")), &branches);

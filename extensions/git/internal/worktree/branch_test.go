@@ -212,12 +212,16 @@ type remoteBranchesCase struct {
 	protected []string
 	imported  []string
 	want      []checkout.RemoteBranch
+	noOrigin  bool
 	wantError string
 	wantWarn  bool
 }
 
 func (c remoteBranchesCase) run(t *testing.T) {
 	runner := &scriptedRunner{reply: func(req port.Request) port.Result {
+		if req.Args[0] == "remote" && c.noOrigin {
+			return failReply("error: No such remote 'origin'")
+		}
 		if req.Args[0] == "fetch" && c.fetchFail {
 			return failReply("fatal: unreachable")
 		}
@@ -268,6 +272,21 @@ func TestRemoteBranches(t *testing.T) {
 			fetchFail: true,
 			listing:   okReply("origin/main\n"),
 			want:      []checkout.RemoteBranch{{Name: "main"}},
+			wantWarn:  true,
+		},
+		{
+			name:      "without an origin there is no remote to list",
+			fetchFail: true,
+			noOrigin:  true,
+			listing:   okReply(""),
+			wantError: "no remote named origin",
+			wantWarn:  true,
+		},
+		{
+			name:      "a failed fetch with nothing cached is an error",
+			fetchFail: true,
+			listing:   okReply(""),
+			wantError: "fetch prune",
 			wantWarn:  true,
 		},
 		{

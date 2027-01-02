@@ -1,9 +1,9 @@
 use keymap::Opens;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 use crate::extensions::declaration::declared::content::new_thread_decl::NewThreadDecl;
 
-#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OpensDecl {
     #[serde(default)]

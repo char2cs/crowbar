@@ -27,6 +27,7 @@ export function AgentChatPaneGate(props: AgentChatPaneProps) {
         isVisible={props.isVisible}
         surface={props.draftSurface ?? 'pane'}
         belowOverlayHeader={props.belowOverlayHeader ?? false}
+        onPlace={props.onPlaceDraft}
         onDismiss={props.onDismissDraft}
         onHeight={props.onDraftHeight}
       />

@@ -8,11 +8,21 @@ use crate::look::sight::Sight;
 use crate::look::thing::Thing;
 
 #[derive(Clone, Default)]
-pub(crate) struct Sights(Rc<RefCell<Vec<Sight>>>);
+pub(crate) struct Sights {
+    seen: Rc<RefCell<Vec<Sight>>>,
+    is_picture: bool,
+}
 
 impl Sights {
+    pub(crate) fn pictured() -> Self {
+        Self {
+            is_picture: true,
+            ..Self::default()
+        }
+    }
+
     pub(crate) fn begin(&self) -> AnyElement {
-        let seen = Rc::clone(&self.0);
+        let seen = Rc::clone(&self.seen);
         canvas(move |_, _, _| seen.borrow_mut().clear(), |_, (), _, _| {})
             .absolute()
             .size_0()
@@ -24,7 +34,10 @@ impl Sights {
         element: E,
         sight: Sight,
     ) -> E {
-        let seen = Rc::clone(&self.0);
+        if self.is_picture {
+            return element;
+        }
+        let seen = Rc::clone(&self.seen);
         let probe = canvas(
             move |bounds, window, cx| {
                 let visible = bounds.intersect(&window.content_mask().bounds);
@@ -38,7 +51,7 @@ impl Sights {
     }
 
     pub(crate) fn built(&self) -> Ref<'_, Vec<Sight>> {
-        self.0.borrow()
+        self.seen.borrow()
     }
 
     pub(crate) fn under(

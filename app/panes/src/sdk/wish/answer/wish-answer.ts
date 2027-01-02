@@ -6,6 +6,7 @@ export type WishAnswer =
   | { kind: 'pickEffort'; effort: string }
   | { kind: 'pickPermission'; permission: string }
   | { kind: 'pickPlace'; place: string }
+  | { kind: 'retryPlaces' }
   | { kind: 'pickEntry'; entry: string }
   | { kind: 'addFrom'; source: string }
   | { kind: 'addFiles'; files: PickedFile[] }

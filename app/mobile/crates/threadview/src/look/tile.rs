@@ -26,7 +26,7 @@ pub(crate) fn tile(
             .bg(rgb(tint.rgb()))
             .text_size(side * LETTER)
             .line_height(side)
-            .font_weight(FontWeight::BOLD)
+            .font_weight(FontWeight::SEMIBOLD)
             .text_color(look.palette.primary_foreground())
             .child(letter.to_string())
             .into_any_element(),

@@ -5,6 +5,8 @@ import UIKit
 @MainActor
 @Observable
 final class Look {
+  private static let soft = 0.07
+
   private var palette: Palette?
 
   var surface: Color { palette?.surface.color ?? Color(uiColor: .systemGroupedBackground) }
@@ -12,6 +14,7 @@ final class Look {
     palette?.raised.color ?? Color(uiColor: .secondarySystemGroupedBackground)
   }
   var text: Color { palette?.text.color ?? .primary }
+  var soft: Color { text.opacity(Self.soft) }
   var quiet: Color { palette?.quiet.color ?? .secondary }
   var accent: Color { palette?.accent.color ?? .accentColor }
   var onAccent: Color { palette?.onAccent.color ?? .white }

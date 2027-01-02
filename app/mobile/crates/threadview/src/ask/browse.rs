@@ -64,6 +64,7 @@ impl Browse {
             title: format!("{}: {}", self.purpose.title(), self.path),
             places: places.collect(),
             chosen: None,
+            note: None,
         })
     }
 

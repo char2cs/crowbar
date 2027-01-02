@@ -9,6 +9,7 @@ export interface AgentChatPaneProps {
   isVisible: boolean
   belowOverlayHeader?: boolean
   draftSurface?: ComposerSurface
+  onPlaceDraft?(folderId: string): void
   onDismissDraft?(): void
   onDraftHeight?(height: number): void
 }

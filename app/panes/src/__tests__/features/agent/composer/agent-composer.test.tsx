@@ -543,17 +543,17 @@ describe('AgentComposer below a permission', () => {
 
     expect(screen.getByTestId('agent-choice-prompt')).toBeInTheDocument()
     expect(screen.queryByRole('textbox', { name: 'Message the agent' }) !== null).toBe(box)
-    await waitFor(() => expect(screen.queryByText('Or say what to do instead') !== null).toBe(box))
+    await waitFor(() => expect(screen.queryByText('Or say what to do instead…') !== null).toBe(box))
   })
 })
 
-describe('the follow-up placeholder while a turn runs', () => {
+describe('the placeholder while a turn runs', () => {
   it.each([
     { name: 'says send to a CLI that takes messages then', takesMidTurn: true, verb: 'Send' },
     { name: 'says queue to one that does not', takesMidTurn: false, verb: 'Queue' },
   ])('$name', async ({ takesMidTurn, verb }) => {
     draw({ working: true, takesMidTurn })
 
-    expect(await screen.findByText(`${verb} a follow-up…`)).toBeInTheDocument()
+    expect(await screen.findByText(`${verb} a message…`)).toBeInTheDocument()
   })
 })

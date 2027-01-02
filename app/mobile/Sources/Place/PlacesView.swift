@@ -11,9 +11,22 @@ struct PlacesView: View {
     }
   }
 
-  private var rows: some View {
+  @ViewBuilder private var rows: some View {
+    if let note = places.note {
+      Section { noted(note) }
+    }
     Section {
       ChoiceRows(choices: places.places, chosen: places.chosen) { say(.pickPlace(place: $0)) }
+    }
+  }
+
+  @ViewBuilder private func noted(_ note: PlacesContent.Note) -> some View {
+    HStack {
+      if note.busy { ProgressView() }
+      Text(note.text)
+    }
+    if let retry = note.retry {
+      Button(retry) { say(.retryPlaces) }
     }
   }
 }

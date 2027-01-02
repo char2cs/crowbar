@@ -61,6 +61,7 @@ const REVIEW = { extensionId: 'git', segments: [], action: 'git.openReview' }
 function clientOf(over: Partial<Parameters<typeof ChatPaneHost>[0]['client']> = {}) {
   return {
     setTitle: vi.fn(),
+    setParams: vi.fn(),
     runCommand: vi.fn(),
     slotAction: vi.fn(),
     setHeight: vi.fn(),

@@ -26,7 +26,7 @@ use crate::phone::shown::phone_view::dialog::Dialog;
 use crate::phone::shown::phone_view::news::outage::Outage;
 use crate::phone::shown::phone_view::panels::Panels;
 use crate::phone::shown::phone_view::swift::over_pages::OverPages;
-use crate::phone::shown::phone_view::threads::{level_of, put_on, threads};
+use crate::phone::shown::phone_view::threads::{back_at, level_of, put_on, threads};
 use crate::phone::shown::phone_view::work::Work;
 use crate::phone::shown::ports::Ports;
 use crate::phone::shown::rest::Rest;
@@ -65,7 +65,8 @@ impl PhoneView {
     ) -> Self {
         let route = kept_route(&ports);
         let toasts = parts.toasts.clone();
-        let threads = threads((&ports, &route), &toasts, cx);
+        let work = Work::new((parts, &*ports.keeper), window, cx);
+        let threads = back_at(&route, threads(&ports, (&toasts, &work), cx), cx);
         let stage = StageParts {
             page: route.page(),
             level: level_of(&route, threads.read(cx)),
@@ -74,7 +75,6 @@ impl PhoneView {
         };
         let stage = cx.new(|cx| StageView::new(stage, window, cx));
         stage.update(cx, |stage, cx| put_on(stage, &threads, cx));
-        let work = Work::new((parts, &*ports.keeper), window, cx);
         let mut heard = Self::ears((&stage, &threads), window, cx);
         heard.push(Self::listen_to(&work, window, cx));
         let mut view = Self {
@@ -286,7 +286,7 @@ mod tests {
         let mut opened = open(cx, (Route::default(), px(402.0)));
         stands_between(&mut opened);
         opened.stand_on(DUO.0, DUO.1);
-        assert_eq!(opened.button_at(), Some(308.0));
+        assert_eq!(opened.button_at(), Some(192.0));
         opened.hear_outcome("chat");
         stands_between(&mut opened);
         opened.press("open-code-thread");

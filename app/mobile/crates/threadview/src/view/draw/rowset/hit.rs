@@ -1,3 +1,4 @@
+use std::ops::Range;
 use std::rc::Rc;
 use std::time::Instant;
 
@@ -8,6 +9,7 @@ use gpui::{
 use sidebar::{HostId, Project, ProjectId, RemovalTray, Row, RowId};
 
 use crate::look::Look;
+use crate::look::face::seat::Seat;
 use crate::look::face::{Face, GLYPH, NAME, NAME_LINE};
 use crate::look::sight::Sight;
 use crate::look::sights::Sights;
@@ -27,6 +29,7 @@ const CORNER: f32 = 15.0;
 const FROM: f32 = 13.5;
 const FROM_SHARE: f32 = 0.5;
 
+#[derive(Clone)]
 pub(crate) struct Hit {
     pub(crate) look: Look,
     pub(crate) sights: Sights,
@@ -38,6 +41,21 @@ pub(crate) struct Hit {
 }
 
 impl Hit {
+    pub(crate) fn pictured(&self) -> Self {
+        Self {
+            sights: Sights::pictured(),
+            ..self.clone()
+        }
+    }
+
+    pub(crate) fn built(
+        &self,
+        range: Range<usize>,
+    ) -> Vec<AnyElement> {
+        let shown = self.found.get(range).unwrap_or_default();
+        shown.iter().map(|found| self.drawn(found)).collect()
+    }
+
     pub(crate) fn points(
         &self,
         found: &Found,
@@ -52,8 +70,16 @@ impl Hit {
             place: place.as_deref(),
             ..Face::of(row)
         };
-        let margins = STEP.mul_add(f32::from(*indent), 2.0 * EDGE) * self.look.scale;
-        face.height(&self.look, self.width - margins - 2.0 * SIDE, LINE)
+        face.height(&self.look, self.seat(*indent), LINE)
+    }
+
+    fn seat(
+        &self,
+        indent: u8,
+    ) -> Seat {
+        let margins = STEP.mul_add(f32::from(indent), 2.0 * EDGE) * self.look.scale;
+        let room = self.width - margins - 2.0 * SIDE;
+        Seat { room, end: 0.0 }
     }
 
     pub(crate) fn drawn(
@@ -133,9 +159,11 @@ impl Hit {
             return shell.overflow_hidden().children(parts).into_any_element();
         }
         let target = (host.clone(), space.clone(), Some(row.id.clone()));
-        let shell = shell
-            .on_click(self.opens(target))
-            .children(face.parts(&self.look));
+        let shell = shell.on_click(self.opens(target)).children(face.parts(
+            &self.look,
+            self.seat(indent),
+            None,
+        ));
         let sight = Sight::button(row.shown_label(), thing).valued(face.words());
         self.sights.note(shell, sight).into_any_element()
     }

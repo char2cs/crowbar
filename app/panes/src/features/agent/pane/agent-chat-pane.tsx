@@ -9,8 +9,22 @@ import {
   useThreadLifecycle,
 } from '@/features/agent/pane/frame/use-thread-lifecycle'
 import { usePaneState } from '@/features/agent/pane/state/use-pane-state'
+import type { PaneState } from '@/features/agent/pane/state/pane-state'
 import { cn } from '@/lib/styling/class-names'
 import { isPhone } from '@/lib/shell/platform'
+
+function columnClassName({ presentation, splitting }: PaneState['view']): string {
+  const touch = isPhone()
+  const chatOnly = presentation === CHAT_VIEW
+  const edgeToEdge = splitting || chatOnly || touch
+  const inset = !touch && (splitting || !chatOnly)
+  return cn(
+    'agent-chat-pane',
+    'mx-auto flex min-h-0 w-full flex-1 flex-col',
+    edgeToEdge ? 'max-w-none' : 'max-w-4xl',
+    inset && 'px-4 pt-4',
+  )
+}
 
 export function AgentChatPane(props: AgentChatPaneBodyProps) {
   const state = usePaneState(props)
@@ -20,7 +34,6 @@ export function AgentChatPane(props: AgentChatPaneBodyProps) {
   const deleting = useThreadDeleting(state.shownChatId)
   const signpost = usePaneSignpost(props, state, actions, thread)
   const { view, refs } = state
-  const chatOnly = view.presentation === CHAT_VIEW
   return (
     <div
       ref={refs.root}
@@ -33,12 +46,7 @@ export function AgentChatPane(props: AgentChatPaneBodyProps) {
         ref={refs.column}
         data-slot="chat-column"
         data-touch={touch || undefined}
-        className={cn(
-          'agent-chat-pane',
-          'mx-auto flex min-h-0 w-full flex-1 flex-col',
-          view.splitting || chatOnly ? 'max-w-none' : 'max-w-4xl',
-          view.splitting || !chatOnly ? 'px-4 pt-4' : undefined,
-        )}
+        className={columnClassName(view)}
       >
         <PaneSplitArea
           props={props}
