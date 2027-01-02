@@ -1,4 +1,4 @@
-use platform::{KeyboardMotion, Touches};
+use platform::{CardSide, KeyboardMotion, Touches};
 
 use crate::backend::native::ios::page::{clockwise, place_of};
 use crate::backend::native::ios::uikit_platform::UikitPlatform;
@@ -47,6 +47,15 @@ impl ViewSlide for UikitPlatform {
         amount: f32,
     ) -> Result<()> {
         self.page(id)?.frame.darken(amount);
+        Ok(())
+    }
+
+    fn lie_under_a_card(
+        &self,
+        id: Id,
+        side: Option<CardSide>,
+    ) -> Result<()> {
+        self.page(id)?.frame.lie_under_a_card(side);
         Ok(())
     }
 
@@ -118,6 +127,7 @@ mod tests {
             platform.place(id, placement),
             platform.place_with_keyboard(id, placement, motion),
             platform.darken(id, 0.2),
+            platform.lie_under_a_card(id, Some(CardSide::Right)),
             platform.set_touches(id, Touches::LetThrough),
             platform.set_visibility(id, Visibility::Shown),
             platform.set_corners(id, Corners::default()),

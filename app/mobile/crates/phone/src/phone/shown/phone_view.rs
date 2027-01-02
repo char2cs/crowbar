@@ -109,7 +109,6 @@ impl PhoneView {
         cx: &mut Context<'_, Self>,
     ) {
         cx.observe(&self.toasts, |_, _, cx| cx.notify()).detach();
-        self.say_look(cx);
         self.ports.hosts.read(self.route.read_thread());
         self.follow(window, cx);
     }
@@ -198,7 +197,8 @@ impl Render for PhoneView {
     ) -> impl IntoElement {
         window.set_rem_size(Theme::of(window, cx).rem_size());
         self.rest.draw();
-        self.blend_the_spaces(cx);
+        self.blend_the_spaces(window, cx);
+        self.say_look(window, cx);
         self.keep_the_keyboard_with_a_field(window, cx);
         self.say_new_thread(window, cx);
         self.say_shortcuts(cx);

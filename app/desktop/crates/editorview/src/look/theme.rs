@@ -35,12 +35,20 @@ fn install(cx: &mut App) {
         Appearance::Light => KitMode::Light,
         Appearance::Dark => KitMode::Dark,
     };
-    let style = highlight_style(&Theme::app(cx).palette(Surface::Window));
+    let style = style_of(&Theme::app(cx));
     if style.as_ref().is_ok_and(|style| wears(cx, mode, style)) {
         return;
     }
     KitTheme::change(mode, None, cx);
     repaint(style, cx);
+}
+
+fn style_of(theme: &Theme) -> Result<HighlightThemeStyle, serde_json::Error> {
+    let palette = theme.palette(Surface::Window);
+    let mut style = highlight_style(&palette)?;
+    style.editor_background = Some(theme.behind_code());
+    style.editor_gutter_background = Some(palette.pane_background());
+    Ok(style)
 }
 
 fn repaint<E: std::fmt::Display>(
@@ -79,7 +87,7 @@ mod tests {
     use std::rc::Rc;
 
     use gpui::{TestAppContext, rgba};
-    use ui::{SpaceLook, SpaceTint, ThemeMode};
+    use ui::{SpaceLook, SpaceTint, ThemeMode, Vibrancy};
 
     use super::*;
 
@@ -88,9 +96,8 @@ mod tests {
     }
 
     fn painted_and_projected(cx: &App) -> (HighlightThemeStyle, HighlightThemeStyle) {
-        let palette = &Theme::app(cx).palette(Surface::Window);
         let painted = KitTheme::global(cx).highlight_theme.style.clone();
-        (painted, highlight_style(palette).unwrap())
+        (painted, style_of(&Theme::app(cx)).unwrap())
     }
 
     #[gpui::test]
@@ -185,6 +192,25 @@ mod tests {
             let pane = cx.read(|cx| Theme::app(cx).palette(Surface::Window).pane_background());
             let drawn = cx.read(|cx| KitTheme::global(cx).highlight_theme.style.editor_background);
             assert_eq!(drawn, Some(pane), "{mode:?}");
+        }
+    }
+
+    #[gpui::test]
+    fn code_lies_on_the_space_of_a_veiled_page_and_slides_under_its_numbers(
+        cx: &mut TestAppContext
+    ) {
+        cx.update(|cx| {
+            Theme::default().install(cx);
+            crate::init(cx);
+        });
+        let paper = cx.read(|cx| Theme::app(cx).palette(Surface::Window).pane_background());
+        let clear = paper.opacity(0.0).a;
+        for (vibrancy, alpha) in [(Vibrancy::Veiled, clear), (Vibrancy::None, 1.0)] {
+            cx.update(|cx| Theme::app(cx).with_vibrancy(vibrancy).install(cx));
+            let style = cx.read(|cx| KitTheme::global(cx).highlight_theme.style.clone());
+            let ground = style.editor_background.map(|ground| ground.a);
+            assert_eq!(ground, Some(alpha), "{vibrancy:?}");
+            assert_eq!(style.editor_gutter_background, Some(paper), "{vibrancy:?}");
         }
     }
 }

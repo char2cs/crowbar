@@ -1,14 +1,10 @@
 use std::rc::Rc;
 
-use gpui::{
-    Bounds, Context, Corners, IntoElement, Pixels, Render, Styled as _, Window, canvas, px, size,
-};
-use webview::{KeyboardMotion, Touches};
+use gpui::{Bounds, Context, Corners, IntoElement, Pixels, Render, Styled as _, Window, canvas};
+use webview::{CardSide, KeyboardMotion, Touches};
 
 use crate::web::web_frame::WebFrame;
 use crate::web::web_place::WebPlace;
-
-const SAME: Pixels = px(0.01);
 
 pub struct WebPage {
     frame: Rc<dyn WebFrame>,
@@ -16,6 +12,7 @@ pub struct WebPage {
     covered: Pixels,
     shade: Option<f32>,
     touches: Option<Touches>,
+    card: Option<CardSide>,
     corners: Corners<Pixels>,
 }
 
@@ -41,6 +38,7 @@ impl WebPage {
             covered: Pixels::ZERO,
             shade: None,
             touches: None,
+            card: None,
             corners: Corners::default(),
         }
     }
@@ -58,6 +56,17 @@ impl WebPage {
         }
         self.shade = Some(shade);
         self.frame.darken(shade, cx);
+    }
+
+    pub(crate) fn lie_under_a_card(
+        &mut self,
+        side: Option<CardSide>,
+        cx: &mut Context<'_, Self>,
+    ) {
+        if self.card != side {
+            self.card = side;
+            self.frame.lie_under_a_card(side, cx);
+        }
     }
 
     pub(crate) fn set_touches(
@@ -114,12 +123,7 @@ impl WebPage {
         let Some(was) = self.placed else {
             return;
         };
-        let by = covered - was.covered;
-        let place = WebPlace {
-            page: shortened(was.page, by),
-            seen: shortened(was.seen, by),
-            covered,
-        };
+        let place = was.risen(covered);
         self.placed = Some(place);
         self.frame.place_with_keyboard(place, motion, cx);
     }
@@ -135,7 +139,7 @@ impl WebPage {
             seen: page.intersect(&seen),
             covered: self.covered,
         };
-        if self.placed.is_some_and(|was| is_same(was, place)) {
+        if self.placed.is_some_and(|was| was.is_like(place)) {
             return;
         }
         self.placed = Some(place);
@@ -159,30 +163,6 @@ impl Render for WebPage {
         )
         .size_full()
     }
-}
-
-fn shortened(
-    bounds: Bounds<Pixels>,
-    by: Pixels,
-) -> Bounds<Pixels> {
-    let height = (bounds.size.height - by).max(Pixels::ZERO);
-    Bounds::new(bounds.origin, size(bounds.size.width, height))
-}
-
-fn is_same(
-    was: WebPlace,
-    is: WebPlace,
-) -> bool {
-    let edges = |bounds: Bounds<Pixels>| {
-        let (origin, size) = (bounds.origin, bounds.size);
-        [origin.x, origin.y, size.width, size.height]
-    };
-    let all = |place: WebPlace| {
-        let edges = edges(place.page).into_iter().chain(edges(place.seen));
-        edges.chain([place.covered])
-    };
-    let mut both = all(was).zip(all(is));
-    both.all(|(was, is)| (was - is).abs() < SAME)
 }
 
 #[cfg(test)]

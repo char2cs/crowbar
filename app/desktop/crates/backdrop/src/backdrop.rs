@@ -7,7 +7,7 @@ use gpui::{
     Bounds, Context, Corners, Div, Entity, IntoElement, ParentElement as _, Pixels, Render,
     Styled as _, Window, canvas, div,
 };
-use gradient::{Conditions, SpaceTheme};
+use gradient::{Backing, Conditions, SpaceTheme};
 use ui::Motion;
 
 use crate::backdrop::layer::Layer;
@@ -18,12 +18,13 @@ const HALFWAY: f32 = 0.5;
 type Select = fn(&mut Backdrop) -> &mut Layer;
 type Shape = (Bounds<Pixels>, Corners<Pixels>);
 type Paint = fn(&mut Layer, Shape, &mut Window);
+type Weight = (f32, f32);
 
 #[derive(Debug, Default)]
 pub struct Backdrop {
     shown: Layer,
     incoming: Layer,
-    blend: Option<f32>,
+    blend: Option<(f32, Backing)>,
     corners: Corners<Pixels>,
 }
 
@@ -34,7 +35,7 @@ impl Backdrop {
         conditions: Conditions,
         cx: &mut Context<'_, Self>,
     ) {
-        if let Some(progress) = self.blend.take() {
+        if let Some((progress, _)) = self.blend.take() {
             return self.land((theme, conditions), progress, cx);
         }
         let clock = (cx.background_executor().now(), Motion::of(cx));
@@ -51,8 +52,9 @@ impl Backdrop {
     ) {
         let [from, to] = ends;
         let left = self.shown.snap((from, conditions));
+        let come = (progress, conditions.backing());
         let entering = self.incoming.snap((to, conditions));
-        let moved = self.blend.replace(progress) != Some(progress);
+        let moved = self.blend.replace(come) != Some(come);
         let changed = left || entering || moved;
         if changed {
             cx.notify();
@@ -102,6 +104,15 @@ impl Backdrop {
     }
 }
 
+fn weights((come, backing): (f32, Backing)) -> [Option<Weight>; 2] {
+    let left = 1.0 - come;
+    let below = match backing {
+        Backing::Opaque => 1.0,
+        Backing::Translucent => left,
+    };
+    [Some((below, left)), Some((come, come))]
+}
+
 fn sheet(
     backdrop: Entity<Backdrop>,
     layer: (Select, Paint),
@@ -126,21 +137,20 @@ impl Backdrop {
         cx: &Context<'_, Self>,
     ) -> Vec<(Select, f32, f32)> {
         let clock = (cx.background_executor().now(), Motion::of(cx));
-        let weights = self.blend.map_or([Some(1.0), None], |progress| {
-            [Some(1.0 - progress), Some(progress)]
-        });
+        let weights = self.blend.map_or([Some((1.0, 1.0)), None], weights);
         let selects: [Select; 2] = [Self::front, Self::back];
         let shown = selects.into_iter().zip(weights);
         let shown = shown.filter_map(|(select, weight)| Some((select, weight?)));
-        let shown: Vec<(Select, f32)> = shown.collect();
+        let shown: Vec<(Select, Weight)> = shown.collect();
         let gliding =
-            |&(select, _): &(Select, f32)| select(self).grain.is_gliding(clock.0, clock.1);
+            |&(select, _): &(Select, Weight)| select(self).grain.is_gliding(clock.0, clock.1);
         if shown.iter().any(gliding) {
             window.request_animation_frame();
         }
         let weighed = shown.into_iter().map(|(select, weight)| {
+            let (fill, share) = weight;
             let grain = select(self).grain.opacity(clock.0, clock.1);
-            (select, weight, grain * weight)
+            (select, fill, grain * share)
         });
         weighed.collect()
     }
@@ -298,13 +308,30 @@ mod tests {
         window.run_until_parked();
         let both = visible_quads(window);
         let alphas: Vec<f32> = both.iter().map(|quad| quad.a).collect();
-        assert_eq!(alphas, [0.75, 0.25], "{both:?}");
+        assert_eq!(alphas, [1.0, 0.25], "nothing shines through: {both:?}");
         assert_eq!(both[0].r, alone[0].r, "the left space");
         assert!(both[1].b > both[1].r, "the entering space");
         show((&backdrop, window), &blue, OPAQUE);
         let landed = visible_quads(window);
         assert_eq!(landed.len(), 1, "{landed:?}");
         assert!((landed[0].a - 1.0).abs() < f32::EPSILON && landed[0].b > landed[0].r);
+    }
+
+    #[gpui::test]
+    fn two_spaces_of_a_see_through_window_give_way_to_each_other(cx: &mut TestAppContext) {
+        let (backdrop, window) = opened(cx);
+        let red = stored(&[[242, 234, 228]]);
+        show((&backdrop, window), &red, SEE_THROUGH);
+        let alone = visible_quads(window)[0].a;
+        backdrop.update(window, |backdrop, cx| {
+            backdrop.blend(&[red.clone(), red.clone()], (0.25, SEE_THROUGH), cx);
+        });
+        window.run_until_parked();
+        let both = visible_quads(window);
+        let shares = [0.75, 0.25].map(|share| share * alone);
+        let found: Vec<f32> = both.iter().map(|quad| quad.a).collect();
+        let near = |(found, want): (&f32, f32)| (found - want).abs() < 0.001;
+        assert!(found.iter().zip(shares).all(near), "{found:?} {shares:?}");
     }
 
     #[gpui::test]

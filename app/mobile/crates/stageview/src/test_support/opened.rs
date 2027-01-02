@@ -9,6 +9,7 @@ use gpui::{
 use sheet::GlassButton;
 use sidebar::{Host, HostId, HostKind, HostState};
 use stage::{Page, Scene, Stage};
+use ui::{Theme, Vibrancy};
 
 use crate::page::filling::Filling;
 use crate::page::header::Header;
@@ -92,7 +93,10 @@ pub(crate) fn open_between(
     (page, width): (Page, Pixels),
     safe: Edges<Pixels>,
 ) -> Opened {
-    cx.update(|cx| ui::init(cx).expect("the design system"));
+    cx.update(|cx| {
+        ui::init(cx).expect("the design system");
+        Theme::app(cx).with_vibrancy(Vibrancy::Veiled).install(cx);
+    });
     let parts = StageParts {
         page,
         level: 0,

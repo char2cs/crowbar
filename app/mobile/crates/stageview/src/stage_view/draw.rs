@@ -75,7 +75,11 @@ impl StageView {
         let rail = (scene.push > 0.0).then(|| self.rail(scene.push, window, cx));
         let sheets: Vec<_> = seen
             .into_iter()
-            .map(|seen| self.sheet((seen, scene), window, cx).into_any_element())
+            .flat_map(|seen| {
+                let sheet = self.sheet((seen, scene), window, cx);
+                Self::shadow(&seen).into_iter().chain([sheet])
+            })
+            .map(IntoElement::into_any_element)
             .collect();
         let shut = self.way_to_shut(scene.push, cx);
         let rail = rail.map(IntoElement::into_any_element);

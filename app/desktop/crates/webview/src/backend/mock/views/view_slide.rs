@@ -1,4 +1,4 @@
-use platform::{KeyboardMotion, Touches};
+use platform::{CardSide, KeyboardMotion, Touches};
 
 use crate::backend::mock::call::Call;
 use crate::backend::mock::mock_platform::MockPlatform;
@@ -15,6 +15,16 @@ impl ViewSlide for MockPlatform {
     ) -> Result<()> {
         self.require_live(id)?;
         self.record(Call::Darken { id, amount });
+        Ok(())
+    }
+
+    fn lie_under_a_card(
+        &self,
+        id: Id,
+        side: Option<CardSide>,
+    ) -> Result<()> {
+        self.require_live(id)?;
+        self.record(Call::LieUnderACard { id, side });
         Ok(())
     }
 
@@ -54,6 +64,7 @@ mod tests {
         let mock = MockPlatform::default();
         let answers = [
             mock.darken(Id(4), 0.2),
+            mock.lie_under_a_card(Id(4), Some(CardSide::Right)),
             mock.set_touches(Id(4), Touches::LetThrough),
         ];
         for answer in answers {
