@@ -28,6 +28,7 @@ func (w *world) Create(
 	id string,
 	name string,
 	root string,
+	theme string,
 ) (
 	created domainspace.Space,
 	err error,
@@ -36,7 +37,7 @@ func (w *world) Create(
 	if at := w.indexOf(id); at >= 0 {
 		return w.spaces[at], nil
 	}
-	created = domainspace.Space{ID: id, Name: name, Root: root, Order: len(w.spaces)}
+	created = domainspace.Space{ID: id, Name: name, Root: root, Order: len(w.spaces), Theme: theme}
 	w.spaces = append(w.spaces, created)
 	return created, nil
 }
@@ -65,7 +66,7 @@ func (w *world) indexOf(
 func TestCreateRefusesAnEmptyID(t *testing.T) {
 	t.Parallel()
 
-	_, err := creation.New(&world{}, &world{}).Create(context.Background(), "", "Work", "/work")
+	_, err := creation.New(&world{}, &world{}).Create(context.Background(), "", "Work", "/work", "")
 
 	require.ErrorIs(t, err, spaceargument.ErrIDEmpty)
 }
@@ -75,7 +76,7 @@ func TestCreateSavesTheTrimmedSpaceRecord(t *testing.T) {
 
 	w := &world{}
 
-	created, err := creation.New(w, w).Create(context.Background(), "s1", "  Work  ", "/work")
+	created, err := creation.New(w, w).Create(context.Background(), "s1", "  Work  ", "/work", "")
 
 	require.NoError(t, err)
 	assert.Equal(t, "Work", created.Name)
@@ -88,7 +89,7 @@ func TestCreateStoresTheRootWithItsLinksResolved(t *testing.T) {
 
 	w := &world{links: map[string]string{"/home/me/code": "/disk/code"}}
 
-	created, err := creation.New(w, w).Create(context.Background(), "s1", "Work", "/home/me/code")
+	created, err := creation.New(w, w).Create(context.Background(), "s1", "Work", "/home/me/code", "")
 
 	require.NoError(t, err)
 	assert.Equal(t, "/disk/code", created.Root)
@@ -99,10 +100,10 @@ func TestCreateRepeatReturnsTheFirstResult(t *testing.T) {
 
 	w := &world{}
 	rigged := creation.New(w, w)
-	first, err := rigged.Create(context.Background(), "s1", "Work", "/work")
+	first, err := rigged.Create(context.Background(), "s1", "Work", "/work", "")
 	require.NoError(t, err)
 
-	again, err := rigged.Create(context.Background(), "s1", "Other", "/work")
+	again, err := rigged.Create(context.Background(), "s1", "Other", "/work", "")
 
 	require.NoError(t, err)
 	assert.Equal(t, first, again)
@@ -129,7 +130,7 @@ func TestCreateRefusals(t *testing.T) {
 
 			w := &world{resolveErr: tc.statErr}
 
-			_, err := creation.New(w, w).Create(context.Background(), "s1", tc.input[0], tc.input[1])
+			_, err := creation.New(w, w).Create(context.Background(), "s1", tc.input[0], tc.input[1], "")
 
 			require.ErrorIs(t, err, tc.want)
 			assert.Zero(t, w.creates)

@@ -18,6 +18,10 @@ pub(crate) enum Intent {
         space: String,
         name: String,
     },
+    SpaceThemed {
+        space: String,
+        theme: String,
+    },
     ThreadPlaced {
         thread: String,
         placing: Placing,
@@ -60,7 +64,9 @@ impl Intent {
             Self::ThreadNamed { thread, .. }
             | Self::ThreadPlaced { thread, .. }
             | Self::MoveCancelled { thread } => (EntityKind::Thread, thread),
-            Self::SpaceNamed { space, .. } => (EntityKind::Space, space),
+            Self::SpaceNamed { space, .. } | Self::SpaceThemed { space, .. } => {
+                (EntityKind::Space, space)
+            },
             Self::ActionRun(action) => (EntityKind::Space, &action.space),
             Self::OperationRetried { operation }
             | Self::OperationCancelled { operation }
@@ -111,6 +117,9 @@ impl Intent {
                 .alter(id, |thread| thread.title.clone_from(name)),
             Self::SpaceNamed { name, .. } => {
                 view.spaces.alter(id, |space| space.name.clone_from(name));
+            },
+            Self::SpaceThemed { theme, .. } => {
+                view.spaces.alter(id, |space| space.theme.clone_from(theme));
             },
             Self::FolderMade { .. } => self.show_made(view),
             Self::OperationRetried { .. } => show_retried(view, id),

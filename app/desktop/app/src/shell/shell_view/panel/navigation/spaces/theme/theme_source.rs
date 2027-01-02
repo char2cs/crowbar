@@ -7,20 +7,14 @@ pub(super) enum ThemeSource {
     Held(SpaceTheme),
     Picked(SpaceTheme),
     Stored(Option<StoredTheme>),
-    Sliding(SpaceBlend, [Option<StoredTheme>; 2]),
+    Sliding(SpaceBlend, [StoredTheme; 2]),
 }
-
-fn read(stored: Option<&StoredTheme>) -> SpaceTheme {
-    stored.map_or_else(SpaceTheme::default, StoredTheme::read)
-}
-
-type End = Option<StoredTheme>;
 
 fn oriented<'a>(
     active: Option<&str>,
     blend: &SpaceBlend,
-    [from, to]: &'a [End; 2],
-) -> (&'a End, &'a End, f32) {
+    [from, to]: &'a [StoredTheme; 2],
+) -> (&'a StoredTheme, &'a StoredTheme, f32) {
     if active == Some(blend.to.as_str()) {
         return (to, from, blend.progress);
     }
@@ -34,8 +28,10 @@ impl ThemeSource {
     ) -> SpaceTheme {
         match self {
             Self::Held(theme) | Self::Picked(theme) => theme.clone(),
-            Self::Stored(stored) => read(stored.as_ref()),
-            Self::Sliding(blend, ends) => read(oriented(active, blend, ends).0.as_ref()),
+            Self::Stored(stored) => stored
+                .as_ref()
+                .map_or_else(SpaceTheme::default, StoredTheme::read),
+            Self::Sliding(blend, ends) => oriented(active, blend, ends).0.read(),
         }
     }
 
@@ -47,14 +43,14 @@ impl ThemeSource {
             return None;
         };
         let (_, other, come) = oriented(active, blend, ends);
-        Some((read(other.as_ref()), come))
+        Some((other.read(), come))
     }
 
     pub(super) fn blend(&self) -> Option<([SpaceTheme; 2], f32)> {
         let Self::Sliding(blend, ends) = self else {
             return None;
         };
-        let ends = ends.each_ref().map(|end| read(end.as_ref()));
+        let ends = ends.each_ref().map(StoredTheme::read);
         Some((ends, blend.progress))
     }
 
@@ -88,12 +84,13 @@ mod tests {
 
     #[test]
     fn a_slide_wears_the_active_end_and_counts_progress_towards_it() {
+        let ends = ["a", "b"].map(|space| StoredTheme::new(space.into(), None));
         let blend = SpaceBlend {
             from: "a".into(),
             to: "b".into(),
             progress: 0.25,
         };
-        let sliding = ThemeSource::Sliding(blend, [None, None]);
+        let sliding = ThemeSource::Sliding(blend, ends);
         for (active, come) in [("a", 0.75), ("b", 0.25)] {
             let (_, progress) = sliding.other(Some(active)).expect("sliding");
             assert!((progress - come).abs() < f32::EPSILON, "{active}");

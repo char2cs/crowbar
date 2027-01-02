@@ -75,6 +75,17 @@ pub(crate) fn space(
         .adding(folder)
 }
 
+pub(crate) fn themed(
+    mut space: Plan,
+    theme: &str,
+) -> Plan {
+    let bodies = space.calls.iter_mut().filter_map(|call| call.body.as_mut());
+    for body in bodies {
+        body["theme"] = theme.into();
+    }
+    space
+}
+
 pub(crate) fn host_id(
     state: &State,
     target: &Target,

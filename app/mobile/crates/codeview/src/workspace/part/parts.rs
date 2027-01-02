@@ -11,10 +11,11 @@ use ui::ToastQueue;
 use webview::ParentWindow;
 
 use crate::workspace::file::folder_work::FolderWork;
+use crate::workspace::pane::document::saving::standing::Standing;
 use crate::workspace::part::choices::Choices;
 use crate::workspace::part::folder::Folder;
 
-pub type Reaches = Rc<dyn Fn(&str) -> bool>;
+pub type Standings = Rc<dyn Fn(&str) -> Standing>;
 
 pub struct Parts {
     pub folder: Rc<dyn Folder>,
@@ -24,7 +25,7 @@ pub struct Parts {
     pub drafts: editor::Drafts,
     pub terminals: (TerminalSessions, ChatHosts),
     pub pages: (PaneHost, ParentWindow),
-    pub is_online: Reaches,
+    pub standing: Standings,
     pub toasts: Entity<ToastQueue>,
     pub choices: Choices,
     pub shared: PathBuf,

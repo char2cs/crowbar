@@ -25,7 +25,7 @@ func create(
 			response.Fail(c, problem.New(problem.InvalidArgument, err.Error()))
 			return
 		}
-		created, err := creator.Create(c.Request.Context(), newID(c), in.Name, in.Path)
+		created, err := creator.Create(c.Request.Context(), newID(c), in.Name, in.Path, in.Theme)
 		if err != nil {
 			response.Fail(c, err)
 			return

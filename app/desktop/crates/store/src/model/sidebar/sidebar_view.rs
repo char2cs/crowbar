@@ -61,6 +61,13 @@ impl ActiveSpace for SidebarView {
     ) -> sidebar::SpaceIcon {
         self.hub.read(|state| space_icons::of(state, project))
     }
+
+    fn space_theme(
+        &self,
+        project: &ProjectId,
+    ) -> Option<String> {
+        self.hub.read(|state| reads::space_theme(state, project))
+    }
 }
 
 impl CurrentChat for SidebarView {

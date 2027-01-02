@@ -4,6 +4,7 @@ mod devices;
 mod extension_sources;
 mod git_carry;
 pub(crate) mod storage;
+mod theme_handover;
 
 pub use access::settings_adapter::SettingsAdapter;
 pub(crate) use storage::file_store::json_file::JsonFile;

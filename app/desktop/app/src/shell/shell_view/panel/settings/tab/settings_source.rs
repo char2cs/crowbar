@@ -26,7 +26,9 @@ pub(crate) fn open_settings_backend(
     let file = parts.preferences_path.with_file_name(SETTINGS_FILE);
     let fonts = InstalledFonts::read(cx);
     let fonts = SystemFonts::beside_ours(&fonts.all, &fonts.monospace);
-    logged(parts.data.settings(file, signal, fonts), NOT_OPENED)
+    let settings = logged(parts.data.settings(file, signal, fonts), NOT_OPENED)?;
+    settings.hand_over_themes();
+    Some(settings)
 }
 
 pub(crate) fn settings_builder(

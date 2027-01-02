@@ -2,13 +2,12 @@ use std::rc::Rc;
 
 use gpui::{App, Context, Entity, Focusable as _, Window};
 use gradient::SpaceTheme;
-use sidebar::DockSide;
+use sidebar::{Command, DockSide, ProjectId, Sink as _};
 use sidebarview::Sidebar;
 use themepicker::{PickerEvent, ThemePicker};
-use ui::Portal;
+use ui::{Portal, ToastKind};
 
 use crate::shell::shell_view::ShellView;
-use crate::shell::shell_view::panel::navigation::sidebar::file::file_tree_flag::refusal;
 use crate::shell::shell_view::panel::navigation::spaces::theme::theme_popover::{
     Close, ThemePopover,
 };
@@ -55,7 +54,7 @@ impl ShellView {
             return None;
         }
         let space = self.data.active_project()?;
-        let theme = store::space_theme(&self.settings_backend()?, &space);
+        let theme = self.stored_theme(&space).read();
         let editor = self.theme_editor(theme, cx);
         let changed = cx.subscribe(&editor.picker, |this, _, event, cx| {
             this.on_edited_theme(event, cx);
@@ -129,6 +128,19 @@ impl ShellView {
         Some(&popover.editor.picker)
     }
 
+    pub(crate) fn follow_received_theme(
+        &self,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let Some(popover) = &self.theme_popover else {
+            return;
+        };
+        let received = self.stored_theme(&popover.space).read();
+        popover.editor.picker.update(cx, |picker, cx| {
+            picker.follow(received, cx);
+        });
+    }
+
     fn on_edited_theme(
         &mut self,
         event: &PickerEvent,
@@ -142,18 +154,28 @@ impl ShellView {
         }
     }
 
+    fn send_theme(
+        &self,
+        space: &str,
+        theme: &SpaceTheme,
+    ) -> Result<(), sidebar::Error> {
+        let theme = store::theme_text(theme)?;
+        let project = ProjectId::from(space);
+        let commands = self.data.commands(store::Follower::MAIN);
+        commands.dispatch(Command::SetSpaceTheme { project, theme })
+    }
+
     fn keep_theme(
         &mut self,
         space: &str,
         theme: &SpaceTheme,
         cx: &mut Context<'_, Self>,
     ) {
-        let Some(settings) = self.settings_backend() else {
-            return;
-        };
-        if let Err(error) = store::save_space_theme(&settings, space, theme) {
-            self.show_notice(NoticeKey::Command, refusal(&error), cx);
+        if let Err(error) = self.send_theme(space, theme) {
+            let notice = (ToastKind::Error, error.to_string());
+            self.show_notice(NoticeKey::Command, notice, cx);
         }
+        self.follow_received_theme(cx);
         self.apply_space_theme(cx);
     }
 }
@@ -170,7 +192,7 @@ mod tests {
 
     use crate::shell::shell_view::ShellView;
     use crate::shell::shell_view::panel::navigation::spaces::theme::theme_popover::test_support::{
-        Rig, mode_written, rig, spaces,
+        Rig, coloured, mode_written, refusing, rig, spaces,
     };
     use crate::shell::shell_view::test_support::{view_of, with_changes_panel};
 
@@ -389,6 +411,32 @@ mod tests {
         assert_eq!(rig.saved("a").field().dots().len(), 1, "saved");
         assert_eq!(rig.saved("b"), SpaceTheme::default(), "only this space");
         assert_ne!(rig.primary(), before, "repainted");
+    }
+
+    #[gpui::test]
+    fn a_theme_from_another_device_is_drawn_and_shown_in_the_open_editor(cx: &mut TestAppContext) {
+        let mut rig = spaces(cx);
+        let plain = rig.primary();
+        rig.edit_theme();
+        rig.receive("a", &coloured());
+        assert_ne!(rig.primary(), plain, "drawn");
+        assert!(rig.is_dotted(), "in the editor");
+        rig.receive("a", &SpaceTheme::default());
+        assert_eq!(rig.primary(), plain, "and back");
+        assert!(!rig.is_dotted());
+    }
+
+    #[gpui::test]
+    fn a_theme_the_computer_refuses_goes_back_with_a_message(cx: &mut TestAppContext) {
+        let mut rig = refusing(cx);
+        let (plain, said) = (rig.primary(), rig.notices());
+        rig.edit_theme();
+        rig.place_a_dot();
+        assert_ne!(rig.primary(), plain, "shown at once");
+        rig.hear_the_refusal();
+        assert_eq!(rig.primary(), plain, "drawn as before");
+        assert!(!rig.is_dotted(), "the editor too");
+        assert_eq!(rig.notices(), said + 1, "with a message");
     }
 
     #[gpui::test]

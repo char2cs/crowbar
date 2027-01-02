@@ -8,6 +8,20 @@ impl FakeDocuments {
         self.chats.borrow_mut().push(chat.to_owned());
     }
 
+    pub fn unloading(
+        &self,
+        chat: &str,
+    ) {
+        self.chats.borrow_mut().retain(|known| known != chat);
+    }
+
+    pub fn knows(
+        &self,
+        chat: &str,
+    ) -> bool {
+        self.chats.borrow().iter().any(|known| known == chat)
+    }
+
     pub fn depart(
         &self,
         chat: &str,

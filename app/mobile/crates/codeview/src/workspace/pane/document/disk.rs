@@ -13,8 +13,7 @@ impl Workspace {
     ) {
         match request {
             DocumentRequest::DiskRead { pane, text, since } => {
-                let took = self.editors.take_disk((&pane, (&text, since)), cx);
-                self.disk_taken(&pane, took, cx);
+                self.disk_read((&pane, (&text, since)), cx);
             },
             DocumentRequest::Reloaded { pane, text, since } => {
                 let took = self.editors.take_reloaded((&pane, (&text, since)), cx);
@@ -33,8 +32,22 @@ impl Workspace {
         }
     }
 
+    fn disk_read(
+        &mut self,
+        read: (&PaneId, (&store::DocumentText, editorview::SaveMark)),
+        cx: &mut Context<'_, Self>,
+    ) {
+        let pane = read.0;
+        let was_comparing = self.editors.is_comparing(pane);
+        let took = self.editors.take_disk(read, cx);
+        self.disk_taken(pane, took, cx);
+        if was_comparing {
+            self.compared(pane, cx);
+        }
+    }
+
     pub(crate) fn disk_taken(
-        &self,
+        &mut self,
         pane: &PaneId,
         took: DiskTake,
         cx: &mut Context<'_, Self>,
@@ -46,6 +59,7 @@ impl Workspace {
                 self.send_preview_texts(pane, cx);
             },
             DiskTake::Conflicted => {
+                self.stop_waiting(pane, cx);
                 self.tell_disk(pane, |name| FileNotice::ChangedOnDisk { name }, cx);
             },
             DiskTake::Crossed => {
@@ -79,7 +93,12 @@ impl Workspace {
         cx: &mut Context<'_, Self>,
     ) {
         let pane = missing.0;
-        if !self.editors.disk_missing(missing, cx) {
+        let was_comparing = self.editors.is_comparing(pane);
+        let is_news = self.editors.disk_missing(missing, cx);
+        if was_comparing {
+            self.compared(pane, cx);
+        }
+        if !is_news {
             return;
         }
         let is_dirty = self.editors.is_dirty(pane, cx);

@@ -215,7 +215,8 @@
           "name": "Alpha",
           "root": "/h/alpha",
           "order": 1,
-          "avatarEmoji": "A"
+          "avatarEmoji": "A",
+          "theme": "{\"opacity\":0.5}"
         }
       }
     },
@@ -885,7 +886,8 @@
           "name": "Alpha",
           "root": "/h/alpha",
           "order": 1,
-          "avatarEmoji": "A"
+          "avatarEmoji": "A",
+          "theme": "{\"opacity\":0.5}"
         }
       }
     },

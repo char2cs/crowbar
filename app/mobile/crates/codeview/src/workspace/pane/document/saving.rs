@@ -1,4 +1,6 @@
+mod keeping;
 mod naming;
+pub(crate) mod standing;
 mod waiting;
 
 use editorview::{DocumentRequest, FileNotice};
@@ -6,6 +8,7 @@ use gpui::{App, Context, Window};
 use protocol::PaneId;
 
 use crate::workspace::Workspace;
+use crate::workspace::pane::document::saving::standing::Standing;
 use crate::workspace::question::inquiry::Inquiry;
 
 impl Workspace {
@@ -83,7 +86,7 @@ impl Workspace {
 
     pub(crate) fn is_reachable(&self) -> bool {
         let thread = self.thread.as_ref();
-        thread.is_some_and(|thread| (self.is_online)(&thread.id))
+        thread.is_some_and(|thread| (self.standing)(&thread.id) == Standing::Online)
     }
 
     pub(crate) fn refuse_save(

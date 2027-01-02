@@ -46,6 +46,10 @@ impl SettingsAdapter {
         self.core.upload_descriptor(text);
     }
 
+    pub fn hand_over_themes(&self) {
+        self.core.hand_over_themes();
+    }
+
     #[must_use]
     pub fn agents_revision(&self) -> u64 {
         self.core.agents_revision()

@@ -23,4 +23,20 @@ type Editor interface {
 		space.Space,
 		error,
 	)
+	SetTheme(
+		ctx context.Context,
+		id string,
+		theme string,
+	) (
+		space.Space,
+		error,
+	)
+	OfferTheme(
+		ctx context.Context,
+		id string,
+		theme string,
+	) (
+		space.Space,
+		error,
+	)
 }

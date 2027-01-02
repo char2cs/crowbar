@@ -19,6 +19,10 @@ impl PanePhase {
         matches!(self, Self::Read(landed) if landed.draft_over_moved_disk())
     }
 
+    pub fn is_unread(&self) -> bool {
+        matches!(self, Self::Waiting | Self::Joining | Self::Reading)
+    }
+
     pub fn has_text(&self) -> bool {
         matches!(self, Self::Read(_) | Self::Shown(_))
     }

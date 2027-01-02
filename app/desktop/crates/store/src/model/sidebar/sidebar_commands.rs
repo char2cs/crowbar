@@ -115,8 +115,9 @@ impl SidebarCommands {
         let origin = self.hub.read(|state| Origin::of(state, self.follower));
         let plan = plan.map_err(Error::from)?.asked_from(origin);
         let (hub, outcome) = (Arc::clone(&self.hub), Arc::clone(&self.outcome));
+        let begun = runner::begin(&hub, plan);
         self.handle
-            .spawn(async move { runner::run(&hub, plan, &outcome).await });
+            .spawn(async move { runner::end(&hub, begun, &outcome).await });
         Ok(())
     }
 }
@@ -158,6 +159,7 @@ mod tests {
     use super::*;
     use crate::model::live::Follower;
     use crate::model::live::Outcome;
+    use crate::model::sidebar::reads::space_theme;
     use crate::store::Store;
     use crate::test_support::{
         FakeDaemon, followed_commands, local_store, local_store_on, paired_store, paired_store_on,
@@ -225,6 +227,26 @@ mod tests {
             Some(named),
             "only the home chat was not selected"
         );
+    }
+
+    #[tokio::test]
+    async fn a_theme_shows_the_moment_it_is_sent_and_goes_back_with_the_reason() {
+        let (commands, daemon, mut heard) = heard_commands();
+        daemon.answer(("PATCH", "/v1/spaces/p"), 400, FAULT);
+        let project = ProjectId::from("p");
+        let worn = || commands.hub.read(|state| space_theme(state, &project));
+        let chosen = Command::SetSpaceTheme {
+            project: project.clone(),
+            theme: "{}".into(),
+        };
+        commands.dispatch(chosen).unwrap();
+        assert_eq!(worn().as_deref(), Some("{}"), "before any answer");
+        let refused = Outcome::Refused {
+            title: "Failed to change theme".into(),
+            reason: "rig fault: injected 500".into(),
+        };
+        assert_eq!(heard.recv().await, Some(refused));
+        assert_eq!(worn(), None, "back");
     }
 
     fn list(

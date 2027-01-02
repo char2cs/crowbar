@@ -10,6 +10,7 @@ type changedPayload struct {
 	Emoji        string `json:"emoji,omitempty"`
 	HasImage     bool   `json:"hasImage"`
 	ImageVersion int64  `json:"imageVersion"`
+	Theme        string `json:"theme,omitempty"`
 }
 
 func payloadOf(
@@ -23,5 +24,6 @@ func payloadOf(
 		Emoji:        s.Icon.Emoji,
 		HasImage:     s.Icon.HasImage,
 		ImageVersion: s.Icon.ImageVersion,
+		Theme:        s.Theme,
 	}
 }

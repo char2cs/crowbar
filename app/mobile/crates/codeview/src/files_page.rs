@@ -1,3 +1,4 @@
+mod carry;
 mod drawing;
 mod framing;
 mod holding;
@@ -18,6 +19,7 @@ use ui::{
 };
 use ui::{Theme, text_size};
 
+use crate::files_page::carry::carried::Carried;
 use crate::files_page::framing::{ending, framing};
 use crate::files_page::listed::Listed;
 use crate::look::frame::Frames;
@@ -37,6 +39,7 @@ pub struct FilesPage {
     hole: AnyView,
     filter: Entity<TextInput>,
     listed: Option<Listed>,
+    carried: Option<Carried>,
     scroll: ScrollHandle,
     frames: Frames,
     filter_end: Rc<Cell<Option<f32>>>,
@@ -68,6 +71,7 @@ impl FilesPage {
             hole,
             filter,
             listed: None,
+            carried: None,
             scroll: ScrollHandle::new(),
             frames,
             filter_end: Rc::default(),
@@ -94,6 +98,7 @@ impl FilesPage {
         cx: &mut Context<'_, Self>,
     ) {
         self.forget_unstamped();
+        self.drop_a_stranger(cx);
         cx.notify();
     }
 
@@ -140,6 +145,7 @@ impl Render for FilesPage {
         window: &mut Window,
         cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
+        self.follow_the_finger(window, cx);
         self.frames.borrow_mut().clear();
         self.filter_end.set(None);
         let page = div().flex().flex_col().size_full();
@@ -167,7 +173,12 @@ impl Render for FilesPage {
         let heading = self.heading(FILES.to_owned(), window, cx);
         page.child(heading.child(framing(ROOT, &self.frames)))
             .child(field)
-            .child(div().flex_1().min_h_0().child(self.tree(window, cx)))
+            .child(
+                self.root_wash(window, cx)
+                    .flex_1()
+                    .min_h_0()
+                    .child(self.tree(window, cx)),
+            )
     }
 }
 

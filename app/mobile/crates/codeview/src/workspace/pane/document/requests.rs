@@ -22,7 +22,7 @@ impl Workspace {
             },
             DocumentRequest::Dirty { pane, dirty: true } => {
                 self.turned_dirty(pane, cx);
-                self.save_waiting();
+                self.save_waiting(cx);
             },
             DocumentRequest::Dirty { pane, dirty: false } => {
                 self.editors.discard_draft(&pane);

@@ -157,8 +157,15 @@ impl Screen<'_> {
         self.doubles.offline.replace(vec!["t1".to_owned()]);
     }
 
+    pub(crate) fn stay_away(&mut self) {
+        self.doubles.connecting.set(false);
+        self.change();
+    }
+
     pub(crate) fn come_back(&mut self) {
-        self.doubles.offline.take();
+        for thread in self.doubles.offline.take() {
+            self.documents.loading(&thread);
+        }
         self.change();
     }
 

@@ -41,7 +41,8 @@ mod tests {
         let mut memory = ThemeMemory::default();
         let conditions = Conditions::new(Scheme::Dark, Backing::Opaque);
         assert!(!memory.is_sliding(), "nothing yet");
-        let sliding = ThemeSource::Sliding(blend, [None, None]);
+        let ends = ["a", "b"].map(|space| store::StoredTheme::new(space.into(), None));
+        let sliding = ThemeSource::Sliding(blend, ends);
         memory.applied = Some((sliding, Theme::default(), conditions));
         assert!(memory.is_sliding());
         let still = ThemeSource::Stored(None);
