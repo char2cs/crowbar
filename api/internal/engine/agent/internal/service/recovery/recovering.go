@@ -20,6 +20,7 @@ type recovering struct {
 		Resume(ctx context.Context) error
 	}
 	prompt interface {
+		HoldQueueOnBoot(ctx context.Context) error
 		SettleOnBoot(ctx context.Context) error
 	}
 	records interface {
@@ -35,6 +36,7 @@ func (r recovering) Run(
 	ctx context.Context,
 ) error {
 	return errors.Join(
+		r.prompt.HoldQueueOnBoot(ctx),
 		r.thread.Recover(ctx),
 		r.reconcile.Run(ctx),
 		r.moves.Resume(ctx),

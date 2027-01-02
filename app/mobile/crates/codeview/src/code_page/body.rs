@@ -1,15 +1,20 @@
 use gpui::{
-    AnyElement, App, Context, FontWeight, IntoElement as _, ParentElement as _, Styled as _,
+    AnyElement, App, Context, Div, FontWeight, IntoElement as _, ParentElement as _, Styled as _,
     Window, div, px,
 };
 use protocol::PaneId;
-use ui::{PartRole, ReadPart, Readable as _, Surface, Theme, text_size};
+use ui::{
+    Button, ButtonSize, ButtonVariant, PartRole, ReadPart, Readable as _, Surface, Theme, text_size,
+};
 
 use crate::code_page::CodePage;
 
 const BAR: f32 = 60.0;
 const BAR_ROOM: f32 = 16.0;
 const NOT_LOADED: &str = "This file can't be loaded now";
+const NOT_OPENED: &str = "This page can't be opened";
+const AGAIN: &str = "Try again";
+const BUTTON_GAP: f32 = 12.0;
 const MESSAGE_TEXT: f32 = 15.0;
 const MESSAGE_PADDING: f32 = 32.0;
 const LINES_GAP: f32 = 4.0;
@@ -54,32 +59,31 @@ impl CodePage {
         window: &Window,
         cx: &App,
     ) -> AnyElement {
-        let palette = Theme::of(window, cx).palette(Surface::Window);
         let then = format!("It opens when {} is back.", self.workspace.read(cx).host());
-        div()
+        notice((NOT_LOADED, then), window, cx).into_any_element()
+    }
+
+    fn unreached(
+        &self,
+        (pane, why): (&PaneId, String),
+        window: &Window,
+        cx: &Context<'_, Self>,
+    ) -> AnyElement {
+        let (again, of) = (self.workspace.clone(), pane.clone());
+        let button = Button::new(AGAIN, AGAIN)
+            .variant(ButtonVariant::Outline)
+            .size(ButtonSize::Xl)
+            .on(Surface::Window)
+            .on_click(move |_, _, cx| {
+                again.update(cx, |workspace, cx| workspace.try_again(&of, cx));
+            });
+        let button = div()
             .relative()
-            .size_full()
-            .flex()
-            .flex_col()
-            .items_center()
-            .justify_center()
-            .text_center()
-            .gap(px(LINES_GAP))
-            .p(px(MESSAGE_PADDING))
-            .text_size(text_size::of(MESSAGE_TEXT))
-            .text_color(palette.muted_foreground())
-            .child(
-                div()
-                    .font_weight(FontWeight::MEDIUM)
-                    .text_color(palette.foreground())
-                    .child(NOT_LOADED),
-            )
-            .child(then.clone())
-            .readable(ReadPart::new(
-                "not loaded",
-                format!("{NOT_LOADED}, {then}"),
-                PartRole::Text,
-            ))
+            .mt(px(BUTTON_GAP))
+            .child(button)
+            .readable(ReadPart::button(AGAIN, AGAIN));
+        notice((NOT_OPENED, why), window, cx)
+            .child(button)
             .into_any_element()
     }
 
@@ -103,6 +107,8 @@ impl CodePage {
     ) -> AnyElement {
         let line = text_size::LINE_HEIGHT.to_pixels(window.rem_size());
         let height = px(BAR).max(line + px(BAR_ROOM));
+        let why = self.workspace.read(cx).failure_of(pane);
+        let failed = why.map(|why| self.unreached((pane, why), window, cx));
         let bar = self
             .workspace
             .update(cx, |workspace, cx| workspace.bar_of(pane, cx));
@@ -111,9 +117,48 @@ impl CodePage {
             .flex_col()
             .size_full()
             .child(div().flex_none().h(height).child(bar))
-            .child(div().relative().flex_1().min_h_0().child(self.place()))
+            .child(
+                div()
+                    .relative()
+                    .flex_1()
+                    .min_h_0()
+                    .child(self.place())
+                    .children(failed),
+            )
             .into_any_element()
     }
+}
+
+fn notice(
+    (title, then): (&'static str, String),
+    window: &Window,
+    cx: &App,
+) -> Div {
+    let palette = Theme::of(window, cx).palette(Surface::Window);
+    let told = ReadPart::new("not loaded", format!("{title}, {then}"), PartRole::Text);
+    let title = div()
+        .font_weight(FontWeight::MEDIUM)
+        .text_color(palette.foreground())
+        .child(title);
+    let words = div()
+        .relative()
+        .flex()
+        .flex_col()
+        .gap(px(LINES_GAP))
+        .child(title)
+        .child(then)
+        .readable(told);
+    div()
+        .size_full()
+        .flex()
+        .flex_col()
+        .items_center()
+        .justify_center()
+        .text_center()
+        .p(px(MESSAGE_PADDING))
+        .text_size(text_size::of(MESSAGE_TEXT))
+        .text_color(palette.muted_foreground())
+        .child(words)
 }
 
 #[cfg(test)]

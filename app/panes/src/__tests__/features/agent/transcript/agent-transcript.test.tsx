@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { delta, ledger, seedFeed } from '@/__tests__/__fixtures__/transcript/ledger-rows'
 import { chatStore } from '@/features/agent/stores/chat-store'
 import { applyFeedFrame, openFeed } from '@/features/agent/stores/feed/feed-folds'
-import type { OutboxItem } from '@/features/agent/stores/item/work/outbox-item'
+import type { SendingItem } from '@/features/agent/stores/item/work/sending-item'
 import {
   layOut,
   measureRows,
@@ -33,7 +33,7 @@ const originalRect = HTMLElement.prototype.getBoundingClientRect
 let restoreRows = () => {}
 
 beforeEach(() => {
-  chatStore.setState({ feeds: {}, outbox: {}, expanded: {} })
+  chatStore.setState({ feeds: {}, sending: {}, refused: {}, expanded: {} })
   toolRenders.clear()
   HTMLElement.prototype.getBoundingClientRect = function getBoundingClientRect() {
     return { ...rect, toJSON: () => rect } as DOMRect
@@ -55,11 +55,10 @@ function layList(scrollHeight: number, clientHeight: number) {
   return { list, box }
 }
 
-const outboxItem = (requestId: string): OutboxItem => ({
+const sendingItem = (requestId: string): SendingItem => ({
   requestId,
   wsId: 'ws-1',
   text: `prompt ${requestId}`,
-  state: 'sending',
 })
 
 describe('AgentTranscript', () => {
@@ -263,7 +262,7 @@ describe('AgentTranscript', () => {
     const stream = container.querySelector<HTMLElement>('.stream')!
     expect(stream.style.minHeight).toBe('')
 
-    act(() => chatStore.setState({ outbox: { 'chat-1': [outboxItem('r2')] } }))
+    act(() => chatStore.setState({ sending: { 'chat-1': [sendingItem('r2')] } }))
 
     expect(stream.style.minHeight).toBe(`${800 + 800 - 52}px`)
   })
@@ -275,7 +274,7 @@ describe('AgentTranscript', () => {
     const { container } = draw()
     const stream = container.querySelector<HTMLElement>('.stream')!
 
-    act(() => chatStore.setState({ outbox: { 'chat-1': [outboxItem('r2')] } }))
+    act(() => chatStore.setState({ sending: { 'chat-1': [sendingItem('r2')] } }))
 
     expect(stream.style.minHeight).toBe('')
   })
@@ -286,43 +285,33 @@ describe('AgentTranscript', () => {
     const { container, redraw } = draw({ working: true })
     const stream = container.querySelector<HTMLElement>('.stream')!
 
-    act(() => chatStore.setState({ outbox: { 'chat-1': [outboxItem('r2')] } }))
+    act(() => chatStore.setState({ sending: { 'chat-1': [sendingItem('r2')] } }))
     expect(stream.style.minHeight).toBe('')
 
     redraw({ working: false })
     act(() => seedFeed('chat-1', [l.end('turn-1'), l.prompt('r2', 'two')]))
-    act(() => chatStore.setState({ outbox: { 'chat-1': [] } }))
+    act(() => chatStore.setState({ sending: {} }))
     expect(stream.style.minHeight).toBe(`${800 + 800}px`)
   })
 
-  it('pins a queued prompt only once it leaves the queue', () => {
+  it('draws a queued prompt only once it is sent, and pins it then', () => {
     const l = ledger()
-    seedFeed('chat-1', [l.prompt('r1', 'one'), l.start('turn-1', 'r1'), l.end('turn-1')])
+    seedFeed('chat-1', [l.prompt('r1', 'one'), l.start('turn-1', 'r1')])
     const { container } = draw()
     const stream = container.querySelector<HTMLElement>('.stream')!
 
-    const held = { ...outboxItem('r2'), state: 'queued' as const }
-    act(() => chatStore.setState({ outbox: { 'chat-1': [held] } }))
+    act(() => seedFeed('chat-1', [l.queue('r2', 'two')]))
     expect(stream.style.minHeight).toBe('')
+    expect(document.querySelector('[data-row-id="p:r2"]')).toBeNull()
 
-    act(() => chatStore.setState({ outbox: { 'chat-1': [{ ...held, state: 'sending' }] } }))
+    act(() => seedFeed('chat-1', [l.end('turn-1'), l.prompt('r2', 'two')]))
     expect(stream.style.minHeight).toBe(`${800 + 800}px`)
-  })
-
-  it('draws no row for a queued or failed prompt', () => {
-    seedFeed('chat-1', [ledger().prompt('r1', 'one')])
-    draw()
-    const unsent = (state: 'queued' | 'failed') => ({ ...outboxItem(`x-${state}`), state })
-    act(() => chatStore.setState({ outbox: { 'chat-1': [unsent('queued'), unsent('failed')] } }))
-    expect(document.querySelector('[data-row-id="p:x-queued"]')).toBeNull()
-    expect(document.querySelector('[data-row-id="p:x-failed"]')).toBeNull()
+    expect(screen.getByText('two')).toBeInTheDocument()
   })
 
   it('shows the first prompt of a new chat as its turn before the chat can be followed', () => {
     openFeed('chat-1')
-    const first = { ...outboxItem('r1'), state: 'queued' as const }
-    const second = { ...outboxItem('r2'), state: 'queued' as const }
-    act(() => chatStore.setState({ outbox: { 'chat-1': [first, second] } }))
+    act(() => chatStore.setState({ sending: { 'chat-1': [sendingItem('r1'), sendingItem('r2')] } }))
 
     draw({ status: 'connecting' })
 
@@ -333,13 +322,13 @@ describe('AgentTranscript', () => {
 
   it('releases the pin of a prompt taken back before its row landed', () => {
     const l = ledger()
-    seedFeed('chat-1', [l.prompt('r1', 'one')])
+    seedFeed('chat-1', [l.prompt('r1', 'one'), l.start('turn-1', 'r1'), l.end('turn-1')])
     const { container } = draw()
     const stream = container.querySelector<HTMLElement>('.stream')!
-    act(() => chatStore.setState({ outbox: { 'chat-1': [outboxItem('r2')] } }))
+    act(() => chatStore.setState({ sending: { 'chat-1': [sendingItem('r2')] } }))
     expect(stream.style.minHeight).not.toBe('')
 
-    act(() => chatStore.setState({ outbox: { 'chat-1': [] } }))
+    act(() => chatStore.setState({ sending: {} }))
     expect(stream.style.minHeight).toBe('')
   })
 
@@ -445,8 +434,8 @@ describe('AgentTranscript', () => {
     list.scrollTop = 500
     fireEvent.scroll(list)
 
-    act(() => chatStore.setState({ outbox: { 'chat-1': [outboxItem('r2')] } }))
-    act(() => chatStore.setState({ outbox: { 'chat-1': [] } }))
+    act(() => chatStore.setState({ sending: { 'chat-1': [sendingItem('r2')] } }))
+    act(() => chatStore.setState({ sending: {} }))
     box.scrollHeight = 3400
     redraw({ tail: 'b' })
 
@@ -478,10 +467,10 @@ describe('AgentTranscript', () => {
     seedFeed('chat-1', [l.prompt('r1', 'one')])
     const { container, redraw } = draw({ dockHeight: 92 })
     const stream = container.querySelector<HTMLElement>('.stream')!
-    act(() => chatStore.setState({ outbox: { 'chat-1': [outboxItem('r2')] } }))
+    act(() => chatStore.setState({ sending: { 'chat-1': [sendingItem('r2')] } }))
     act(() => {
       seedFeed('chat-1', [l.prompt('r2', 'two'), l.start('turn-2', 'r2')])
-      chatStore.setState({ outbox: { 'chat-1': [] } })
+      chatStore.setState({ sending: {} })
     })
     redraw({ dockHeight: 92, working: true })
     expect(stream.style.minHeight).toBe(`${800 + 800}px`)
@@ -499,10 +488,10 @@ describe('AgentTranscript', () => {
     const { container, redraw } = draw({ dockHeight: 92 })
     const stream = container.querySelector<HTMLElement>('.stream')!
     const { list } = layList(3200, 800)
-    act(() => chatStore.setState({ outbox: { 'chat-1': [outboxItem('r2')] } }))
+    act(() => chatStore.setState({ sending: { 'chat-1': [sendingItem('r2')] } }))
     act(() => {
       seedFeed('chat-1', [l.prompt('r2', 'two'), l.start('turn-2', 'r2')])
-      chatStore.setState({ outbox: { 'chat-1': [] } })
+      chatStore.setState({ sending: {} })
     })
     redraw({ dockHeight: 92, working: true })
     list.scrollTop = 2400 - 250

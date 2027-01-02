@@ -22,4 +22,6 @@ const (
 	KindPlan          Kind = "plan"
 	KindMove          Kind = "move"
 	KindShell         Kind = "shell"
+	KindPromptQueued  Kind = "prompt_queued"
+	KindQueue         Kind = "queue"
 )

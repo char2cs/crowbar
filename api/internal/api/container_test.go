@@ -662,6 +662,7 @@ func inventory() []route {
 		{http.MethodPost, "/v1/spaces/:id/threads/:threadId/switch-to-native", guarded},
 		{http.MethodPost, "/v1/spaces/:id/threads/:threadId/prompts", guarded},
 		{http.MethodPost, "/v1/spaces/:id/threads/:threadId/prompts/:requestId/retract", guarded},
+		{http.MethodPost, "/v1/spaces/:id/threads/:threadId/queue/send", guarded},
 		{http.MethodPost, "/v1/spaces/:id/threads/:threadId/choices/:choiceId/answer", guarded},
 		{http.MethodPost, "/v1/spaces/:id/threads/:threadId/terminal-wait/answer", guarded},
 		{http.MethodPost, "/v1/spaces/:id/threads/:threadId/switch", guarded},

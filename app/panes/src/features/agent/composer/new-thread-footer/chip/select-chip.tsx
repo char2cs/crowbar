@@ -1,4 +1,11 @@
-import { useCallback, useRef, useState, type ReactNode, type RefObject } from 'react'
+import {
+  useCallback,
+  useRef,
+  useState,
+  type MouseEvent,
+  type ReactNode,
+  type RefObject,
+} from 'react'
 import { Dropdown } from '@/components/ui/dropdown/dropdown'
 import { report, UNREACHED } from '@/lib/errors/report'
 import type { SlotChoice } from '@/sdk/slot/slot-choice'
@@ -128,17 +135,21 @@ function Panel({
   )
 }
 
+const keepFocus = (event: MouseEvent) => event.preventDefault()
+
 function Trigger({
   anchorRef,
   props,
   open,
   known,
+  isShellDrawn,
   onToggle,
 }: {
   anchorRef: RefObject<HTMLButtonElement | null>
   props: SelectChipProps
   open: boolean
   known: SlotChoice[]
+  isShellDrawn: boolean
   onToggle: () => void
 }) {
   return (
@@ -149,6 +160,7 @@ function Trigger({
       aria-label={props.field.label}
       aria-haspopup="menu"
       aria-expanded={open}
+      onMouseDown={isShellDrawn ? keepFocus : undefined}
       onClick={onToggle}
     >
       <span className="truncate">{summary(props, known)}</span>
@@ -225,6 +237,7 @@ export function SelectChip(props: SelectChipProps) {
         props={props}
         open={open}
         known={known}
+        isShellDrawn={isShellDrawn}
         onToggle={open ? close : openNow}
       />
       {isShellDrawn && open && (

@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react'
 import { useWorkHandover } from '@/features/agent/hooks/use-work-handover'
 import type { TranscriptScrollPosition } from '@/features/agent/hooks/transcript/transcript-scroll-position'
 import type { ChatFeed } from '@/features/agent/stores/prompt/chat-feed'
-import { useOutboxPin } from '@/features/agent/transcript/hooks/pin/use-outbox-pin'
+import { useSendPin } from '@/features/agent/transcript/hooks/pin/use-send-pin'
 import { usePinRelease, usePinState } from '@/features/agent/transcript/hooks/pin/use-pin-state'
 import { useTranscriptRows } from '@/features/agent/transcript/hooks/use-transcript-rows'
 import { useTranscriptScroll } from '@/features/agent/transcript/hooks/pin/use-transcript-scroll'
@@ -33,6 +33,6 @@ export function useTranscriptFeed(query: FeedQuery) {
   const away = useSyncExternalStore(anchor.subscribe, anchor.awayFromEnd)
   const released = usePinRelease({ ...pin, holding })
   const landed = (id: string) => !!model.items?.has(id)
-  useOutboxPin({ chatId, ...pin, working, landed, stick: anchor.stick })
+  useSendPin({ chatId, ...pin, working, landed, stick: anchor.stick })
   return { model, handover, pin, scroll, away, released }
 }

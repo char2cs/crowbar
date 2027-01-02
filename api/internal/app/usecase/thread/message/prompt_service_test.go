@@ -39,6 +39,8 @@ func TestPrompts(t *testing.T) {
 		},
 		{Name: "send without thread", Run: send(message.SendRequest{Text: "hi"}), Fail: threadargument.ErrThreadRequired},
 		{Name: "retract", Run: retract("t1"), Calls: []string{"retract t1 r1"}},
+		{Name: "send queued", Run: sendQueued("t1"), Calls: []string{"release t1"}},
+		{Name: "send queued without thread", Run: sendQueued(""), Fail: threadargument.ErrThreadRequired},
 		{Name: "retract without thread", Run: retract(""), Fail: threadargument.ErrThreadRequired},
 	})
 }
@@ -134,6 +136,13 @@ func (f *fakeEngine) Send(
 	return agent.PromptSubmission{RunnerID: f.Runner, TerminalSessionID: f.Terminal}, f.record("send %s %s %s %s", threadID, text, requestID, provider)
 }
 
+func (f *fakeEngine) ReleaseQueue(
+	_ context.Context,
+	threadID string,
+) error {
+	return f.record("release %s", threadID)
+}
+
 func (f *fakeEngine) Retract(
 	_ context.Context,
 	threadID string,
@@ -189,4 +198,16 @@ func checkCase(
 
 	failing := &fakeEngine{Err: errEngine}
 	require.ErrorIs(t, tc.Run(newService(failing)), errEngine)
+}
+
+func sendQueued(
+	id string,
+) func(
+	message.Prompts,
+) error {
+	return func(
+		usecase message.Prompts,
+	) error {
+		return usecase.SendQueued(context.Background(), id)
+	}
 }

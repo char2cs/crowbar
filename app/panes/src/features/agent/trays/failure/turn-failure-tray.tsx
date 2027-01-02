@@ -4,6 +4,7 @@ import type { AgentProvider } from '@/features/agent/api/provider/agent-provider
 import { limitResetsAt, useChatTelemetry } from '@/features/agent/hooks/chat/use-chat-entity'
 import { openModelPicker } from '@/features/agent/controls/model/model-picker-open'
 import { useChatStore } from '@/features/agent/stores/chat-store'
+import { hasUnsettled } from '@/features/agent/stores/sending/sending'
 import type { ChatFeed } from '@/features/agent/stores/prompt/chat-feed'
 import type { MarkerItem } from '@/features/agent/stores/item/dialogue/marker-item'
 import type { TranscriptItem } from '@/features/agent/stores/item/transcript-item'
@@ -35,7 +36,7 @@ function newestDecisive(feed: ChatFeed): TranscriptItem | undefined {
 export function useNewestStop(chatId: string): MarkerItem | undefined {
   return useChatStore((s) => {
     const feed = s.feeds[chatId]
-    if (!feed || (s.outbox[chatId]?.length ?? 0) > 0) return undefined
+    if (!feed || hasUnsettled(s, chatId)) return undefined
     const decisive = newestDecisive(feed)
     return decisive?.kind === 'marker' && markerFailure(decisive) ? decisive : undefined
   })

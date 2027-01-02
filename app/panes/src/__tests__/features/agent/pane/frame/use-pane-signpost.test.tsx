@@ -110,7 +110,7 @@ describe('usePaneSignpost on a thread being created', () => {
     await openThread('pending')
     expect(banner()).toHaveTextContent('Preparing…')
     submit('too soon')
-    expect(chatStore.getState().outbox.c1).toBeUndefined()
+    expect(chatStore.getState().sending.c1).toBeUndefined()
     expect(submitPromptFn).not.toHaveBeenCalled()
   })
 
@@ -120,7 +120,7 @@ describe('usePaneSignpost on a thread being created', () => {
     expect(screen.getByRole('button', { name: /retry/i })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /delete/i })).toBeInTheDocument()
     submit('into the void')
-    expect(chatStore.getState().outbox.c1).toBeUndefined()
+    expect(chatStore.getState().sending.c1).toBeUndefined()
   })
 
   it('takes the place of the composer of a thread that already has turns', async () => {

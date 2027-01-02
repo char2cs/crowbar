@@ -37,6 +37,7 @@ import {
   unseededWorkspace,
 } from '@/__tests__/__fixtures__/chat/agent-chat-pane'
 import { ApiError } from '@/lib/errors/problem/api-error'
+import * as commands from '@/features/agent/api/chat/agent-chat-commands'
 import { chatStore } from '@/features/agent/stores/chat-store'
 import { ledger, seedFeed, spokenIn } from '@/__tests__/__fixtures__/transcript/ledger-rows'
 import { deferred } from '@/__tests__/__fixtures__/deferred'
@@ -506,29 +507,26 @@ describe('AgentChatPane view toggle', () => {
       expect(screen.getByTestId('xterm')).toHaveAttribute('data-visible', 'true')
     })
 
-    it('holds prompts queued in Chat while the Terminal shows: counts, cancels, sends on return', async () => {
+    it('counts what the daemon queued while the Terminal shows, and takes it out on a tap', async () => {
       const store = seedWorkspace([liveChat({ id: 'c1', runnerId: 'r1', pty: 'pty1' })])
       const turn = ledger('c1', 4)
       seedFeed('c1', [turn.start('turn-2')])
+      const retract = vi.spyOn(commands, 'retractPrompt').mockReturnValue(new Promise(() => {}))
       await renderPane(store, openChatPane(store, 'c1', 'r1'))
-      const queueThenShowTerminal = (text: string) => {
-        typeAndSend(text)
-        fireEvent.click(screen.getByRole('tab', { name: /^terminal$/i }))
-        expect(screen.getByText(/1 prompt pending in Chat/i)).toBeInTheDocument()
-      }
-      queueThenShowTerminal('cancelled from there')
+      typeAndSend('queued while busy')
+      const requestId = String(submitPromptFn.mock.calls[0]?.[0].clientRequestId)
+      fireEvent.click(screen.getByRole('tab', { name: /^terminal$/i }))
+      expect(screen.getByText(/1 prompt pending in Chat/i)).toBeInTheDocument()
+
+      await act(async () => seedFeed('c1', [turn.queue(requestId, 'queued while busy')]))
       fireEvent.click(screen.getByRole('button', { name: /cancel unsent prompts/i }))
+      expect(retract).toHaveBeenCalledWith('w1', 'c1', requestId)
+      await act(async () => seedFeed('c1', [turn.settle(requestId, false, 'retracted')]))
+
       expect(screen.queryByText(/pending in Chat/i)).not.toBeInTheDocument()
-      fireEvent.click(screen.getByRole('tab', { name: /^chat$/i }))
-      queueThenShowTerminal('queued while busy')
-      await act(async () => seedFeed('c1', [turn.end('turn-2')]))
-      expect(submitPromptFn).not.toHaveBeenCalled()
-      fireEvent.click(screen.getByRole('button', { name: /return to chat/i }))
-      await vi.waitFor(() => expect(submitPromptFn).toHaveBeenCalledTimes(1))
-      expect(submitPromptFn.mock.calls[0]?.[0].text).toBe('queued while busy')
     })
 
-    it('takes a non-hotswap chat back to its chat channel before sending what waited', async () => {
+    it('hands a message over from the terminal of a non-hotswap chat, and returns to its chat', async () => {
       const store = seedWorkspace([liveChatNoTerminal({ id: 'c1', runnerId: 'r1' })])
       setProviders([providers[0], { ...providers[1], hotswap: false }])
       switchToTerminalFn.mockImplementation(async () =>
@@ -538,8 +536,10 @@ describe('AgentChatPane view toggle', () => {
       await renderPane(store, openChatPane(store, 'c1', 'r1'))
       await act(async () => fireEvent.click(screen.getByRole('tab', { name: /^terminal$/i })))
       typeAndSend('held for the chat channel')
-      fireEvent.click(screen.getByRole('button', { name: /return to chat/i }))
-      await vi.waitFor(() => expect(submitPromptFn).toHaveBeenCalledTimes(1))
+      expect(submitPromptFn).toHaveBeenCalledTimes(1)
+      await act(async () =>
+        fireEvent.click(screen.getByRole('button', { name: /return to chat/i })),
+      )
       expect(switchToNativeFn).toHaveBeenCalledWith('w1', 'c1')
     })
 
@@ -591,8 +591,7 @@ describe('AgentChatPane view toggle', () => {
       typeAndSend('trigger replacement')
       await act(async () => writeChat(dormantChat({ id: 'c1' })))
 
-      await vi.waitFor(() => expect(chatStore.getState().outbox.c1?.[0]?.state).toBe('failed'))
-      expect(chatStore.getState().outbox.c1?.[0]?.error).toBe('replacement failed')
+      await screen.findByText('Your message was not sent')
       expect(screen.queryByTestId('agent-session-note')).not.toBeInTheDocument()
       expect(screen.queryByTestId('xterm')).not.toBeInTheDocument()
     })

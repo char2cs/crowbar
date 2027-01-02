@@ -38,10 +38,17 @@ impl PhoneView {
         cx: &mut Context<'_, Self>,
     ) {
         if window.focused(cx).is_some() {
-            self.work
-                .desk
-                .update(cx, |desk, cx| desk.give_keyboard_to(None, cx));
+            self.take_the_keyboard_from_the_pages(cx);
         }
+    }
+
+    pub(super) fn take_the_keyboard_from_the_pages(
+        &self,
+        cx: &mut Context<'_, Self>,
+    ) {
+        self.work
+            .desk
+            .update(cx, |desk, cx| desk.give_keyboard_to(None, cx));
     }
 
     pub(super) fn make_room(
@@ -84,6 +91,7 @@ fn room_for(
 mod tests {
     use gpui::{TestAppContext, px};
     use panehost::{FOLLOWS, PRESSED};
+    use webview::Id;
 
     use super::*;
     use crate::phone::route::Route;
@@ -94,6 +102,10 @@ mod tests {
         format!(
             r#"{{"kind":"keyboard","height":300,"duration":0.25,"curve":7,"holder":"{holder}"}}"#
         )
+    }
+
+    fn down() -> String {
+        raised("nobody").replace("300", "0")
     }
 
     fn searching(cx: &mut TestAppContext) -> Opened {
@@ -186,6 +198,69 @@ mod tests {
         assert!(after < before, "{after} of {before}");
         opened.settle();
         assert!((opened.web.place().height - after).abs() < f64::EPSILON);
+    }
+
+    const PUT_AWAY: &str = r#"{"kind":"keyboardPutAway"}"#;
+    const ENDS: &str = "activeElement?.blur()";
+
+    fn ends(
+        opened: &Opened,
+        page: Id,
+    ) -> usize {
+        let told = opened.web.told(page).into_iter();
+        told.filter(|script| script.contains(ENDS)).count()
+    }
+
+    #[gpui::test]
+    fn a_keyboard_that_is_put_away_stays_away_until_the_box_is_tapped_again(
+        cx: &mut TestAppContext
+    ) {
+        let mut opened = open(cx, (Route::default(), px(402.0)));
+        opened.press_part("row inv demo");
+        opened.press_part("row inv chat");
+        opened.settle();
+        let page = opened.web.shown().expect("the thread");
+        for round in 1..=2 {
+            opened.web.say(PRESSED);
+            opened.settle();
+            opened.tell(&raised("web"));
+            assert_eq!(ends(&opened, page), round - 1, "it is written in");
+            opened.tell(PUT_AWAY);
+            assert_eq!(ends(&opened, page), round);
+            assert_eq!(opened.web.keys().last(), Some(&"focus_parent"));
+            opened.press("back-thread");
+            opened.settle();
+            opened.press_part("row inv chat");
+            opened.settle();
+            assert_eq!(opened.standing().0, Page::Thread);
+            assert_eq!(opened.web.keys().last(), Some(&"focus"));
+        }
+        assert_eq!(ends(&opened, page), 2, "nothing was written since");
+    }
+
+    #[gpui::test]
+    fn a_page_that_is_left_while_it_is_written_in_comes_back_at_rest(cx: &mut TestAppContext) {
+        let mut opened = with_a_thread(cx, 402.0);
+        let page = opened.web.shown().expect("the thread");
+        opened.web.say(PRESSED);
+        opened.settle();
+        opened.tell(&raised("web"));
+        opened.press("back-thread");
+        opened.settle();
+        assert_eq!(ends(&opened, page), 1);
+    }
+
+    #[gpui::test]
+    fn a_page_under_a_sheet_is_still_written_in(cx: &mut TestAppContext) {
+        let mut opened = with_a_thread(cx, 402.0);
+        let page = opened.web.shown().expect("the thread");
+        opened.web.say(PRESSED);
+        opened.settle();
+        for told in [raised("web"), raised("sheet"), down(), raised("web")] {
+            opened.tell(&told);
+        }
+        opened.settle();
+        assert_eq!(ends(&opened, page), 0);
     }
 
     #[test]

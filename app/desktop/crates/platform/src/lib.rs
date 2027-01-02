@@ -20,10 +20,11 @@ pub use intent::page::touches::Touches;
 pub use intent::scroll::{ScrollPhase, ScrollSample, ScrollVerdict};
 #[cfg(target_os = "ios")]
 pub use ios::{
-    Done, Listener, OnWindow, PageAsks, PageFrame, PagePlace, Shell, Show, UikitParent,
-    allow_foreign_gestures, choose_keyboard, device_machine, device_name, draw_at_full_rate,
-    draw_in_step, finds_frame_end, finds_frame_timer, finds_gestures, finds_text_field,
-    finds_touches, follow_motion, let_fields_choose_the_keyboard, start, tell_lost_touches,
+    Done, Listener, OnLoad, OnWindow, PageAsks, PageFrame, PageLoad, PagePlace, Shell, Show,
+    UikitParent, allow_foreign_gestures, choose_keyboard, device_machine, device_name,
+    draw_at_full_rate, draw_in_step, finds_frame_end, finds_frame_timer, finds_gestures,
+    finds_text_field, finds_touches, follow_motion, let_fields_choose_the_keyboard, start,
+    tell_lost_touches,
 };
 #[cfg(target_os = "linux")]
 pub use linux::{

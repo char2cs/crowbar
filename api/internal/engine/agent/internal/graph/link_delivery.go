@@ -6,7 +6,9 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/graph/internal/live"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/graph/internal/relocate"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/graph/internal/watch"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/due"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lookup"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/relay"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/transcript/chatlog"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
@@ -44,9 +46,18 @@ func linkDelivery(
 	)
 	built.Send.Bind(built.Prompt.Prompt.Send)
 	built.Deliver.Bind(built.Prompt.Prompt.SendWithSwitch)
+	built.Queue = due.NewDrive(queueReady, built.Prompt.Prompt.DrainQueue, built.Handed.Await, built.Live.Background)
+	built.Queued.Bind(built.Queue)
 	built.Snapshot = watch.NewSnapshotStages(
 		ports.Now().UnixMicro(), built.Records, ports.LedgerReader, built.Live.Phases, built.Termwait, built.Live.Table,
 		built.Live.Attached, built.Feeds.Publishing.Announce,
 	)
 	built.Changes.Bind(built.Snapshot.Changes)
+}
+
+func queueReady(
+	st ledger.State,
+) bool {
+	_, ready := st.QueueReady()
+	return ready
 }

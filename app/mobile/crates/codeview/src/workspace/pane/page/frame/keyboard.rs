@@ -1,10 +1,16 @@
+use std::mem;
+
 use gpui::Context;
 use panehost::{Keyboard, VisiblePane};
+use protocol::PaneId;
 use stage::Page;
 use stageview::WebPlace;
 use webview::KeyboardMotion;
 
 use crate::workspace::Workspace;
+use crate::workspace::part::trouble::Trouble as _;
+
+const END_THE_WRITING: &str = "document.activeElement?.blur()";
 
 impl Workspace {
     pub fn give_keyboard_to(
@@ -26,9 +32,22 @@ impl Workspace {
         keys: Keyboard,
         cx: &mut Context<'_, Self>,
     ) {
-        if self.pages.keys != keys {
-            self.pages.keys = keys;
-            self.sync(cx);
+        if self.pages.keys == keys {
+            return;
+        }
+        let held = mem::replace(&mut self.pages.keys, keys);
+        if let Keyboard::Panel(page) = held {
+            self.end_the_writing_in(&page);
+        }
+        self.sync(cx);
+    }
+
+    fn end_the_writing_in(
+        &self,
+        page: &PaneId,
+    ) {
+        if let Ok(handle) = self.pages.host.handle(page) {
+            handle.eval(END_THE_WRITING).or_tell("leaving a page");
         }
     }
 
@@ -107,6 +126,23 @@ mod tests {
             screen.give_keyboard_to(page);
             assert_eq!(screen.keyboard(), held, "{page:?}");
         }
+    }
+
+    #[gpui::test]
+    fn a_page_that_loses_the_keyboard_is_no_longer_written_in(cx: &mut TestAppContext) {
+        let mut screen = Screen::with_panel(cx);
+        let (chat, panel) = (screen.chat(), screen.show_panel());
+        let ends =
+            |screen: &Screen<'_>, page: &_| screen.told(page).matches(END_THE_WRITING).count();
+        screen.page_says(&chat, PRESSED);
+        screen.page_says(&chat, PRESSED);
+        screen.give_keyboard_to(Some(Page::Thread));
+        assert_eq!(ends(&screen, &chat), 0, "it keeps it");
+        screen.page_says(&panel, PRESSED);
+        assert_eq!((ends(&screen, &chat), ends(&screen, &panel)), (1, 0));
+        screen.give_keyboard_to(None);
+        screen.give_keyboard_to(None);
+        assert_eq!((ends(&screen, &chat), ends(&screen, &panel)), (1, 1));
     }
 
     #[gpui::test]

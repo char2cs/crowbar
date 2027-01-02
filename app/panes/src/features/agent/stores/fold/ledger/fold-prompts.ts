@@ -1,5 +1,11 @@
 import type { LedgerRow } from '@/features/agent/api/row/ledger-row'
 import type { FeedFold } from '@/features/agent/stores/fold/feed-fold'
+import {
+  endHoldFor,
+  holdBehind,
+  isQueued,
+  leaveQueue,
+} from '@/features/agent/stores/fold/ledger/fold-queue'
 import { markerItemId, userItemId } from '@/features/agent/stores/item/transcript-items'
 import type { MarkerItem } from '@/features/agent/stores/item/dialogue/marker-item'
 import type { PromptFact } from '@/features/agent/stores/prompt/prompt-fact'
@@ -28,6 +34,8 @@ export function applyUserMessage(fold: FeedFold, row: LedgerRow<'user_message'>)
   fold.place(id, '')
   if (fold.facts.decidedAsks.length > 0) fold.set('decidedAsks', [])
   if (!requestId) return
+  leaveQueue(fold, requestId)
+  endHoldFor(fold, retryOf)
   if (retryOf && fold.facts.prompts[retryOf]?.state === 'refused') {
     setPrompt(fold, retryOf, { state: 'retried', by: requestId })
   }
@@ -46,6 +54,10 @@ const settledFact = (reason: string | undefined): PromptFact => ({
 
 export function applyPromptSettled(fold: FeedFold, row: LedgerRow<'prompt_settled'>) {
   const { requestId, consumed, reason } = row.body
+  if (isQueued(fold, requestId)) {
+    leaveQueue(fold, requestId)
+    return setPrompt(fold, requestId, { state: RETRACTED })
+  }
   if (consumed) {
     setPrompt(fold, requestId, settledFact(reason))
     return
@@ -56,6 +68,7 @@ export function applyPromptSettled(fold: FeedFold, row: LedgerRow<'prompt_settle
     return
   }
   setPrompt(fold, requestId, { state: 'refused', reason })
+  holdBehind(fold, requestId, reason)
 }
 
 export function retractTurn(fold: FeedFold, row: LedgerRow<'turn_ended'>) {
