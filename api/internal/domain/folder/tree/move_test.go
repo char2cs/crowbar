@@ -376,6 +376,20 @@ func TestRegression_AWorktreeMovesUnderAThread(t *testing.T) {
 	}
 }
 
+func TestRegression_ANewParentThreadAloneRaisesTheRevision(t *testing.T) {
+	current, err := branches(t).MoveFolder("wt-git", "aside", 0, workingSet{})
+	require.NoError(t, err)
+	before, _ := current.Folder("wt-git")
+
+	got, err := current.MoveFolder("wt-git", "drawn", 0, workingSet{})
+
+	require.NoError(t, err)
+	moved, _ := got.Folder("wt-git")
+	assert.Equal(t, before.Order, moved.Order)
+	assert.Equal(t, before.Parent, moved.Parent)
+	assert.Equal(t, before.Rev+1, moved.Rev)
+}
+
 func TestRegression_AWorktreeUnderAThreadRefused(t *testing.T) {
 	tests := []struct {
 		name    string

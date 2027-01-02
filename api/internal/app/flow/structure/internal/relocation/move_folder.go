@@ -31,8 +31,7 @@ func (m *treeMover) MoveFolder(
 	if err != nil {
 		return tree.Tree{}, fmt.Errorf("structure: move folder %s under %s: %w", req.ID, req.Parent, err)
 	}
-	_, changesHolder := newHolder(held.Tree, stored, at.Folder)
-	if held.Tree.StaysUnder(req.ID, req.Parent) && !changesHolder {
+	if held.Tree.StaysUnder(req.ID, req.Parent) {
 		return m.write(ctx, req)
 	}
 	if err = m.checkFolder(held.Tree, stored, req, at.Folder); err != nil {

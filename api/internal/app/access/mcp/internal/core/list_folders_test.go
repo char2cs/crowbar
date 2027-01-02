@@ -14,6 +14,7 @@ import (
 func TestListFolders_ReturnsFoldersTheCallerSeesInsteadOfWorkspaces(t *testing.T) {
 	r := newCoreRig([]chat.Thread{
 		{ID: "self", Title: "Fix Auth Bug"},
+		{ID: "above", Title: "Plan"},
 		{ID: "thread", Title: ""},
 		{ID: "other", Title: "Two\r\nLines\nHere"},
 		{ID: "outside", Title: "Not Mine"},
@@ -25,6 +26,7 @@ func TestListFolders_ReturnsFoldersTheCallerSeesInsteadOfWorkspaces(t *testing.T
 	require.Equal(t,
 		"* mine\n"+
 			"    self  Fix Auth Bug\n"+
+			"    above  Plan\n"+
 			"    thread  (untitled)\n"+
 			"below  Backend\n"+
 			"    other  Two Lines Here\n",

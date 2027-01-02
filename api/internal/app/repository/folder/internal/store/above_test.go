@@ -26,6 +26,7 @@ func TestStore_AboveReadsTheWayUpFromOneRow(t *testing.T) {
 		{"from a worktree", "wt", []string{"base", "wt"}, []thread.ID{"own", "talk"}},
 		{"from its thread", "own", []string{"base", "wt"}, []thread.ID{"own", "talk"}},
 		{"from a thread in it", "leaf", []string{"base", "wt"}, []thread.ID{"leaf", "own", "talk"}},
+		{"from a thread outside its worktree", "away", []string{"base", "beside", "left"}, []thread.ID{"away"}},
 		{"from the top", "base", []string{"base"}, nil},
 		{"from nowhere", "ghost", nil, nil},
 	}
@@ -54,9 +55,12 @@ func climbFixture(
 	f := Open(t)
 	owned := folder.Restore(UserFolder(t, "wt"), folder.UserOwner(), "own")
 	owned.Parent = "base"
-	layout := tree.Load(TestSpace, []folder.Folder{UserFolder(t, "base"), UserFolder(t, "beside"), owned}, map[thread.ID]folder.Placement{
+	left := folder.Restore(UserFolder(t, "left"), folder.UserOwner(), "away")
+	left.Parent = "beside"
+	layout := tree.Load(TestSpace, []folder.Folder{UserFolder(t, "base"), UserFolder(t, "beside"), owned, left}, map[thread.ID]folder.Placement{
 		"talk":  {Folder: "base"},
 		"aside": {Folder: "base"},
+		"away":  {Folder: "base"},
 		"own":   {Folder: "wt", ParentThread: "talk"},
 		"leaf":  {Folder: "wt", ParentThread: "own"},
 	})
