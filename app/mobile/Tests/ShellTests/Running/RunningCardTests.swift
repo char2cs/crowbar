@@ -15,7 +15,9 @@ final class RunningCardTests: XCTestCase {
     XCTAssertFalse(card.isHidden)
     XCTAssertEqual(card.surface.frame, CGRect(x: 10, y: 706, width: 380, height: 84))
     XCTAssertEqual(card.controls.frame, CGRect(x: 17, y: 17, width: 346, height: 50))
-    let cases: [(CGPoint, Bool)] = [(CGPoint(x: 200, y: 750), true), (CGPoint(x: 200, y: 300), false)]
+    let cases: [(CGPoint, Bool)] = [
+      (CGPoint(x: 200, y: 750), true), (CGPoint(x: 200, y: 300), false),
+    ]
     for (point, isTaken) in cases {
       let touched = stage.view.hitTest(point, with: nil)
       XCTAssertEqual(touched !== stage.view, isTaken, "\(point)")
@@ -61,9 +63,6 @@ final class RunningCardTests: XCTestCase {
     XCTAssertEqual(card.rest, .raised)
     card.follow(look.colors)
     XCTAssertEqual(card.surface.ground.backgroundColor, look.colors.surface.ink)
-    XCTAssertEqual(
-      card.controls.start.configuration?.baseForegroundColor,
-      look.colors.onAccent.ink
-    )
+    XCTAssertEqual(card.controls.words.textColor, look.colors.onAccent.ink)
   }
 }

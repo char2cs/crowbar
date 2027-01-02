@@ -14,12 +14,28 @@ final class CardControlsTests: XCTestCase {
     controls.frame = CGRect(x: 0, y: 0, width: 346, height: 50)
     controls.layoutIfNeeded()
     XCTAssertEqual(controls.chevron.center, CGPoint(x: 25, y: 25))
-    XCTAssertEqual(controls.start.frame.maxX, 346, accuracy: 0.5)
-    XCTAssertEqual(controls.start.frame.height, 50)
-    XCTAssertEqual(controls.start.configuration?.title, "New thread")
+    XCTAssertEqual(controls.offer.frame.maxX, 346, accuracy: 0.5)
+    XCTAssertEqual(controls.start.frame, controls.offer.bounds)
+    XCTAssertEqual(controls.plus.frame, CGRect(x: 26, y: 17, width: 16, height: 16))
+    XCTAssertEqual(controls.words.frame.minX, 48)
+    XCTAssertEqual(controls.words.text, "New thread")
     XCTAssertEqual(controls.start.accessibilityIdentifier, "new-thread")
     controls.start.sendActions(for: .primaryActionTriggered)
     XCTAssertEqual(rust.told, [.newThread])
+  }
+
+  @MainActor
+  func testItsWordsAndPlusTakeTheColorInFullAndStandOnNoGlass() {
+    let controls = CardControls(symbols: SymbolShelf(.main), say: { _ in })
+    let ink = UIColor(red: 1, green: 1, blue: 1, alpha: 1)
+    controls.follow(ink)
+    XCTAssertEqual(controls.words.textColor, ink)
+    XCTAssertEqual(controls.plus.tintColor, ink)
+    for view: UIView in [controls.words, controls.plus] {
+      let above = sequence(first: view) { $0.superview }
+      XCTAssertFalse(above.contains { $0 is UIVisualEffectView || $0 is UIButton })
+      XCTAssertEqual(view.alpha, 1)
+    }
   }
 
   @MainActor
@@ -34,7 +50,7 @@ final class CardControlsTests: XCTestCase {
     for (progress, alpha, angle) in cases {
       controls.turn(progress)
       controls.fade(from: progress, to: progress)
-      XCTAssertEqual(controls.start.alpha, alpha, accuracy: 0.001, "\(progress)")
+      XCTAssertEqual(controls.offer.alpha, alpha, accuracy: 0.001, "\(progress)")
       let turned = CGAffineTransform(rotationAngle: angle)
       XCTAssertEqual(controls.chevron.transform.a, turned.a, accuracy: 0.001, "\(progress)")
       XCTAssertEqual(controls.chevron.transform.b, turned.b, accuracy: 0.001, "\(progress)")

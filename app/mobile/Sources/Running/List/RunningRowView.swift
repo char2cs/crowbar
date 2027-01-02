@@ -129,6 +129,7 @@ final class RunningRowView: UIControl {
       case .mono: UIFont.monospacedSystemFont(ofSize: size, weight: .regular)
       case .heading: CrowbarFont.headingFont(size: size)
       }
-    return UIFontMetrics(forTextStyle: .body).scaledFont(for: plain, compatibleWith: traitCollection)
+    let metrics = UIFontMetrics(forTextStyle: .body)
+    return metrics.scaledFont(for: plain, compatibleWith: traitCollection)
   }
 }

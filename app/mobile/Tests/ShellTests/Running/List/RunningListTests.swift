@@ -20,8 +20,13 @@ final class RunningListTests: XCTestCase {
     let more = try XCTUnwrap(list.rows[.more] as? RunningRowView)
     more.sendActions(for: .touchUpInside)
     XCTAssertEqual(pulls, 1)
+    XCTAssertEqual(list.row(at: CGPoint(x: 100, y: 78))?.id, "row home tide")
+    XCTAssertNil(list.row(at: CGPoint(x: 100, y: 130)))
     list.lay(at: 1)
+    list.layoutIfNeeded()
     XCTAssertTrue(list.isScrollEnabled)
     XCTAssertEqual(list.contentSize.height, 232)
+    XCTAssertEqual(list.edge.frame, list.bounds)
+    XCTAssertEqual(list.edge.locations?[1].doubleValue ?? 0, 1 - 14 / 156, accuracy: 0.001)
   }
 }

@@ -54,6 +54,7 @@ final class Interface {
     alerts = Alerts(over: covers, say: say)
     sharing = Sharing(over: covers, in: view)
     rows = RowHold(in: view, symbols: symbols, pictures: pictures, wire: wire)
+    rows.watch(running.list)
     let fingers = Fingers(on: host, answers: answers, tell: say)
     watchers = [
       fingers,

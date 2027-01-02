@@ -11,6 +11,7 @@ final class RunningCard: GlassLayer {
   let list: RunningList
   let search: CardSearch
   let dim = UIControl()
+  let floor = UIView()
   private(set) var progress: CGFloat = 0
   private(set) var rest = CardPull.Rest.closed
   private let say: Message.Say
@@ -20,7 +21,15 @@ final class RunningCard: GlassLayer {
   private var motion: UIViewPropertyAnimator?
   private var drag: CardDrag?
 
-  private var page: CGRect { spot?.page.rect ?? bounds }
+  private var page: CGRect {
+    var page = spot?.page.rect ?? bounds
+    if isTyping { page.size.height = floor.frame.maxY - page.minY }
+    return page
+  }
+
+  private var isTyping: Bool {
+    search.field.isFirstResponder && floor.frame.height > 0 && floor.frame.maxY < bounds.maxY
+  }
 
   private var shape: CardShape {
     CardShape(
@@ -54,9 +63,17 @@ final class RunningCard: GlassLayer {
     )
     controls.chevron.accessibilityLabel = "Show every working thread"
     list.pull = { [weak self] in self?.settle(to: .raised) }
+    floor.isHidden = true
+    floor.translatesAutoresizingMaskIntoConstraints = false
+    addSubview(floor)
+    NSLayoutConstraint.activate([
+      floor.topAnchor.constraint(equalTo: topAnchor),
+      floor.bottomAnchor.constraint(equalTo: host.keyboardLayoutGuide.topAnchor),
+    ])
     addSubview(dim)
     addSubview(surface)
-    for part in [list, search, controls] { surface.glass.contentView.addSubview(part) }
+    for part in [list, search] { surface.glass.contentView.addSubview(part) }
+    surface.addSubview(controls)
     drag = CardDrag(on: self)
     registerForTraitChanges(GlassText.traits, action: #selector(setNeedsLayout))
   }
@@ -157,7 +174,8 @@ final class RunningCard: GlassLayer {
     let raised = min(max(value, 0), 1)
     let (width, height) = (surface.bounds.width, surface.bounds.height)
     let top = CardShape.above + (Self.listTop - CardShape.above) * raised
-    let bottom = height - shape.control - CardShape.below
+    let bottom = height - (isTyping ? CardShape.edge : shape.control + CardShape.below)
+    controls.isHidden = isTyping
     list.frame = CGRect(x: 0, y: top, width: width, height: max(0, bottom - top))
     list.lay(at: value)
     search.frame = CGRect(

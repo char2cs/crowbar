@@ -47,6 +47,7 @@ final class RunningHeading: UIView {
     super.layoutSubviews()
     tile?.center = CGPoint(x: Self.side + Self.mark * Self.half, y: bounds.midY)
     let left = Self.side + Self.mark + Self.gap
-    name.frame = CGRect(x: left, y: 0, width: bounds.width - left - Self.side, height: bounds.height)
+    let width = bounds.width - left - Self.side
+    name.frame = CGRect(x: left, y: 0, width: width, height: bounds.height)
   }
 }

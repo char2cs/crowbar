@@ -39,7 +39,7 @@ final class InterfaceTests: XCTestCase {
     let ink = look.colors.onAccent.ink
     XCTAssertEqual(before, [nil, ink])
     XCTAssertEqual(words(in: row), [nil, ink])
-    XCTAssertEqual(interface.running.controls.start.configuration?.baseForegroundColor, ink)
+    XCTAssertEqual(interface.running.controls.words.textColor, ink)
   }
 
   @MainActor

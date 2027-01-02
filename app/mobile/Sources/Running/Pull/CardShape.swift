@@ -3,7 +3,7 @@ import CoreGraphics
 struct CardShape: Equatable {
   static let corner: CGFloat = 42
   static let inset: CGFloat = 17
-  private static let edge: CGFloat = 10
+  static let edge: CGFloat = 10
   private static let top: CGFloat = 58
   private static let sides: CGFloat = 2
   static let above: CGFloat = 14

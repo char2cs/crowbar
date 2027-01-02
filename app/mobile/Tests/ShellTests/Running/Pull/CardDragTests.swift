@@ -22,7 +22,8 @@ final class CardDragTests: XCTestCase {
     stage.view.addGestureRecognizer(below)
     let drag = CardDrag(on: card)
     XCTAssertTrue(drag.gestureRecognizer(drag.pan, shouldBeRequiredToFailBy: below))
-    XCTAssertFalse(drag.gestureRecognizer(drag.pan, shouldBeRequiredToFailBy: UITapGestureRecognizer()))
+    let tap = UITapGestureRecognizer()
+    XCTAssertFalse(drag.gestureRecognizer(drag.pan, shouldBeRequiredToFailBy: tap))
   }
 
   @MainActor

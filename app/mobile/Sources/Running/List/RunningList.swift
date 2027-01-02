@@ -2,9 +2,11 @@ import UIKit
 
 final class RunningList: UIScrollView {
   private static let moves: TimeInterval = 0.3
+  private static let fade: CGFloat = 14
   private static let largest = UIContentSizeCategory.extraExtraExtraLarge
 
   let nothing = UILabel()
+  let edge = CAGradientLayer()
   var pull: () -> Void = {}
   private(set) var rows: [RunningPlan.Item: UIView] = [:]
   private let symbols: SymbolShelf
@@ -38,10 +40,31 @@ final class RunningList: UIScrollView {
     alwaysBounceVertical = false
     nothing.textAlignment = .center
     addSubview(nothing)
+    edge.colors = [UIColor.black.cgColor, UIColor.black.cgColor, UIColor.clear.cgColor]
+    layer.mask = edge
   }
 
   @available(*, unavailable)
   required init?(coder: NSCoder) { nil }
+
+  override func layoutSubviews() {
+    super.layoutSubviews()
+    let faded = Self.fade * min(max(progress, 0), 1)
+    let solid = bounds.height > faded ? 1 - faded / bounds.height : 1
+    CATransaction.begin()
+    CATransaction.setDisableActions(true)
+    edge.frame = bounds
+    edge.locations = [0, NSNumber(value: Double(solid)), 1]
+    CATransaction.commit()
+  }
+
+  func row(at point: CGPoint) -> (id: String, view: UIView)? {
+    for (item, view) in rows {
+      guard case .row(let id) = item, view.alpha > 0, view.frame.contains(point) else { continue }
+      return (id, view)
+    }
+    return nil
+  }
 
   func show(_ next: RunningContent) {
     let isSameSpace = content?.space == next.space
@@ -79,6 +102,7 @@ final class RunningList: UIScrollView {
     contentSize = CGSize(width: bounds.width, height: end)
     nothing.frame = CGRect(x: 0, y: 0, width: bounds.width, height: plan.row)
     nothing.alpha = lines.isEmpty ? min(max(value, 0), 1) : 0
+    setNeedsLayout()
   }
 
   private func draw(_ content: RunningContent) {
