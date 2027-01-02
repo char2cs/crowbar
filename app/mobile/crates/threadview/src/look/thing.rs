@@ -2,7 +2,6 @@ use sidebar::{ProjectId, RowId};
 
 const SPACE: &str = "space";
 const ROW: &str = "row";
-const WORKING: &str = "working";
 const FOUND: &str = "found";
 const PARTS: usize = 3;
 
@@ -10,11 +9,9 @@ const PARTS: usize = 3;
 pub(crate) enum Thing {
     Space(ProjectId),
     Row(ProjectId, RowId),
-    Working(ProjectId, RowId),
     FoundSpace(ProjectId),
     Found(ProjectId, RowId),
     Back,
-    Lot,
     Other(String),
 }
 
@@ -26,11 +23,9 @@ impl Thing {
         match self {
             Self::Space(space) => format!("{SPACE} {}", space.as_str()),
             Self::Row(space, row) => of_row(ROW, space, row),
-            Self::Working(space, row) => of_row(WORKING, space, row),
             Self::FoundSpace(space) => format!("{FOUND} {}", space.as_str()),
             Self::Found(space, row) => of_row(FOUND, space, row),
             Self::Back => "back".to_owned(),
-            Self::Lot => "lot".to_owned(),
             Self::Other(id) => id.clone(),
         }
     }
@@ -42,7 +37,6 @@ impl Thing {
         match (kind, row) {
             (SPACE, None) => Some(Self::Space(space)),
             (ROW, Some(row)) => Some(Self::Row(space, RowId::from(row))),
-            (WORKING, Some(row)) => Some(Self::Working(space, RowId::from(row))),
             (FOUND, None) => Some(Self::FoundSpace(space)),
             (FOUND, Some(row)) => Some(Self::Found(space, RowId::from(row))),
             _ => None,
@@ -60,7 +54,6 @@ mod tests {
         let cases = [
             Thing::Space(space.clone()),
             Thing::Row(space.clone(), row.clone()),
-            Thing::Working(space.clone(), row.clone()),
             Thing::FoundSpace(space.clone()),
             Thing::Found(space, row),
         ];
@@ -71,7 +64,7 @@ mod tests {
 
     #[test]
     fn what_has_no_menu_is_not_found_by_a_name() {
-        for thing in [Thing::Back, Thing::Lot, Thing::Other("search".to_owned())] {
+        for thing in [Thing::Back, Thing::Other("search".to_owned())] {
             assert_eq!(Thing::named(&thing.id()), None, "{thing:?}");
         }
     }

@@ -5,7 +5,7 @@ struct DotField: View {
   private static let corner: CGFloat = 22
   private static let steps: [ThemeStep] = [.addDot, .removeDot, .nextHarmony]
 
-  let theme: ThemeContent
+  let colors: ThemeColors
   let say: Message.Say
   @Environment(Look.self) private var look
   @State private var grip = Grip<Int>()
@@ -14,7 +14,7 @@ struct DotField: View {
   var body: some View {
     GeometryReader { area in
       let grid = DotGrid(size: area.size)
-      Dots(dots: theme.dots, grid: grid, held: grip.part, say: say)
+      Dots(dots: colors.dots, grid: grid, held: grip.part, say: say)
         .contentShape(.rect)
         .gesture(drag(grid))
         .onChange(of: isDown) { if !isDown { cancel() } }
@@ -22,19 +22,18 @@ struct DotField: View {
     .aspectRatio(Self.shape, contentMode: .fit)
     .background(look.soft, in: .rect(cornerRadius: Self.corner))
     .clipShape(.rect(cornerRadius: Self.corner))
-    .overlay(alignment: .top) { SchemeButtons(scheme: theme.scheme, say: say) }
     .overlay(alignment: .bottom) { steps }
     .environment(\.layoutDirection, .leftToRight)
   }
 
   private var steps: some View {
     HStack(spacing: Spacing.roomy) {
-      ForEach(Self.steps, id: \.self) { StepButton(step: $0, steps: theme.steps, say: say) }
+      ForEach(Self.steps, id: \.self) { StepButton(step: $0, steps: colors.steps, say: say) }
     }
   }
 
   private var touched: (DotGrid, CGPoint) -> Int? {
-    { grid, place in grid.dot(at: place, among: theme.dots) }
+    { grid, place in grid.dot(at: place, among: colors.dots) }
   }
 
   private var move: (Int?, Spot) -> Void {
@@ -53,8 +52,8 @@ struct DotField: View {
 
   private var cancel: () -> Void {
     {
-      guard let dot = grip.end(), theme.dots.indices.contains(dot) else { return }
-      say(.moveDot(dot: dot, place: theme.dots[dot].place, phase: .cancelled))
+      guard let dot = grip.end(), colors.dots.indices.contains(dot) else { return }
+      say(.moveDot(dot: dot, place: colors.dots[dot].place, phase: .cancelled))
     }
   }
 

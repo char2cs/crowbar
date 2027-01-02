@@ -6,7 +6,6 @@ enum SettingsControl: Decodable, Equatable {
   case text(TextSetting)
   case texts(TextsSetting)
   case readout(ReadoutSetting)
-  case mark(MarkSetting)
   case button(ButtonSetting)
   case open(OpenSetting)
 
@@ -18,7 +17,6 @@ enum SettingsControl: Decodable, Equatable {
     "text": Variants.each(TextSetting.self) { .text($0) },
     "texts": Variants.each(TextsSetting.self) { .texts($0) },
     "readout": Variants.each(ReadoutSetting.self) { .readout($0) },
-    "mark": Variants.each(MarkSetting.self) { .mark($0) },
     "button": Variants.each(ButtonSetting.self) { .button($0) },
     "open": Variants.each(OpenSetting.self) { .open($0) },
   ])
@@ -32,7 +30,7 @@ enum SettingsControl: Decodable, Equatable {
 
   var isStill: Bool {
     switch self {
-    case .readout, .mark, .open: true
+    case .readout, .open: true
     default: false
     }
   }
@@ -43,17 +41,12 @@ enum SettingsControl: Decodable, Equatable {
   }
 
   var beside: Self? {
-    switch self {
-    case .mark: self
-    case .open(let open): .open(OpenSetting(id: open.id, text: nil))
-    default: nil
-    }
+    opens == nil ? nil : self
   }
 
   var below: Self? {
     switch self {
-    case .mark: nil
-    case .open(let open): open.text.map { .readout(ReadoutSetting(text: $0)) }
+    case .open: nil
     case .readout(let readout): readout.text.isEmpty ? nil : self
     default: self
     }

@@ -76,27 +76,31 @@
   }
 }
 
+.agent-chat .activity[data-touch] {
+  border-bottom: none;
+}
+
 .agent-chat .activity .phone-line {
   display: flex;
   align-items: center;
   gap: 11px;
   min-width: 0;
+  color: var(--foreground);
   font-family: var(--font-heading);
   font-size: calc(21px * var(--app-ui-scale));
   line-height: calc(26px * var(--app-ui-scale));
 }
 .agent-chat .activity .phone-line .live-spinner {
-  --foreground: var(--primary);
   width: calc(20px * var(--app-ui-scale));
   height: calc(20px * var(--app-ui-scale));
 }
-.dark .agent-chat .activity .phone-line .live-spinner {
-  --foreground: color-mix(in srgb, var(--primary) 55%, white);
-}
 .agent-chat .activity .phone-line .verb {
   background: none;
-  color: var(--foreground);
+  color: inherit;
   animation: none;
+}
+.agent-chat .activity .phone-line :is(code, .timer) {
+  color: var(--muted-foreground);
 }
 .agent-chat .activity .phone-line .verb:has(+ code) {
   flex-shrink: 0;
@@ -197,27 +201,6 @@
   height: 44px;
   font-size: calc(14.5px * var(--app-ui-scale));
 }
-.new-thread .thread-hints {
-  display: grid;
-  gap: 14px;
-  margin: 24px 0 0;
-  padding: 0 28px 14px;
-  color: var(--muted-foreground);
-  cursor: text;
-  user-select: none;
-}
-.new-thread .thread-hints dt {
-  font-family: var(--editor-font-family, 'Geist Mono Variable', ui-monospace, monospace);
-  font-size: calc(11px * var(--app-ui-scale));
-  line-height: calc(16px * var(--app-ui-scale));
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-.new-thread .thread-hints dd {
-  margin: 0;
-  font-size: calc(15px * var(--app-ui-scale));
-  line-height: calc(21px * var(--app-ui-scale));
-}
 .new-thread .thread-bar[data-touch] {
   position: relative;
 }
@@ -267,7 +250,7 @@
   :where(:root[data-platform='ios']) .new-thread .thread-sheet {
     padding-block: 26px;
   }
-  :where(:root[data-platform='ios']) .new-thread :is(.blk, .thread-hints, .thread-files) {
+  :where(:root[data-platform='ios']) .new-thread :is(.blk, .thread-files) {
     padding-inline: 20px;
   }
   :where(:root[data-platform='ios']) .new-thread .blk {
@@ -283,12 +266,17 @@
     line-height: calc(38px * var(--app-ui-scale));
   }
   :where(:root[data-platform='ios']) .new-thread .thread-bar {
-    margin: 4px 12px 8px;
+    --touch-row: calc(var(--touch-inset) - (44px - var(--touch-circle)) / 2);
+    margin: 4px 12px calc(8px + var(--pane-foot, 0px));
+    transition: margin-bottom var(--visible-duration, 0s) var(--visible-curve);
     min-height: 54px;
-    padding: 4px;
+    padding: var(--touch-row) var(--touch-inset) var(--touch-row) var(--touch-row);
     border: 1px solid var(--border);
-    border-radius: 28px;
+    border-radius: var(--touch-radius);
     box-shadow: 0 10px 26px -20px #000000a0;
+  }
+  :where(:root[data-platform='ios']) .new-thread .thread-bar[data-touch] {
+    row-gap: 0;
   }
   :where(:root[data-platform='ios']) .new-thread .thread-bar .viewswitch {
     display: none;
@@ -296,11 +284,20 @@
   :where(:root[data-platform='ios']) .new-thread .thread-bar .chip {
     height: 44px;
     min-width: 0;
+    padding-inline: calc(var(--touch-text-edge) - 1px - var(--touch-row));
     font-size: calc(14.5px * var(--app-ui-scale));
   }
-  :where(:root[data-platform='ios']) .new-thread .thread-bar .thread-actions {
-    gap: 12px;
+  :where(:root[data-platform='ios']) .new-thread .thread-bar span.chip {
+    display: block;
+    max-width: 100%;
+    line-height: max(44px, 1.3em);
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  :where(:root[data-platform='ios']) .new-thread .thread-bar[data-touch] .thread-actions {
     flex: none;
+    height: 44px;
+    gap: var(--touch-gap);
   }
   :where(:root[data-platform='ios']) .new-thread .thread-bar .selpos {
     max-width: 60%;
@@ -314,6 +311,7 @@
     ) {
     display: flex;
     flex: 1 0 100%;
+    min-width: 0;
     flex-wrap: wrap;
     gap: 4px;
     order: -1;
@@ -327,6 +325,7 @@
   :where(:root[data-platform='ios']) .new-thread .thread-fields {
     display: flex;
     flex: 1 0 100%;
+    min-width: 0;
     flex-wrap: wrap;
     gap: 4px;
     order: -1;

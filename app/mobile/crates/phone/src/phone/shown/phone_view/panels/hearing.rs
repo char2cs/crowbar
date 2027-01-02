@@ -1,7 +1,6 @@
 use gpui::{Context, Window};
 use settings::PageId;
 use sheet::Answer;
-use sidebar::HostId;
 
 use crate::phone::panel::settings::settings_event::SettingsEvent;
 use crate::phone::panel::theme::theme_event::ThemeEvent;
@@ -17,6 +16,7 @@ impl PhoneView {
         cx: &mut Context<'_, Self>,
     ) {
         self.answer_the_approval(answer);
+        self.tell_the_hosts(answer);
         let settings = self.panels.settings.hear(answer);
         let theme = self.panels.theme.hear(answer);
         if theme == Some(ThemeEvent::Worn) {
@@ -63,9 +63,6 @@ impl PhoneView {
         cx: &mut Context<'_, Self>,
     ) {
         match event {
-            SettingsEvent::AddHost => Self::add_host(window, cx),
-            SettingsEvent::Host(host) => self.pick_host(&HostId::from(host.as_str()), window, cx),
-            SettingsEvent::Theme => self.open_the_shown_theme(window, cx),
             SettingsEvent::ExtensionPage {
                 extension,
                 name,
@@ -81,9 +78,7 @@ mod tests {
     use gpui::TestAppContext;
     use ui::Theme;
 
-    use crate::phone::shown::phone_view::panels::test_support::{
-        SETTINGS_KEY, at_home, pages, theme_title,
-    };
+    use crate::phone::shown::phone_view::panels::test_support::{at_home, pages};
     use crate::phone::shown::test_support::opened::Opened;
 
     const ANOTHER_THEME: &str = r#"{"kind":"pickSwatch","swatch":2}"#;
@@ -114,17 +109,6 @@ mod tests {
         assert!(ground.is_some());
         opened.tell(ANOTHER_THEME);
         assert_eq!(opened.ground(), ground);
-    }
-
-    #[gpui::test]
-    fn what_the_settings_lead_to_opens_in_their_place(cx: &mut TestAppContext) {
-        let mut opened = at_home(cx);
-        for (row, opens_the_theme) in [("root:theme/open", true), ("root:extensions/open", false)] {
-            opened.tell(SETTINGS_KEY);
-            opened.tell(&format!(r#"{{"kind":"press","id":"{row}"}}"#));
-            assert_eq!(theme_title(&opened).is_some(), opens_the_theme, "{row}");
-        }
-        assert_eq!(pages(&opened).len(), 2);
     }
 
     #[gpui::test]

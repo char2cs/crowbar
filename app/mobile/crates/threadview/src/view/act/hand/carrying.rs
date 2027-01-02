@@ -124,7 +124,8 @@ impl View {
         if !bounds.contains(&at) {
             return None;
         }
-        let edges = EdgeScroll::between((bounds.top().into(), bounds.bottom().into()));
+        let bottom = f32::from(bounds.bottom()) - self.room_of_the_card();
+        let edges = EdgeScroll::between((bounds.top().into(), bottom));
         let pull = edges.pull(at.y.into());
         (pull != 0.0).then(|| px(pull))
     }
@@ -183,7 +184,7 @@ mod tests {
 
     use super::*;
     use crate::test_support::rows::{home, thread};
-    use crate::test_support::screen::{SETTLE, Screen};
+    use crate::test_support::screen::{HEIGHT, SETTLE, Screen};
     use crate::test_support::shell::{Shell, project};
 
     fn screen(cx: &mut TestAppContext) -> Screen<'_> {
@@ -463,5 +464,27 @@ mod tests {
         screen.carry("row home locks", above, Phase::Ended);
         let wanted = dropped("locks", "ideas", DropMode::Before);
         assert_eq!(*screen.shell.sent.borrow(), [wanted]);
+    }
+
+    #[gpui::test]
+    fn a_row_that_is_held_over_the_card_scrolls_the_list_and_aims_at_nothing(
+        cx: &mut TestAppContext
+    ) {
+        let rows = (0..40).map(|at| thread(&format!("t{at}"), 0, "Sync"));
+        let shell = Shell::new(vec![(project("here", "home"), rows.collect())]);
+        let mut screen = Screen::open(cx, shell);
+        let (height, raised) = (300.0, false);
+        screen.answer(&Answer::RunningStands { height, raised });
+        let id = "row home t1";
+        let from = screen.part_of(id, 0.5);
+        screen.carry(id, from, Phase::Began);
+        for (y, scrolls) in [(400.0, false), (HEIGHT - 300.0, true)] {
+            screen.carry(id, point(px(200.0), px(y)), Phase::Moved);
+            screen.draw();
+            let (pull, aim) = screen
+                .view
+                .read_with(screen.cx, |view, _| (view.pull(), view.aimed()));
+            assert_eq!((pull.is_some(), aim.is_none()), (scrolls, scrolls), "{y}");
+        }
     }
 }

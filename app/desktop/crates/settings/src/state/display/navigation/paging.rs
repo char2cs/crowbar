@@ -5,6 +5,10 @@ use crate::schema::Schema;
 use crate::state::State;
 use crate::state::display::navigation::rail_move::RailMove;
 
+fn rank(page: &Page) -> u8 {
+    page.touch.as_ref().map_or(u8::MAX, |place| place.rank)
+}
+
 impl State {
     pub fn schema(&self) -> &Schema {
         &self.schema
@@ -15,7 +19,7 @@ impl State {
         let shown = self.schema.pages().iter();
         let mut shown: Vec<&Page> = shown.filter(|page| ids.contains(&page.id)).collect();
         if self.client != Client::Desktop {
-            shown.sort_by_key(|page| page.touch.as_ref().map_or(u8::MAX, |place| place.rank));
+            shown.sort_by_key(|page| (page.group(), rank(page)));
         }
         shown
     }

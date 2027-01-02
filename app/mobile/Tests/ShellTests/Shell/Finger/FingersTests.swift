@@ -74,6 +74,19 @@ final class FingersTests: XCTestCase {
   }
 
   @MainActor
+  func testAFingerOnTheRaisedCardBelongsToTheCard() {
+    let stage = Stage.lit()
+    let fingers = Fingers(on: stage.host, answers: Answers(ask: { _ in Data() }), tell: { _ in })
+    let card = RunningCard(over: stage.view, symbols: SymbolShelf(.main), say: { _ in })
+    let cases: [(CardPull.Rest, Bool)] = [(.closed, true), (.raised, false)]
+    for (rest, isHeard) in cases {
+      card.settle(to: rest)
+      let touch = Landing(at: .zero, on: card.surface)
+      XCTAssertEqual(fingers.gestureRecognizer(fingers.pan, shouldReceive: touch), isHeard)
+    }
+  }
+
+  @MainActor
   func testASlideContainsWhatTheFingerCoveredBeforeItBegan() {
     let (host, rust, pan) = (UIViewController(), Rust(), SlideTests.HeldPan(.possible))
     let fingers = Fingers(on: host, pan: pan, answers: Answers(ask: rust.ask), tell: rust.say)
