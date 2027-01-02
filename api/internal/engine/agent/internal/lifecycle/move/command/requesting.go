@@ -51,7 +51,8 @@ func (r *requesting) Request(
 		return false, fmt.Errorf("lifecycle: request move: %w", err)
 	}
 	r.touch.Touch(ctx, threadID)
-	if ready && r.owed(ctx, threadID) {
+	needsOthersFirst := move.Prepare != "" || r.owed(ctx, threadID)
+	if ready && needsOthersFirst {
 		r.later(ctx, threadID)
 		return false, nil
 	}

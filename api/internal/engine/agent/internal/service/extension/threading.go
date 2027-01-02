@@ -174,7 +174,7 @@ func (e threading) Move(
 	if err != nil {
 		return fmt.Errorf("agent: extension threads: move %s: %w", id, err)
 	}
-	if !ready || prepare != "" {
+	if !ready {
 		return nil
 	}
 	if err = e.relocator.ApplyMove(ctx, id.String(), move.RequestID, ""); err != nil {
