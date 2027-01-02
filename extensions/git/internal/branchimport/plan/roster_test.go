@@ -50,3 +50,13 @@ func TestRosterAddIndexesByKeyAndBranch(t *testing.T) {
 		t.Fatalf("Branches = %v", got)
 	}
 }
+
+func TestRosterOfKeepsOnlyTheRowsOfItsRepository(t *testing.T) {
+	branch := store.Entry{Spec: record.Spec{Key: folderowner.BranchKey("/work/app", "feat")}}
+	elsewhere := store.Entry{Spec: record.Spec{Key: folderowner.BranchKey("/work/web", "feat")}}
+	foreign := store.Entry{Spec: record.Spec{Key: "notes"}}
+	roster := plan.RosterOf([]store.Entry{branch, elsewhere, foreign}, "/work/app")
+	if len(roster.ByKey) != 1 || roster.ByBranch["feat"] != branch.Spec.Key {
+		t.Fatalf("roster = %+v", roster)
+	}
+}
