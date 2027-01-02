@@ -14,13 +14,14 @@ use crate::model::live::results::asked::Asked;
 use crate::model::live::results::outcome::{Outcome, OutcomeSink};
 use crate::model::live::state::ChangeSignal;
 
+pub(super) const CLIENTS_PATH: &str = "/v1/clients";
 const REFUSED_BY_HOST: u16 = 401;
 const NO_CLIENT_ID: &str =
     "This computer has no record of its pairing with the host, so it cannot revoke it there.";
 const STILL_LISTED: &str = "It will still list this computer as paired.";
 
 pub(crate) struct Roster {
-    fleet: Arc<Fleet>,
+    pub(super) fleet: Arc<Fleet>,
     desk: HostDesk,
     outcome: OutcomeSink,
     signal: ChangeSignal,
@@ -108,11 +109,13 @@ impl Roster {
         let (Some(client), Some(note)) = (self.client_of(host), note) else {
             return self.keep(host, NO_CLIENT_ID);
         };
-        let path = format!("/v1/clients/{}", note.client_id);
+        let path = format!("{CLIENTS_PATH}/{}", note.client_id);
         match client.send(Call::delete(path)).await {
             Ok(_) => self.forget(host).await,
-            Err(daemonapi::Error::Refused { status, .. }) if status == REFUSED_BY_HOST => {
-                self.forget(host).await;
+            Err(error) if holds_nothing(&error) => self.forget(host).await,
+            Err(error) if error.answer_lost() => {
+                let asked = (&client, note.client_id.as_str());
+                self.leave_to_the_host(host, asked).await;
             },
             Err(error) => self.keep(host, &Error::from(error).reason()),
         }
@@ -140,7 +143,7 @@ impl Roster {
         (self.outcome)(Outcome::Failed(why).answering(asked));
     }
 
-    async fn forget(
+    pub(super) async fn forget(
         &self,
         host: &str,
     ) {
@@ -159,13 +162,17 @@ impl Roster {
     }
 }
 
+pub(super) fn holds_nothing(error: &daemonapi::Error) -> bool {
+    matches!(error, daemonapi::Error::Refused { status, .. } if *status == REFUSED_BY_HOST)
+}
+
 #[cfg(test)]
 mod tests {
     use std::sync::Mutex;
 
     use super::*;
     use crate::extensions::HostExtensionSet;
-    use crate::model::live::held::HostSpec;
+    use crate::model::live::held::{HostSpec, LinkState};
     use crate::model::live::state::Hub;
     use crate::test_support::{CLIENT, FakeBook, FakeDaemon, notes, state};
 
@@ -284,6 +291,53 @@ mod tests {
         assert!(rig.hub.read(|state| state.unrevoked.is_empty()));
     }
 
+    const LISTED: &str = r#"{"success":true,"data":[{"id":"client-1"}]}"#;
+    const REVOKED: &str =
+        r#"{"success":true,"data":[{"id":"client-1","revokedAt":"2026-06-01T12:00:00Z"}]}"#;
+    const ENDS: [(u16, &str, usize); 3] = [
+        (200, LISTED, 2),
+        (200, REVOKED, 1),
+        (401, r#"{"success":false,"error":"unknown client"}"#, 1),
+    ];
+
+    fn link(
+        rig: &Rig,
+        link: LinkState,
+    ) {
+        rig.hub.edit(|state| state.link("lab", link));
+    }
+
+    async fn a_lost_revoke_is_told_by_the_host() {
+        for (status, answer, hosts) in ENDS {
+            let rig = rig();
+            link(&rig, LinkState::Live);
+            rig.daemon
+                .proxied(("DELETE", DELETE), 502, protocol::ANSWER_LOST);
+            rig.daemon.answer(("GET", CLIENTS_PATH), status, answer);
+            rig.roster.revoke_now("lab").await;
+            assert_eq!(listed(&rig), hosts, "{answer}");
+            assert!(rig.hub.read(|state| state.unrevoked.is_empty()));
+            assert!(rig.told.lock().unwrap().is_empty(), "{answer}");
+        }
+    }
+
+    async fn a_lost_revoke_waits_for_the_host_to_be_back() {
+        let rig = rig();
+        link(&rig, LinkState::Live);
+        link(&rig, LinkState::Down);
+        rig.daemon
+            .proxied(("DELETE", DELETE), 502, protocol::ANSWER_LOST);
+        let mut revoking = std::pin::pin!(rig.roster.revoke_now("lab"));
+        let now = std::future::poll_fn(|cx| std::task::Poll::Ready(revoking.as_mut().poll(cx)));
+        assert!(now.await.is_pending(), "nobody knows yet");
+        assert_eq!(listed(&rig), 2);
+        assert!(rig.told.lock().unwrap().is_empty());
+        rig.daemon.answer(("GET", CLIENTS_PATH), 401, ENDS[2].1);
+        link(&rig, LinkState::Unpaired);
+        revoking.await;
+        assert_eq!(listed(&rig), 1);
+    }
+
     async fn a_new_name_is_kept_and_shown_and_a_key_stays_revocable() {
         let rig = rig();
         rig.roster.rename("lab", "Garage").unwrap();
@@ -302,7 +356,9 @@ mod tests {
 
     type Case = fn() -> std::pin::Pin<Box<dyn Future<Output = ()>>>;
 
-    const CASES: [Case; 4] = [
+    const CASES: [Case; 6] = [
+        || Box::pin(a_lost_revoke_is_told_by_the_host()),
+        || Box::pin(a_lost_revoke_waits_for_the_host_to_be_back()),
         || Box::pin(a_host_that_revokes_is_forgotten_everywhere()),
         || Box::pin(a_host_that_refuses_this_client_holds_nothing_to_revoke()),
         || Box::pin(a_new_name_is_kept_and_shown_and_a_key_stays_revocable()),

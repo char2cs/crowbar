@@ -110,6 +110,9 @@ impl SettingsCore {
             .client
             .fetch::<Vec<Provider>>(Call::put(PROVIDERS_PATH).json(body))
             .await;
+        if matches!(&saved, Err(error) if error.answer_lost()) {
+            return self.read_agents_anew(target).await;
+        }
         if saved.is_ok() {
             self.agents_saved();
         }

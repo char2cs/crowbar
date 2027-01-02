@@ -3,20 +3,26 @@ use std::sync::Arc;
 use daemonapi::Call;
 use settings::{Change, DEVICE_RECORDS};
 
+use crate::error::Result;
 use crate::model::live::{Asked, Outcome};
+use crate::store::settings_core::access::page::Page;
 use crate::store::settings_core::devices::device::{Device, still_paired};
 use crate::store::settings_core::devices::engine_target::EngineTarget;
 use crate::store::settings_core::{Loadable, SettingsCore, locked};
 
 const CLIENTS_PATH: &str = "/v1/clients";
 
+pub(crate) async fn paired(client: &daemonapi::Client) -> Result<Vec<Device>> {
+    let listed = client.read::<Vec<Device>>(CLIENTS_PATH).await?;
+    Ok(still_paired(listed))
+}
+
 impl SettingsCore {
     pub(crate) async fn read_devices(
         &self,
         target: &EngineTarget,
     ) {
-        let listed = target.client.read::<Vec<Device>>(CLIENTS_PATH).await;
-        let next = Loadable::listed(listed.map(still_paired), "paired devices");
+        let next = Loadable::listed(paired(&target.client).await, "paired devices");
         let kept = self.keep(target, || *locked(&self.devices) = next);
         if kept.is_some() {
             self.push(Change::Records(DEVICE_RECORDS.to_owned()));
@@ -49,8 +55,12 @@ impl SettingsCore {
         id: String,
     ) {
         let path = format!("{CLIENTS_PATH}/{id}");
-        if let Err(error) = target.client.send(Call::delete(path)).await {
-            self.revoke_failed((&target, &id), error);
+        match target.client.send(Call::delete(path)).await {
+            Ok(_) => {},
+            Err(error) if error.answer_lost() => {
+                return self.read_anew(&target, Page::Devices).await;
+            },
+            Err(error) => self.revoke_failed((&target, &id), error),
         }
         self.read_devices(&target).await;
     }

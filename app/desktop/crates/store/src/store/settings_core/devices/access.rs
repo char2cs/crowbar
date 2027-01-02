@@ -7,7 +7,9 @@ use settings::{
     Value,
 };
 
+use crate::error::Result;
 use crate::model::live::{Asked, Outcome};
+use crate::store::settings_core::access::page::Page;
 use crate::store::settings_core::devices::engine_target::EngineTarget;
 use crate::store::settings_core::{SettingsCore, locked};
 
@@ -50,10 +52,18 @@ impl SettingsCore {
         &self,
         target: &EngineTarget,
     ) {
-        match target.client.send(Call::get(ACCESS_PATH)).await {
-            Ok(data) => self.adopt_access(target, data),
-            Err(error) => tracing::warn!(%error, "the device connections could not be read"),
+        if let Err(error) = self.ask_access(target).await {
+            tracing::warn!(%error, "the device connections could not be read");
         }
+    }
+
+    pub(crate) async fn ask_access(
+        &self,
+        target: &EngineTarget,
+    ) -> Result<()> {
+        let data = target.client.send(Call::get(ACCESS_PATH)).await?;
+        self.adopt_access(target, data);
+        Ok(())
     }
 
     fn adopt_access(
@@ -99,6 +109,7 @@ impl SettingsCore {
     ) {
         match target.client.send(Call::put(ACCESS_PATH).json(body)).await {
             Ok(data) => self.adopt_access(target, data),
+            Err(error) if error.answer_lost() => self.read_anew(target, Page::Access).await,
             Err(error) => {
                 self.refuse_access(target, &error, previous);
                 self.read_access(target).await;

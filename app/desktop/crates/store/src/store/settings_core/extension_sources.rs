@@ -257,6 +257,39 @@ mod tests {
         assert_eq!(told, [refused.clone().answering(asked()), refused]);
     }
 
+    async fn wide_after_a_lost_answer(held: &str) -> Option<Value> {
+        let rig = rig_with_settings().await;
+        rig.extensions
+            .proxied(("PUT", WIDE_PATH), 502, protocol::ANSWER_LOST);
+        rig.extensions.ok("GET", "/v1/settings", held);
+        let extensions = rig.core.host_extensions().unwrap();
+        let put = Command::PutSetting {
+            key: WIDE.to_owned(),
+            value: json!(false),
+            space: None,
+        };
+        let asked = Asked::Setting(Key::new(WIDE));
+        run_and_report(Arc::clone(&rig.core), extensions, (put, asked)).await;
+        assert_eq!(*rig.told.lock().unwrap(), []);
+        rig.core.get(&Key::new(WIDE))
+    }
+
+    #[tokio::test]
+    async fn a_setting_whose_answer_was_lost_is_what_the_computer_holds() {
+        let done = HELD.replace(
+            r#""key":"git.wide","value":"true""#,
+            r#""key":"git.wide","value":"false""#,
+        );
+        assert_eq!(
+            wide_after_a_lost_answer(&done).await,
+            Some(Value::Bool(false))
+        );
+        assert_eq!(
+            wide_after_a_lost_answer(HELD).await,
+            Some(Value::Bool(true))
+        );
+    }
+
     #[tokio::test]
     async fn a_reset_setting_is_titled_on_its_page_and_announced_at_its_default() {
         let rig = rig_holding(RESET).await;

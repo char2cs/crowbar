@@ -86,6 +86,10 @@ impl HostExtensions {
                     .and_then(Value::as_str)
                     .map(str::to_owned));
             },
+            Err(lost) if lost.answer_lost() => {
+                self.hear_anew(&command).await;
+                return Ok(None);
+            },
             Err(refusal) => refusal,
         };
         let error = Error::from(refusal);
@@ -404,6 +408,25 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(row(&extensions, "dw").last_error, None);
+    }
+
+    async fn lost_while_the_computer_says(records: &str) -> HostExtensions {
+        let (extensions, daemon) = connected().await;
+        let enabling = ("POST", "/v1/extensions/dw/enable");
+        daemon.proxied(enabling, 502, protocol::ANSWER_LOST);
+        daemon.ok("GET", "/v1/extensions", records);
+        let lost = extensions.run(Command::Enable("dw".to_owned())).await;
+        assert!(matches!(lost, Ok(None)), "{lost:?}");
+        extensions
+    }
+
+    #[tokio::test]
+    async fn a_switch_whose_answer_was_lost_shows_what_the_computer_holds_and_no_reason() {
+        let done = RECORDS.replace("disabled", "enabled");
+        let done = row(&lost_while_the_computer_says(&done).await, "dw");
+        let undone = row(&lost_while_the_computer_says(RECORDS).await, "dw");
+        assert_eq!((done.enabled(), done.last_error), (true, None));
+        assert_eq!((undone.enabled(), undone.last_error), (false, None));
     }
 
     #[tokio::test]
