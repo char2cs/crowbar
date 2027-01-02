@@ -20,8 +20,9 @@
   width: 100%;
   max-width: 764px;
   margin: 0 auto;
-  padding: 0 22px 8px;
+  padding: 0 22px calc(8px + var(--pane-foot, 0px));
   pointer-events: none;
+  transition: padding-bottom var(--visible-duration, 0s) var(--visible-curve);
 }
 .agent-chat .dock > * {
   pointer-events: auto;
