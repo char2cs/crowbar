@@ -86,11 +86,13 @@ mod tests {
             version: None,
         };
         panes.write_draft(draft).unwrap();
+        documents.depart("c1");
         documents.unloading("c1");
         panes.follow(&layout_in("c1", json!({"path": PATH})), None);
         assert!(panes.is_unread(&pane) && !panes.is_comparing(&pane));
         panes.show_kept_draft(&pane);
         assert!(!panes.is_unread(&pane) && panes.is_comparing(&pane));
+        documents.bring_back("c1");
         documents.loading("c1");
         cx.update(|cx| panes.compare(&pane, cx));
         assert_eq!(documents.reads(), [PATH]);
