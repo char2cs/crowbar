@@ -228,12 +228,23 @@ func neighbours() map[thread.ID]domainfolder.Placement {
 	}
 }
 
+type dropCase struct {
+	name  string
+	drops []dropped
+	want  []string
+}
+
+func (c dropCase) run(
+	t *testing.T,
+) {
+	t.Helper()
+	for _, order := range [][]string{{"one", "two", "three"}, {"three", "two", "one"}, {"two", "one", "three"}} {
+		assert.Equal(t, c.want, landed(t, c.drops, order), "they rest in the order %v", order)
+	}
+}
+
 func TestRegression_ThreadsThatWaitForOnePlaceLandInTheOrderTheyWereDropped(t *testing.T) {
-	drops := []struct {
-		name  string
-		drops []dropped
-		want  []string
-	}{
+	tests := []dropCase{
 		{"below each other", []dropped{{"one", []string{"y"}}, {"two", []string{"y"}}}, []string{"x", "one", "two", "y"}},
 		{"above each other", []dropped{{"one", []string{"y"}}, {"two", []string{"one", "y"}}}, []string{"x", "two", "one", "y"}},
 		{"with a row between", []dropped{{"one", []string{"y"}}, {"two", nil}}, []string{"x", "one", "y", "two"}},
@@ -241,13 +252,8 @@ func TestRegression_ThreadsThatWaitForOnePlaceLandInTheOrderTheyWereDropped(t *t
 		{"between two that wait", []dropped{{"one", nil}, {"two", nil}, {"three", []string{"two"}}}, []string{"x", "y", "one", "three", "two"}},
 		{"taken up again", []dropped{{"one", nil}, {"two", nil}, {"one", []string{"x", "y", "two"}}}, []string{"one", "x", "y", "two"}},
 	}
-	orders := [][]string{{"one", "two", "three"}, {"three", "two", "one"}, {"two", "one", "three"}}
-	for _, tc := range drops {
-		t.Run(tc.name, func(t *testing.T) {
-			for _, order := range orders {
-				assert.Equal(t, tc.want, landed(t, tc.drops, order), "they rest in the order %v", order)
-			}
-		})
+	for _, tc := range tests {
+		t.Run(tc.name, tc.run)
 	}
 }
 
