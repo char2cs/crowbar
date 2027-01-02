@@ -94,10 +94,20 @@ impl<'a> Screen<'a> {
 
     pub(crate) fn started_away(
         cx: &'a mut TestAppContext,
+        kept: (Rc<FakeDocuments>, Layout),
+    ) -> Self {
+        let mut screen = Self::started_connecting(cx, kept);
+        screen.stay_away();
+        screen
+    }
+
+    pub(crate) fn started_connecting(
+        cx: &'a mut TestAppContext,
         (documents, saved): (Rc<FakeDocuments>, Layout),
     ) -> Self {
         documents.unloading(FIRST);
         let doubles = Doubles::over(documents);
+        doubles.connecting.set(true);
         doubles.offline.replace(vec![FIRST.to_owned()]);
         let start = Start {
             folder: TestFolder::new(some_files(), Vec::new()),

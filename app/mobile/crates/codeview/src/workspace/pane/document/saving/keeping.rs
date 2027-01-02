@@ -1,7 +1,9 @@
 use gpui::Context;
+use panehost::chat_of_pane;
 use protocol::PaneId;
 
 use crate::workspace::Workspace;
+use crate::workspace::pane::document::saving::standing::Standing;
 
 impl Workspace {
     pub(crate) fn show_kept_words(&self) {
@@ -16,6 +18,15 @@ impl Workspace {
         pane: &PaneId,
     ) -> bool {
         self.editors.is_unread(pane) && !self.reaches(pane)
+    }
+
+    pub(crate) fn cannot_load(
+        &self,
+        pane: &PaneId,
+    ) -> bool {
+        let chat = chat_of_pane(self.layout(), pane);
+        let is_away = chat.is_some_and(|chat| (self.standing)(&chat) == Standing::Away);
+        is_away && self.is_out_of_reach(pane)
     }
 
     pub(crate) fn compared(
@@ -41,6 +52,7 @@ mod tests {
 
     use crate::test_support::screen::Screen;
 
+    type End = (fn(&mut Screen<'_>), bool);
     type Kept = (Rc<FakeDocuments>, Layout);
 
     fn left(screen: Screen<'_>) -> Kept {
@@ -109,5 +121,29 @@ mod tests {
             screen.come_back();
             assert!(!screen.is_seen("not loaded"), "{name}");
         }
+    }
+
+    #[gpui::test]
+    fn a_file_waits_quietly_until_the_computer_is_known_to_be_away(cx: &mut TestAppContext) {
+        const ENDS: [End; 2] = [(|it| it.come_back(), false), (|it| it.stay_away(), true)];
+        for (ends, is_told) in ENDS {
+            let mut screen = Screen::open(cx);
+            screen.open_file("a.rs");
+            let kept = left(screen);
+            let mut screen = Screen::started_connecting(cx, kept);
+            assert!(!screen.is_seen("not loaded"), "nothing is known yet");
+            screen.tap_in_code();
+            assert!(!screen.is_typing(), "nothing takes words");
+            ends(&mut screen);
+            assert_eq!(screen.is_seen("not loaded"), is_told);
+        }
+    }
+
+    #[gpui::test]
+    fn kept_words_wait_for_no_connection(cx: &mut TestAppContext) {
+        let kept = with_kept_words(cx);
+        let mut screen = Screen::started_connecting(cx, kept);
+        assert_eq!(screen.text_of("a.rs"), "xsaved");
+        assert!(screen.is_marked("a.rs"));
     }
 }

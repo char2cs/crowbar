@@ -2,7 +2,7 @@ use std::path::Path;
 use std::rc::Rc;
 use std::sync::Arc;
 
-use codeview::{Choices, Parts};
+use codeview::{Choices, Parts, Standing};
 use daemonapi::CORE_ORIGIN;
 use editor::{DiskDraftFile, Drafts};
 use editorview::ChatReads;
@@ -61,7 +61,7 @@ pub(crate) fn parts(
         drafts,
         terminals: (sessions, ChatHosts::of(store)),
         pages,
-        is_online: Rc::new(move |thread| is_online(&owner, thread)),
+        standing: Rc::new(move |thread| standing(&owner, thread)),
         toasts,
         choices: Choices::default(),
         shared: places::shared_dir(&std::env::temp_dir()),
@@ -69,16 +69,22 @@ pub(crate) fn parts(
     })
 }
 
-fn is_online(
+fn standing(
     store: &Store,
     thread: &str,
-) -> bool {
-    let host = store.chat_host(thread);
-    let hosts = store.view(Follower::MAIN).hosts();
-    hosts.iter().any(|listed| {
-        let is_it = host.as_deref() == Some(listed.id.as_str());
-        is_it && listed.state.tone() == HostTone::Online
-    })
+) -> Standing {
+    let view = store.view(Follower::MAIN);
+    let own = store.chat_host(thread).map(|host| host.as_str().into());
+    let host = own.clone().or_else(|| view.shown_host());
+    let hosts = view.hosts();
+    let listed = hosts
+        .iter()
+        .find(|listed| Some(&listed.id) == host.as_ref());
+    match listed.map(|listed| listed.state.tone()) {
+        Some(HostTone::Offline | HostTone::NeedsAttention) => Standing::Away,
+        Some(HostTone::Online) if own.is_some() => Standing::Online,
+        _ => Standing::Connecting,
+    }
 }
 
 #[cfg(test)]
@@ -87,7 +93,7 @@ mod tests {
     use ui::ToastPlacement;
 
     use super::*;
-    use crate::phone::shown::test_support::linked::started;
+    use crate::phone::shown::test_support::linked::{linked, started};
     use crate::phone::shown::test_support::web::Web;
 
     #[gpui::test]
@@ -97,7 +103,18 @@ mod tests {
         let pages = (Web::default().host(), ParentWindow::X11(1));
         let state = Path::new("/nonexistent-crowbar-home");
         let parts = connection.parts(pages, state, toasts).unwrap();
-        assert!(!(parts.is_online)("a thread"));
+        assert_ne!((parts.standing)("a thread"), Standing::Online);
         assert_eq!(parts.saved, Layout::default());
+    }
+
+    #[gpui::test]
+    fn a_host_is_away_only_once_it_gave_no_answer(cx: &mut TestAppContext) {
+        let link = linked(&["studio"]);
+        let toasts = cx.new(|_| ToastQueue::new(ToastPlacement::default()));
+        let pages = (Web::default().host(), ParentWindow::X11(1));
+        let parts = link.parts(pages, toasts);
+        assert_eq!((parts.standing)("a thread"), Standing::Connecting);
+        link.hear_a_change();
+        assert_eq!((parts.standing)("a thread"), Standing::Away);
     }
 }
