@@ -40,10 +40,10 @@ class PlaceRun {
     this.places.set(id, { firstTurn: id === this.firstTurn })
   }
 
-  text(id: string): void {
-    if (this.firstTurn && !this.firstReply) this.firstReply = id
+  text(id: string, messageId: string): void {
+    if (this.firstTurn && !this.firstReply) this.firstReply = messageId
     this.lastText = id
-    this.places.set(id, { firstReply: id === this.firstReply, turnbar: false })
+    this.places.set(id, { firstReply: messageId === this.firstReply, turnbar: false })
   }
 
   interrupt(): void {
@@ -58,7 +58,7 @@ class PlaceRun {
 }
 
 function take(run: PlaceRun, id: string, item: TranscriptItem | undefined): void {
-  if (item?.kind === 'text') run.text(id)
+  if (item?.kind === 'text') run.text(id, item.id)
   if (isUser(item) && !isQuiet(item)) run.user(id)
   if (!item || !KEEPS_RUN.includes(item.kind)) run.interrupt()
 }
