@@ -1,4 +1,4 @@
-use platform::{KeyboardMotion, Touches};
+use platform::{CardSide, KeyboardMotion, Touches};
 
 use crate::error::Result;
 use crate::hosted_page::host::handle::Handle;
@@ -11,6 +11,13 @@ impl Handle {
         amount: f32,
     ) -> Result<()> {
         self.platform.darken(self.id, amount)
+    }
+
+    pub fn lie_under_a_card(
+        &self,
+        side: Option<CardSide>,
+    ) -> Result<()> {
+        self.platform.lie_under_a_card(self.id, side)
     }
 
     pub fn set_touches(
@@ -81,11 +88,18 @@ mod tests {
     #[test]
     fn a_view_hands_each_wish_to_its_platform() {
         type Case = (fn(&Handle) -> Result<()>, fn(Id) -> Call);
-        const CASES: [Case; 4] = [
+        const CASES: [Case; 5] = [
             (Handle::move_window, |id| Call::MoveWindow { id }),
             (
                 |view| view.darken(0.2),
                 |id| Call::Darken { id, amount: 0.2 },
+            ),
+            (
+                |view| view.lie_under_a_card(Some(CardSide::Right)),
+                |id| Call::LieUnderACard {
+                    id,
+                    side: Some(CardSide::Right),
+                },
             ),
             (
                 |view| view.set_touches(Touches::LetThrough),

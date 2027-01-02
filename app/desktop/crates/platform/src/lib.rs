@@ -15,8 +15,9 @@ pub use intent::keyboard::keyboard_motion::KeyboardMotion;
 pub use intent::motion_preference::MotionPreference;
 #[cfg(any(target_os = "macos", target_os = "ios"))]
 pub use intent::on_press::OnPress;
+pub use intent::page::card_side::CardSide;
+pub use intent::page::touches::Touches;
 pub use intent::scroll::{ScrollPhase, ScrollSample, ScrollVerdict};
-pub use intent::touches::Touches;
 #[cfg(target_os = "ios")]
 pub use ios::{
     Done, Listener, OnWindow, PageAsks, PageFrame, PagePlace, Shell, Show, UikitParent,

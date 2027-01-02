@@ -33,6 +33,7 @@ pub(crate) struct Desk {
     pub(crate) woken: Cell<usize>,
     pub(crate) browsed: RefCell<Vec<String>>,
     pub(crate) mode: Cell<Option<&'static str>>,
+    pub(crate) painted: Cell<&'static str>,
     pub(crate) chord: Cell<Option<&'static str>>,
     pub(crate) state: Cell<Option<HostState>>,
     pub(crate) viewed: Cell<Option<&'static str>>,
@@ -58,6 +59,7 @@ impl Desk {
             woken: Cell::default(),
             browsed: RefCell::default(),
             mode: Cell::default(),
+            painted: Cell::new("website"),
             chord: Cell::default(),
             state: Cell::default(),
             viewed: Cell::default(),
@@ -271,7 +273,7 @@ impl Hosts for Desk {
         space: Option<&str>,
     ) -> SpaceTheme {
         let mut theme = SpaceTheme::default();
-        if space == Some("website") {
+        if space == Some(self.painted.get()) {
             theme.field_mut().place(Point::at_share([0.2, 0.2]));
         }
         theme
