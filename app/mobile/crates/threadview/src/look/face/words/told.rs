@@ -1,9 +1,9 @@
-use sheet::{RunningFont, RunningPart, RunningRow, RunningTile, RunningTone, Symbol};
+use sheet::{RunningFont, RunningPart, RunningRow, RunningTone};
 use sidebar::{Attention, Font, Titling};
-use slotview::{Badges, Tone};
-use ui::IconName;
+use slotview::Badges;
 
 use crate::look::face::Face;
+use crate::look::face::words::parts::{said, small, tile};
 use crate::look::turns::Turns;
 
 impl Face<'_> {
@@ -63,53 +63,13 @@ impl Face<'_> {
     }
 }
 
-fn tile((icon, tone): (IconName, Tone)) -> RunningTile {
-    RunningTile::Symbol {
-        name: Symbol::of(icon),
-        tone: told(tone),
-    }
-}
-
-fn said(
-    text: String,
-    tone: RunningTone,
-) -> RunningPart {
-    RunningPart {
-        text,
-        tone,
-        font: RunningFont::Text,
-    }
-}
-
-fn small(
-    text: String,
-    tone: Tone,
-) -> RunningPart {
-    RunningPart {
-        text,
-        tone: told(tone),
-        font: RunningFont::Mono,
-    }
-}
-
-fn told(tone: Tone) -> RunningTone {
-    match tone {
-        Tone::Neutral => RunningTone::Neutral,
-        Tone::Muted => RunningTone::Muted,
-        Tone::Positive => RunningTone::Positive,
-        Tone::Negative => RunningTone::Negative,
-        Tone::Warning => RunningTone::Waiting,
-        Tone::Accent => RunningTone::Accent,
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use std::time::Instant;
 
     use sidebar::Row;
-    use slotview::Badge;
-    use ui::{Motion, Rotation};
+    use slotview::{Badge, Tone};
+    use ui::{IconName, Motion, Rotation};
 
     use super::*;
     use crate::test_support::rows::{subtitle, thread, waiting, working};

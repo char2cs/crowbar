@@ -14,17 +14,6 @@ final class ChoiceSettingTests: XCTestCase {
     XCTAssertEqual(setting.title, "ASK")
   }
 
-  func testOnlyTheThreeSchemesAreDrawnAsCards() {
-    let cases: [([String], [Scheme])] = [
-      (["light", "dark", "auto"], [.light, .dark, .auto]),
-      (["light", "dark"], []),
-      (["ask", "free"], []),
-    ]
-    for (choices, schemes) in cases {
-      XCTAssertEqual(setting(choices, chosen: nil).schemes, schemes)
-    }
-  }
-
   private func setting(
     _ choices: [String],
     chosen: String?

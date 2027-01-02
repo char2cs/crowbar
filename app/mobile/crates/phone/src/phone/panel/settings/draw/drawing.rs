@@ -3,16 +3,14 @@ use std::collections::BTreeMap;
 use settings::State;
 use sheet::{Entry, Group, Row, Tone};
 
-use crate::phone::panel::settings::draw::piece;
+use crate::phone::panel::piece;
 use crate::phone::panel::settings::opened::deed::Deed;
 use crate::phone::panel::settings::opened::trouble::Trouble;
-use crate::phone::panel::settings::opening::Opening;
 use crate::phone::panel::settings::settings_source::SettingsSource;
 
 pub(in crate::phone::panel::settings) struct Drawing<'a> {
     pub(in crate::phone::panel::settings) state: &'a State,
     pub(in crate::phone::panel::settings) source: &'a SettingsSource,
-    pub(in crate::phone::panel::settings) opening: &'a Opening,
     pub(in crate::phone::panel::settings) trouble: Option<&'a Trouble>,
     pub(in crate::phone::panel::settings) offers: BTreeMap<String, (String, Deed)>,
 }

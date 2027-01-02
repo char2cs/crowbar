@@ -1,3 +1,4 @@
+mod busy;
 pub(crate) mod card;
 
 use std::rc::Rc;
@@ -7,10 +8,10 @@ use sidebar::{ProjectId, Row};
 
 use crate::look::face::Face;
 use crate::look::thing::Thing;
-use crate::look::tile::told::told;
+use crate::look::tile::told;
 use crate::look::turns::Turns;
-use crate::page::busy::{Busy, elsewhere};
 use crate::view::View;
+use crate::view::draw::running::busy::{Busy, elsewhere};
 
 const MOST: usize = 3;
 const SEARCH: &str = "Search working threads";

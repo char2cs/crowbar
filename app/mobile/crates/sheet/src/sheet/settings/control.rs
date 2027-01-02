@@ -47,15 +47,10 @@ pub enum Control {
     Readout {
         text: String,
     },
-    Mark {
-        label: String,
-        on: bool,
-    },
     Button {
         button: Button,
     },
     Open {
         id: String,
-        text: Option<String>,
     },
 }

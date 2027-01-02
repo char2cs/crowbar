@@ -1,3 +1,4 @@
+mod parts;
 mod told;
 
 use sidebar::{Activity, Attention, OperationPhase};

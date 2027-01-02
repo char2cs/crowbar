@@ -1,9 +1,6 @@
-use settings::{
-    ADD_HOST, DialogRequested, Effect, Key, LookChoice, RecordCommand, Review, Row, ShownReview,
-};
+use settings::{DialogRequested, Effect, RecordCommand, Review, Row, ShownReview};
 use sheet::Value;
 
-use crate::phone::panel::settings::draw::mode::mode_named;
 use crate::phone::panel::settings::opened::Opened;
 use crate::phone::panel::settings::opened::deed::Deed;
 use crate::phone::panel::settings::opened::place::Place;
@@ -32,10 +29,9 @@ impl Opened {
             Deed::Leave(event) => return Some(event),
             Deed::Go(place) => self.path.push(place),
             Deed::Back => self.path.truncate(self.path.len().saturating_sub(1)),
-            Deed::Rename(name, before) => self.renamed = Some((name, before)),
             deed => {
                 let effect = self.pressed(deed, source);
-                return self.run(effect, source);
+                self.run(effect, source);
             },
         }
         None
@@ -82,19 +78,19 @@ impl Opened {
         id: &str,
         value: &Value,
         source: &SettingsSource,
-    ) -> Option<SettingsEvent> {
-        let effect = match (self.touch(id)?, value) {
+    ) {
+        let Some(deed) = self.touch(id) else {
+            return;
+        };
+        let effect = match (deed, value) {
             (Deed::Row(row), value) => self.write(&row, value),
-            (Deed::Mode, Value::Choice { choice }) => {
-                let mode = mode_named(choice)?.name();
-                Some(Effect::Write(Key::new(LookChoice::MODE), mode.into()))
-            },
+            (Deed::EngineHost, Value::Choice { choice }) => self.state.choose_engine_host(choice),
             (Deed::Flag(name, flag), Value::Switch { on }) => {
                 Some(name.told(RecordCommand::SetFlag { flag, on: *on }))
             },
             _ => None,
         };
-        self.run(effect, source)
+        self.run(effect, source);
     }
 
     fn write(
@@ -133,17 +129,14 @@ impl Opened {
         &mut self,
         effect: Option<Effect>,
         source: &SettingsSource,
-    ) -> Option<SettingsEvent> {
-        let effect = effect?;
-        if matches!(&effect, Effect::Invoke(id) if id == ADD_HOST) {
-            return Some(SettingsEvent::AddHost);
+    ) {
+        let Some(effect) = effect else {
+            return;
+        };
+        match DialogRequested::of(&effect) {
+            Some(asked) => self.ask_for(asked, source),
+            None => self.perform(effect, source),
         }
-        if let Some(asked) = DialogRequested::of(&effect) {
-            self.ask_for(asked, source);
-            return None;
-        }
-        self.perform(effect, source);
-        None
     }
 
     pub(super) fn perform(
@@ -230,16 +223,5 @@ mod tests {
         assert_eq!(room.row("row:uiFontSize").tone, sheet::Tone::Error);
         room.set("row:iconTheme/value", Value::Switch { on: true });
         assert_eq!(room.row("row:uiFontSize").tone, sheet::Tone::Neutral);
-    }
-
-    #[test]
-    fn adding_a_host_closes_the_sheet() {
-        let mut room = Room::open(backend());
-        room.press("root:host/open");
-        let add = room.page().buttons.remove(0);
-        assert_eq!(add.title, "Add host");
-        assert_eq!(room.press(&add.id), Some(SettingsEvent::AddHost));
-        assert!(room.is_closed());
-        assert_eq!(room.backend.invoked(), Vec::<String>::new());
     }
 }

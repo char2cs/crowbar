@@ -53,14 +53,9 @@ impl PhoneView {
         if self.is_covered(cx) || self.is_carrying(cx) {
             return None;
         }
-        let scene = self.stage.read(cx).scene(window, cx);
-        let page = scene.page_at(at.x.into());
-        let row = match page? {
-            Page::Threads => self.threads.update(cx, |threads, _| threads.row_at(at)),
-            Page::Code => self.work.beside.code.read(cx).row_at(at, cx),
-            Page::Files => self.work.beside.files.read(cx).row_at(at, cx),
-            Page::Thread => None,
-        };
+        let row = self
+            .host_at(at, cx)
+            .or_else(|| self.page_row_at(at, window, cx));
         if row.is_some() {
             Fingertip::lift(cx);
         }
@@ -78,6 +73,21 @@ impl PhoneView {
         }
         self.threads
             .update(cx, |threads, _| threads.running_row(row, frame))
+    }
+
+    fn page_row_at(
+        &self,
+        at: Point<Pixels>,
+        window: &Window,
+        cx: &mut Context<'_, Self>,
+    ) -> Option<HeldRow> {
+        let scene = self.stage.read(cx).scene(window, cx);
+        match scene.page_at(at.x.into())? {
+            Page::Threads => self.threads.update(cx, |threads, _| threads.row_at(at)),
+            Page::Code => self.work.beside.code.read(cx).row_at(at, cx),
+            Page::Files => self.work.beside.files.read(cx).row_at(at, cx),
+            Page::Thread => None,
+        }
     }
 
     fn is_carrying(

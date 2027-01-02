@@ -1,8 +1,8 @@
 use std::rc::Rc;
 
 use settings::{
-    Client, EngineHost, ExtensionSpec, FakeBackend, Line, Record, Records, SettingKind,
-    SettingSpec, Snapshot, Tone, Values, schema_with_extensions,
+    Client, Confirm, EngineHost, ExtensionSpec, FakeBackend, Line, Record, RecordAction, Records,
+    SettingKind, SettingSpec, Snapshot, Tone, Values, schema_with_extensions,
 };
 use sheet::{Alert, Answer, Control, Page, Request, Row, Settings, Sheet, Value};
 
@@ -11,6 +11,8 @@ use crate::phone::panel::settings::settings_event::SettingsEvent;
 use crate::phone::panel::settings::settings_panel::SettingsPanel;
 use crate::phone::panel::settings::settings_source::SettingsSource;
 use crate::phone::shown::test_support::spoken::Spoken;
+
+const HOSTS: [(&str, &str); 2] = [("studio", "Studio"), ("box", "Build box")];
 
 pub(crate) struct Room {
     pub(crate) backend: FakeBackend,
@@ -23,15 +25,33 @@ pub(crate) fn values() -> Values {
 }
 
 pub(crate) fn backend_with(values: Values) -> FakeBackend {
-    let hosts = [("studio", "Studio"), ("box", "Build box")].map(|(id, name)| EngineHost {
-        id: id.into(),
-        name: name.into(),
-    });
     let fonts = ["CalSansUI", "Instrument Serif"].map(|name| settings::Choice::new(name, name));
     let snapshot = Snapshot::new(values)
-        .with_engine_hosts(hosts.into(), "studio")
+        .with_engine_hosts(HOSTS.map(engine_host).into(), "studio")
         .with_choices("fonts", fonts.into());
-    FakeBackend::new(snapshot).with_records("hosts", Records::Ready(vec![host(), other_host()]))
+    FakeBackend::new(snapshot).with_records("hosts", Records::Ready(vec![host()]))
+}
+
+fn engine_host((id, name): (&str, &str)) -> EngineHost {
+    EngineHost {
+        id: id.into(),
+        name: name.into(),
+    }
+}
+
+pub(crate) fn backend_of(hosts: &[&str]) -> FakeBackend {
+    let known = HOSTS.into_iter().filter(|(id, _)| hosts.contains(id));
+    let snapshot =
+        Snapshot::new(values()).with_engine_hosts(known.map(engine_host).collect(), "studio");
+    FakeBackend::new(snapshot)
+}
+
+pub(crate) fn with_a_session() -> FakeBackend {
+    let confirm = Confirm::new("Kill the agent?", "Its work stops.", "Kill");
+    let session = Record::new("chat", "Ship it")
+        .action(RecordAction::text("kill", "Kill").confirm(confirm))
+        .action(RecordAction::text("show", "Show"));
+    backend().with_records("sessions", Records::Ready(vec![session]))
 }
 
 pub(crate) fn backend() -> FakeBackend {
@@ -43,15 +63,6 @@ fn host() -> Record {
         .icon("cloud")
         .status(Tone::Success)
         .line(Line::plain("studio.local:3737").mono())
-}
-
-fn other_host() -> Record {
-    let confirm = settings::Confirm::new("Revoke Build box?", "It forgets us.", "Revoke");
-    let revoke = settings::RecordAction::text("revoke", "Revoke").confirm(confirm);
-    Record::new("box", "Build box")
-        .renamable()
-        .action(revoke)
-        .held(settings::RecordAction::text("reconnect", "Connect again"))
 }
 
 pub(crate) fn extensions() -> [ExtensionSpec; 3] {
@@ -107,7 +118,6 @@ impl Room {
         let mut panel = SettingsPanel::new(source, Rc::clone(&spoken) as _);
         panel.open(Opening {
             host: Some("studio".into()),
-            space: Some("Inventory".into()),
             client,
             page: None,
         });
@@ -174,13 +184,12 @@ impl Room {
     pub(crate) fn answer(
         &mut self,
         button: &str,
-        text: Option<&str>,
     ) -> Option<SettingsEvent> {
         let alert = self.alert().expect("a question").id;
         self.panel.hear(&Answer::PressButton {
             alert,
             button: button.into(),
-            text: text.map(str::to_owned),
+            text: None,
         })
     }
 
@@ -207,7 +216,6 @@ pub(crate) fn kind_of(control: &Control) -> &'static str {
         Control::Text { .. } => "text",
         Control::Texts { .. } => "texts",
         Control::Readout { .. } => "readout",
-        Control::Mark { .. } => "mark",
         Control::Button { .. } => "button",
         Control::Open { .. } => "open",
     }

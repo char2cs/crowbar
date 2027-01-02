@@ -8,7 +8,7 @@ import { start } from '../../moves/connect.mjs'
 import { openHosts, openThread } from '../../moves/walk.mjs'
 
 const LARGEST = 'accessibility-extra-extra-extra-large'
-const SHEET_ROW = id('root:host')
+const SHEET_ROW = id('root:terminal')
 const MUCH_DARKER = 60
 
 export default {

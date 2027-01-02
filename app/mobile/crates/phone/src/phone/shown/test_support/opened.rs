@@ -9,8 +9,8 @@ use gpui::{
     point, px, size,
 };
 use platform::KeyboardKind;
-use settings::{FakeBackend, Read as _, Write as _};
-use sheet::{Alert, Answer, Capsule, Color, GlassButton, Request, RunningPlace, Scheme};
+use settings::{FakeBackend, Read as _, Record, RecordCommand, Records, Write as _};
+use sheet::{Alert, Answer, Capsule, Color, GlassButton, HeldRow, Request, RunningPlace, Scheme};
 use sidebar::{Command, DemoShell, HostState, Sink as _};
 use stage::Page;
 use stageview::SafeArea;
@@ -499,17 +499,43 @@ impl Opened {
         self.settle();
     }
 
+    pub(crate) fn know_hosts(
+        &self,
+        hosts: Vec<Record>,
+    ) {
+        let hosts = Records::Ready(hosts);
+        let _known = self.settings.clone().with_records("hosts", hosts);
+    }
+
+    pub(crate) fn host_commands(&self) -> Vec<(String, String, RecordCommand)> {
+        self.settings.commands()
+    }
+
+    pub(crate) fn refuse_settings(&self) {
+        self.settings.refuse_writes();
+    }
+
+    pub(crate) fn held(
+        &mut self,
+        row: &str,
+    ) -> Option<HeldRow> {
+        let at = self.part(row).center();
+        let (x, y) = (f32::from(at.x), f32::from(at.y));
+        let asked = format!(r#"{{"kind":"findRow","at":{{"x":{x},"y":{y}}}}}"#);
+        match self.ear.asked(&asked) {
+            Some(Request::Row { row }) => row,
+            other => panic!("{row} is no answer: {other:?}"),
+        }
+    }
+
     pub(crate) fn pick(
         &mut self,
         row: &str,
         label: &str,
     ) {
-        let at = self.part(row).center();
-        let (x, y) = (f32::from(at.x), f32::from(at.y));
-        let asked = format!(r#"{{"kind":"findRow","at":{{"x":{x},"y":{y}}}}}"#);
-        let Some(Request::Row { row: Some(held) }) = self.ear.asked(&asked) else {
-            panic!("{row} has no menu");
-        };
+        let held = self
+            .held(row)
+            .unwrap_or_else(|| panic!("{row} has no menu"));
         assert_eq!(held.id, row);
         let mut entries = held.groups.iter().flat_map(|group| &group.entries);
         let entry = entries.find(|entry| entry.title == label).expect(label);
