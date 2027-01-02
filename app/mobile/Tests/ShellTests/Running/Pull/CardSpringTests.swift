@@ -24,7 +24,7 @@ final class CardSpringTests: XCTestCase {
     let part = UIView()
     view.addSubview(part)
     stage.view.addSubview(view)
-    let motion = CardSpring.run(on: view, push: 0, isStill: true) {
+    let motion = CardSpring.run(on: view, push: 0, isStill: { true }) {
       part.frame = CGRect(x: 0, y: 30, width: 10, height: 10)
     }
     XCTAssertNil(motion)
