@@ -9,8 +9,8 @@ use ideshell::tone_color;
 use sidebar::{Expansion, FileDrop, FileKind, FileRow, FileTreeView};
 use slotview::Badges;
 use ui::{
-    ClickTarget as _, Icon, IconName, MaterialTable, Palette, PartState, ReadPart, Readable as _,
-    Surface, Theme, text_size, touch_wash,
+    ClickTarget as _, FittedText, Icon, IconName, MaterialTable, Palette, PartState, ReadPart,
+    Readable as _, Surface, Theme, text_size, touch_wash,
 };
 
 use crate::files_page::framing::framing;
@@ -20,6 +20,7 @@ use crate::workspace::Workspace;
 use crate::workspace::file::offering::row_id;
 
 pub(super) const ROW_TEXT: f32 = 16.0;
+const ROW_LINE: f32 = 20.0;
 const BADGE: f32 = 12.0;
 const PICTURE: f32 = 20.0;
 const TURN: f32 = 12.0;
@@ -52,6 +53,8 @@ impl Drawing {
         let glyph = FileGlyph::of((self.view.icons, row.kind), &row.name, icons);
         let badges = Badges::new(&row.badges);
         let press = self.press(row);
+        let letters_of_a_row = (ROW_TEXT, ROW_LINE);
+        let name = FittedText::line(name_of(row), letters_of_a_row, (height, theme.ui_scale()));
         let target = self.target.as_ref();
         let is_target = target.is_some_and(|target| target.marks(&row.path));
         div()
@@ -76,7 +79,7 @@ impl Drawing {
             .child(framing((&row.path, row.kind), &self.frames))
             .child(turn(row.kind, &palette))
             .child(of_file(glyph, px(PICTURE), palette.muted_foreground()))
-            .child(div().min_w_0().truncate().child(name_of(row)))
+            .child(name)
             .child(letters(&badges, window, cx))
             .readable(told_of(row, id))
             .on_click(press)
@@ -283,5 +286,22 @@ mod tests {
         let part = screen.part("file locked");
         assert_eq!(part.value.as_deref(), Some("Can't be read"));
         assert_eq!(part.states, [PartState::Disabled]);
+    }
+
+    #[gpui::test]
+    fn a_long_name_is_fitted_into_its_row_at_every_accessibility_size(cx: &mut TestAppContext) {
+        const NAME: &str = "round_prices_to_cents.rs";
+        let row = file(NAME, FileKind::File);
+        let mut screen = Screen::with_files(cx, vec![row]);
+        screen.turn_to_files();
+        for size in [28.0, 33.0, 40.0, 47.0, 53.0] {
+            screen.scale_text(size / 17.0);
+            let row = screen.frame_of(&format!("file {NAME}"));
+            let name = screen.cx.debug_bounds("fitted round_prices_to_cents.rs");
+            let name = name.expect("the name");
+            let (right, bottom) = (f32::from(name.right()), f32::from(name.bottom()));
+            assert!(right <= row.x + row.width, "{size}: {name:?}");
+            assert!(bottom <= row.y + row.height, "{size}: {name:?}");
+        }
     }
 }

@@ -3,6 +3,7 @@ import { fits } from '../../driver/fits.mjs'
 import { id, row, words } from '../../driver/target.mjs'
 import { assert, until } from '../../../lib/wait.mjs'
 import { chosenSpace, start } from '../../moves/connect.mjs'
+import { tapTheStatusBar } from '../../moves/status-bar.mjs'
 import { openThread } from '../../moves/walk.mjs'
 
 const [STUDIO, GARDEN] = SPACES
@@ -11,9 +12,6 @@ const LINES = 120
 const NEXT_QUESTION = 'What is every boat called?'
 const LAST = 'Every boat has its name.'
 const PULLS = 2
-const ACROSS = 0.2
-const FROM_THE_TOP = 20
-const A_TAP = 0.06
 
 export default {
   name: 'status-bar',
@@ -54,10 +52,4 @@ async function isSeen(phone, target) {
   const { area, parts } = await phone.list()
   const isInside = (part) => part.area.y >= area.y && part.area.y < area.y + area.height
   return parts.some((part) => fits(target, part) && isInside(part))
-}
-
-async function tapTheStatusBar(phone) {
-  const { area } = await phone.list()
-  const point = { x: area.x + area.width * ACROSS, y: area.y + FROM_THE_TOP, lies: A_TAP }
-  await phone.move([{ speed: 1, points: [point] }])
 }

@@ -52,11 +52,12 @@ impl Theme {
         &self,
         surface: Surface,
     ) -> Palette {
-        match surface {
+        let worn = match surface {
             Surface::Window => self.window_palette(),
             Surface::Chrome => self.chrome_palette(),
             Surface::Ground => self.ground_palette(),
-        }
+        };
+        self.contrast.of(&worn)
     }
 
     fn ground_palette(&self) -> Palette {

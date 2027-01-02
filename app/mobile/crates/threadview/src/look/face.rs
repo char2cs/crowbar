@@ -1,9 +1,9 @@
-mod fit;
-mod fitting;
+mod detail;
+pub(crate) mod fit;
 mod height;
+pub(crate) mod label;
+mod marks;
 mod measure;
-pub(crate) mod seat;
-mod seating;
 mod words;
 
 use gpui::{
@@ -11,13 +11,12 @@ use gpui::{
     prelude::FluentBuilder as _,
 };
 use sidebar::{Activity, Attention, Font, Row, Titling};
-use slotview::{Badges, Segment};
-use ui::{FlickerSpinner, Icon, IconName};
+use ui::{Icon, IconName};
 
 use crate::look::Look;
-use crate::look::face::fit::{Fit, stacked};
-use crate::look::face::seat::Seat;
-use crate::look::face::seating::Seating;
+use crate::look::face::fit::Fit;
+use crate::look::face::fit::seat::Seat;
+use crate::look::face::fit::seating::Seating;
 use crate::look::tile::tile;
 use crate::page::tally::Tally;
 
@@ -55,37 +54,21 @@ impl<'a> Face<'a> {
         end: Option<AnyElement>,
     ) -> Vec<AnyElement> {
         let fit = self.fit(look, seat);
-        let name = self.name(look, &fit);
-        let others = self.badges(look).into_iter();
-        let others = others.chain(self.spinner(look)).chain(end);
-        let glyph = self.glyph(look);
-        let text = div().flex_1().min_w_0();
+        let words = div().flex_1().min_w_0().child(self.name(look, &fit));
+        let detail = self.detail(look, fit.words);
+        let (glyph, marks) = (self.glyph(look).into_iter(), self.marks(look, end));
         if fit.seating == Seating::Beside {
-            let text = text.child(name).children(self.detail(look));
-            let text = text.into_any_element();
-            return glyph.into_iter().chain([text]).chain(others).collect();
+            let words = words.children(detail).into_any_element();
+            return glyph.chain([words]).chain(marks).collect();
         }
-        let detail = text.children(self.detail(look)).into_any_element();
-        let below = [detail].into_iter().chain(others);
-        let height = look.points(self.below(look, &fit));
-        let name = name.into_any_element();
+        let below = self.below(look, seat, &fit);
         if fit.seating == Seating::Alone {
-            return vec![stacked(name, glyph.into_iter().chain(below), height)];
+            let marks = glyph.chain(marks).collect();
+            let words = words.children(below.drawn(look, detail, marks));
+            return vec![words.into_any_element()];
         }
-        let text = stacked(name, below, height);
-        glyph.into_iter().chain([text]).collect()
-    }
-
-    fn spinner(
-        &self,
-        look: &Look,
-    ) -> Option<AnyElement> {
-        self.turns().then(|| {
-            FlickerSpinner::new(format!("spin-{}", self.row.id.as_str()))
-                .pattern(self.dots())
-                .size(look.picture(SPINNER))
-                .into_any_element()
-        })
+        let words = words.children(below.drawn(look, detail, marks));
+        glyph.chain([words.into_any_element()]).collect()
     }
 
     pub(crate) fn tallied(
@@ -143,60 +126,6 @@ impl<'a> Face<'a> {
             .when(self.row.titling == Titling::Provisional, Styled::italic)
             .child(self.row.shown_label().to_owned())
     }
-
-    fn detail(
-        &self,
-        look: &Look,
-    ) -> Option<Div> {
-        let id = self.row.id.as_str().to_owned();
-        let line = div()
-            .debug_selector(move || format!("detail {id}"))
-            .text_size(Look::size(DETAIL))
-            .line_height(look.points(DETAIL_LINE))
-            .text_color(look.quiet());
-        if let Some(sentence) = self.sentence() {
-            return Some(said(line, look).child(sentence));
-        }
-        let line = line
-            .flex()
-            .gap(look.points(GAP))
-            .overflow_hidden()
-            .whitespace_nowrap();
-        let subtitle = &self.row.subtitle;
-        if self.place.is_none() && subtitle.is_empty() {
-            return None;
-        }
-        let line = line
-            .text_size(Look::size(MONO_DETAIL))
-            .font_family(look.mono);
-        let place = self
-            .place
-            .map(|place| div().truncate().child(place.to_owned()));
-        let drawn = |at| parts(subtitle.line(at).unwrap_or_default(), look);
-        let height = look.points(DETAIL_LINE);
-        let turning = look.turns.drawn(subtitle, height, drawn);
-        Some(line.children(place).child(turning))
-    }
-
-    fn badges(
-        &self,
-        look: &Look,
-    ) -> Vec<AnyElement> {
-        let badges = Badges::new(&self.row.badges);
-        let texts = badges
-            .trailing()
-            .filter_map(|badge| Some((badge.text.clone()?, badge.tone)));
-        let drawn = texts.map(|(text, tone)| {
-            div()
-                .flex_none()
-                .font_family(look.mono)
-                .text_size(Look::size(MONO_DETAIL))
-                .text_color(look.tone(tone))
-                .child(text)
-                .into_any_element()
-        });
-        drawn.collect()
-    }
 }
 
 fn clipped(
@@ -206,29 +135,7 @@ fn clipped(
     if !look.is_huge() {
         return name.truncate();
     }
-    name.overflow_hidden().text_ellipsis().line_clamp(2)
-}
-
-fn said(
-    line: Div,
-    look: &Look,
-) -> Div {
-    if !look.is_huge() {
-        return line.flex().overflow_hidden().whitespace_nowrap();
-    }
-    line.overflow_hidden().text_ellipsis().line_clamp(2)
-}
-
-fn parts(
-    segments: &[Segment],
-    look: &Look,
-) -> Div {
-    let parts = segments.iter().map(|part| {
-        div()
-            .text_color(look.tone(part.tone))
-            .child(part.text.clone())
-    });
-    div().flex().gap(look.points(GAP)).children(parts)
+    name
 }
 
 #[cfg(test)]

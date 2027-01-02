@@ -5,8 +5,8 @@ import XCTest
 
 final class RunningMotionTests: XCTestCase {
   @MainActor
-  func testItIsAFadeExactlyWhenThePersonAskedForReducedMotion() {
-    let reduced = UIAccessibility.isReduceMotionEnabled
-    XCTAssertEqual(RunningMotion.chosen(), reduced ? .fade : .spring)
+  func testThePersonsSettingChoosesTheMotion() {
+    let motions: [Bool: RunningMotion] = [true: .fade, false: .spring]
+    XCTAssertEqual(RunningMotion.chosen(), motions[UIAccessibility.isReduceMotionEnabled])
   }
 }

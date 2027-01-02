@@ -137,14 +137,14 @@ impl Rowset {
                     intent,
                 },
                 _,
-            ) => self.press(id, (label, *icon), intent),
+            ) => self.press(at, (id, label, *icon), intent),
             (Line::Loading, _) => self.loading(at),
-            (Line::Heading { .. }, Some(row)) => self.heading(row),
+            (Line::Heading { .. }, Some(row)) => self.heading(row, at),
             (Line::Folder { indent, tally, .. }, Some(row)) => {
                 self.folder(row, (*indent, at), *tally)
             },
             (Line::Thread { indent, .. }, Some(row)) => self.thread(row, *indent, at),
-            (Line::Gone { indent, .. }, Some(row)) => self.gone(row, *indent),
+            (Line::Gone { indent, .. }, Some(row)) => self.gone(row, *indent, at),
             _ => nothing(),
         }
     }
