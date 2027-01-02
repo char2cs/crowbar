@@ -32,19 +32,9 @@ impl Theme {
         self.palette(Surface::Window).foreground()
     }
 
-    pub fn page_color(&self) -> Hsla {
-        if self.vibrancy != Vibrancy::Veiled {
-            return self.palette(Surface::Window).pane_background();
-        }
+    pub fn ground_color(&self) -> Hsla {
         let space = self.palette(Surface::Chrome).sidebar_solid();
-        space.blend(self.palette(Surface::Window).pane_chrome_bg())
-    }
-
-    pub fn behind_code(&self) -> Hsla {
-        if self.vibrancy == Vibrancy::Veiled {
-            return CLEAR.into();
-        }
-        self.palette(Surface::Window).pane_background()
+        space.blend(self.palette(Surface::Ground).pane_chrome_bg())
     }
 
     pub fn palette(
@@ -72,15 +62,26 @@ impl Theme {
     fn ground_palette(&self) -> Palette {
         let ink = self.tint.and_then(SpaceTint::ink);
         if ink.is_none() || self.vibrancy == Vibrancy::Veiled {
-            return self.window_palette();
+            return self.pane_palette(self.vibrancy);
         }
         self.chrome_palette()
     }
 
     fn window_palette(&self) -> Palette {
+        let vibrancy = match self.vibrancy {
+            Vibrancy::Veiled => Vibrancy::None,
+            seen => seen,
+        };
+        self.pane_palette(vibrancy)
+    }
+
+    fn pane_palette(
+        &self,
+        vibrancy: Vibrancy,
+    ) -> Palette {
         let base = Palette::base(self.appearance());
         self.tint.map_or(base, |tint| {
-            let seen = tint.on_window(&base, (self.vibrancy, self.appearance()));
+            let seen = tint.on_window(&base, (vibrancy, self.appearance()));
             tint.accented(&seen, self.appearance())
         })
     }
@@ -96,7 +97,7 @@ impl Theme {
     }
 
     fn chrome_palette(&self) -> Palette {
-        let window = self.window_palette();
+        let window = self.pane_palette(self.vibrancy);
         let base = Palette::base(self.tint.map_or(self.appearance(), SpaceTint::chrome));
         let ink = self.tint.and_then(SpaceTint::ink);
         let ink = ink.unwrap_or(base.foreground);
@@ -343,10 +344,30 @@ mod tests {
             (light().with_tint(plain), Surface::Window),
             (tinted(), Surface::Chrome),
             (dark_chrome(), Surface::Chrome),
-            (tinted().with_vibrancy(Vibrancy::Veiled), Surface::Window),
         ];
         for (theme, alike) in cases {
             assert_eq!(theme.palette(Surface::Ground), theme.palette(alike));
+        }
+    }
+
+    #[test]
+    fn a_veil_lies_on_the_ground_and_the_window_has_the_desktop_s_colors() {
+        for appearance in [Appearance::Light, Appearance::Dark] {
+            let mode = match appearance {
+                Appearance::Light => ThemeMode::Light,
+                Appearance::Dark => ThemeMode::Dark,
+            };
+            let solid = hex(0x2233_44ff);
+            let desktop = light()
+                .with_mode(mode)
+                .with_tint(tint(appearance).with_solid(solid));
+            let phone = desktop.with_vibrancy(Vibrancy::Veiled);
+            let window = phone.palette(Surface::Window);
+            assert_eq!(window, desktop.palette(Surface::Window), "{mode:?}");
+            let ground = phone.palette(Surface::Ground);
+            assert!((ground.pane_chrome_bg().a - 0.75).abs() < 0.001, "{mode:?}");
+            let through = Hsla::from(solid).blend(ground.pane_chrome_bg());
+            assert_eq!(phone.ground_color(), through, "{mode:?}");
         }
     }
 

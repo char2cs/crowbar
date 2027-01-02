@@ -181,7 +181,7 @@ mod tests {
         let light = Theme::default().with_mode(ui::ThemeMode::Light);
         let installed = light.with_vibrancy(Vibrancy::Veiled);
         let worn = installed.with_tint(solved(theme, conditions_of(&installed)));
-        worn.palette(Surface::Window).pane_chrome_bg().a
+        worn.palette(Surface::Ground).pane_chrome_bg().a
     }
 
     #[test]

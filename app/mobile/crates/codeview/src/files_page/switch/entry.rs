@@ -29,7 +29,8 @@ impl Entry {
         cx: &Context<'_, FilesPage>,
     ) -> AnyElement {
         let theme = Theme::of(window, cx);
-        let wash = theme.palette(Surface::Ground).accent();
+        let palette = theme.palette(Surface::Ground);
+        let (wash, ink) = (palette.accent(), palette.foreground());
         let Self {
             section,
             id,
@@ -37,11 +38,10 @@ impl Entry {
             icons,
         } = self;
         let (plain, filled) = icons;
-        let (icon, ground) = match pose {
-            Pose::On => (filled, Surface::Window),
-            Pose::Off => (plain, Surface::Ground),
+        let icon = match pose {
+            Pose::On => filled,
+            Pose::Off => plain,
         };
-        let ink = theme.palette(ground).foreground();
         let chosen = (pose == Pose::On).then_some(PartState::Selected);
         div()
             .id(id.clone())

@@ -1,6 +1,6 @@
 use gpui::Hsla;
 use protocol::ThemeTokens;
-use ui::{Appearance, Surface, Theme};
+use ui::{Appearance, Palette, Surface, Theme};
 
 const THEME_TYPE: &str = "theme-type";
 const RADIUS: &str = "radius";
@@ -35,12 +35,24 @@ fn css_of(color: Hsla) -> String {
 
 pub fn tokens_of(theme: Theme) -> protocol::Result<ThemeTokens> {
     let window = theme.palette(Surface::Window);
+    tokens(theme, (window, window.pane_background()))
+}
+
+pub fn ground_tokens_of(theme: Theme) -> protocol::Result<ThemeTokens> {
+    let ground = theme.palette(Surface::Ground);
+    tokens(theme, (ground, theme.ground_color()))
+}
+
+fn tokens(
+    theme: Theme,
+    (window, page): (Palette, Hsla),
+) -> protocol::Result<ThemeTokens> {
     let colours = [
         ("primary", window.primary()),
         ("primary-foreground", window.primary_foreground()),
         ("secondary-foreground", window.secondary_foreground()),
         ("pane-background", window.pane_chrome_bg()),
-        ("surface", theme.page_color()),
+        ("surface", page),
         ("raised", window.card()),
         ("border", window.border()),
         ("positive", window.success()),
@@ -170,58 +182,31 @@ mod tests {
         );
     }
 
-    type Solid = (ThemeMode, ui::Vibrancy, f32, [&'static str; 2]);
-    const SOLID: [Solid; 6] = [
-        (
-            ThemeMode::Light,
-            ui::Vibrancy::None,
-            0.6,
-            ["#fcfcfa", "#ffffff"],
-        ),
-        (
-            ThemeMode::Light,
-            ui::Vibrancy::Translucent,
-            0.6,
-            ["#fcfcfa", "#ffffff"],
-        ),
-        (
-            ThemeMode::Light,
-            ui::Vibrancy::Veiled,
-            1.0,
-            ["#fcfcfa", "#ffffff"],
-        ),
-        (
-            ThemeMode::Dark,
-            ui::Vibrancy::Veiled,
-            1.0,
-            ["#1c1c1a", "#262624"],
-        ),
-        (
-            ThemeMode::Light,
-            ui::Vibrancy::Veiled,
-            0.6,
-            ["#acc0d3", "#e6ecf2"],
-        ),
-        (
-            ThemeMode::Dark,
-            ui::Vibrancy::Veiled,
-            0.6,
-            ["#253a4d", "#324557"],
-        ),
+    type Solid = (ThemeMode, f32, [&'static str; 2]);
+    const SOLID: [Solid; 4] = [
+        (ThemeMode::Light, 1.0, ["#fcfcfa", "#ffffff"]),
+        (ThemeMode::Dark, 1.0, ["#1c1c1a", "#262624"]),
+        (ThemeMode::Light, 0.6, ["#acc0d3", "#e6ecf2"]),
+        (ThemeMode::Dark, 0.6, ["#253a4d", "#324557"]),
     ];
 
+    fn solids(tokens: &ThemeTokens) -> [Option<&str>; 2] {
+        ["surface", "raised"].map(|name| tokens.get(name))
+    }
+
     #[test]
-    fn what_is_solid_has_the_color_of_the_space_only_under_a_veil() {
-        for (mode, vibrancy, alpha, want) in SOLID {
-            let ground = gpui::rgb(0x0033_6699);
-            let tint = ui::SpaceTint::of(ground, Appearance::Light);
-            let theme = Theme::default()
-                .with_mode(mode)
-                .with_vibrancy(vibrancy)
-                .with_tint(tint.with_solid(ground).with_pane_alpha(alpha));
-            let tokens = tokens_of(theme).unwrap();
-            let found = ["surface", "raised"].map(|name| tokens.get(name));
-            assert_eq!(found, want.map(Some), "{mode:?} {vibrancy:?} {alpha}");
+    fn what_is_solid_has_the_color_of_the_space_only_on_the_ground_under_a_veil() {
+        for (mode, alpha, want) in SOLID {
+            let blue = gpui::rgb(0x0033_6699);
+            let tint = ui::SpaceTint::of(blue, Appearance::Light).with_solid(blue);
+            let plain = Theme::default().with_mode(mode);
+            let desktop = plain.with_tint(tint.with_pane_alpha(alpha));
+            let phone = desktop.with_vibrancy(ui::Vibrancy::Veiled);
+            let ground = ground_tokens_of(phone).unwrap();
+            assert_eq!(solids(&ground), want.map(Some), "{mode:?} {alpha}");
+            let tab = tokens_of(phone).unwrap();
+            assert_eq!(tab, tokens_of(desktop).unwrap(), "{mode:?} {alpha}");
+            assert_eq!(solids(&tab), solids(&tokens_of(plain).unwrap()));
         }
     }
 }

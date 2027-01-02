@@ -137,7 +137,7 @@ mod tests {
         let scale = screen.cx.update(|window, _| window.scale_factor());
         let quads = screen.cx.update(|window, _| window.painted_quads());
         let card = |window: &mut gpui::Window, cx: &mut gpui::App| {
-            Theme::of(window, cx).palette(Surface::Window).card()
+            Theme::of(window, cx).palette(Surface::Ground).card()
         };
         let card = screen.cx.update(card);
         let is_card = |fill: gpui::Hsla| gpui::Hsla { a: 1.0, ..fill } == card;

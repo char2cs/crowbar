@@ -61,7 +61,7 @@ impl StageView {
         conditions: Conditions,
         cx: &mut Context<'_, Self>,
     ) {
-        let slots = self.slots.values().map(|slot| &slot.ground);
+        let slots = self.slots.values().filter_map(|slot| slot.ground.as_ref());
         for ground in slots.chain([&self.ground]) {
             ground.update(cx, |ground, cx| match &self.blend {
                 Some((ends, come)) => ground.blend(ends, (*come, conditions), cx),
@@ -84,7 +84,7 @@ impl StageView {
         cx: &mut Context<'_, Self>,
     ) -> &mut Filled {
         let look = (&self.theme, backdrop::conditions_of(&Theme::app(cx)));
-        let make = || Filled::empty(look, cx);
+        let make = || Filled::empty(page, look, cx);
         self.slots.entry(page).or_insert_with(make)
     }
 }
@@ -193,6 +193,18 @@ mod tests {
                 .nth(1)
                 .is_some_and(|ground| ground.s > 0.01);
             assert!(solid || is_image, "{case}");
+        }
+    }
+
+    #[gpui::test]
+    fn the_code_has_the_desktop_s_ground_in_every_space(cx: &mut TestAppContext) {
+        let mut opened = open(cx, (Page::Code, px(402.0)));
+        let modes = [ThemeMode::Light, ThemeMode::Dark].into_iter();
+        for (mode, count) in modes.flat_map(|mode| [1, 3].map(|count| (mode, count))) {
+            let (grounds, _) = worn(&mut opened, (mode, &colored(count, 0.8)));
+            let plain = Theme::default().with_mode(mode).palette(Surface::Window);
+            let found = grounds.last();
+            assert_eq!(found, Some(&plain.pane_background()), "{mode:?} {count}");
         }
     }
 
