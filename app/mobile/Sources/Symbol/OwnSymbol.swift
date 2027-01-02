@@ -3,6 +3,7 @@ enum OwnSymbol: String, CaseIterable {
   case caretLeft = "CaretLeft"
   case caretRight = "CaretRight"
   case check = "Check"
+  case clock = "Clock"
   case cross = "X"
   case halfCircle = "CircleHalfFill"
   case minus = "Minus"
