@@ -47,7 +47,7 @@ export function recordInputTape(
 }
 
 function valueOf(event: Event): string {
-  return (event.currentTarget as HTMLTextAreaElement).value
+  return (event.target as HTMLTextAreaElement).value
 }
 
 function onKey(event: Event): void {
@@ -85,10 +85,10 @@ const LISTENERS = [
   { types: COMPOSITION_TYPES, listener: onComposition },
 ]
 
-export function observeInputEvents(textarea: HTMLTextAreaElement): () => void {
+export function observeInputEvents(watched: HTMLElement): () => void {
   const toggle = (method: 'addEventListener' | 'removeEventListener') =>
     LISTENERS.forEach(({ types, listener }) =>
-      types.forEach((type) => textarea[method](type, listener, true)),
+      types.forEach((type) => watched[method](type, listener, true)),
     )
   toggle('addEventListener')
   return () => toggle('removeEventListener')

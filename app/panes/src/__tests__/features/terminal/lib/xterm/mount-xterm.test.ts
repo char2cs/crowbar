@@ -10,7 +10,11 @@ function mount() {
   const mounted = mountXterm(
     container,
     {},
-    { write, links: { getRoot: () => '/repo', openFile: vi.fn(), onUrl: vi.fn() } },
+    {
+      write,
+      control: { isHeld: () => false, release: vi.fn() },
+      links: { getRoot: () => '/repo', openFile: vi.fn(), onUrl: vi.fn() },
+    },
   )
   return { container, write, mounted }
 }

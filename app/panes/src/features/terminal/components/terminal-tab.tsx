@@ -67,7 +67,13 @@ export function TerminalTab({
         initialCommand={initialCommand}
         workingDirectory={workingDirectory}
       />
-      {touch && <TerminalKeyBar onSend={(bytes) => terminal.current?.send(bytes)} />}
+      {touch && (
+        <TerminalKeyBar
+          sessionId={sessionId}
+          className="pb-[calc(env(safe-area-inset-bottom)+0.375rem)]"
+          onSend={(bytes) => terminal.current?.send(bytes)}
+        />
+      )}
     </div>
   )
 }

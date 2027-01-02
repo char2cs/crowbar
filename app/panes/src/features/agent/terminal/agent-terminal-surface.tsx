@@ -69,7 +69,10 @@ function AttachedTerminal(props: AgentTerminalSurfaceProps) {
         ref={terminalRef}
       />
       {touch && interactive && (
-        <TerminalKeyBar onSend={(bytes) => terminalRef?.current?.send(bytes)} />
+        <TerminalKeyBar
+          sessionId={attachment.sessionId}
+          onSend={(bytes) => terminalRef?.current?.send(bytes)}
+        />
       )}
     </>
   )

@@ -1,123 +1,86 @@
-import { useState, type FormEvent, type KeyboardEvent } from 'react'
-import {
-  ArrowDownIcon,
-  ArrowLeftIcon,
-  ArrowRightIcon,
-  ArrowUpIcon,
-  PaperPlaneRightIcon,
-} from '@phosphor-icons/react'
-import { Button } from '@/components/ui/button/button'
-import { Input } from '@/components/ui/input/input'
-import { ctrlChord, resolveLineKey } from '../lib/input/terminal-line-keys'
-
-const KEYS = [
-  { label: 'Esc', name: 'Escape', bytes: '\x1b' },
-  { label: 'Tab', name: 'Tab', bytes: '\t' },
-] as const
+import { useEffect, type MouseEvent, type ReactNode } from 'react'
+import { ArrowDownIcon, ArrowLeftIcon, ArrowRightIcon, ArrowUpIcon } from '@phosphor-icons/react'
+import { cn } from '@/lib/styling/class-names'
+import { useControlKeyStore } from '../stores/control-key-store'
 
 const ARROWS = [
-  { Icon: ArrowLeftIcon, name: 'Arrow left', bytes: '\x1b[D' },
-  { Icon: ArrowUpIcon, name: 'Arrow up', bytes: '\x1b[A' },
-  { Icon: ArrowDownIcon, name: 'Arrow down', bytes: '\x1b[B' },
-  { Icon: ArrowRightIcon, name: 'Arrow right', bytes: '\x1b[C' },
+  { Icon: ArrowUpIcon, name: 'Arrow up', letter: 'A' },
+  { Icon: ArrowDownIcon, name: 'Arrow down', letter: 'B' },
+  { Icon: ArrowLeftIcon, name: 'Arrow left', letter: 'D' },
+  { Icon: ArrowRightIcon, name: 'Arrow right', letter: 'C' },
 ] as const
 
-interface KeyRowProps {
-  ctrl: boolean
-  onToggleCtrl: () => void
-  onSend: (bytes: string) => void
+const KEY_SHAPE =
+  'flex h-11 min-w-0 items-center justify-center rounded-[10px] font-mono text-[calc(13px*min(var(--app-ui-scale,1),1.25))]'
+const ARROW_PX = 16
+const CTRL_MODIFIER = '1;5'
+
+interface KeyProps {
+  name: string
+  held?: boolean
+  onPress: () => void
+  children: ReactNode
 }
 
-function KeyRow({ ctrl, onToggleCtrl, onSend }: KeyRowProps) {
+function Key({ name, held, onPress, children }: KeyProps) {
+  const ground = held ? 'bg-primary text-primary-foreground' : 'bg-muted text-foreground'
   return (
-    <div className="flex items-center gap-1 overflow-x-auto pointer-coarse:-my-2 pointer-coarse:gap-4 pointer-coarse:py-2">
-      {KEYS.map(({ label, name, bytes }) => (
-        <Button
-          key={name}
-          variant="outline"
-          size="sm"
-          aria-label={name}
-          onClick={() => onSend(bytes)}
-        >
-          {label}
-        </Button>
-      ))}
-      <Button
-        variant={ctrl ? 'default' : 'outline'}
-        size="sm"
-        aria-label="Control"
-        aria-pressed={ctrl}
-        onClick={onToggleCtrl}
-      >
-        Ctrl
-      </Button>
-      {ARROWS.map(({ Icon, name, bytes }) => (
-        <Button
-          key={name}
-          variant="outline"
-          size="icon-sm"
-          aria-label={name}
-          onClick={() => onSend(bytes)}
-        >
-          <Icon />
-        </Button>
-      ))}
-    </div>
+    <button
+      type="button"
+      aria-label={name}
+      aria-pressed={held}
+      className={cn(KEY_SHAPE, ground, 'active:opacity-70')}
+      onClick={onPress}
+    >
+      {children}
+    </button>
   )
 }
 
-function useTypedLine(onSend: (bytes: string) => void) {
-  const [line, setLine] = useState('')
-  const [ctrl, setCtrl] = useState(false)
+const keepFocus = (event: MouseEvent) => event.preventDefault()
 
-  function sendWhole(bytes: string) {
-    setLine('')
+interface TerminalKeyBarProps {
+  sessionId: string
+  onSend: (bytes: string) => void
+  className?: string
+}
+
+export function TerminalKeyBar({ sessionId, onSend, className }: TerminalKeyBarProps) {
+  const held = useControlKeyStore((state) => state.heldFor === sessionId)
+  const toggle = useControlKeyStore((state) => state.toggle)
+  const release = useControlKeyStore((state) => state.release)
+  useEffect(() => () => release(sessionId), [release, sessionId])
+
+  function send(bytes: string) {
+    release(sessionId)
     onSend(bytes)
   }
 
-  function change(next: string) {
-    const chord = ctrl ? ctrlChord(next.slice(-1)) : null
-    if (chord === null) return setLine(next)
-    setCtrl(false)
-    sendWhole(chord)
-  }
-
-  function press(event: KeyboardEvent) {
-    const bytes = resolveLineKey(event.nativeEvent, line)
-    if (bytes === null) return
-    event.preventDefault()
-    sendWhole(bytes)
-  }
-
-  function submit(event: FormEvent) {
-    event.preventDefault()
-    sendWhole(`${line}\r`)
-  }
-
-  return { line, ctrl, toggleCtrl: () => setCtrl((on) => !on), change, press, submit }
-}
-
-export function TerminalKeyBar({ onSend }: { onSend: (bytes: string) => void }) {
-  const typed = useTypedLine(onSend)
-
   return (
-    <div className="flex shrink-0 flex-col gap-2 border-t bg-background px-2 pt-2 pb-[calc(env(safe-area-inset-bottom)+0.5rem)]">
-      <KeyRow ctrl={typed.ctrl} onToggleCtrl={typed.toggleCtrl} onSend={onSend} />
-      <form className="flex items-center gap-2" onSubmit={typed.submit}>
-        <Input
-          aria-label="Terminal input"
-          value={typed.line}
-          onChange={(e) => typed.change(e.target.value)}
-          onKeyDown={typed.press}
-          autoCapitalize="off"
-          autoCorrect="off"
-          spellCheck={false}
-          className="font-mono"
-        />
-        <Button type="submit" size="icon" aria-label="Send line">
-          <PaperPlaneRightIcon />
-        </Button>
-      </form>
+    <div
+      role="toolbar"
+      aria-label="Terminal keys"
+      onMouseDown={keepFocus}
+      className={cn('grid shrink-0 grid-cols-7 gap-1.5 px-3 py-1.5', className)}
+    >
+      <Key name="Escape" onPress={() => send('\x1b')}>
+        esc
+      </Key>
+      <Key name="Tab" onPress={() => send('\t')}>
+        tab
+      </Key>
+      <Key name="Control" held={held} onPress={() => toggle(sessionId)}>
+        ctrl
+      </Key>
+      {ARROWS.map(({ Icon, name, letter }) => (
+        <Key
+          key={name}
+          name={name}
+          onPress={() => send(`\x1b[${held ? CTRL_MODIFIER : ''}${letter}`)}
+        >
+          <Icon size={ARROW_PX} />
+        </Key>
+      ))}
     </div>
   )
 }
