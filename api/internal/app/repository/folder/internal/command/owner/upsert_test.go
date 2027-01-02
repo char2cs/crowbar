@@ -239,3 +239,54 @@ func TestOwnerUpsert_AnUpsertOfTheSameKeyDrawsADetachedFolderAgain(t *testing.T)
 	stored, _ := TreeOf(t, got).Folder(WorktreeID)
 	assert.False(t, stored.Detached)
 }
+
+func TestRegression_AWorktreeWrittenForAThreadTakesItsPlace(t *testing.T) {
+	git := ExtensionOwner(t, "git")
+	current := Seeded(t, OwnedFolder(t, "repo", NoParent, git, "repo:first"), OwnedFolder(t, "last", "repo", git, "wt:last"))
+	placed, err := TreeOf(t, current).InsertThread("talk", folder.Placement{Folder: "repo"}, 0)
+	require.NoError(t, err)
+	placed, err = placed.InsertThread("git", folder.Placement{Folder: "repo", ParentThread: "talk"}, 0)
+	require.NoError(t, err)
+	current = current.WithTree(placed)
+	tests := []struct {
+		name  string
+		owns  domainthread.ID
+		level string
+		want  []string
+	}{
+		{"among the rows of the branch", "talk", "repo", []string{WorktreeID, "last"}},
+		{"under its parent thread", "git", "talk", []string{WorktreeID}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got := Settle(t, upsertFor(t, "repo", tc.owns), &current)
+
+			assert.Equal(t, tc.want, levelOf(t, got, tc.level))
+		})
+	}
+}
+
+func upsertFor(
+	t *testing.T,
+	parent string,
+	owns domainthread.ID,
+) commandowner.Upsert {
+	t.Helper()
+	return UpsertOf(t, func(c *commandowner.Upsert) {
+		c.Spec.Parent, c.Spec.ForThread = parent, owns
+	})
+}
+
+func levelOf(
+	t *testing.T,
+	aggregate ledger.Aggregate,
+	parent string,
+) (
+	ids []string,
+) {
+	t.Helper()
+	for _, listed := range TreeOf(t, aggregate).Children(parent) {
+		ids = append(ids, listed.ID)
+	}
+	return ids
+}

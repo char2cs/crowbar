@@ -2,6 +2,7 @@ package snapshot
 
 type Folder struct {
 	ID       string `json:"id"`
+	Parent   string `json:"parentId"`
 	Owner    string `json:"owner"`
 	OwnerKey string `json:"ownerKey"`
 	Detached bool   `json:"detached"`

@@ -7,6 +7,7 @@ import (
 	"fmt"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure/internal/obligation/port"
+	"github.com/char2cs/crowbar/api/internal/app/flow/structure/internal/request"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/idempotency"
 
@@ -32,6 +33,7 @@ type due struct {
 	extensions port.DueExtensions
 	folders    port.DueFolders
 	spaces     port.DueSpaces
+	companions port.DueCompanions
 
 	reactions map[event.Name]func(ctx context.Context, fact event.Fact) error
 }
@@ -43,6 +45,7 @@ func New(
 	extensions port.DueExtensions,
 	folders port.DueFolders,
 	spaces port.DueSpaces,
+	companions port.DueCompanions,
 ) (
 	follower Follower,
 ) {
@@ -53,6 +56,7 @@ func New(
 		extensions: extensions,
 		folders:    folders,
 		spaces:     spaces,
+		companions: companions,
 	}
 	d.reactions = map[event.Name]func(ctx context.Context, fact event.Fact) error{
 		event.ThreadMoveDue: d.runDue,
@@ -139,7 +143,7 @@ func (d *due) applyWaiting(
 	}
 	var failures []error
 	for _, move := range waiting {
-		failures = append(failures, d.resolve(ctx, move, state))
+		failures = append(failures, d.resolve(ctx, fact.Space, move, state))
 	}
 	return errors.Join(failures...)
 }
@@ -156,18 +160,19 @@ func (d *due) settle(
 	if state.Kind == domainfolder.StateBusy {
 		return d.park(ctx, move)
 	}
-	return d.resolve(ctx, move, state)
+	return d.resolve(ctx, space, move, state)
 }
 
 func (d *due) resolve(
 	ctx context.Context,
+	space string,
 	move extension.DueMove,
 	state domainfolder.State,
 ) error {
 	if state.Kind == domainfolder.StateFailed {
 		return d.fail(ctx, move, state.Reason)
 	}
-	err := d.threads.ApplyMove(ctx, move.Thread, move.RequestID, move.Note)
+	err := d.carryOut(ctx, space, move)
 	if errors.Is(err, ledgermove.ErrWaits) {
 		return nil
 	}
@@ -175,6 +180,23 @@ func (d *due) resolve(
 		return d.fail(ctx, move, problem.Of(err).Message)
 	}
 	return nil
+}
+
+func (d *due) carryOut(
+	ctx context.Context,
+	space string,
+	move extension.DueMove,
+) error {
+	err := d.companions.BringCompanions(ctx, request.BringCompanions{
+		Space:     space,
+		Thread:    move.Thread,
+		Folder:    move.Target,
+		RequestID: move.RequestID,
+	})
+	if err != nil {
+		return err
+	}
+	return d.threads.ApplyMove(ctx, move.Thread, move.RequestID, move.Note)
 }
 
 func (d *due) park(

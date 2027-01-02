@@ -38,7 +38,7 @@ func TestProject_MirrorsThreadPlacements(t *testing.T) {
 	require.True(t, found)
 	assert.Equal(t, folder.Placement{Folder: "holder"}, got)
 
-	removed, _, err := tree.RemoveThread(thread.ID("t1"), quiet{})
+	removed, err := tree.RemoveThread(thread.ID("t1"), quiet{})
 	require.NoError(t, err)
 	require.NoError(t, f.Project(t, placed, placed.WithTree(removed), 2))
 	after, err := f.Store.Get(ctx, TestSpace)

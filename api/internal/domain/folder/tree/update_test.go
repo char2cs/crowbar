@@ -254,3 +254,71 @@ func TestStyle_RefusedOnWrite(t *testing.T) {
 		})
 	}
 }
+
+func TestRegression_NamingAThreadLaterTakesItsSeatToo(t *testing.T) {
+	current := branches(t)
+	stored, _ := current.Folder("bare")
+	update := updateFrom(stored)
+	update.ForThread = "aside"
+
+	got, err := current.Update("bare", update)
+
+	require.NoError(t, err)
+	assert.Equal(t, []string{"talk", "bare", "drawer", "wt-lone"}, ids(got.Children("dev")))
+}
+
+func TestRegression_ABranchMovedByItsOwnerStaysWhole(t *testing.T) {
+	tests := []struct {
+		name      string
+		parent    string
+		wantAbove thread.ID
+		level     string
+	}{
+		{"to a branch no thread above it works in", "bare", "", "bare"},
+		{"to the worktree of a thread above it", "wt-talk", "talk", "wt-talk"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			current, err := branches(t).InsertFolder(forThread(t, "wt-talk", "dev", "talk"), endOfLevel)
+			require.NoError(t, err)
+			stored, _ := current.Folder("wt-git")
+			update := updateFrom(stored)
+			update.Parent = tc.parent
+
+			got, err := current.Update("wt-git", update)
+
+			require.NoError(t, err)
+			assert.Equal(t, tc.wantAbove, got.ParentThread("wt-git"))
+			assert.Contains(t, ids(got.Children(tc.level)), "wt-git")
+		})
+	}
+}
+
+func TestRegression_ABranchThatLosesItsBaseClimbsToAThreadOfTheNewOne(t *testing.T) {
+	current := branches(t)
+	current, err := current.InsertFolder(forThread(t, "wt-deep", "wt-git", "deep"), endOfLevel)
+	require.NoError(t, err)
+	current, err = current.InsertThread("deep", folder.Placement{Folder: "wt-deep", ParentThread: "helper"}, 0)
+	require.NoError(t, err)
+	stored, _ := current.Folder("wt-deep")
+	update := updateFrom(stored)
+	update.Parent = "dev"
+
+	got, err := current.Update("wt-deep", update)
+
+	require.NoError(t, err)
+	assert.Equal(t, thread.ID("talk"), got.ParentThread("wt-deep"))
+}
+
+func updateFrom(
+	stored folder.Folder,
+) tree.Update {
+	return tree.Update{
+		Rev:       stored.Rev,
+		Parent:    stored.Parent,
+		Path:      stored.Path,
+		Style:     stored.Style,
+		State:     stored.State,
+		ForThread: stored.ForThread(),
+	}
+}

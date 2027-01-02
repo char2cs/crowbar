@@ -61,6 +61,7 @@ func TestTreeMapsTheSnapshot(t *testing.T) {
 		Folders: []structure.ReadFolder{
 			{
 				Folder:       domainfolder.Folder{ID: "repo", Space: "s1"},
+				ParentThread: "t0",
 				OwnerEnabled: true,
 				FileWrite:    structure.ReadFileWrite{Denied: true, Reason: "locked"},
 			},
@@ -84,6 +85,7 @@ func TestTreeMapsTheSnapshot(t *testing.T) {
 		byID[view.ID] = view
 	}
 	require.Len(t, byID, 2)
+	assert.Equal(t, "t0", byID["repo"].ParentThread)
 	assert.True(t, byID["repo"].Enabled)
 	assert.Equal(t, folderview.WriteDenyView{Denied: true, Reason: "locked"}, byID["repo"].WriteDeny)
 	assert.True(t, byID["group"].Enabled)

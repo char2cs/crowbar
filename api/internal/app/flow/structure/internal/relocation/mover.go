@@ -19,4 +19,8 @@ type Mover interface {
 		ctx context.Context,
 		req request.MoveThread,
 	) error
+	BringCompanions(
+		ctx context.Context,
+		req request.BringCompanions,
+	) error
 }

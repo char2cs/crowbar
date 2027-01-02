@@ -44,6 +44,8 @@ type treeRepo struct {
 	tree  tree.Tree
 	trace []string
 	err   error
+
+	moveErr error
 }
 
 func (r *treeRepo) Tree(
@@ -68,31 +70,11 @@ func (r *treeRepo) Move(
 	error,
 ) {
 	moved, err := r.tree.MoveFolder(id, parent, index, working)
-	if err != nil {
+	if err = errors.Join(err, r.moveErr); err != nil {
 		return tree.Tree{}, err
 	}
 	r.tree = moved
 	r.trace = append(r.trace, "move:"+id+">"+parent)
-	return moved, nil
-}
-
-func (r *treeRepo) Reorder(
-	_ context.Context,
-	_ string,
-	id string,
-	index int,
-	working threadview.Working,
-) (
-	tree.Tree,
-	error,
-) {
-	stored, _ := r.tree.Folder(id)
-	moved, err := r.tree.MoveFolder(id, stored.Parent, index, working)
-	if err != nil {
-		return tree.Tree{}, err
-	}
-	r.tree = moved
-	r.trace = append(r.trace, "reorder:"+id)
 	return moved, nil
 }
 
@@ -296,7 +278,7 @@ func TestMover_ConstructedFromItsPorts(t *testing.T) {
 	_, err := w.mover().MoveFolder(context.Background(), request.MoveFolder{Space: spaceID, ID: "u", Parent: ""})
 
 	require.NoError(t, err)
-	assert.Equal(t, []string{"reorder:u"}, w.repo.trace)
+	assert.Equal(t, []string{"move:u>"}, w.repo.trace)
 }
 
 func mustJSON(

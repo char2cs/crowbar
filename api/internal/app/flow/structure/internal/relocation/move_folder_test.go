@@ -38,6 +38,7 @@ func dragWorld() *moveWorld {
 			atPath(ownedBy("wt2", "repo", gitOwner, "wt:/w2"), "/w2"),
 			user("ufolder", "repo"),
 			user("ufolder2", "repo"),
+			user("inwt2", "wt2"),
 			ownedBy("repo2", "plain", gitOwner, "repo:/r2"),
 			ownedBy("other", "", otherOwner, "other:/o"),
 		},
@@ -65,8 +66,9 @@ func TestMoveFolder_DragRules(t *testing.T) {
 		{"owned root to Space level", "repo2", "", []string{"move:repo2>"}, "", "", 0},
 		{"owned root into a user folder outside any owned folder", "repo", "outside", []string{"move:repo>outside"}, "", "", 0},
 		{"owned root into another owner's folder", "repo", "other", nil, problem.TreeCrossContext, crossText, 0},
-		{"owned non-root into a folder of the same owner", "wt", "wt2", []string{"reorder:wt"}, "", "", 1},
-		{"owned non-root into a user folder in the same root", "wt", "ufolder", []string{"move:wt>ufolder"}, "", "", 1},
+		{"owned non-root into a folder of the same owner", "wt", "wt2", []string{"move:wt>wt2"}, "", "", 1},
+		{"owned non-root into a user folder in the same root", "wt", "ufolder", []string{"move:wt>ufolder"}, "", "", 0},
+		{"owned non-root into a user folder of another branch", "wt", "inwt2", []string{"move:wt>inwt2"}, "", "", 1},
 		{"owned non-root into another owner's folder", "wt", "other", nil, problem.TreeCrossContext, crossText, 0},
 		{"owned non-root into a user folder outside its root", "wt", "outside", nil, problem.TreeCrossContext, crossText, 0},
 		{"a row can't move inside itself", "plain", "uin", nil, problem.TreeCycle, cycleText, 0},
@@ -110,7 +112,7 @@ func TestMoveFolder_ReorderInTheSameParentIsNeverConstrained(t *testing.T) {
 			_, err := w.mover().MoveFolder(context.Background(), request.MoveFolder{Space: spaceID, ID: "wt", Parent: "repo", Index: 1})
 
 			require.NoError(t, err)
-			assert.Equal(t, []string{"reorder:wt"}, w.repo.trace)
+			assert.Equal(t, []string{"move:wt>repo"}, w.repo.trace)
 			assert.Empty(t, w.extensions.calls)
 		})
 	}
@@ -143,7 +145,7 @@ func TestMoveFolder_SourceErrorsSurface(t *testing.T) {
 			w := dragWorld()
 			tc.breakIt(w)
 
-			_, err := w.mover().MoveFolder(context.Background(), request.MoveFolder{Space: spaceID, ID: tc.id, Parent: "ufolder"})
+			_, err := w.mover().MoveFolder(context.Background(), request.MoveFolder{Space: spaceID, ID: tc.id, Parent: "inwt2"})
 
 			require.ErrorIs(t, err, errBoom)
 		})

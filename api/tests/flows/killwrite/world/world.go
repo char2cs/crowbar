@@ -123,13 +123,12 @@ func (w *World) RepoSpace(
 	if err != nil {
 		return Scenario{}, fmt.Errorf("repo space: %w", err)
 	}
-	for _, folder := range snap.Folders {
-		if folder.Owner == GitExtension && !folder.Detached {
-			scenario.Repo = folder.ID
-			return scenario, nil
-		}
+	repository, found := snap.OwnedFolder(GitExtension)
+	if !found {
+		return Scenario{}, fmt.Errorf("repo space %s: %w", scenario.Space, ErrNoRepo)
 	}
-	return Scenario{}, fmt.Errorf("repo space %s: %w", scenario.Space, ErrNoRepo)
+	scenario.Repo = repository.ID
+	return scenario, nil
 }
 
 func (w *World) WorktreeSpace(

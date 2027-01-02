@@ -14,7 +14,7 @@ func TestCoreContext(t *testing.T) {
 	}{
 		{
 			tool:        "list_folders",
-			description: "List the folders this chat can see — itself and its children, or the whole repo or project depending on where it runs — each with its chats.",
+			description: "List the folders this chat can see — itself and its children, or the whole repo or project depending on where it runs — each with its chats, and the chats this one is threaded under.",
 			schema:      `{"type":"object","properties":{},"additionalProperties":false}`,
 		},
 		{

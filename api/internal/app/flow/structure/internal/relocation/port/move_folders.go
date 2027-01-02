@@ -29,16 +29,6 @@ type MoveFolders interface {
 		tree.Tree,
 		error,
 	)
-	Reorder(
-		ctx context.Context,
-		space string,
-		id string,
-		index int,
-		working threadview.Working,
-	) (
-		tree.Tree,
-		error,
-	)
 	Put(
 		ctx context.Context,
 		space string,

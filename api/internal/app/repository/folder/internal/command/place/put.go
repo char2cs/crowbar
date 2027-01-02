@@ -81,7 +81,7 @@ func alreadyThere(
 	at folder.Placement,
 ) bool {
 	current, _ := tree.Placement(thread)
-	position := positionOf(tree, thread)
+	position := tree.Position(thread.String())
 	if at.Order == folder.NoPosition {
 		return current.Folder == at.Folder && current.ParentThread == at.ParentThread && position == 0
 	}

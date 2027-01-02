@@ -30,27 +30,3 @@ func TestPlacementsOf(t *testing.T) {
 		})
 	}
 }
-
-func TestNearestOwnedFolder(t *testing.T) {
-	tree := Fixture(t, TestSpace)
-	cases := []struct {
-		name  string
-		from  string
-		want  string
-		found bool
-	}{
-		{"owned folder itself", "repo", "repo", true},
-		{"user folder inside an owned one", "u-in", "repo", true},
-		{"user folder outside any owned one", "u-deep", "", false},
-		{"space level", "", "", false},
-		{"unknown folder", "nowhere", "", false},
-	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			got, found := place.NearestOwnedFolder(tree, tc.from)
-
-			assert.Equal(t, tc.found, found)
-			assert.Equal(t, tc.want, got.ID)
-		})
-	}
-}

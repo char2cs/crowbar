@@ -24,14 +24,47 @@ func (t Tree) Update(
 	if err = t.checkUpdate(stored, update, operation); err != nil {
 		return Tree{}, err
 	}
-	previousParent := stored.Parent
-	stored = updatedBy(stored, update)
+	written, takesSeat := t.seated(updatedBy(stored, update))
 	updated = t.clone()
-	updated.folders[id] = stored
-	if previousParent != update.Parent {
-		updated.arrange(row.Row{Kind: row.Folder, ID: id}, update.Parent, len(t.Children(update.Parent)))
+	updated.folders[id] = written
+	updated.hangNearest(t, id)
+	level := updated.graph().Parent(id)
+	if !takesSeat && level != t.graph().Parent(id) {
+		updated.arrange(row.Row{Kind: row.Folder, ID: id}, level, len(updated.Children(level)))
 	}
 	return updated.revised(t), nil
+}
+
+func (t Tree) hangNearest(
+	from Tree,
+	id string,
+) {
+	before, _ := from.NearestOwned(from.folders[id].Parent)
+	branch, _ := t.NearestOwned(t.folders[id].Parent)
+	own, _ := from.graph().Thread(id)
+	if from.ParentThread(id) == "" || before.ID == branch.ID {
+		return
+	}
+	t.hang(own, from.nearestOn(branch.ID, id))
+}
+
+func (t Tree) nearestOn(
+	branchID string,
+	id string,
+) thread.ID {
+	rows := t.graph()
+	for _, above := range rows.Above(id) {
+		if above == branchID {
+			own, _ := rows.Thread(above)
+			return own
+		}
+		placed, isThread := t.threads[thread.ID(above)]
+		stands, _ := t.NearestOwned(placed.Folder)
+		if isThread && stands.ID == branchID {
+			return thread.ID(above)
+		}
+	}
+	return ""
 }
 
 func (t Tree) checkUpdate(
@@ -96,7 +129,7 @@ func (t Tree) checkReparent(
 	if err := t.checkFolderParent(update.Parent, operation); err != nil {
 		return err
 	}
-	if t.inside(stored.ID, update.Parent) {
+	if t.Within(stored.ID, update.Parent) {
 		return row.Cycle(operation)
 	}
 	return nil

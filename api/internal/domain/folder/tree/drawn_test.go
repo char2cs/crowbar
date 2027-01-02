@@ -86,3 +86,22 @@ func TestMoveFolder_ReorderedOutOfAGoneFolderJoinsTheLevelItWasDrawnAt(t *testin
 	require.NoError(t, err)
 	assert.Equal(t, row.Row{Kind: row.Folder, ID: "kept", Order: 0}, moved.Drawn(noParent)[0])
 }
+
+func TestTree_Position(t *testing.T) {
+	tests := []struct {
+		name string
+		id   string
+		want int
+	}{
+		{"a thread", "aside", 1},
+		{"a worktree", "wt-lone", 4},
+		{"the thread of a worktree", "lone", 4},
+		{"under a thread", "git", 0},
+		{"beside rows filed in the worktree", "helper", 1},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			assert.Equal(t, tc.want, branches(t).Position(tc.id))
+		})
+	}
+}

@@ -77,23 +77,36 @@ func (s *treeReader) ShownFolder(
 	found bool,
 	err error,
 ) {
-	stored, found, err := s.folders.Folder(ctx, space, id)
-	if err != nil || !found {
-		return listing.Folder{}, false, wrapOne(space, id, err)
-	}
-	hidden, err := s.hidden(ctx, space, id, stored.Parent)
-	if err != nil || hidden {
-		return listing.Folder{}, false, wrapOne(space, id, err)
-	}
-	deny, err := s.inheritedFileWrite(ctx, space, stored)
+	layout, err := s.folders.Above(ctx, space, id)
 	if err != nil {
 		return listing.Folder{}, false, wrapOne(space, id, err)
 	}
+	stored, found := layout.Folder(id)
+	if !found {
+		return listing.Folder{}, false, nil
+	}
+	hidden, err := s.hidden(ctx, layout, id)
+	if err != nil || hidden {
+		return listing.Folder{}, false, wrapOne(space, id, err)
+	}
+	deny, err := s.inheritedFileWrite(ctx, layout, id)
+	if err != nil {
+		return listing.Folder{}, false, wrapOne(space, id, err)
+	}
+	return s.viewOf(stored, layout.ParentThread(id), deny), true, nil
+}
+
+func (s *treeReader) viewOf(
+	stored domainfolder.Folder,
+	above thread.ID,
+	deny listing.FileWrite,
+) listing.Folder {
 	return listing.Folder{
 		Folder:       stored,
+		ParentThread: above,
 		OwnerEnabled: stored.Owner().IsUser() || s.owners.On(rule.OwnerOf(stored)),
 		FileWrite:    deny,
-	}, true, nil
+	}
 }
 
 func (s *treeReader) ShownThread(
@@ -105,11 +118,15 @@ func (s *treeReader) ShownThread(
 	found bool,
 	err error,
 ) {
-	placement, found, err := s.folders.Placement(ctx, space, thread.ID(id))
-	if err != nil || !found {
+	layout, err := s.folders.Above(ctx, space, id)
+	if err != nil {
 		return listing.Thread{}, false, wrapOne(space, id, err)
 	}
-	hidden, err := s.hidden(ctx, space, id, placement.Parent())
+	placement, found := layout.Placement(thread.ID(id))
+	if !found {
+		return listing.Thread{}, false, nil
+	}
+	hidden, err := s.hidden(ctx, layout, id)
 	if err != nil || hidden {
 		return listing.Thread{}, false, wrapOne(space, id, err)
 	}
@@ -129,86 +146,38 @@ func wrapOne(
 
 func (s *treeReader) hidden(
 	ctx context.Context,
-	space string,
+	layout tree.Tree,
 	id string,
-	parent string,
 ) (
 	hidden bool,
 	err error,
 ) {
-	roots, err := s.hiddenRoots(ctx, space)
-	if err != nil || len(roots) == 0 {
+	roots, err := s.hiddenRoots(ctx, layout.Space())
+	if err != nil {
 		return false, err
 	}
-	if slices.Contains(roots, spaceLevel) {
-		return true, nil
-	}
-	seen := map[string]struct{}{}
-	for current := id; current != spaceLevel; {
-		if slices.Contains(roots, current) {
-			return true, nil
-		}
-		if _, looped := seen[current]; looped {
-			return false, nil
-		}
-		seen[current] = struct{}{}
-		current = parent
-		parent, err = s.parentOf(ctx, space, current)
-		if err != nil {
-			return false, err
-		}
-	}
-	return false, nil
-}
-
-func (s *treeReader) parentOf(
-	ctx context.Context,
-	space string,
-	id string,
-) (
-	parent string,
-	err error,
-) {
-	if id == spaceLevel {
-		return spaceLevel, nil
-	}
-	placement, placed, err := s.folders.Placement(ctx, space, thread.ID(id))
-	if err != nil {
-		return "", err
-	}
-	if placed {
-		return placement.Parent(), nil
-	}
-	held, _, err := s.folders.Folder(ctx, space, id)
-	return held.Parent, err
+	return slices.ContainsFunc(roots, func(root string) bool {
+		return root == spaceLevel || layout.Within(root, id)
+	}), nil
 }
 
 func (s *treeReader) inheritedFileWrite(
 	ctx context.Context,
-	space string,
-	from domainfolder.Folder,
+	layout tree.Tree,
+	id string,
 ) (
 	deny listing.FileWrite,
 	err error,
 ) {
-	current := from
-	seen := map[string]struct{}{}
-	for current.Owner().IsUser() {
-		if _, looped := seen[current.ID]; looped || current.Parent == spaceLevel {
-			return listing.FileWrite{}, nil
-		}
-		seen[current.ID] = struct{}{}
-		held, found, readErr := s.folders.Folder(ctx, space, current.Parent)
-		if readErr != nil || !found {
-			return listing.FileWrite{}, readErr
-		}
-		current = held
+	owned, found := layout.NearestOwned(id)
+	if !found {
+		return listing.FileWrite{}, nil
 	}
-	rules, err := s.extensions.ConstraintsByFolder(ctx, rule.OwnerOf(current))
+	rules, err := s.extensions.ConstraintsByFolder(ctx, rule.OwnerOf(owned))
 	if err != nil {
-		return listing.FileWrite{}, fmt.Errorf("constraints of folder %s: %w", current.ID, err)
+		return listing.FileWrite{}, fmt.Errorf("constraints of folder %s: %w", owned.ID, err)
 	}
-	if denied, found := rule.DeniedFileWrite(rules[current.ID]); found {
+	if denied, found := rule.DeniedFileWrite(rules[owned.ID]); found {
 		return listing.FileWrite{Denied: true, Reason: denied.Reason}, nil
 	}
 	return listing.FileWrite{}, nil
@@ -245,24 +214,11 @@ func hiddenRows(
 ) {
 	hidden = map[string]struct{}{}
 	for _, root := range roots {
-		hideUnder(layout, root, hidden)
-	}
-	return hidden
-}
-
-func hideUnder(
-	layout tree.Tree,
-	parent string,
-	hidden map[string]struct{},
-) {
-	if parent != spaceLevel {
-		hidden[parent] = struct{}{}
-	}
-	for _, row := range layout.Children(parent) {
-		if _, done := hidden[row.ID]; !done {
-			hideUnder(layout, row.ID, hidden)
+		for _, id := range layout.Covers(root) {
+			hidden[id] = struct{}{}
 		}
 	}
+	return hidden
 }
 
 func (s *treeReader) folderViews(
@@ -277,16 +233,13 @@ func (s *treeReader) folderViews(
 	if err != nil {
 		return nil, err
 	}
+	above := layout.ParentThreads()
 	for _, stored := range layout.Folders() {
 		if _, gone := hidden[stored.ID]; gone {
 			continue
 		}
 		owned, _ := layout.NearestOwned(stored.ID)
-		views = append(views, listing.Folder{
-			Folder:       stored,
-			OwnerEnabled: stored.Owner().IsUser() || s.owners.On(rule.OwnerOf(stored)),
-			FileWrite:    denies[owned.ID],
-		})
+		views = append(views, s.viewOf(stored, above[stored.ID], denies[owned.ID]))
 	}
 	return views, nil
 }

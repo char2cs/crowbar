@@ -10,7 +10,7 @@ func listFolders() mcp.Tool {
 	return mcp.Tool{
 		Name: "list_folders",
 		Description: "List the folders this chat can see — itself and its children, " +
-			"or the whole repo or project depending on where it runs — each with its chats.",
+			"or the whole repo or project depending on where it runs — each with its chats, and the chats this one is threaded under.",
 		InputSchema: json.RawMessage(`{
 			"type":"object",
 			"properties":{},
