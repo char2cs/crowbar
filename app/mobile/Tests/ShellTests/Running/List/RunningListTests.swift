@@ -23,6 +23,20 @@ final class RunningListTests: XCTestCase {
   }
 
   @MainActor
+  func testThatNothingRunsIsSaidFromTheLeft() {
+    let list = RunningList(symbols: SymbolShelf(.main), say: { _ in })
+    list.show(.idle)
+    XCTAssertEqual(list.nothing.textAlignment, .natural)
+    let cases: [(CGFloat, CGFloat)] = [(380, 340), (30, 0)]
+    for (across, room) in cases {
+      list.frame = CGRect(x: 0, y: 0, width: across, height: 156)
+      list.lay(at: 1)
+      XCTAssertEqual(list.nothing.frame.minX, 20, "\(across)")
+      XCTAssertEqual(list.nothing.frame.width, room, "\(across)")
+    }
+  }
+
+  @MainActor
   func testATapOpensTheThreadAndOneOnTheRestPullsTheCardUp() throws {
     let rust = Rust()
     let list = RunningList(symbols: SymbolShelf(.main), say: rust.say)

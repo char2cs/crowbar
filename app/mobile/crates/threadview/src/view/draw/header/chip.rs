@@ -2,7 +2,7 @@ use std::ops::Range;
 
 use gpui::{Div, IntoElement, ParentElement, Styled, div, px};
 use sidebar::Project;
-use ui::shadow;
+use ui::{FittedText, shadow};
 
 use crate::look::Look;
 use crate::look::along::along;
@@ -18,6 +18,7 @@ const PILL_CORNER: f32 = 14.0;
 const PILL_SHADE: f32 = 0.15;
 pub(super) const SHADE_ROOM: f32 = 12.0;
 pub(super) const NAME: f32 = 23.0;
+const NAME_LINE: f32 = 26.0;
 const NAME_START: f32 = 1.0;
 const NAME_END: f32 = 15.0;
 pub(super) const NAME_ROOM: f32 = NAME_START + NAME_END;
@@ -93,16 +94,19 @@ impl Chip {
             .w(px(CHIP))
             .h(px(grown(CHIP, look)))
             .child(tile(&self.space.mark, px(GLYPH), look));
+        let height = grown(CHIP, look);
+        let name = self.space.name.clone();
+        let name = FittedText::line(name, (NAME, NAME_LINE), (height, look.scale));
         let name = div()
             .w(px(self.named))
+            .h(px(height))
+            .flex()
+            .items_center()
             .pl(px(NAME_START))
             .pr(px(NAME_END))
-            .truncate()
             .font_family(look.heading)
-            .text_size(Look::size(NAME))
-            .line_height(px(grown(CHIP, look)))
             .opacity(((self.near - HALF) / HALF).max(0.0))
-            .child(self.space.name.clone());
+            .child(name.flex_1());
         div()
             .absolute()
             .left(px(self.left))

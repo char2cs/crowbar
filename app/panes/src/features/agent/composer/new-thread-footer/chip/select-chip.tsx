@@ -178,19 +178,20 @@ function useListOpen(props: SelectChipProps) {
   const { loaded, refresh } = useChoices(props)
   const [open, setOpen] = useState(false)
   const { show, cancel, listenForTyping, noteTyping } = useFocusOnShow()
-  const close = useCallback(() => {
-    cancel()
-    setOpen(false)
-  }, [cancel])
   const openNow = () => {
     refresh()
     setOpen(true)
   }
-  useOpensItself(props.claimOpen, (claim) => {
+  const answered = useOpensItself(props.claimOpen, (claim) => {
     listenForTyping()
     if (claim.typed) noteTyping()
     openNow()
   })
+  const close = useCallback(() => {
+    answered()
+    cancel()
+    setOpen(false)
+  }, [answered, cancel])
   const leave = () => {
     close()
     props.onDone(props.value, 'dismissed')

@@ -132,3 +132,19 @@ func TestSpaceDelete_ReportsTheRefusalAndTheRecordingFailure(t *testing.T) {
 		t.Fatalf("err = %v, want both the refusal and the ledger failure", err)
 	}
 }
+
+func TestSpaceDelete_TheDaemonStopsIsLeftForTheNextStart(t *testing.T) {
+	w := gitSpaceWorld()
+	w.removeErrs["git"] = context.Canceled
+	stopping, stop := context.WithCancel(t.Context())
+	stop()
+
+	err := w.space().Delete(stopping, spaceID)
+
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("err = %v, want %v", err, context.Canceled)
+	}
+	if len(w.failed) != 0 {
+		t.Fatalf("failed = %v, want the operation left open", w.failed)
+	}
+}

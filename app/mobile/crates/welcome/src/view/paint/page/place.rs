@@ -4,8 +4,7 @@ use gpui::{
     Div, FontWeight, InteractiveElement as _, ParentElement as _, SharedString, Stateful,
     Styled as _, div, font, px,
 };
-use ui::TrackedText;
-use ui::{PartState, ReadPart};
+use ui::{PartState, ReadPart, TrackedText};
 
 use crate::parts::space::Space;
 use crate::view::paint::drawing::Drawing;
@@ -27,6 +26,7 @@ pub(crate) fn place(
     drawing: &Drawing<'_>,
 ) -> Stateful<Div> {
     let look = drawing.look;
+    let own = Look::of(drawing.easel.theme, &space.theme);
     let (width, letters) = room(drawing);
     let letters = (&font(look.heading), letters);
     let words = [space.name.as_str()];
@@ -43,7 +43,7 @@ pub(crate) fn place(
         .relative()
         .w(px(width))
         .text_color(look.ink)
-        .child(tile(&space.name, look))
+        .child(tile(&space.name, &own))
         .child(name(space, letters, look))
         .child(threads);
     let selected = from_picked.is_eq().then_some(PartState::Selected);
@@ -96,10 +96,54 @@ fn tile(
 
 #[cfg(test)]
 mod tests {
-    use gpui::TestAppContext;
+    use gpui::{Hsla, TestAppContext, px, size};
+    use gradient::{Point, SpaceTheme};
     use ui::PartState;
 
+    use super::TILE;
     use crate::view::test_support::opened::Opened;
+
+    fn tiles(opened: &mut Opened<'_>) -> Vec<Hsla> {
+        opened.cx.update(|window, _| {
+            let side = size(px(TILE), px(TILE)).scale(window.scale_factor());
+            let quads = window.painted_quads().into_iter();
+            let tiles = quads.filter(|quad| quad.bounds.size == side);
+            let fills = tiles.filter_map(|quad| quad.background.as_solid());
+            let mut fills: Vec<Hsla> = fills.map(|fill| fill.alpha(1.0)).collect();
+            fills.dedup();
+            fills
+        })
+    }
+
+    fn colored(at: Point) -> SpaceTheme {
+        let mut theme = SpaceTheme::default();
+        theme.field_mut().place(at);
+        theme
+    }
+
+    #[gpui::test]
+    fn every_space_wears_its_own_color_whichever_is_in_front(cx: &mut TestAppContext) {
+        let themes = [
+            colored(Point::new(179.0, 233.0)),
+            colored(Point::new(60.0, 90.0)),
+        ];
+        let mut opened = Opened::connected(&["Home", "Work"], cx);
+        let alone = themes.clone().map(|theme| {
+            opened.shelf.has_wearing(&["Home"], &theme);
+            opened.settle();
+            tiles(&mut opened)
+        });
+        assert_ne!(alone[0], alone[1]);
+        opened.shelf.has_each(&["Home", "Work"], &themes);
+        for (front, seen) in [
+            ("space Home", alone.concat()),
+            ("space Work", alone[1].clone()),
+        ] {
+            opened.press(front);
+            opened.settle();
+            assert_eq!(tiles(&mut opened), seen, "{front}");
+        }
+    }
 
     #[gpui::test]
     fn the_picked_space_says_so(cx: &mut TestAppContext) {

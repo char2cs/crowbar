@@ -366,7 +366,7 @@
     },
     {
       "kind": "placeRunning",
-      "page": {"x": -40.0, "y": 0.0, "width": 402.0, "height": 874.0},
+      "round": [52.0, 52.0], "page": {"x": -40.0, "y": 0.0, "width": 402.0, "height": 874.0},
       "clip": {"x": 0.0, "y": 0.0, "width": 242.0, "height": 874.0},
       "opacity": 0.5,
       "come": 0.25,
@@ -1239,6 +1239,6 @@
   "deviceTraits": ["increasedContrast", "boldText", "reducedMotion", "hardwareKeyboard"],
   "keyboardHolders": ["gpui", "web", "sheet", "nobody"],
   "ownSymbols": [
-    "CaretDown", "CaretLeft", "CaretRight", "Check", "CircleHalfFill", "Clock", "Minus", "MoonFill", "Plus", "ShareNetwork", "Sun", "X"
+    "CaretDown", "CaretLeft", "CaretRight", "Check", "CircleHalfFill", "Clock", "MagnifyingGlass", "Minus", "MoonFill", "Plus", "ShareNetwork", "Sun", "X"
   ]
 }

@@ -1,3 +1,5 @@
+use std::time::UNIX_EPOCH;
+
 use layout::{FOLDER_ID, THREAD_ID};
 use panehost::chat_params;
 use protocol::Params;
@@ -7,6 +9,16 @@ const PARENT_THREAD_ID: &str = "parentThreadId";
 const MODE: &str = "mode";
 const SPACE_ID: &str = "spaceId";
 const IMPORT: &str = "import";
+const ASKED: &str = "asked";
+
+pub fn chosen_params(draft: &store::DraftThread) -> panehost::Result<Params> {
+    let params = draft_params(draft)?;
+    if draft.mode != Mode::Import {
+        return Ok(params);
+    }
+    let moment = UNIX_EPOCH.elapsed().unwrap_or_default();
+    Ok(params.with(ASKED, moment.as_nanos().to_string())?)
+}
 
 pub fn draft_params(draft: &store::DraftThread) -> panehost::Result<Params> {
     let params = chat_params(&draft.id)?.with(MODE, draft.mode.as_str())?;
@@ -71,5 +83,25 @@ mod tests {
         assert_eq!(read("parentThreadId"), None, "the home has no parent row");
         assert_eq!(read("workspaceId"), None, "no workspace is named");
         assert_eq!(draft_of("p", &params), Some(draft), "read back whole");
+    }
+
+    #[test]
+    fn an_import_says_each_time_it_is_chosen_and_a_new_thread_does_not() {
+        for (mode, says) in [(Mode::Import, true), (Mode::New, false)] {
+            let draft = draft_in(mode);
+            let [first, second] = [(); 2].map(|()| chosen_params(&draft).unwrap());
+            assert_eq!(first != second, says, "{mode:?}");
+            assert_eq!(draft_of("p", &second), Some(draft), "the same draft");
+        }
+    }
+
+    fn draft_in(mode: Mode) -> store::DraftThread {
+        store::DraftThread {
+            id: "draft-u1".into(),
+            space: "p".into(),
+            folder: String::new(),
+            parent: String::new(),
+            mode,
+        }
     }
 }

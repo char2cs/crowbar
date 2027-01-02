@@ -3,6 +3,7 @@ import UIKit
 final class RunningList: UIScrollView {
   private static let moves: TimeInterval = 0.3
   private static let fade: CGFloat = 14
+  private static let aside: CGFloat = 20
 
   let nothing = UILabel()
   let edge = CAGradientLayer()
@@ -27,7 +28,7 @@ final class RunningList: UIScrollView {
     contentInsetAdjustmentBehavior = .never
     alwaysBounceVertical = false
     scrollsToTop = false
-    nothing.textAlignment = .center
+    nothing.textAlignment = .natural
     addSubview(nothing)
     edge.colors = [UIColor.black.cgColor, UIColor.black.cgColor, UIColor.clear.cgColor]
     layer.mask = edge
@@ -98,12 +99,13 @@ final class RunningList: UIScrollView {
     for line in lines {
       guard let view = rows[line.item] else { continue }
       view.frame = CGRect(x: 0, y: line.top, width: bounds.width, height: line.height)
-      view.alpha = line.opacity
+      CardFade.set(view, to: line.opacity)
       view.layoutIfNeeded()
     }
-    let end = lines.last.map { $0.top + $0.height } ?? 0
+    let end = lines.last { $0.item != .more }.map { $0.top + $0.height } ?? 0
     contentSize = CGSize(width: bounds.width, height: end)
-    nothing.frame = CGRect(x: 0, y: 0, width: bounds.width, height: plan.row)
+    let across = max(0, bounds.width - Self.aside - Self.aside)
+    nothing.frame = CGRect(x: Self.aside, y: 0, width: across, height: plan.row)
     nothing.alpha = content?.spaces.isEmpty == false ? 0 : min(max(value, 0), 1)
     setNeedsLayout()
   }

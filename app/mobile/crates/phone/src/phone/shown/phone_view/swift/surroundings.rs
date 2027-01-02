@@ -33,6 +33,7 @@ impl PhoneView {
     ) {
         cx.set_global(surroundings.motion);
         let theme = Theme::app(cx).with_system(surroundings.system);
+        let theme = theme.with_contrast(surroundings.contrast);
         self.dress(theme.with_text_scale(surroundings.text_scale), window, cx);
     }
 
@@ -54,10 +55,10 @@ mod tests {
     use std::time::Duration;
 
     use gpui::{Pixels, TestAppContext, px};
-    use sheet::{Frame, Scheme};
+    use sheet::{Color, Frame, Request, Scheme};
     use sidebar::DemoShell;
     use stage::Page;
-    use ui::Readout;
+    use ui::{Contrast, Readout};
 
     use super::*;
     use crate::phone::route::Route;
@@ -84,6 +85,26 @@ mod tests {
             assert_eq!(theme.appearance(), system);
             assert!((theme.ui_scale() - scale).abs() < 0.01, "{scale}");
         }
+    }
+
+    fn quiet(opened: &Opened) -> Option<Color> {
+        opened.spoken.last(|said| match said {
+            Request::Look { colors, .. } => Some(colors.quiet),
+            _ => None,
+        })
+    }
+
+    #[gpui::test]
+    fn more_contrast_reaches_the_pages_and_swift_while_the_app_runs(cx: &mut TestAppContext) {
+        const LOOK: &str = r#""dark":false,"textScale":1"#;
+        let mut opened = open(cx, (Route::default(), px(402.0)));
+        let usual = quiet(&opened);
+        opened.tell(&surroundings(LOOK, r#""increasedContrast""#));
+        let theme = opened.window.update(|window, cx| Theme::of(window, cx));
+        assert_eq!(theme.contrast(), Contrast::Increased);
+        assert_ne!(quiet(&opened), usual);
+        opened.tell(&surroundings(LOOK, ""));
+        assert_eq!(quiet(&opened), usual);
     }
 
     type Stood = (Vec<(String, [Pixels; 4])>, Option<Frame>);

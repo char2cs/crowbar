@@ -14,7 +14,7 @@ type SpaceSettler interface {
 		domainoperation.Operation,
 		error,
 	)
-	Fail(
+	Refuse(
 		ctx context.Context,
 		id string,
 		cause error,

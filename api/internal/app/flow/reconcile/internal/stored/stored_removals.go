@@ -186,7 +186,10 @@ func (s *storedRemovals) refuse(
 	id string,
 	cause error,
 ) error {
-	_, err := s.settler.Fail(ctx, id, cause)
+	if err := ctx.Err(); err != nil {
+		return fmt.Errorf("reconcile: stored %s: left for the next start: %w", id, err)
+	}
+	_, err := s.settler.Refuse(ctx, id, cause)
 	if err != nil && !errors.Is(err, problem.ErrConflict) {
 		return fmt.Errorf("reconcile: stored %s: record refusal: %w", id, err)
 	}

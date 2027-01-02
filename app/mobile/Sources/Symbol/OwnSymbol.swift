@@ -6,6 +6,7 @@ enum OwnSymbol: String, CaseIterable {
   case clock = "Clock"
   case cross = "X"
   case halfCircle = "CircleHalfFill"
+  case magnifyingGlass = "MagnifyingGlass"
   case minus = "Minus"
   case moon = "MoonFill"
   case network = "ShareNetwork"

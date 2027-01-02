@@ -55,7 +55,14 @@ mod tests {
             width,
             height: 762.0,
         };
-        let said = capsule((Link::Connected, "Studio"), Column { room, seen: room });
+        let said = capsule(
+            (Link::Connected, "Studio"),
+            Column {
+                room,
+                seen: room,
+                round: (0.0, 0.0),
+            },
+        );
         let Request::Capsule(said) = said else {
             panic!("{said:?}");
         };

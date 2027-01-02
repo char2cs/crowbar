@@ -24,13 +24,21 @@ impl Shelf {
         names: &[&str],
         theme: &SpaceTheme,
     ) {
-        let space = |name: &&str| Space {
+        self.has_each(names, &vec![theme.clone(); names.len()]);
+    }
+
+    pub(crate) fn has_each(
+        &self,
+        names: &[&str],
+        themes: &[SpaceTheme],
+    ) {
+        let space = |(name, theme): (&&str, &SpaceTheme)| Space {
             id: (*name).to_owned(),
             name: (*name).to_owned(),
             theme: theme.clone(),
             threads: Threads::default(),
         };
-        *self.0.borrow_mut() = Some(names.iter().map(space).collect());
+        *self.0.borrow_mut() = Some(names.iter().zip(themes).map(space).collect());
     }
 }
 

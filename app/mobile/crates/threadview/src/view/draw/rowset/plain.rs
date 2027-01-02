@@ -1,11 +1,12 @@
 use gpui::{
     AnyElement, InteractiveElement, IntoElement, ParentElement, StatefulInteractiveElement, Styled,
-    div, px,
+    div, font, px,
 };
 use sidebar::Intent;
 use ui::{Icon, IconName, Skeleton};
 
 use crate::look::Look;
+use crate::look::face::label::Label;
 use crate::look::face::{GLYPH, NAME, NAME_LINE};
 use crate::look::sight::Sight;
 use crate::look::thing::Thing;
@@ -22,6 +23,7 @@ const NOTE_LINE: f32 = 20.0;
 const SIDE: f32 = 18.0;
 const TOP: f32 = 4.0;
 const NOTE_TOP: f32 = 8.0;
+const SMALLEST_BIG: f32 = 0.5;
 const CORNER: f32 = 15.0;
 const ROW: f32 = 50.0;
 const BAR: (f32, f32) = (180.0, 14.0);
@@ -33,27 +35,17 @@ impl Rowset {
         route: &str,
     ) -> AnyElement {
         let look = &self.look;
+        let room = width_within(self.page.width(), look);
         let title = div()
             .relative()
             .mx(look.points(SIDE))
             .pt(look.points(TOP))
+            .child(big(name, look).drawn(look, room))
             .child(
-                div()
-                    .truncate()
-                    .font_family(look.heading)
-                    .text_size(Look::size(BIG))
-                    .line_height(look.points(BIG_LINE))
-                    .child(name.to_owned()),
-            )
-            .child(
-                div()
-                    .truncate()
+                small(route, look)
+                    .drawn(look, room)
                     .mt(look.points(ROUTE_TOP))
-                    .font_family(look.mono)
-                    .text_color(look.quiet())
-                    .text_size(Look::size(ROUTE))
-                    .line_height(look.points(ROUTE_LINE))
-                    .child(route.to_owned()),
+                    .text_color(look.quiet()),
             );
         let sight = heading(name, "title".to_owned()).valued(Some(route.to_owned()));
         self.sights.note(title, sight).into_any_element()
@@ -79,18 +71,19 @@ impl Rowset {
 
     pub(super) fn press(
         &self,
-        id: &'static str,
-        (label, icon): (&str, IconName),
+        at: usize,
+        said: (&'static str, &str, IconName),
         intent: &Intent,
     ) -> AnyElement {
-        let look = &self.look;
+        let (look, (id, label, icon)) = (&self.look, said);
         let (view, intent) = (self.view.clone(), intent.clone());
         let pressed = look.pressed();
+        let room = width_of_a_press(self.page.width(), look);
         let row = div()
             .id(id)
             .relative()
             .mx(look.points(NOTE_TOP))
-            .h(look.points(ROW))
+            .h(look.points(self.shell_height(at, ROW)))
             .px(px(TOP + NOTE_TOP))
             .gap(px(TOP + NOTE_TOP))
             .flex()
@@ -99,12 +92,7 @@ impl Rowset {
             .active(move |style| style.bg(pressed))
             .on_click(move |_, _, cx| tell(&view, cx, |view, cx| view.perform(intent.clone(), cx)))
             .child(Icon::new(icon).size(look.picture(GLYPH)).color(look.ink()))
-            .child(
-                div()
-                    .text_size(Look::size(NAME))
-                    .line_height(look.points(NAME_LINE))
-                    .child(label.to_owned()),
-            );
+            .child(pressed_label(label, look).drawn(look, room).min_w_0());
         let sight = Sight::button(label, Thing::Other(format!("press {id}")));
         self.sights.note(row, sight).into_any_element()
     }
@@ -126,13 +114,66 @@ impl Rowset {
     }
 }
 
+fn big<'a>(
+    name: &'a str,
+    look: &Look,
+) -> Label<'a> {
+    Label::of(name, font(look.heading), (BIG, BIG_LINE)).least(SMALLEST_BIG)
+}
+
+fn small<'a>(
+    route: &'a str,
+    look: &Look,
+) -> Label<'a> {
+    Label::of(route, font(look.mono), (ROUTE, ROUTE_LINE))
+}
+
+fn pressed_label<'a>(
+    label: &'a str,
+    look: &Look,
+) -> Label<'a> {
+    Label::of(label, font(look.text), (NAME, NAME_LINE))
+}
+
+fn width_within(
+    width: f32,
+    look: &Look,
+) -> f32 {
+    width - 2.0 * SIDE * look.scale
+}
+
+fn width_of_a_press(
+    width: f32,
+    look: &Look,
+) -> f32 {
+    let apart = TOP + NOTE_TOP;
+    let inside = 2.0 * apart + apart + f32::from(look.picture(GLYPH));
+    width - 2.0 * NOTE_TOP * look.scale - inside
+}
+
+pub(crate) fn more_of_a_title(
+    (name, route): (&str, &str),
+    width: f32,
+    look: &Look,
+) -> f32 {
+    let room = width_within(width, look);
+    big(name, look).more(look, room) + small(route, look).more(look, room)
+}
+
+pub(crate) fn more_of_a_press(
+    label: &str,
+    width: f32,
+    look: &Look,
+) -> f32 {
+    pressed_label(label, look).more(look, width_of_a_press(width, look))
+}
+
 pub(crate) fn note_height(
     text: &str,
     width: f32,
     look: &Look,
 ) -> f32 {
-    let room = width - 2.0 * SIDE * look.scale;
-    let lines = look.lines(text, (NOTE, room));
+    let lines = look.lines(text, (NOTE, width_within(width, look)));
     NOTE_LINE * lines
 }
 
