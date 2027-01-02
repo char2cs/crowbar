@@ -76,6 +76,8 @@ const ChatMarkdownImageKit = [
   MarkdownImageKit[0].configure({ node: { component: ChatMarkdownImageElement } }),
 ]
 
+export const CHAT_REMARK_PLUGINS = [remarkGfm, remarkHtmlMarks, remarkListItemBlocks]
+
 export const chatComposerPlugins = [
   ...BasicNodesKit,
   ...ListKit,
@@ -99,7 +101,7 @@ export const chatComposerPlugins = [
   TypographicLigaturePlugin,
   MarkdownPlugin.configure({
     options: {
-      remarkPlugins: [remarkGfm, remarkHtmlMarks, remarkListItemBlocks],
+      remarkPlugins: CHAT_REMARK_PLUGINS,
       remarkStringifyOptions: { emphasis: '*', bullet: '-' },
       rules: {
         ...calloutMarkdownRules,

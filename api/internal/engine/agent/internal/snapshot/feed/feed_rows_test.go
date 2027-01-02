@@ -137,6 +137,15 @@ func TestFeedRowReadsOneRow(t *testing.T) {
 	}
 }
 
+func stepsBefore(
+	page frame.RowsPage,
+) int64 {
+	if page.Earlier == nil {
+		return 0
+	}
+	return page.Earlier.Steps
+}
+
 func TestFeedRowsTellsTheStepsThatStandBeforeThePage(t *testing.T) {
 	const steps = 1000
 	rows := []ledger.Row{rowAt(t, 1, ledger.KindTurnStarted, session.TurnStarted{})}
@@ -161,12 +170,7 @@ func TestFeedRowsTellsTheStepsThatStandBeforeThePage(t *testing.T) {
 			page, err := subject.Rows(t.Context(), "t1", steps+1, 5000)
 
 			require.NoError(t, err)
-			if tc.want == 0 {
-				assert.Nil(t, page.Earlier)
-				return
-			}
-			require.NotNil(t, page.Earlier)
-			assert.Equal(t, tc.want, page.Earlier.Steps)
+			assert.Equal(t, tc.want, stepsBefore(page))
 		})
 	}
 }

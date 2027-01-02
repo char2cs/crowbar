@@ -31,6 +31,7 @@ function draw(noticesOf: (rows: string[]) => Map<string, SlotNotice[]>) {
     itemOf: (id: string) => chatStore.getState().feeds['chat-1']?.items.get(id),
     places: new Map([[rows[0]!, { firstTurn: true }]]),
     groups: new Map(),
+    parts: new Map(),
   }
   render(
     <TranscriptRows
