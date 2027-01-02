@@ -29,7 +29,7 @@ export default {
 async function renameFromTheMenu({ phone, agent, household }) {
   phone.step('hold a row and rename it from the menu')
   await phone.hold(row(THREADS.resting))
-  for (const entry of ['New folder', 'New thread', 'Move to…', 'Rename']) await phone.see(entry)
+  for (const entry of ['New Folder', 'New thread', 'Move to…', 'Rename']) await phone.see(entry)
   const entry = middleOf(await phone.read('Rename'))
   await phone.tap('Rename')
   await phone.see(KEYBOARD)
