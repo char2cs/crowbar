@@ -13,6 +13,7 @@ pub(crate) struct FolderRecord {
     pub(crate) id: String,
     pub(crate) space_id: String,
     pub(crate) parent_id: String,
+    pub(crate) parent_thread_id: String,
     pub(crate) order: i64,
     pub(crate) owner: String,
     pub(crate) owner_key: String,
@@ -46,6 +47,19 @@ mod tests {
         let style = serde_json::json!({"icon": icon});
         serde_json::from_value(serde_json::json!({"id": "f", "spaceId": space, "style": style}))
             .unwrap()
+    }
+
+    #[test]
+    fn the_parent_thread_is_read_and_is_empty_from_a_daemon_that_sends_none() {
+        let cases = [
+            (r#"{"id":"f","parentId":"r","parentThreadId":"t"}"#, "t"),
+            (r#"{"id":"f","parentId":"r"}"#, ""),
+        ];
+        for (data, expected) in cases {
+            let record: FolderRecord = serde_json::from_str(data).unwrap();
+            assert_eq!(record.parent_thread_id, expected, "{data}");
+            assert_eq!(record.parent_id, "r", "{data}");
+        }
     }
 
     #[test]
