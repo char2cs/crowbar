@@ -1,3 +1,4 @@
+pub(crate) mod rise;
 pub(crate) mod room;
 pub(crate) mod safe_area;
 
@@ -127,7 +128,7 @@ impl StageView {
     }
 }
 
-fn motion(cx: &App) -> Motion {
+pub(super) fn motion(cx: &App) -> Motion {
     if ui::Motion::of(cx).is_reduced() {
         return Motion::Reduced;
     }

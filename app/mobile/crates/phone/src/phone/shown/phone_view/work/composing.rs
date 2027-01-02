@@ -34,11 +34,7 @@ impl PhoneView {
             Ok(params) => params,
             Err(error) => return self.ports.fail(&error.to_string()),
         };
-        let thread = Thread {
-            space: draft.space.clone(),
-            id: draft.id.clone(),
-            kind: RowKind::Thread,
-        };
+        let thread = Thread::at((&draft.space, &draft.id), RowKind::Thread);
         let thread = self.on_the_desk(&thread, None);
         self.work
             .desk

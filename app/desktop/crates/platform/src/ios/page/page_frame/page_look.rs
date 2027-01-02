@@ -67,6 +67,12 @@ impl PageFrame {
         self.page.view().endEditing(true);
     }
 
+    pub fn leave_status_bar(&self) {
+        if let Some(scroller) = scroller_in(self.page.view()) {
+            scroller.setScrollsToTop(false);
+        }
+    }
+
     pub fn hold_page_still(&self) {
         let Some(scroller) = scroller_in(self.page.view()) else {
             return;

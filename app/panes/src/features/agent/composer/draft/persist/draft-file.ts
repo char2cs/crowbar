@@ -1,11 +1,12 @@
 import { create } from 'zustand'
 import { ATTACHMENT_LIMIT } from '@/features/agent/api/upload/upload-chat-attachment'
+import type { UploadChatAttachmentInput } from '@/features/agent/api/upload/upload-chat-attachment-input'
 import { report } from '@/lib/errors/report'
 import { UserFacingError } from '@/lib/errors/user-facing-error'
 import { commit, getDB } from '@/lib/persistence/idb/idb'
 import { WriteQueue } from '@/lib/persistence/idb/write-queue'
 import type { StoredDraftFile } from '@/lib/persistence/stored-draft-file'
-import { readDesktopFile } from '@/lib/shell/desktop-file-upload'
+import { fileNameOf, readDesktopFile } from '@/lib/shell/desktop-file-upload'
 import { isPhone } from '@/lib/shell/platform'
 
 export type DraftFile = File | Extract<StoredDraftFile, { path: string }>
@@ -89,6 +90,36 @@ export function changeDraftFiles(
 
 export function forgetDraftFiles(draftId: string): Promise<void> {
   return inTurn('Could not put the sent files away', async () => {
+    show(draftId, undefined)
+    await (await getDB()).delete(STORE, draftId)
+  })
+}
+
+export function draftFileOf(input: UploadChatAttachmentInput): DraftFile {
+  if ('file' in input) return input.file
+  const { path, name = fileNameOf(path), size } = input
+  return { path, name, size }
+}
+
+const pathOf = (file: DraftFile) => (file instanceof File ? undefined : file.path)
+
+function isSameFile(one: DraftFile, other: DraftFile): boolean {
+  const named = one.name === other.name && one.size === other.size
+  return named && pathOf(one) === pathOf(other)
+}
+
+function without(held: DraftFile[], gone: DraftFile[]): DraftFile[] {
+  return gone.reduce((left, file) => {
+    const at = left.findIndex((candidate) => isSameFile(candidate, file))
+    return at === -1 ? left : [...left.slice(0, at), ...left.slice(at + 1)]
+  }, held)
+}
+
+export function dropDraftFiles(draftId: string, gone: DraftFile[]): Promise<void> {
+  return inTurn('Could not put the sent files away', async () => {
+    const held = useShownFiles.getState()[draftId] ?? (await storedDraftFiles(draftId))
+    const left = without(held ?? [], gone)
+    if (left.length > 0) return keep(draftId, left)
     show(draftId, undefined)
     await (await getDB()).delete(STORE, draftId)
   })

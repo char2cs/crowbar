@@ -144,6 +144,7 @@ impl ViewLifecycle for UikitPlatform {
                 })
                 .build_as_child(&frame)?;
         frame.make_room_alone();
+        frame.leave_status_bar();
         if stands_still(&config.kind) {
             frame.hold_page_still();
         }

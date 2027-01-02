@@ -6,6 +6,7 @@ import {
   operationsState,
   subscribeOperations,
 } from '@/core/entities/operation/list/operations'
+import type { Operation } from '@/core/entities/operation/operation'
 import { holdRowRemoval } from '@/lib/store/local-operations'
 import { entityKey } from '@/core/stream/scope/host-scope'
 import { deleteThread, retryThread } from '@/lib/api/thread/thread-calls'
@@ -48,9 +49,14 @@ function createFailureOf(threadId: string): Problem | undefined {
   return failed.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0]?.error
 }
 
+function isToAppear(op: Operation): boolean {
+  if (op.snapshot) return STILL_OPEN.includes(op.state)
+  return !ENDED_BADLY.includes(op.state)
+}
+
 function isStarting(threadId: string): boolean {
   return Object.values(operationsState().ops).some(
-    (op) => op.kind === CREATE && op.threadId === threadId && !ENDED_BADLY.includes(op.state),
+    (op) => op.kind === CREATE && op.threadId === threadId && isToAppear(op),
   )
 }
 

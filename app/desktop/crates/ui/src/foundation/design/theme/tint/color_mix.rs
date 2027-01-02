@@ -1,5 +1,10 @@
 use gpui::{Hsla, Rgba};
 
+use crate::foundation::design::theme::scheme::appearance::Appearance;
+
+const RAISED_IN_LIGHT: f32 = 0.7;
+const RAISED_IN_DARK: f32 = 0.06;
+
 pub(crate) fn mix(
     from: Hsla,
     to: Hsla,
@@ -17,6 +22,17 @@ pub(crate) fn mix(
         b: channel(from.b, to.b),
         a: alpha,
     })
+}
+
+pub(crate) fn raised_from(
+    page: Rgba,
+    appearance: Appearance,
+) -> Rgba {
+    let share = match appearance {
+        Appearance::Light => RAISED_IN_LIGHT,
+        Appearance::Dark => RAISED_IN_DARK,
+    };
+    mix(page.into(), gpui::white(), share).into()
 }
 
 #[cfg(test)]

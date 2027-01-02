@@ -134,6 +134,7 @@ pub enum Answer {
     },
     NewThread,
     Escape,
+    ScrollToTop,
     PressHeaderButton {
         id: String,
     },

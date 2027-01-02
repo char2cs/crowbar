@@ -8,10 +8,14 @@ import { SlashPickerView } from '@/features/agent/chat/picker/slash-picker-view'
 import { StashPickerView } from '@/features/agent/chat/picker/stash-picker-view'
 import type { PartProps } from '@/features/agent/chat/picker/part-props'
 import { unsentFilesNote } from '@/features/agent/chat/send/unsent-files'
+import { DraftAttachments } from '@/features/agent/composer/attach/staged/draft-attachments'
+import { dropDraftFiles } from '@/features/agent/composer/draft/persist/draft-file'
 import { missingAgentNote } from '@/features/agent/chat/input/use-chat-input'
 import { AgentTerminalFoot } from '@/features/agent/terminal/agent-terminal-foot'
 
-function ChatTranscript({ props, state }: Omit<PartProps, 'input'>) {
+type PartsRead = Omit<PartProps, 'input'>
+
+function ChatTranscript({ props, state }: PartsRead) {
   const { chatId, providers, active, visible, onOpenTerminal } = props
   const { dock } = state.blank
   return (
@@ -32,10 +36,22 @@ function ChatTranscript({ props, state }: Omit<PartProps, 'input'>) {
   )
 }
 
-function dockNote({ props, state }: Omit<PartProps, 'input'>) {
+function dockNote({ props, state }: PartsRead) {
   const { handingOver, unsentFiles } = state.feed
   const waiting = handingOver ? undefined : unsentFilesNote(unsentFiles)
   return waiting ?? (props.providerId ? undefined : missingAgentNote(props))
+}
+
+function waitingFiles({ props, state }: PartsRead) {
+  const { handingOver, unsentFiles } = state.feed
+  if (handingOver) return undefined
+  return (
+    <DraftAttachments
+      files={unsentFiles ?? []}
+      note="Waiting"
+      onRemove={(_, file) => void dropDraftFiles(props.chatId, [file])}
+    />
+  )
 }
 
 function DockPart({ props, state, input, surface }: PartProps & { surface: HTMLElement | null }) {
@@ -57,6 +73,7 @@ function DockPart({ props, state, input, surface }: PartProps & { surface: HTMLE
         </>
       }
       note={dockNote({ props, state })}
+      waiting={waitingFiles({ props, state })}
       error={state.draft.composer.error}
       composer={{ ...composerProps(props, state, input), surface }}
       footer={props.terminalFoot ? undefined : footerProps(props, state, input.scope)}
