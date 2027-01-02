@@ -107,27 +107,45 @@ impl PaneHost {
             self.close(page, snapshot.layout)?;
             self.panes.remove(page);
         }
-        if kept.is_some() {
+        let kept = match kept.cloned() {
+            Some(page) => Some(page),
+            None => self.load_ready(&type_id, snapshot)?,
+        };
+        kept.map_or(Ok(()), |page| self.stand_aside(&page, snapshot.key.waiting))
+    }
+
+    fn stand_aside(
+        &self,
+        page: &PaneId,
+        waiting: Option<Bounds>,
+    ) -> Result<()> {
+        let held = self.panes.get(page).and_then(|runtime| runtime.slot);
+        let slot = held.and_then(|slot| self.pool.get(slot));
+        let Some((bounds, slot)) = waiting.zip(slot) else {
             return Ok(());
-        }
-        self.load_ready(&type_id, snapshot)
+        };
+        let aside = VisiblePane::whole(page.clone(), bounds, Corners::default());
+        slot.handle.place(aside.placement())?;
+        Ok(slot.handle.set_visibility(Visibility::Shown)?)
     }
 
     fn load_ready(
         &mut self,
         type_id: &PaneTypeId,
         snapshot: &LayoutSnapshot<'_>,
-    ) -> Result<()> {
+    ) -> Result<Option<PaneId>> {
         let Some(pane_type) = self.registry.get(type_id).cloned() else {
-            return Ok(());
+            return Ok(None);
         };
         self.make_room_for_one(snapshot)?;
         if self.is_full() {
-            return Ok(());
+            return Ok(None);
         }
-        let page = VisiblePane::whole(self.add_ready()?, NOWHERE, Corners::default());
+        let room = snapshot.key.waiting.unwrap_or(NOWHERE);
+        let page = VisiblePane::whole(self.add_ready()?, room, Corners::default());
         let parent = snapshot.key.parent;
-        self.assign_slot(parent, &pane_type, (&page, snapshot.layout))
+        self.assign_slot(parent, &pane_type, (&page, snapshot.layout))?;
+        Ok(Some(page.pane))
     }
 
     pub(crate) fn close(
@@ -143,9 +161,11 @@ impl PaneHost {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::test_support::{Fixture, fixture, frames_sent, instance, register};
-    use protocol::ShellFrame;
-    use webview::Call;
+    use crate::pane_host::Keyboard;
+    use crate::pane_host::reconcile::{PaneWindow, WindowLook};
+    use crate::test_support::{Fixture, WINDOW, fixture, frames_sent, instance, register, window};
+    use protocol::{SafeArea, SettingValues, ShellFrame, Surroundings, ThemeTokens};
+    use webview::{Call, Placement};
 
     const CHAT: &str = "core.chat";
     const CASES: [(&str, Lifecycle); 2] = [("t1", Lifecycle::Park), ("t2", Lifecycle::Mount)];
@@ -240,5 +260,140 @@ mod tests {
         show(&mut f, "t1");
         show(&mut f, "t2");
         assert_eq!(f.host.web_view_count(), 2, "the open one and the ready one");
+    }
+
+    const ASIDE: Bounds = Bounds {
+        x: 402.0,
+        y: 103.0,
+        width: 402.0,
+        height: 737.0,
+    };
+    const LOWER: Bounds = Bounds {
+        height: 700.0,
+        ..ASIDE
+    };
+
+    fn show_waiting(
+        f: &mut Fixture,
+        id: &str,
+        main: PaneWindow,
+        waiting: Bounds,
+    ) {
+        let panes = THREADS.map(|id| instance(id, CHAT));
+        f.sync_windows(
+            &panes,
+            vec![main.with_waiting(waiting)],
+            (Some(id), Keyboard::Pane),
+        );
+    }
+
+    fn opened_with_room(waiting: Bounds) -> Fixture {
+        let mut f = kept_ready();
+        show_waiting(&mut f, "t1", window(WINDOW, &["t1"]), waiting);
+        register(&mut f, "t1", CHAT);
+        let ready = ready(&f);
+        register(&mut f, ready.as_str(), CHAT);
+        show_waiting(&mut f, "t1", window(WINDOW, &["t1"]), waiting);
+        f
+    }
+
+    fn stands(
+        f: &Fixture,
+        view: webview::Id,
+    ) -> (Option<Placement>, Option<Visibility>) {
+        let calls = f.mock.calls();
+        let placed = calls.iter().rev().find_map(|call| match call {
+            Call::Place { id, placement } if *id == view => Some(*placement),
+            _ => None,
+        });
+        let seen = calls.iter().rev().find_map(|call| match call {
+            Call::SetVisibility { id, visibility } if *id == view => Some(*visibility),
+            _ => None,
+        });
+        (placed, seen)
+    }
+
+    fn aside(bounds: Bounds) -> (Option<Placement>, Option<Visibility>) {
+        (Some(Placement::whole(bounds)), Some(Visibility::Shown))
+    }
+
+    #[test]
+    fn a_waiting_page_stands_where_the_shell_says_and_follows_it() {
+        let mut f = opened_with_room(ASIDE);
+        let waiting = f.view_of(ready(&f).as_str());
+        assert_eq!(stands(&f, waiting), aside(ASIDE));
+        show_waiting(&mut f, "t1", window(WINDOW, &["t1"]), LOWER);
+        assert_eq!(stands(&f, waiting), aside(LOWER));
+    }
+
+    #[test]
+    fn a_shell_that_names_no_room_keeps_the_waiting_page_unseen() {
+        let mut f = kept_ready();
+        open_first(&mut f);
+        show(&mut f, "t1");
+        let waiting = f.view_of(ready(&f).as_str());
+        assert_ne!(stands(&f, waiting).1, Some(Visibility::Shown));
+    }
+
+    #[test]
+    fn the_page_that_let_its_thread_go_waits_there_too() {
+        let mut f = opened_with_room(ASIDE);
+        let old = f.view_of("t1");
+        show_waiting(&mut f, "t2", window(WINDOW, &["t2"]), ASIDE);
+        assert_eq!(f.view_of(ready(&f).as_str()), old);
+        assert_eq!(stands(&f, old), aside(ASIDE));
+    }
+
+    fn dressed() -> PaneWindow {
+        let tokens = ThemeTokens::default().with("theme-type", "dark").unwrap();
+        window(WINDOW, &["t1"]).with_look(WindowLook {
+            theme: Some(tokens),
+            ..WindowLook::default()
+        })
+    }
+
+    fn told_the_shell(f: &mut Fixture) {
+        let surroundings = Surroundings {
+            safe_area: SafeArea::default(),
+            traits: Vec::new(),
+        };
+        f.host.set_surroundings(surroundings).unwrap();
+        let settings = SettingValues::default().with("wordWrap", serde_json::json!(true));
+        f.host.set_settings(settings.unwrap()).unwrap();
+        show_waiting(f, "t1", dressed(), ASIDE);
+    }
+
+    fn heard(
+        f: &Fixture,
+        view: webview::Id,
+    ) -> [bool; 4] {
+        let frames = f.frames_to(view, 0);
+        let any = |wanted: fn(&ShellFrame) -> bool| frames.iter().any(wanted);
+        [
+            any(|frame| matches!(frame, ShellFrame::Theme { .. })),
+            any(|frame| matches!(frame, ShellFrame::Surroundings(_))),
+            any(|frame| matches!(frame, ShellFrame::Settings { .. })),
+            any(|frame| matches!(frame, ShellFrame::Lifecycle { .. })),
+        ]
+    }
+
+    #[test]
+    fn a_waiting_page_wears_what_changes_while_it_waits_and_still_has_no_thread() {
+        let mut f = opened_with_room(ASIDE);
+        let waiting = f.view_of(ready(&f).as_str());
+        told_the_shell(&mut f);
+        assert_eq!(heard(&f, waiting), [true, true, true, false]);
+    }
+
+    #[test]
+    fn a_page_that_starts_to_wait_is_dressed_like_the_rest() {
+        let mut f = kept_ready();
+        show(&mut f, "t1");
+        register(&mut f, "t1", CHAT);
+        told_the_shell(&mut f);
+        let late = ready(&f);
+        register(&mut f, late.as_str(), CHAT);
+        let waiting = f.view_of(late.as_str());
+        assert_eq!(heard(&f, waiting), [true, true, true, false]);
     }
 }

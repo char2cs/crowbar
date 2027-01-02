@@ -53,7 +53,8 @@ impl PaneHost {
         }
         if runtime.keeps == Keeps::AnEmptyPage {
             runtime.phase = PanePhase::Empty;
-            return Ok(());
+            self.send_around(pane)?;
+            return self.send_context(pane);
         }
         runtime.phase = PanePhase::Mounted;
         let mount = runtime.lifecycle_frame(

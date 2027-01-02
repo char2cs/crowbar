@@ -178,6 +178,16 @@ impl Fixture {
         self.host.handle_ipc(message, &self.layout).unwrap()
     }
 
+    pub(crate) fn frames_to(
+        &self,
+        view: webview::Id,
+        from: usize,
+    ) -> Vec<ShellFrame> {
+        let calls = self.mock.calls().into_iter().skip(from);
+        let own = calls.filter(|call| matches!(call, Call::Eval { id, .. } if *id == view));
+        own.filter_map(frame_of).collect()
+    }
+
     pub(crate) fn view_of(
         &self,
         pane: &str,

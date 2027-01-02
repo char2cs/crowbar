@@ -2,7 +2,7 @@ pub(crate) mod ground;
 pub(crate) mod looks;
 pub(crate) mod window_look;
 
-use webview::ParentWindow;
+use webview::{Bounds, ParentWindow};
 
 use crate::pane_host::reconcile::focus::overlays::Overlays;
 use crate::pane_host::reconcile::pane_window::window_look::WindowLook;
@@ -14,6 +14,7 @@ pub struct PaneWindow {
     pub visible: Vec<VisiblePane>,
     pub overlays: Overlays,
     pub look: WindowLook,
+    pub waiting: Option<Bounds>,
 }
 
 impl PaneWindow {
@@ -27,6 +28,7 @@ impl PaneWindow {
             visible,
             overlays: Overlays::default(),
             look: WindowLook::default(),
+            waiting: None,
         }
     }
 
@@ -45,6 +47,15 @@ impl PaneWindow {
         look: WindowLook,
     ) -> Self {
         self.look = look;
+        self
+    }
+
+    #[must_use]
+    pub fn with_waiting(
+        mut self,
+        waiting: Bounds,
+    ) -> Self {
+        self.waiting = Some(waiting);
         self
     }
 }

@@ -14,7 +14,7 @@ impl PaneHost {
             return Ok(());
         }
         self.chat_zoom = Some(percent);
-        self.send_to_mounted(&ShellFrame::ChatZoom { percent })
+        self.send_to_hearing(&ShellFrame::ChatZoom { percent })
     }
 
     #[must_use]

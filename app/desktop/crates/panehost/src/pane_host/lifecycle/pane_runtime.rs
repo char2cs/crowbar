@@ -124,6 +124,11 @@ impl PaneRuntime {
         self.phase == PanePhase::Mounted
     }
 
+    pub(crate) fn hears(&self) -> bool {
+        let waits = self.keeps == Keeps::AnEmptyPage && self.phase == PanePhase::Empty;
+        waits || self.is_mounted()
+    }
+
     pub(crate) fn detach(&mut self) {
         self.slot = None;
         self.stage = Stage::Hidden;

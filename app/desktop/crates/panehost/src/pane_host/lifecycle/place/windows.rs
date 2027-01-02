@@ -133,7 +133,7 @@ impl PaneHost {
         if let Some(colour) = colour.filter(|_| slot.kind != webview::Kind::Browser) {
             slot.handle.set_background(colour)?;
         }
-        if !runtime.is_mounted() {
+        if !runtime.hears() {
             return Ok(());
         }
         let ground = runtime.ground();
@@ -162,7 +162,7 @@ fn listed(snapshot: &LayoutSnapshot<'_>) -> Vec<ParentWindow> {
 
 #[cfg(test)]
 mod tests {
-    use protocol::{Breakpoint, Lifecycle, PaneId, ShellFrame, ThemeTokens, decode_shell_frame};
+    use protocol::{Breakpoint, Lifecycle, PaneId, ShellFrame, ThemeTokens};
     use webview::{Call, Color, ParentWindow, Visibility};
 
     use crate::pane_host::SidebarPanel;
@@ -202,19 +202,9 @@ mod tests {
         view: webview::Id,
         from: usize,
     ) -> Vec<ShellFrame> {
-        let calls = f.mock.calls().into_iter().skip(from);
-        let scripts = calls.filter_map(|call| match call {
-            Call::Eval { id, script } if id == view => Some(script),
-            _ => None,
-        });
-        scripts
-            .filter_map(|script| {
-                let (_, rest) = script.split_once("__crowbarReceive(")?;
-                let text: String = serde_json::from_str(rest.strip_suffix(')')?).ok()?;
-                decode_shell_frame(&text).ok()
-            })
-            .filter(|frame| !matches!(frame, ShellFrame::Lifecycle { .. }))
-            .collect()
+        let mut frames = f.frames_to(view, from);
+        frames.retain(|frame| !matches!(frame, ShellFrame::Lifecycle { .. }));
+        frames
     }
 
     fn look(shade: u8) -> WindowLook {

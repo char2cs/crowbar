@@ -17,20 +17,20 @@ impl PaneHost {
         let frame = ShellFrame::Keybindings {
             bindings: self.keybindings.clone(),
         };
-        self.send_to_mounted(&frame)
+        self.send_to_hearing(&frame)
     }
 
     pub fn tell_pressed_outside(&self) -> Result<()> {
-        self.send_to_mounted(&ShellFrame::ShellPressed)
+        self.send_to_hearing(&ShellFrame::ShellPressed)
     }
 
-    pub(crate) fn send_to_mounted(
+    pub(crate) fn send_to_hearing(
         &self,
         frame: &ShellFrame,
     ) -> Result<()> {
         self.panes
             .iter()
-            .filter(|(_, runtime)| runtime.is_mounted())
+            .filter(|(_, runtime)| runtime.hears())
             .try_for_each(|(id, _)| self.send(id, frame))
     }
 

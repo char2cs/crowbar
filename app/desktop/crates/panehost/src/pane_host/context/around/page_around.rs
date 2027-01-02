@@ -12,7 +12,7 @@ impl PaneHost {
             return Ok(());
         }
         self.around.parts.clone_from(&parts);
-        self.send_to_mounted(&ShellFrame::ShellDraws { parts })
+        self.send_to_hearing(&ShellFrame::ShellDraws { parts })
     }
 
     pub fn set_surroundings(
@@ -23,7 +23,7 @@ impl PaneHost {
             return Ok(());
         }
         self.around.surroundings = Some(surroundings.clone());
-        self.send_to_mounted(&ShellFrame::Surroundings(surroundings))
+        self.send_to_hearing(&ShellFrame::Surroundings(surroundings))
     }
 
     pub(crate) fn send_around(

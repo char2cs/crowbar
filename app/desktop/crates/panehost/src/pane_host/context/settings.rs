@@ -21,7 +21,7 @@ impl PaneHost {
         self.settings = Some(values);
         self.panes
             .iter()
-            .filter(|(_, runtime)| runtime.is_mounted())
+            .filter(|(_, runtime)| runtime.hears())
             .try_for_each(|(id, _)| self.send(id, &frame))
     }
 

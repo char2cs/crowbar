@@ -5,7 +5,7 @@ use block2::{RcBlock, StackBlock};
 use objc2::rc::Retained;
 use objc2::{MainThreadMarker, MainThreadOnly as _};
 use objc2_core_foundation::CGRect;
-use objc2_ui_kit::{UIColor, UIView, UIViewAutoresizing};
+use objc2_ui_kit::{NSObjectUIAccessibility as _, UIColor, UIView, UIViewAutoresizing};
 use raw_window_handle::{HandleError, HasWindowHandle, WindowHandle};
 
 use crate::intent::keyboard::keyboard_motion::KeyboardMotion;
@@ -121,6 +121,12 @@ fn put(
     if page.frame() != place.page() {
         page.setFrame(place.page());
     }
+    seen.setAccessibilityElementsHidden(is_aside(seen), seen.mtm());
+}
+
+fn is_aside(seen: &UIView) -> bool {
+    let room = seen.superview().map(|parent| parent.bounds().size.width);
+    room.is_some_and(|width| seen.frame().origin.x >= width)
 }
 
 impl Drop for PageFrame {
@@ -172,6 +178,28 @@ mod tests {
             let found = parent.view().subviews().to_vec();
             let found: Vec<_> = found.iter().map(Retained::as_ptr).collect();
             assert_eq!(found, want.map(|at| views[at]), "{height}");
+        }
+    }
+
+    #[test]
+    fn a_page_that_stands_off_to_the_side_is_not_read_out() {
+        const CASES: [(f64, bool); 2] = [(300.0, true), (0.0, false)];
+        let (parent, main_thread) = parentless();
+        parent.view().setFrame(CGRect::new(
+            CGPoint::new(0.0, 0.0),
+            CGSize::new(300.0, 700.0),
+        ));
+        let frame = PageFrame::within(&parent, main_thread);
+        for (x, unread) in CASES {
+            frame.place(PagePlace {
+                seen: [x, 100.0, 300.0, 600.0],
+                page: [0.0, 0.0, 300.0, 600.0],
+            });
+            assert_eq!(
+                frame.seen.accessibilityElementsHidden(main_thread),
+                unread,
+                "{x}"
+            );
         }
     }
 
