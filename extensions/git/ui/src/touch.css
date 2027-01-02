@@ -4,6 +4,12 @@
     --finger-row: max(var(--finger), calc(16px * 1.618 * var(--app-ui-scale, 1)));
   }
 
+  main :is(button, label, select, .ph-row, .ph-branch, .ch-row, .rv-file-header) {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+
   main
     :is(
       .rv-button,
