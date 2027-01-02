@@ -108,6 +108,7 @@ func threadCases() map[string]scene.Args {
 			return space(w, map[string]any{"id": fresh("thread.create"), "provider": "claude"})
 		},
 		"home.thread.delete":               func(w scene.World) map[string]any { return thread(w, nil) },
+		"home.thread.queue-send":           func(w scene.World) map[string]any { return thread(w, nil) },
 		"home.thread.rename":               func(w scene.World) map[string]any { return thread(w, map[string]any{"title": "Release notes"}) },
 		"thread.rename":                    func(w scene.World) map[string]any { return thread(w, map[string]any{"title": "feature search"}) },
 		"home.thread.prompt":               func(w scene.World) map[string]any { return thread(w, prompt("home.thread.prompt")) },
