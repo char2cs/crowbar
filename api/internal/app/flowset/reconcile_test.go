@@ -142,7 +142,7 @@ func (h *removingHost) Action(
 		return result, err
 	}
 	folders := h.repos.Folder.Extension.Folders
-	return result, folders.Remove(ctx, "git", call.SpaceID, domainfolder.Key(call.FolderKey))
+	return result, folders.Remove(ctx, "git", call.SpaceID, call.FolderKey)
 }
 
 func (h *removingHost) Prepare(
