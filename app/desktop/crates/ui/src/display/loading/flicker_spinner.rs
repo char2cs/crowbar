@@ -103,7 +103,7 @@ mod tests {
 
     use super::*;
     use crate::foundation::Theme;
-    use crate::testing::test_support::probe::{measure, open};
+    use crate::testing::test_support::probe::{inks_within, measure, open};
 
     const STEP: Duration = Duration::from_millis(90);
     const JUST_BEFORE: Duration = Duration::from_millis(1);
@@ -213,16 +213,9 @@ mod tests {
     #[gpui::test]
     fn a_spinner_lights_its_dots_in_the_color_of_the_text_it_stands_in(cx: &mut TestAppContext) {
         for ink in [gpui::red(), gpui::blue()] {
-            let cx = open(cx, move |_, _| {
-                div().text_color(ink).child(FlickerSpinner::new("s"))
-            });
-            cx.run_until_parked();
-            let inks = cx.update(|window, _| {
-                let sprites = window.rendered_scene().monochrome_sprites.iter();
-                sprites.map(|dot| dot.color).collect::<Vec<_>>()
-            });
+            let inks = inks_within(cx, ink, || FlickerSpinner::new("s"));
             assert!(!inks.is_empty(), "dots are painted");
-            let as_written = |seen: &Hsla| (seen.h, seen.s, seen.l) == (ink.h, ink.s, ink.l);
+            let as_written = |seen: &Hsla| seen.opacity(0.0) == ink.opacity(0.0);
             assert!(inks.iter().all(as_written), "{inks:?}");
         }
     }

@@ -108,12 +108,12 @@ mod tests {
     use std::time::Duration;
 
     use gpui::{
-        DevicePixels, MonochromeSprite, ParentElement as _, RenderImage, SvgSize, TestAppContext,
-        TileId, TransformationMatrix, VisualTestContext, px, size,
+        DevicePixels, MonochromeSprite, RenderImage, SvgSize, TestAppContext, TileId,
+        TransformationMatrix, VisualTestContext, px, size,
     };
 
     use super::*;
-    use crate::testing::test_support::probe::{measure, open};
+    use crate::testing::test_support::probe::{inks_within, measure, open};
 
     #[test]
     fn a_turn_is_whole_degrees_and_comes_back_to_the_start() {
@@ -221,14 +221,7 @@ mod tests {
     #[gpui::test]
     fn the_ring_has_the_color_of_the_text_it_stands_in(cx: &mut TestAppContext) {
         for ink in [gpui::red(), gpui::blue()] {
-            let cx = open(cx, move |_, _| {
-                gpui::div().text_color(ink).child(Spinner::new("s"))
-            });
-            let seen = cx.update(|window, _| {
-                let sprites = window.rendered_scene().monochrome_sprites.iter();
-                sprites.map(|ring| ring.color).collect::<Vec<_>>()
-            });
-            assert_eq!(seen, [ink]);
+            assert_eq!(inks_within(cx, ink, || Spinner::new("s")), [ink]);
         }
     }
 }
