@@ -11,6 +11,7 @@ pub use palette::focus_ring::focus_ring;
 pub use preferred::Preferred;
 pub use scaled_text::ScaledText;
 pub use scheme::appearance::Appearance;
+pub use scheme::contrast::Contrast;
 pub use scheme::theme_mode::ThemeMode;
 pub use scheme::vibrancy::Vibrancy;
 pub use themes::{SpaceLook, Themes};
@@ -28,6 +29,7 @@ pub struct Theme {
     pub(crate) system: Appearance,
     pub(crate) ui_scale: f32,
     pub(crate) vibrancy: Vibrancy,
+    pub(crate) contrast: Contrast,
     pub(crate) ui_family: Option<&'static str>,
     pub(crate) heading_family: Option<&'static str>,
     pub(crate) mono_family: Option<&'static str>,
@@ -42,6 +44,7 @@ impl Default for Theme {
             system: Appearance::default(),
             ui_scale: 1.0,
             vibrancy: Vibrancy::None,
+            contrast: Contrast::Usual,
             ui_family: None,
             heading_family: None,
             mono_family: None,

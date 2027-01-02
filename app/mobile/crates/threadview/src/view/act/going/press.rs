@@ -112,6 +112,7 @@ impl View {
 #[cfg(test)]
 mod tests {
     use gpui::TestAppContext;
+    use ui::PartRole;
 
     use super::*;
     use crate::test_support::rows::{home, repository};
@@ -134,6 +135,29 @@ mod tests {
         screen.press("inside ideas");
         assert_eq!(screen.last(), Some(Event::OpenLevel { level: 1 }));
         assert_eq!(screen.ids("row"), ["home game", "home map"]);
+    }
+
+    #[gpui::test]
+    fn the_heading_of_a_branch_opens_the_branch_as_a_folder_opens(cx: &mut TestAppContext) {
+        let mut screen = Screen::at_home(cx);
+        screen.press("row home crowbar");
+        let heading = screen.element("row home main");
+        assert_eq!(heading.role, PartRole::Button);
+        screen.press("row home main");
+        assert_eq!(screen.last(), Some(Event::OpenLevel { level: 2 }));
+        let title = screen.element("title");
+        assert_eq!(title.label, "main");
+        assert_eq!(title.value.as_deref(), Some("home/crowbar"));
+        let rows = ["home drafts", "home stops", "home later"];
+        assert_eq!(screen.ids("row"), rows);
+        let path = screen.view.read_with(screen.cx, |view, _| {
+            view.path().map(|(_, path)| path.to_vec())
+        });
+        assert_eq!(path, Some(["crowbar", "main"].map(RowId::from).to_vec()));
+        screen.press("row home later");
+        assert_eq!(screen.last(), Some(Event::OpenLevel { level: 3 }));
+        screen.press("back");
+        assert_eq!(screen.last(), Some(Event::OpenLevel { level: 2 }));
     }
 
     #[gpui::test]

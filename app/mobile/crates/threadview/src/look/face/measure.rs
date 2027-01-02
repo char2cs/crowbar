@@ -1,13 +1,13 @@
 use gpui::{Font, Pixels, SharedString, TextRun, font, px};
 
+use ui::Theme;
+
 use crate::look::along::along;
 use crate::look::{Look, PLAIN_REM};
 
-const ACCESSIBILITY: f32 = 28.0 / 17.0 - 0.01;
-
 impl Look {
     pub(crate) fn is_huge(&self) -> bool {
-        self.scale >= ACCESSIBILITY
+        self.scale >= Theme::ACCESSIBILITY_TEXT_SCALE
     }
 
     pub(crate) fn lines(

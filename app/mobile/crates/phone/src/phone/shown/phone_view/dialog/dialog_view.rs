@@ -6,8 +6,8 @@ use gpui::{
 use sheet::{Face, Frame, GlassButton};
 use stageview::{Foot, SafeArea, WebPage};
 use ui::{
-    ClickTarget as _, IconName, PartRole, ReadPart, Readable as _, Spinner, Surface, Theme,
-    touch_wash,
+    ClickTarget as _, FittedText, IconName, PartRole, ReadPart, Readable as _, Spinner, Surface,
+    Theme, touch_wash,
 };
 
 use webview::KeyboardMotion;
@@ -28,6 +28,7 @@ const GAP: f32 = 10.0;
 const REACH: (f32, f32) = (44.0, 12.0);
 const NAME: f32 = 17.0;
 const FROM: f32 = 11.5;
+const LINE: f32 = 1.3;
 const SPINNER: f32 = 18.0;
 const WIDEST_BUTTON: f32 = 0.6;
 
@@ -163,17 +164,17 @@ impl DialogView {
         let palette = theme.palette(Surface::Window);
         let scale = theme.ui_scale();
         let part = ReadPart::new(TITLE, self.title.clone(), PartRole::Heading);
-        let from = div()
-            .text_size(px(FROM * scale))
-            .text_color(palette.muted_foreground())
-            .truncate()
-            .child(self.from.clone());
+        let height = f32::from(height(window, cx));
+        let line = |text: &SharedString, size: f32| {
+            let share = height * size / (NAME + FROM);
+            FittedText::line(text.clone(), (size, size * LINE), (share, scale))
+        };
+        let from = line(&self.from, FROM).text_color(palette.muted_foreground());
         div()
             .id(TITLE)
             .flex_1()
             .min_w_0()
-            .text_size(px(NAME * scale))
-            .child(div().truncate().child(self.title.clone()))
+            .child(line(&self.title, NAME))
             .child(from)
             .readable(part.valued(Some(self.from.clone())))
     }
@@ -238,8 +239,9 @@ mod tests {
     use gpui::{TestAppContext, px};
     use protocol::{DisplayText, ErrorCode, RequestId, RpcError};
     use store::Outcome;
-    use ui::Theme;
+    use ui::{Readout, Theme};
 
+    use super::TITLE;
     use crate::phone::shown::phone_view::dialog::test_support::{REGISTER, RESTS, WORKS, asked};
     use crate::phone::shown::phone_view::panels::test_support::pages;
 
@@ -307,6 +309,24 @@ mod tests {
             let tall = f32::from(offer.size.height);
             assert!((tall - height).abs() < 1.0, "at {scale}: {offer:?}");
             assert!(offer.right() <= px(402.0), "at {scale}: {offer:?}");
+        }
+    }
+
+    #[gpui::test]
+    fn the_heading_is_fitted_into_the_bar_at_every_accessibility_size(cx: &mut TestAppContext) {
+        let mut opened = asked(cx);
+        let parts = opened.window.update(Readout::of);
+        let title = parts.iter().find(|part| part.id == TITLE);
+        let title = title.expect("the title").label.to_string();
+        let fitted: &'static str = Box::leak(format!("fitted {title}").into_boxed_str());
+        for size in [28.0, 33.0, 40.0, 47.0, 53.0] {
+            opened
+                .window
+                .update(|_, cx| Theme::app(cx).with_text_scale(size / 17.0).install(cx));
+            opened.settle();
+            let title = opened.window.debug_bounds(fitted).expect("the title");
+            let high = f32::from(title.size.height) * 17.0 / size;
+            assert!(high <= 56.0, "{size}: {title:?}");
         }
     }
 }

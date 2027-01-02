@@ -7,7 +7,8 @@ use ideshell::tone_color;
 use slotview::Segment;
 use stage::Page;
 use ui::{
-    ClickTarget as _, Palette, PartRole, ReadPart, Readable as _, Surface, Theme, touch_wash,
+    ClickTarget as _, FittedText, Palette, PartRole, ReadPart, Readable as _, Surface, Theme,
+    touch_wash,
 };
 
 use crate::page::header::words::Words;
@@ -31,12 +32,15 @@ pub(super) fn words(
     let scale = theme.ui_scale();
     let id = part("title", page);
     let selector = id.clone();
-    let name = line(NAME, scale).truncate().child(said.name.clone());
     let place = line(PLACE, scale)
         .flex()
         .gap(px(BETWEEN * scale))
         .font_family(theme.mono_family())
-        .children(said.place.iter().map(|segment| piece(segment, &palette)));
+        .children(
+            said.place
+                .iter()
+                .map(|segment| piece(segment, &palette, scale)),
+        );
     let title = div()
         .id(id.clone())
         .debug_selector(move || selector.to_string())
@@ -48,10 +52,9 @@ pub(super) fn words(
         .when(said.opens.is_some(), |title| {
             title.child(touch_wash(palette.accent(), px(CORNERS)))
         })
-        .child(name.font_family(theme.heading_family()))
+        .child(name(said, least, scale).font_family(theme.heading_family()))
         .when(!said.place.is_empty(), |title| title.child(place));
-    let below = said.place.iter().map(|segment| segment.text.as_str());
-    let below = Some(below.collect::<Vec<_>>().join(" ")).filter(|below| !below.is_empty());
+    let below = told_of(&said.place);
     let Some(opens) = &said.opens else {
         let part = ReadPart::new(id, said.name.clone(), PartRole::Heading);
         return title.readable(part.valued(below));
@@ -71,16 +74,35 @@ fn line(
     line.line_height(px(height * scale))
 }
 
+fn name(
+    said: &Words,
+    least: Pixels,
+    scale: f32,
+) -> Div {
+    let below = said.place.first().map_or(0.0, |_| PLACE.1);
+    let room = f32::from(least) - below * scale;
+    FittedText::line(said.name.clone(), NAME, (room, scale))
+}
+
+fn told_of(place: &[Segment]) -> Option<String> {
+    let texts: Vec<&str> = place.iter().map(|segment| segment.text.as_str()).collect();
+    (!texts.is_empty()).then(|| texts.join(" "))
+}
+
 fn piece(
     segment: &Segment,
     palette: &Palette,
+    scale: f32,
 ) -> Div {
     let color = tone_color(segment.tone, palette);
-    let piece = div().text_color(color).child(segment.text.clone());
     if segment.tone == slotview::Tone::Muted {
-        return piece.min_w_0().truncate();
+        let text = segment.text.clone();
+        return FittedText::line(text, PLACE, (PLACE.1 * scale, scale)).text_color(color);
     }
-    piece.flex_none()
+    div()
+        .flex_none()
+        .text_color(color)
+        .child(segment.text.clone())
 }
 
 #[cfg(test)]
@@ -147,5 +169,23 @@ mod tests {
             "Round the total, review changes".to_owned(),
         );
         assert_eq!(told(&mut opens), want);
+    }
+
+    #[gpui::test]
+    fn a_name_and_its_place_are_fitted_into_the_bar_at_every_accessibility_size(
+        cx: &mut TestAppContext
+    ) {
+        let mut opened = shown(cx, None);
+        for size in [28.0, 33.0, 40.0, 47.0, 53.0] {
+            opened.change(|_, _, cx| Theme::app(cx).with_text_scale(size / 17.0).install(cx));
+            let drawn = [
+                "title-thread",
+                "fitted Round the total",
+                "fitted shop/round",
+            ];
+            let [bar, name, place] = drawn.map(|part| opened.bounds(part));
+            assert_eq!(name.intersect(&bar), name, "{size}");
+            assert_eq!(place.intersect(&bar), place, "{size}");
+        }
     }
 }

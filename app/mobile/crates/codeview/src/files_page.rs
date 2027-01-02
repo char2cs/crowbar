@@ -126,9 +126,8 @@ impl FilesPage {
                     .child(title.clone()),
             )
             .child(
-                div()
+                whole_or_cut(div(), &theme)
                     .mt(px(BETWEEN))
-                    .truncate()
                     .font_family(theme.mono_family())
                     .text_size(text_size::of(ROUTE.0))
                     .line_height(text_size::of(ROUTE.1))
@@ -137,6 +136,16 @@ impl FilesPage {
             )
             .readable(ReadPart::new("files heading", title, PartRole::Heading))
     }
+}
+
+fn whole_or_cut(
+    line: gpui::Div,
+    theme: &Theme,
+) -> gpui::Div {
+    if theme.ui_scale() >= Theme::ACCESSIBILITY_TEXT_SCALE {
+        return line;
+    }
+    line.truncate()
 }
 
 impl Render for FilesPage {

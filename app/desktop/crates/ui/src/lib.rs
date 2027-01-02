@@ -18,20 +18,21 @@ pub use display::floating::{
     install_float_host, on_context_click,
 };
 pub use display::{
-    Extents, FlickerSpinner, Kbd, LetterRise, ScrollArea, Skeleton, Spinner, StageAction,
-    StagePanel, StagePose, StandingToast, Toast, ToastContent, ToastId, ToastKind, ToastLifetime,
-    ToastPlacement, ToastQueue, ToastQueueEvent, ToastSide, TrackedText, VirtualRows,
+    Extents, FittedText, FlickerSpinner, Kbd, LetterRise, ScrollArea, Skeleton, Spinner,
+    StageAction, StagePanel, StagePose, StandingToast, Toast, ToastContent, ToastId, ToastKind,
+    ToastLifetime, ToastPlacement, ToastQueue, ToastQueueEvent, ToastSide, TrackedText,
+    VirtualRows, pieces,
 };
 #[cfg(feature = "automation")]
 pub use foundation::ClickTargets;
 pub use foundation::{
-    Appearance, Breakpoint, CaretBlink, ChoiceKind, ChooseFiles, ClickTarget, CubicBezier, Easing,
-    Error, FamilyNames, FileChoice, FileChooser, FileFilter, Fingertip, Glide, HoverFill, Icon,
-    IconName, InstalledFonts, LetterPose, Logo, MaterialIcon, MaterialTable, Modality, Motion,
-    Palette, PartRole, PartState, Pose, Preferred, ProviderGlyph, ReadPart, Readable, Readout,
-    Rotation, SPRING, ScaledText, SpaceLook, SpaceTint, Spring, SpringTuning, Surface, Theme,
-    ThemeMode, Themes, Vibrancy, WindowActivity, WindowBound, Wordmark, app_window_width, assets,
-    focus_ring, hear, png_of, single_precision, touch_wash,
+    Appearance, Breakpoint, CaretBlink, ChoiceKind, ChooseFiles, ClickTarget, Contrast,
+    CubicBezier, Easing, Error, FamilyNames, FileChoice, FileChooser, FileFilter, Fingertip, Glide,
+    HoverFill, Icon, IconName, InstalledFonts, LetterPose, Logo, MaterialIcon, MaterialTable,
+    Modality, Motion, Palette, PartRole, PartState, Pose, Preferred, ProviderGlyph, ReadPart,
+    Readable, Readout, Rotation, SPRING, ScaledText, SpaceLook, SpaceTint, Spring, SpringTuning,
+    Surface, Theme, ThemeMode, Themes, Vibrancy, WindowActivity, WindowBound, Wordmark,
+    app_window_width, assets, focus_ring, hear, png_of, single_precision, touch_wash,
 };
 pub use foundation::{font, layer, radius, shadow, spacing, stroke, text_size, timing, tracking};
 pub use ui::init;
