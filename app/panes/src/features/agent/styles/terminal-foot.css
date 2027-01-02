@@ -1,0 +1,14 @@
+.agent-chat.terminal-foot .dock {
+  position: static;
+  padding-bottom: 7px;
+}
+:root[data-keyboard] .agent-chat.terminal-foot .dock {
+  padding-bottom: 0;
+}
+.agent-chat-pane[data-touch] :has(> .xterm-container) {
+  padding-inline: 8px;
+}
+.agent-chat-pane[data-touch] > :not(:first-child) {
+  order: -1;
+  padding-inline: 12px;
+}

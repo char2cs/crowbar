@@ -24,7 +24,7 @@ function selectionProps(props: AgentChatViewProps, state: ChatState) {
 
 function touchViewSwitch(props: AgentChatViewProps, state: ChatState): ReactNode {
   const { provider } = state.view
-  const offered = isPhone() && props.presentation === 'chat' && provider?.hasTerminal !== false
+  const offered = isPhone() && props.presentation !== 'split' && provider?.hasTerminal !== false
   if (!offered) return null
   return (
     <ViewSwitch
@@ -68,7 +68,7 @@ export function composerProps(props: AgentChatViewProps, state: ChatState, input
     onSend: () => input.send(),
     onStop: input.stop,
     onOpenTerminal: props.onOpenTerminal,
-    controls: (
+    controls: props.terminalFoot ? undefined : (
       <>
         <SelectionCluster {...selectionProps(props, state)} model={model} />
         {touchViewSwitch(props, state)}

@@ -13,6 +13,7 @@ import type { TerminalFocusHandle } from '@/features/terminal/components/connect
 import { TerminalKeyBar } from '@/features/terminal/components/terminal-key-bar'
 import { cn } from '@/lib/styling/class-names'
 import { isPhone } from '@/lib/shell/platform'
+import '@/features/agent/styles/terminal-foot.css'
 
 interface AgentTerminalSurfaceProps {
   wsId: string
@@ -39,6 +40,8 @@ interface AgentTerminalSurfaceProps {
   onStartSession: () => void
   offline: boolean
   headerClearancePx: number
+  footRef?: Ref<HTMLDivElement>
+  footZoom?: number
   ref?: Ref<HTMLDivElement>
 }
 
@@ -160,18 +163,23 @@ function HeaderControls({
   props: AgentTerminalSurfaceProps
   headerSlot: HTMLElement | null
 }) {
-  const touch = isPhone()
-  if (props.presentation === CHAT) return null
+  const drawnBelow = isPhone()
+  if (props.presentation === CHAT || drawnBelow) return null
   const controls = <SurfaceControls props={props} compact={Boolean(headerSlot)} />
   if (headerSlot) return createPortal(controls, headerSlot)
   return (
     <div
-      className={cn('flex items-center justify-end gap-3 py-2', touch && 'order-first')}
+      className="flex items-center justify-end gap-3 py-2"
       style={{ paddingRight: props.gridSlack }}
     >
       {controls}
     </div>
   )
+}
+
+function ChatBarSlot({ presentation, footRef, footZoom }: AgentTerminalSurfaceProps) {
+  if (!isPhone() || presentation !== TERMINAL) return null
+  return <div ref={footRef} className="mt-auto shrink-0" style={{ zoom: footZoom }} />
 }
 
 function surfaceClassName({ splitting, presentation }: AgentTerminalSurfaceProps): string {
@@ -201,6 +209,7 @@ export function AgentTerminalSurface(props: AgentTerminalSurfaceProps) {
       <AttachedTerminal {...props} />
       <AttachmentNotice {...props} />
       <HeaderControls props={props} headerSlot={headerSlot} />
+      <ChatBarSlot {...props} />
     </div>
   )
 }
