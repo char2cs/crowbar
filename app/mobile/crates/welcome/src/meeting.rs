@@ -5,8 +5,11 @@ pub(crate) mod introduction;
 pub(crate) mod pairing;
 pub(crate) mod trouble;
 
+use transport::Error;
+
 use crate::meeting::computer::Computer;
 use crate::meeting::errand::Errand;
+use crate::meeting::introduction::Introduction;
 use crate::meeting::trouble::Trouble;
 
 #[derive(Debug, Default)]
@@ -38,6 +41,19 @@ impl Meeting {
         self.trouble = Some(trouble);
     }
 
+    pub(crate) fn trouble_from(
+        &self,
+        error: &Error,
+    ) -> Trouble {
+        let met = self.computer.as_ref().map(|met| &met.introduction);
+        match (met, Trouble::of(error)) {
+            (Some(Introduction::Scanned(_) | Introduction::Sent(_)), Trouble::CodeRefused) => {
+                Trouble::LinkSpent
+            },
+            (_, trouble) => trouble,
+        }
+    }
+
     pub(crate) fn calm_down(&mut self) {
         self.errand = None;
         self.trouble = None;
@@ -58,7 +74,6 @@ impl Meeting {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::meeting::introduction::Introduction;
 
     #[test]
     fn a_computer_that_is_parted_from_leaves_no_trouble_behind() {

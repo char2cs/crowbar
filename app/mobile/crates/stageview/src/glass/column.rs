@@ -2,8 +2,7 @@ use gpui::{App, Window};
 use sheet::Frame;
 use stage::Page;
 
-use crate::glass::header_place::SIDE;
-use crate::page::drawing::bar::middle_of_the_bar;
+use crate::page::drawing::bar::end_of_the_bar;
 use crate::stage_view::StageView;
 use crate::stage_view::draw::seen::Seen;
 
@@ -45,8 +44,7 @@ impl StageView {
         let seen = Seen::from_bottom_to_top(&self.scene(window, cx), width);
         let seen = seen.into_iter().find(|seen| seen.page == page)?;
         let (from, to) = seen.body;
-        let middle = f32::from(self.top(window)) + middle_of_the_bar(window, cx);
-        let under = middle + SIDE / 2.0;
+        let under = f32::from(self.top(window)) + end_of_the_bar(window, cx);
         let room = Frame {
             x: seen.x + seen.sides.left,
             y: under,
@@ -96,7 +94,7 @@ mod tests {
     #[gpui::test]
     fn a_column_begins_under_the_buttons_and_stands_between_the_sides(cx: &mut TestAppContext) {
         let mut opened = open_between(cx, (Page::Threads, px(466.0)), between(0.0, 84.0));
-        for (scale, under) in [(1.0, 50.0), (3.0, 106.0)] {
+        for (scale, under) in [(1.0, 50.0), (3.0, 162.0)] {
             opened
                 .window
                 .update(|_, cx| Theme::app(cx).with_text_scale(scale).install(cx));
