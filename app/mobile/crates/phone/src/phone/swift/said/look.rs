@@ -8,7 +8,7 @@ use crate::phone::panel::mode::scheme_of;
 pub fn look(theme: &Theme) -> Request {
     let palette = theme.palette(Surface::Window);
     let colors = Palette {
-        surface: color(palette.popover()),
+        surface: color(theme.page_color()),
         raised: color(palette.card()),
         text: color(palette.foreground()),
         quiet: color(palette.muted_foreground()),
@@ -33,10 +33,10 @@ pub(crate) fn color(color: Hsla) -> Color {
 #[cfg(test)]
 mod tests {
     use backdrop::{conditions_of, solved};
-    use gradient::SpaceTheme;
+    use gradient::{Point, SpaceTheme};
     use sheet::Scheme;
-    use ui::ThemeMode;
     use ui::testing::contrast_ratio;
+    use ui::{ThemeMode, Vibrancy};
 
     use super::*;
 
@@ -83,6 +83,37 @@ mod tests {
                 matches!(said, Request::Look { scheme, colors } if scheme == want && colors.surface != colors.text),
                 "{mode:?}"
             );
+        }
+    }
+
+    fn of_one_color(dot: Option<Point>) -> SpaceTheme {
+        let mut space = SpaceTheme::default();
+        space.set_opacity(0.55);
+        if let Some(dot) = dot {
+            space.field_mut().place(dot);
+        }
+        space
+    }
+
+    fn surface_of(theme: &Theme) -> Color {
+        match look(theme) {
+            Request::Look { colors, .. } => colors.surface,
+            _ => color(gpui::black()),
+        }
+    }
+
+    #[test]
+    fn a_sheet_has_the_color_of_the_page_it_lies_on() {
+        const GREEN: Point = Point::new(179.0, 233.0);
+        const CASES: [(Option<Point>, u32); 2] = [(None, 0x00fc_fcfa), (Some(GREEN), 0x00ee_f4e4)];
+        let light = Theme::default().with_mode(ThemeMode::Light);
+        let light = light.with_vibrancy(Vibrancy::Veiled);
+        for (dot, want) in CASES {
+            let space = of_one_color(dot);
+            let worn = light.with_tint(solved(&space, conditions_of(&light)));
+            let found = ink(surface_of(&worn));
+            let rgb = Rgba::from(found);
+            assert_eq!(u32::from(rgb) >> u8::BITS, want, "{dot:?}");
         }
     }
 }

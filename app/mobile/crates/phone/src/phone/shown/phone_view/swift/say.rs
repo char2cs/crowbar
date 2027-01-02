@@ -96,10 +96,16 @@ impl PhoneView {
     }
 
     pub(crate) fn say_look(
-        &self,
+        &mut self,
+        window: &Window,
         cx: &App,
     ) {
-        self.ports.voice.say(&look(&Theme::app(cx)));
+        let look = look(&Theme::of(window, cx).settled());
+        if self.over.look.as_ref() == Some(&look) {
+            return;
+        }
+        self.ports.voice.say(&look);
+        self.over.look = Some(look);
     }
 
     fn new_thread_button(

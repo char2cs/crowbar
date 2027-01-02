@@ -3,8 +3,8 @@ import { currentPlatform } from '@/lib/shell/platform'
 type Platform = typeof currentPlatform
 
 function groundOf(typeId: string, platform: Platform): string {
+  if (platform === 'ios') return 'transparent'
   if (typeId === 'core.editor') return 'var(--background)'
-  if (platform === 'ios') return 'var(--pane-background)'
   if (typeId === 'core.console') return 'var(--code)'
   return platform === 'macos' ? 'transparent' : 'var(--pane-chrome-bg)'
 }
