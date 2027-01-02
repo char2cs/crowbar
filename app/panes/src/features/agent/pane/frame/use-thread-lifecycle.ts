@@ -6,6 +6,7 @@ import {
   operationsState,
   subscribeOperations,
 } from '@/core/entities/operation/list/operations'
+import { isHostSynced } from '@/core/entities/sidebar/host-synced'
 import { holdRowRemoval } from '@/lib/store/local-operations'
 import { entityKey } from '@/core/stream/scope/host-scope'
 import { deleteThread, retryThread } from '@/lib/api/thread/thread-calls'
@@ -18,6 +19,7 @@ const THREAD = 'thread'
 const CREATE = 'thread.create'
 const FAILED = 'failed'
 const PENDING = 'pending'
+const SUCCEEDED = 'succeeded'
 const STILL_OPEN: readonly string[] = ['accepted', 'running']
 const ENDED_BADLY: readonly string[] = [FAILED, 'lapsed']
 
@@ -48,10 +50,17 @@ function createFailureOf(threadId: string): Problem | undefined {
   return failed.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0]?.error
 }
 
-function isStarting(threadId: string): boolean {
-  return Object.values(operationsState().ops).some(
-    (op) => op.kind === CREATE && op.threadId === threadId && !ENDED_BADLY.includes(op.state),
+type Threads = 'threads-read' | 'threads-unread'
+
+function isStarting(threadId: string, threads: Threads): boolean {
+  const creates = Object.values(operationsState().ops).filter(
+    (op) => op.kind === CREATE && op.threadId === threadId,
   )
+  return creates.some((op) => {
+    const isUnderWay = op.local === true || STILL_OPEN.includes(op.state)
+    if (isUnderWay) return !ENDED_BADLY.includes(op.state)
+    return op.state === SUCCEEDED && threads === 'threads-read'
+  })
 }
 
 function isOpening(threadId: string): boolean {
@@ -79,7 +88,9 @@ export function useThreadLifecycle(
   const state = useStore(entityStore, (s) => entityOf(s, THREAD, hostId, threadId)?.state)
   const spaceId = useStore(entityStore, (s) => entityOf(s, THREAD, hostId, threadId)?.spaceId)
   const error = useSyncExternalStore(subscribeOperations, () => createFailureOf(threadId))
-  const starting = useSyncExternalStore(subscribeOperations, () => isStarting(threadId))
+  const isRead = useStore(entityStore, (s) => isHostSynced(s, hostId))
+  const threads = isRead ? 'threads-read' : 'threads-unread'
+  const starting = useSyncExternalStore(subscribeOperations, () => isStarting(threadId, threads))
   const unlisted = !state && starting
   if (state === PENDING || unlisted) return { state: PENDING }
   if (state !== FAILED || !spaceId) return undefined
