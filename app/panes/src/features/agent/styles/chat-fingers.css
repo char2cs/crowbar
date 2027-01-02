@@ -262,12 +262,16 @@
     line-height: calc(38px * var(--app-ui-scale));
   }
   :where(:root[data-platform='ios']) .new-thread .thread-bar {
+    --touch-row: calc(var(--touch-inset) - (44px - var(--touch-circle)) / 2);
     margin: 4px 12px 8px;
     min-height: 54px;
-    padding: 4px;
+    padding: var(--touch-row) var(--touch-inset) var(--touch-row) var(--touch-row);
     border: 1px solid var(--border);
-    border-radius: 28px;
+    border-radius: var(--touch-radius);
     box-shadow: 0 10px 26px -20px #000000a0;
+  }
+  :where(:root[data-platform='ios']) .new-thread .thread-bar[data-touch] {
+    row-gap: 0;
   }
   :where(:root[data-platform='ios']) .new-thread .thread-bar .viewswitch {
     display: none;
@@ -275,11 +279,20 @@
   :where(:root[data-platform='ios']) .new-thread .thread-bar .chip {
     height: 44px;
     min-width: 0;
+    padding-inline: calc(var(--touch-text-edge) - 1px - var(--touch-row));
     font-size: calc(14.5px * var(--app-ui-scale));
   }
-  :where(:root[data-platform='ios']) .new-thread .thread-bar .thread-actions {
-    gap: 12px;
+  :where(:root[data-platform='ios']) .new-thread .thread-bar span.chip {
+    display: block;
+    max-width: 100%;
+    line-height: max(44px, 1.3em);
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  :where(:root[data-platform='ios']) .new-thread .thread-bar[data-touch] .thread-actions {
     flex: none;
+    height: 44px;
+    gap: var(--touch-gap);
   }
   :where(:root[data-platform='ios']) .new-thread .thread-bar .selpos {
     max-width: 60%;
@@ -293,6 +306,7 @@
     ) {
     display: flex;
     flex: 1 0 100%;
+    min-width: 0;
     flex-wrap: wrap;
     gap: 4px;
     order: -1;
@@ -306,6 +320,7 @@
   :where(:root[data-platform='ios']) .new-thread .thread-fields {
     display: flex;
     flex: 1 0 100%;
+    min-width: 0;
     flex-wrap: wrap;
     gap: 4px;
     order: -1;

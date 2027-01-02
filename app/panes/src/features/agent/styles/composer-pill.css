@@ -247,18 +247,21 @@
 
 .agent-chat {
   --touch-line: calc(20px * var(--text-scale, 1));
-  --touch-pad-y: 16px;
-  --touch-pad-x: 16px;
   --touch-circle: 36px;
   --touch-inset: 8px;
   --touch-gap: 10px;
+  --touch-edge: calc(var(--touch-inset) + 1px);
+  --touch-text-edge: calc(var(--touch-edge) + (var(--touch-circle) - 20px) / 2);
+  --touch-radius: calc(var(--touch-edge) + var(--touch-circle) / 2);
+  --touch-pad-y: calc(var(--touch-text-edge) - 1px);
+  --touch-pad-x: calc(var(--touch-text-edge) - 1px);
   --touch-raised: color-mix(in oklab, var(--background), white var(--touch-lift));
   --touch-lift: 70%;
   --touch-text: calc(16px * var(--text-scale, 1));
 }
 .agent-chat .pill[data-touch],
 .agent-chat .pill[data-touch][data-multi] {
-  border-radius: 28px;
+  border-radius: var(--touch-radius);
   background: var(--touch-raised);
   box-shadow: 0 10px 26px -20px #000000a0;
 }
@@ -311,7 +314,7 @@
   height: 19px;
 }
 .agent-chat .pill[data-touch][data-multi] {
-  min-height: calc(2 * var(--touch-circle) + 14px + 2 * var(--touch-inset) + 2px);
+  min-height: calc(2 * var(--touch-circle) + var(--touch-gap) + 2 * var(--touch-inset) + 2px);
 }
 .agent-chat .pill[data-touch][data-multi] .handle {
   top: auto;
@@ -321,10 +324,16 @@
 .agent-chat .pill[data-touch][data-multi] .plusbtn {
   position: absolute;
   right: 0;
-  bottom: calc(100% + 14px);
+  bottom: calc(100% + var(--touch-gap));
 }
 .agent-chat .dock:has(.pill[data-touch]) {
   padding-bottom: 7px;
+}
+.agent-chat .pill.halted[data-touch] {
+  padding-inline-end: var(--touch-inset);
+}
+[data-touch] [data-provider-icon]:not(:has(svg > *)) {
+  display: none;
 }
 
 .agent-chat .pill .rain {

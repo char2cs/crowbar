@@ -111,6 +111,10 @@
 .agent-chat .dock .thread-files {
   padding: 0 0 8px;
 }
+.agent-chat .dock:has(.pill[data-touch]) .thread-files li {
+  height: var(--touch-circle);
+  padding: 0 calc((var(--touch-circle) - 24px) / 2 - 1px) 0 calc(var(--touch-text-edge) - 1px);
+}
 
 .new-thread .thread-bar {
   display: flex;
