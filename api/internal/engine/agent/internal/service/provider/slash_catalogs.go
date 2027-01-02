@@ -47,6 +47,21 @@ func (s slashCatalogs) Of(
 	return catalog, nil
 }
 
+func (s slashCatalogs) In(
+	ctx context.Context,
+	providerID string,
+	root string,
+) (
+	slash.Catalog,
+	error,
+) {
+	descriptor, err := s.lookup.Get(ctx, providerID)
+	if err != nil {
+		return slash.Catalog{}, fmt.Errorf("agent: slash catalog: resolve descriptor: %w", err)
+	}
+	return s.prober.Declared(descriptor, root), nil
+}
+
 func (s slashCatalogs) superseded(
 	ctx context.Context,
 	threadID string,

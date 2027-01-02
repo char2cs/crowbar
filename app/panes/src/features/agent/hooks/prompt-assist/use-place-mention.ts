@@ -12,9 +12,11 @@ import { useHostDotState } from '@/features/hosts/components/use-host-status'
 import { hostIsUnreachable } from '@/features/hosts/lib/probe/host-tone'
 import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
 
-const NO_PLACE = 'Choose a place to mention its files and threads.'
-const AWAY = 'Your computer can’t be reached. Files and threads show once it answers.'
-const NO_THREAD = 'This folder’s files can be listed once it has a thread.'
+const GAPS = {
+  noPlace: 'Choose a place to mention its files and threads.',
+  away: 'Your computer can’t be reached. Files and threads show once it answers.',
+  noThread: 'This folder’s files can be listed once it has a thread.',
+} as const
 
 function foldersUp(
   s: EntityState,
@@ -53,14 +55,15 @@ function usePlace({ paneId, hostId }: PlaceMentionInput) {
   const key = useStore(entityStore, (s) => filesKey(s, hostId, target))
   const isAway = hostIsUnreachable(useHostDotState(hostId))
   const { spaceId } = target
-  if (!spaceId) return { spaceId, key: '', reason: NO_PLACE }
-  if (isAway) return { spaceId, key: '', reason: AWAY }
-  return { spaceId, key, reason: key ? undefined : NO_THREAD }
+  if (!spaceId) return { spaceId, key: '', gap: 'noPlace' as const }
+  if (isAway) return { spaceId, key: '', gap: 'away' as const }
+  return { spaceId, key, gap: key ? undefined : ('noThread' as const) }
 }
 
 export function usePlaceMention(input: PlaceMentionInput) {
   const { draftId, editor } = input
-  const { spaceId, key, reason } = usePlace(input)
+  const { spaceId, key, gap } = usePlace(input)
+  const reason = gap && GAPS[gap]
   const mention = useMention(key, draftId)
   const listed = reason ? undefined : mention
   const picker = {
@@ -82,6 +85,8 @@ export function usePlaceMention(input: PlaceMentionInput) {
 
   return {
     spaceId,
+    key,
+    gap,
     mention,
     reason,
     picker,
