@@ -1,5 +1,5 @@
 use gpui::{AnyWindowHandle, AsyncApp, Context, Entity, Window};
-use sheet::{Answer, Phase, Request};
+use sheet::{Answer, HeldRow, Phase, Request};
 use ui::Readout;
 
 use crate::phone::shown::phone_view::PhoneView;
@@ -33,7 +33,12 @@ impl Ear {
     ) -> Option<Request> {
         match understood(question)? {
             Answer::FindElements => self.elements(),
-            Answer::FindRow { at } => self.row(at),
+            Answer::FindRow { at } => {
+                self.row(|view, window, cx| view.row_at(point(at), window, cx))
+            },
+            Answer::HoldRunning { row, frame } => {
+                self.row(|view, _, cx| view.running_row(&row, frame, cx))
+            },
             Answer::Carry { row, at, phase } => self.carry(&row, (at, phase)),
             question => self.swipe(&question),
         }
@@ -70,9 +75,9 @@ impl Ear {
 
     fn row(
         &self,
-        at: sheet::Point,
+        find: impl FnOnce(&mut PhoneView, &mut Window, &mut Context<'_, PhoneView>) -> Option<HeldRow>,
     ) -> Option<Request> {
-        let row = self.with_view(|view, window, cx| view.row_at(point(at), window, cx))?;
+        let row = self.with_view(find)?;
         Some(Request::Row { row })
     }
 

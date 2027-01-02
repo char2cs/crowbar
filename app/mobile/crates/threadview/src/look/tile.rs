@@ -1,3 +1,5 @@
+pub(crate) mod told;
+
 use gpui::{AnyElement, FontWeight, IntoElement, ParentElement, Pixels, Styled, div, rgb};
 use sidebar::Mark;
 use ui::{Icon, IconName, Logo};

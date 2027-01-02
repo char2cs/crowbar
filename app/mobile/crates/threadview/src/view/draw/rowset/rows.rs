@@ -12,7 +12,7 @@ use crate::look::face::seat::Seat;
 use crate::look::sight::Sight;
 use crate::look::thing::Thing;
 use crate::page::tally::Tally;
-use crate::view::draw::rowset::leaving::{KEEP, Leaving};
+use crate::view::draw::rowset::leaving::Leaving;
 use crate::view::draw::rowset::tall::{COUNT, FINGER, GAP, SIDE, SMALL, STEP, end_of, room};
 use crate::view::draw::rowset::{Rowset, tell};
 
@@ -128,7 +128,6 @@ impl Rowset {
             look: &self.look,
             sights: &self.sights,
             view: &self.view,
-            keeps: KEEP,
         };
         self.shell(row, indent, ROW)
             .overflow_hidden()

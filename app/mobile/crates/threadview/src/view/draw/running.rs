@@ -1,0 +1,335 @@
+pub(crate) mod card;
+
+use std::rc::Rc;
+
+use sheet::{Running, RunningRow, RunningSpace};
+use sidebar::{ProjectId, Row};
+
+use crate::look::face::Face;
+use crate::look::thing::Thing;
+use crate::look::tile::told::told;
+use crate::look::turns::Turns;
+use crate::page::busy::{Busy, elsewhere};
+use crate::view::View;
+
+const MOST: usize = 3;
+const SEARCH: &str = "Search working threads";
+const NEW_THREAD: &str = "New thread";
+const NOTHING: &str = "Nothing is running.";
+
+impl View {
+    #[must_use]
+    pub fn running(&self) -> Option<Rc<Running>> {
+        self.has_a_card().then(|| self.card.told()).flatten()
+    }
+
+    #[must_use]
+    pub fn is_card_raised(&self) -> bool {
+        self.card.raised && self.has_a_card()
+    }
+
+    #[must_use]
+    pub fn room_of_the_card(&self) -> f32 {
+        let is_seen = self.has_a_card() && self.share_of_the_lists() > 0.0;
+        let room = is_seen.then(|| self.card.room());
+        room.unwrap_or_default()
+    }
+
+    pub(crate) fn has_a_card(&self) -> bool {
+        self.shelf.active().is_some() && !self.shelf.computer().is_offline()
+    }
+
+    pub(crate) fn keep_the_card(
+        &mut self,
+        turns: &Turns,
+    ) {
+        if !self.card.is_drawn_in(turns.turn()) {
+            self.draw_the_card(turns);
+        }
+        if self.card.turns() {
+            turns.keep_turning();
+        }
+    }
+
+    fn draw_the_card(
+        &mut self,
+        turns: &Turns,
+    ) {
+        let host = self.shelf.computer().host().map(|host| host.id.clone());
+        let shown = self.shelf.active().map(|space| space.id.clone());
+        let Some((host, shown)) = host.zip(shown) else {
+            return;
+        };
+        let (here, others) = self.busy(&shown);
+        let count = here.threads.len();
+        let over = count.checked_sub(MOST).filter(|over| *over > 0);
+        let over = over.map(|over| format!("{over} more running"));
+        let others: Vec<_> = others.iter().collect();
+        let quiet = || (count == 0).then(|| elsewhere(&others)).flatten();
+        let all = std::iter::once(&here).chain(others.iter().copied());
+        let spaces = all.clone().map(|busy| self.listed(busy, turns));
+        let spaces: Vec<_> = spaces.filter(|space| !space.rows.is_empty()).collect();
+        let rows = here.threads.iter().take(MOST);
+        let rows = rows.map(|(row, _)| row_told((&shown, row), turns));
+        let running = Running {
+            computer: host.as_str().to_owned(),
+            space: shown.as_str().to_owned(),
+            rows: rows.collect(),
+            more: over.or_else(quiet),
+            empty: spaces.is_empty().then(|| self.empty_words()),
+            spaces,
+            search: SEARCH.to_owned(),
+            new_thread: NEW_THREAD.to_owned(),
+        };
+        let threads = all.flat_map(|busy| &busy.threads);
+        let turning = threads.filter(|(row, _)| row.subtitle.is_rotating());
+        let turn = turning.map(|_| turns.turn()).next();
+        self.card.draw(turn, running);
+    }
+
+    fn busy(
+        &mut self,
+        shown: &ProjectId,
+    ) -> (Busy, Vec<Busy>) {
+        let spaces = self.shelf.spaces().to_vec();
+        let tray = self.tree.removals().tray();
+        let busy = spaces
+            .iter()
+            .map(|space| Busy::of(space, &self.shelf.tree(&space.id), tray));
+        let (mut here, others): (Vec<_>, Vec<_>) = busy.partition(|busy| &busy.space.id == shown);
+        (here.remove(0), others)
+    }
+
+    fn listed(
+        &self,
+        busy: &Busy,
+        turns: &Turns,
+    ) -> RunningSpace {
+        let space = &busy.space;
+        let rows = busy.matching(&self.card.sought);
+        RunningSpace {
+            id: space.id.as_str().to_owned(),
+            name: space.name.clone(),
+            tile: told(&space.mark),
+            rows: rows.map(|row| row_told((&space.id, row), turns)).collect(),
+        }
+    }
+
+    fn empty_words(&self) -> String {
+        let sought = self.card.sought.trim();
+        if sought.is_empty() {
+            return NOTHING.to_owned();
+        }
+        format!("No working thread matches “{sought}”.")
+    }
+}
+
+fn row_told(
+    (space, row): (&ProjectId, &Row),
+    turns: &Turns,
+) -> RunningRow {
+    let thing = Thing::Row(space.clone(), row.id.clone());
+    Face::of(row).told(thing.id(), turns)
+}
+
+#[cfg(test)]
+mod tests {
+    use gpui::{TestAppContext, point, px};
+    use sheet::Answer;
+    use sidebar::{HostState, RemovalTray, RowId};
+    use stage::Gesture;
+    use ui::Rotation;
+
+    use super::*;
+    use crate::test_support::rows::{home, subtitle, waiting, working};
+    use crate::test_support::screen::{HEIGHT, Screen};
+    use crate::test_support::shell::{Shell, project};
+    use crate::view::event::Event;
+
+    fn with_spaces(cx: &mut TestAppContext) -> Screen<'_> {
+        let spaces = ["home", "Quiver", "Asynx"];
+        let spaces = spaces.map(|name| (project("here", name), home()));
+        Screen::open(cx, Shell::new(spaces.to_vec()))
+    }
+
+    fn told(screen: &Screen<'_>) -> Rc<Running> {
+        let running = screen.view.read_with(screen.cx, |view, _| view.running());
+        running.expect("a card")
+    }
+
+    fn ids(rows: &[RunningRow]) -> Vec<&str> {
+        rows.iter().map(|row| row.id.as_str()).collect()
+    }
+
+    fn groups(running: &Running) -> Vec<(&str, usize)> {
+        let spaces = running.spaces.iter();
+        spaces
+            .map(|space| (space.name.as_str(), space.rows.len()))
+            .collect()
+    }
+
+    #[gpui::test]
+    fn the_closed_card_has_three_of_this_space_and_those_that_wait_first(cx: &mut TestAppContext) {
+        let mut screen = with_spaces(cx);
+        assert_eq!((told(&screen).rows.len(), &told(&screen).more), (0, &None));
+        assert_eq!(told(&screen).empty.as_deref(), Some("Nothing is running."));
+        let rows = working(home(), &["drafts", "stops", "dark", "map"]);
+        screen.shell.put("home", &waiting(rows, &["dark"]));
+        screen.shell.put("Quiver", &working(home(), &["map"]));
+        screen.refresh();
+        let running = told(&screen);
+        let wanted = ["row home dark", "row home drafts", "row home stops"];
+        assert_eq!(ids(&running.rows), wanted);
+        assert_eq!(running.more.as_deref(), Some("1 more running"));
+        assert_eq!(groups(&running), [("home", 4), ("Quiver", 1)]);
+        assert_eq!(running.empty, None);
+    }
+
+    #[gpui::test]
+    fn when_only_others_are_busy_one_row_says_where(cx: &mut TestAppContext) {
+        let mut screen = with_spaces(cx);
+        screen
+            .shell
+            .put("Quiver", &working(home(), &["map", "game"]));
+        screen.shell.put("Asynx", &waiting(home(), &["map"]));
+        screen.refresh();
+        let running = told(&screen);
+        assert_eq!(running.rows, []);
+        assert_eq!(running.more.as_deref(), Some("3 in Quiver and Asynx"));
+    }
+
+    fn seek(
+        screen: &mut Screen<'_>,
+        text: &str,
+    ) {
+        let text = text.to_owned();
+        screen.answer(&Answer::SeekRunning { text });
+        screen.draw();
+    }
+
+    #[gpui::test]
+    fn the_search_changes_the_groups_and_not_the_closed_card(cx: &mut TestAppContext) {
+        let mut screen = with_spaces(cx);
+        for space in ["home", "Asynx"] {
+            screen.shell.put(space, &working(home(), &["map", "dark"]));
+        }
+        screen.refresh();
+        let closed = told(&screen).rows.clone();
+        seek(&mut screen, "later");
+        assert_eq!(groups(&told(&screen)), [("home", 1), ("Asynx", 1)]);
+        seek(&mut screen, " x ");
+        assert_eq!(groups(&told(&screen)), [("Asynx", 2)]);
+        seek(&mut screen, "tide");
+        let running = told(&screen);
+        let words = "No working thread matches “tide”.";
+        assert_eq!(running.empty.as_deref(), Some(words));
+        assert_eq!(running.rows, closed);
+        seek(&mut screen, "");
+        assert_eq!(groups(&told(&screen)), [("home", 2), ("Asynx", 2)]);
+    }
+
+    #[gpui::test]
+    fn it_is_told_anew_only_when_something_changed(cx: &mut TestAppContext) {
+        let mut screen = with_spaces(cx);
+        let mut rows = working(home(), &["locks"]);
+        screen.shell.put("home", &rows);
+        screen.refresh();
+        let first = told(&screen);
+        screen.wait(Rotation::SWAP_EVERY);
+        assert!(Rc::ptr_eq(&first, &told(&screen)), "no line turns");
+        for row in &mut rows {
+            row.subtitle = subtitle(&["one", "two"]);
+        }
+        screen.shell.put("home", &rows);
+        screen.refresh();
+        let line = |screen: &Screen<'_>| told(screen).rows[0].detail[0].text.clone();
+        let before = line(&screen);
+        screen.draw();
+        assert_eq!(line(&screen), before);
+        screen.wait(Rotation::SWAP_EVERY);
+        assert_ne!(line(&screen), before, "the line turns as in the tree");
+    }
+
+    #[gpui::test]
+    fn a_thread_on_its_way_out_is_not_listed_until_it_is_kept(cx: &mut TestAppContext) {
+        let mut screen = with_spaces(cx);
+        screen
+            .shell
+            .put("home", &working(home(), &["drafts", "stops", "map"]));
+        screen.refresh();
+        let id = RowId::from("drafts");
+        screen
+            .view
+            .update(screen.cx, |view, cx| view.request_removal(&id, cx));
+        screen.draw();
+        let left = ["row home map"];
+        assert_eq!(ids(&told(&screen).rows), left, "what is in it goes too");
+        screen.view.update(screen.cx, |view, cx| view.keep(&id, cx));
+        screen.draw();
+        assert_eq!(told(&screen).rows.len(), 3);
+        screen
+            .view
+            .update(screen.cx, |view, cx| view.request_removal(&id, cx));
+        screen.wait(RemovalTray::DRAIN);
+        assert_eq!(ids(&told(&screen).rows), left);
+    }
+
+    #[gpui::test]
+    fn a_row_of_any_space_is_opened(cx: &mut TestAppContext) {
+        let mut screen = with_spaces(cx);
+        let row = "row Quiver map".to_owned();
+        screen.answer(&Answer::OpenRunning { row });
+        let opened = Event::OpenThread {
+            space: ProjectId::from("Quiver"),
+            row: RowId::from("map"),
+        };
+        assert_eq!(screen.last(), Some(opened));
+    }
+
+    #[gpui::test]
+    fn an_offline_computer_has_no_card(cx: &mut TestAppContext) {
+        let mut screen = with_spaces(cx);
+        for (state, has_one) in [
+            (HostState::Down, false),
+            (HostState::NotAvailable, false),
+            (HostState::Probing, true),
+            (HostState::Up, true),
+        ] {
+            screen.shell.is(state);
+            screen.refresh();
+            let running = screen.view.read_with(screen.cx, |view, _| view.running());
+            assert_eq!(running.is_some(), has_one, "{state:?}");
+        }
+    }
+
+    #[gpui::test]
+    fn the_last_row_of_a_list_can_be_scrolled_above_the_card(cx: &mut TestAppContext) {
+        let rows = (0..40).map(|at| {
+            let id = format!("t{at}");
+            crate::test_support::rows::thread(&id, 0, "Sync")
+        });
+        let shell = Shell::new(vec![(project("here", "home"), rows.collect())]);
+        let mut screen = Screen::open(cx, shell);
+        for height in [84.0, 300.0] {
+            let raised = false;
+            screen.answer(&Answer::RunningStands { height, raised });
+            screen.draw();
+            screen.scroll_to_the_end();
+            let end = screen.element("row home t39").frame.bottom();
+            let card = px(HEIGHT - height - 10.0);
+            assert!(end <= card && end > card - px(30.0), "{end} over {card}");
+        }
+    }
+
+    #[gpui::test]
+    fn it_takes_no_room_while_one_searches(cx: &mut TestAppContext) {
+        let mut screen = with_spaces(cx);
+        let room = |screen: &Screen<'_>| {
+            let view = &screen.view;
+            view.read_with(screen.cx, |view, _| view.room_of_the_card())
+        };
+        assert!((room(&screen) - 94.0).abs() < f32::EPSILON);
+        screen.swipe(Gesture::Search, point(px(0.0), px(180.0)));
+        assert!(room(&screen) <= 0.0);
+    }
+}

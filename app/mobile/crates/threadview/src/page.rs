@@ -1,9 +1,8 @@
+pub(crate) mod busy;
 pub(crate) mod line;
 pub(crate) mod outline;
 pub(crate) mod place;
-pub(crate) mod roster;
 pub(crate) mod search;
-pub(crate) mod slip;
 pub(crate) mod tally;
 
 use std::rc::Rc;

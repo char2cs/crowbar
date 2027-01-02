@@ -87,11 +87,6 @@ pub enum Request {
     DropFiles {
         paths: Vec<String>,
     },
-    NewThread {
-        title: String,
-        frame: Frame,
-    },
-    HideNewThread,
     Running(Running),
     PlaceRunning(RunningPlace),
     HideRunning,

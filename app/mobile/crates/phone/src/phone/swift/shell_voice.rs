@@ -60,9 +60,9 @@ mod tests {
         };
         voice.choose_keyboard(KeyboardKind::Digits);
         assert_eq!(chosen.get(), Some(KeyboardKind::Digits));
-        voice.say(&Request::HideNewThread);
+        voice.say(&Request::HideRunning);
         voice.put_the_bar_on(Appearance::Dark);
         assert_eq!(ground.get(), Some(Appearance::Dark));
-        assert_eq!(*shown.borrow(), [r#"{"kind":"hideNewThread"}"#]);
+        assert_eq!(*shown.borrow(), [r#"{"kind":"hideRunning"}"#]);
     }
 }

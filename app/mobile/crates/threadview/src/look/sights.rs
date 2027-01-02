@@ -1,7 +1,7 @@
 use std::cell::{Ref, RefCell};
 use std::rc::Rc;
 
-use gpui::{AnyElement, App, IntoElement, ParentElement, Pixels, Point, Styled, canvas};
+use gpui::{AnyElement, IntoElement, ParentElement, Pixels, Point, Styled, canvas};
 use ui::Readout;
 
 use crate::look::sight::Sight;
@@ -42,7 +42,7 @@ impl Sights {
             move |bounds, window, cx| {
                 let visible = bounds.intersect(&window.content_mask().bounds);
                 let sight = sight.at(bounds, visible);
-                tell(&sight, cx);
+                Readout::add(sight.part.clone(), cx);
                 seen.borrow_mut().push(sight);
             },
             |_, (), _, _| {},
@@ -59,7 +59,7 @@ impl Sights {
         at: Point<Pixels>,
     ) -> Option<Sight> {
         let seen = self.built();
-        let holds = |sight: &&Sight| sight.is_under(at) && sight.is_told();
+        let holds = |sight: &&Sight| sight.is_under(at);
         seen.iter().rev().find(holds).cloned()
     }
 
@@ -69,15 +69,6 @@ impl Sights {
     ) -> Option<Sight> {
         let seen = self.built();
         seen.iter().find(|sight| &sight.thing == thing).cloned()
-    }
-}
-
-fn tell(
-    sight: &Sight,
-    cx: &mut App,
-) {
-    if sight.is_told() {
-        Readout::add(sight.part.clone(), cx);
     }
 }
 

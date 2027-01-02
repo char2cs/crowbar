@@ -260,12 +260,6 @@
     },
     {"kind": "dropFiles", "paths": ["/tmp/picked/1/photo.jpg"]},
     {
-      "kind": "newThread",
-      "title": "New thread",
-      "frame": {"x": 328.0, "y": 780.0, "width": 50.0, "height": 50.0}
-    },
-    {"kind": "hideNewThread"},
-    {
       "kind": "running",
       "computer": "studio",
       "space": "home",

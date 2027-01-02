@@ -1,10 +1,12 @@
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use sidebar::{ProjectId, RowId};
-use ui::{Glide, Motion};
+use ui::{CubicBezier, Glide, Motion};
 
-use crate::page::slip;
 use crate::view::carry::room::Room;
+
+pub(crate) const SPAN: Duration = Duration::from_millis(300);
+const CURVE: CubicBezier = CubicBezier::new(0.2, 0.8, 0.2, 1.0);
 
 pub(crate) type Standing = (Option<RowId>, Option<RowId>);
 
@@ -38,7 +40,7 @@ impl Parting {
             to: None,
             returns: false,
             problem: None,
-            openings: vec![(Room::Home, slip::glide(1.0))],
+            openings: vec![(Room::Home, glide(1.0))],
         }
     }
 
@@ -52,7 +54,7 @@ impl Parting {
         self.openings.retain(|one| !is_over(one));
         let is_new = |room: &&Room| self.openings.iter().all(|one| &one.0 != *room);
         if let Some(room) = room.filter(is_new) {
-            self.openings.push((room.clone(), slip::glide(0.0)));
+            self.openings.push((room.clone(), glide(0.0)));
         }
         for (held, share) in &mut self.openings {
             let wanted = f32::from(u8::from(room == Some(held)));
@@ -65,7 +67,7 @@ impl Parting {
         now: Instant,
         motion: Motion,
     ) {
-        let left = self.to.take().map(|room| (room, slip::glide(1.0)));
+        let left = self.to.take().map(|room| (room, glide(1.0)));
         self.openings = left.into_iter().collect();
         self.open(Some(&Room::Home), now, motion);
     }
@@ -87,6 +89,10 @@ impl Parting {
         let is_running = |one: &(Room, Glide)| one.1.is_running(now, motion);
         self.openings.iter().any(is_running)
     }
+}
+
+fn glide(share: f32) -> Glide {
+    Glide::resting(share, SPAN, CURVE)
 }
 
 #[cfg(test)]

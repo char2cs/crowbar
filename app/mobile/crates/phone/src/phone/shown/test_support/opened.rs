@@ -10,7 +10,7 @@ use gpui::{
 };
 use platform::KeyboardKind;
 use settings::{FakeBackend, Read as _, Write as _};
-use sheet::{Alert, Answer, Capsule, Color, GlassButton, Request, Scheme};
+use sheet::{Alert, Answer, Capsule, Color, GlassButton, Request, RunningPlace, Scheme};
 use sidebar::{Command, DemoShell, HostState, Sink as _};
 use stage::Page;
 use stageview::SafeArea;
@@ -587,13 +587,13 @@ impl Opened {
         (self.desk.left.get(), self.desk.woken.get())
     }
 
-    pub(crate) fn button_at(&self) -> Option<f32> {
-        let button = self.spoken.last(|said| match said {
-            Request::NewThread { frame, .. } => Some(Some(frame.x)),
-            Request::HideNewThread => Some(None),
+    pub(crate) fn card(&self) -> Option<RunningPlace> {
+        let card = self.spoken.last(|said| match said {
+            Request::PlaceRunning(place) => Some(Some(*place)),
+            Request::HideRunning => Some(None),
             _ => None,
         });
-        button.flatten()
+        card.flatten()
     }
 
     pub(crate) fn shortcuts(&self) -> Vec<String> {

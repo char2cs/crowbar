@@ -4,7 +4,7 @@ pub(crate) mod header;
 pub(crate) mod levels;
 pub(crate) mod pages;
 pub(crate) mod rowset;
-pub(crate) mod working;
+pub(crate) mod running;
 
 use gpui::{
     AnyElement, App, Context, InteractiveElement, IntoElement, ParentElement, Render, SharedString,
@@ -38,6 +38,7 @@ impl Render for View {
         self.finish_return(cx);
         let is_pulled = self.scroll_the_edge();
         let turns = Turns::new(self.rotation, self.clock.now(), Motion::of(cx));
+        self.keep_the_card(&turns);
         let look = Look::of(window, cx, turns);
         let levels = self.levels(&look, cx);
         let header = self.header(&look, window, cx);
@@ -68,11 +69,10 @@ impl View {
     ) -> bool {
         let (now, motion) = (self.clock.now(), Motion::of(cx));
         let slides = self.spaces.is_moving(now) || self.finder.slide.is_moving(now);
-        let slips = self.rosters.values().any(|one| one.is_moving(now, motion));
         let parts = self
             .parting()
             .is_some_and(|parting| parting.is_moving(now, motion));
-        slides || slips || parts || self.is_draining()
+        slides || parts || self.is_draining()
     }
 
     fn scroll_the_edge(&mut self) -> bool {

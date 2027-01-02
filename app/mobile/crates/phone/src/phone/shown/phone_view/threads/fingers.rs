@@ -24,8 +24,13 @@ impl PhoneView {
             return false;
         }
         let (stage, threads) = (self.stage.read(cx), self.threads.read(cx));
-        let (across, along) = match stage.scene(window, cx).page_at(at.x.into()) {
-            Some(Page::Threads) => (Reach::default(), threads.reach(at)),
+        let page = stage.scene(window, cx).page_at(at.x.into());
+        if page == Some(Page::Threads) && threads.is_card_raised() {
+            self.chosen = None;
+            return false;
+        }
+        let (across, along) = match page {
+            Some(Page::Threads) => (Reach::default(), threads.reach()),
             Some(Page::Code) => self.work.beside.code.read(cx).reach(at, cx),
             _ => (Reach::default(), Reach::default()),
         };
@@ -60,6 +65,19 @@ impl PhoneView {
             Fingertip::lift(cx);
         }
         row
+    }
+
+    pub(crate) fn running_row(
+        &self,
+        row: &str,
+        frame: sheet::Frame,
+        cx: &mut Context<'_, Self>,
+    ) -> Option<HeldRow> {
+        if self.is_covered(cx) || self.is_carrying(cx) {
+            return None;
+        }
+        self.threads
+            .update(cx, |threads, _| threads.running_row(row, frame))
     }
 
     fn is_carrying(
