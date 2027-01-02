@@ -1,5 +1,6 @@
 pub const PROXY_HEADER: &str = "x-crowbar-proxy";
 pub const DAEMON_UNAVAILABLE: &str = "daemon-unavailable";
+pub const ANSWER_LOST: &str = "answer-lost";
 pub const HOST_UNREACHABLE: &str = "host-unreachable";
 pub const HOST_IDENTITY_CHANGED: &str = "host-identity-changed";
 pub const NO_CREDENTIAL: &str = "no-credential";

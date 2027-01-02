@@ -102,8 +102,7 @@ impl ShellView {
             | DataOutcome::OpenDraft(_)
             | DataOutcome::ComposeChat(_)) => self.open_told(opened, window, cx),
             DataOutcome::PickDescriptor => self.pick_descriptor(window, cx),
-            DataOutcome::PairHost => self.show_pairing(window, cx),
-            DataOutcome::AddDevice => self.show_device_offer(cx),
+            asks @ (DataOutcome::PairHost | DataOutcome::AddDevice) => self.pair(&asks, window, cx),
             DataOutcome::ClearBrowsingData => self.clear_browsing_data(cx),
             DataOutcome::CopyText(text) => cx.write_to_clipboard(ClipboardItem::new_string(text)),
             DataOutcome::NameRow { row, name } => self.name_new_row((row, &name), window, cx),
@@ -117,6 +116,7 @@ impl ShellView {
             },
             told @ (DataOutcome::RemovalRefused { .. }
             | DataOutcome::AlsoRemoved { .. }
+            | DataOutcome::MoveUnanswered(_)
             | DataOutcome::RowKept(_)) => self.rows_told(told, window, cx),
             followed @ (DataOutcome::OpenIdeTab { .. }
             | DataOutcome::ShowPanel(_)

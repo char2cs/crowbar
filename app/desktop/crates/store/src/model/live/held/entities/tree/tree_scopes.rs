@@ -67,6 +67,13 @@ impl TreeScopes {
         self.synced.contains(scope)
     }
 
+    pub(crate) fn is_whole(
+        &self,
+        scope: &str,
+    ) -> bool {
+        self.has_landed(scope) && !self.landing.contains_key(scope)
+    }
+
     pub(crate) fn forget(
         &mut self,
         scope: &str,

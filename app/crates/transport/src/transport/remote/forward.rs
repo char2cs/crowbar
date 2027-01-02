@@ -3,7 +3,9 @@ use protocol::{HostId, is_hello};
 
 use crate::error::Error;
 use crate::proxy::journal_sink::emit;
-use crate::proxy::response::{Forwarded, error_response, marked_response, proxy_answer};
+use crate::proxy::response::{
+    ANSWER_LOST, Forwarded, error_response, marked_response, proxy_answer,
+};
 use crate::transport::channel::http_conn::{exchange, is_idempotent_read};
 use crate::transport::remote::link::{SILENCE_LIMIT, until_one_era};
 use crate::transport::remote::remote_event::RemoteEvent;
@@ -30,7 +32,7 @@ impl RemoteHosts {
     ) -> Forwarded {
         if !is_idempotent_read(request.method()) {
             let sent = self.forward_once(host, request).await;
-            return sent.unwrap_or_else(|| proxy_answer(refusal(&cut_off(host))));
+            return sent.unwrap_or_else(|| proxy_answer(cut_off(host)));
         }
         until_one_era(|| self.forward_once(host, request.clone())).await
     }
@@ -60,10 +62,9 @@ fn fell_silent(host: &HostId) -> Error {
     Error::HostUnreachable(format!("{host} was silent for {SILENCE_LIMIT:?}"))
 }
 
-fn cut_off(host: &HostId) -> Error {
-    Error::HostUnreachable(format!(
-        "the connection to {host} was given up before it answered"
-    ))
+fn cut_off(host: &HostId) -> Response<Vec<u8>> {
+    let words = format!("the connection to {host} was given up before it answered");
+    marked_response(StatusCode::SERVICE_UNAVAILABLE, ANSWER_LOST, &words)
 }
 
 fn exchange_failure(error: &Error) -> Response<Vec<u8>> {
@@ -71,7 +72,7 @@ fn exchange_failure(error: &Error) -> Response<Vec<u8>> {
         return error_response(StatusCode::BAD_GATEWAY, "remote response too large");
     }
     emit(&RemoteEvent::ExchangeFailed { error });
-    error_response(StatusCode::BAD_GATEWAY, "crowbar proxy error")
+    marked_response(StatusCode::BAD_GATEWAY, ANSWER_LOST, "crowbar proxy error")
 }
 
 fn refusal(error: &Error) -> Response<Vec<u8>> {

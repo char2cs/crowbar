@@ -40,6 +40,12 @@ pub(crate) enum PlanError {
     Daemon(#[source] Error),
 }
 
+impl PlanError {
+    pub(crate) fn is_unanswered(&self) -> bool {
+        matches!(self, Self::Daemon(Error::Daemon(error)) if error.answer_lost())
+    }
+}
+
 impl From<PlanError> for sidebar::Error {
     fn from(error: PlanError) -> Self {
         Self::Refused {

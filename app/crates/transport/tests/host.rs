@@ -374,6 +374,7 @@ async fn an_answer_says_how_the_connection_to_a_host_is() -> TestResult {
     let hang_up = arrival(&mut arrived, "/v1/silent").map(|()| host.close_connections());
     let (cut_off, ()) = tokio::join!(ask(&rig, "/v1/silent"), hang_up);
     assert_eq!(cut_off.status(), 502);
+    assert_eq!(marker_of(&cut_off), Some("answer-lost"));
     let elsewhere = Endpoint::parse(&impostor.endpoint())?;
     rig.registry
         .insert(HostId::new("host-1")?, elsewhere)
