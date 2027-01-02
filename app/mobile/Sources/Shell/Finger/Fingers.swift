@@ -44,7 +44,8 @@ final class Fingers: NSObject, UIGestureRecognizerDelegate {
     shouldReceive touch: UITouch
   ) -> Bool {
     let views = touch.view.map { Array(sequence(first: $0) { $0.superview }) } ?? []
-    guard let host = open, !views.contains(where: { $0 is NoteView }) else { return false }
+    let isTaken = views.contains { $0 is NoteView || ($0 as? RunningCard)?.rest == .raised }
+    guard let host = open, !isTaken else { return false }
     if gesture.numberOfTouches == 0 { landed = touch.location(in: host) }
     return true
   }

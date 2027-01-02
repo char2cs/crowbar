@@ -7,7 +7,7 @@ final class Interface {
   let sheets: Sheets
   let picks: Picks
   let menu: AnchorMenu
-  let newThread: NewThreadButton
+  let running: RunningCard
   let capsule: CapsuleView
   let notes: NotesView
   let header: HeaderView
@@ -42,7 +42,7 @@ final class Interface {
     let felt = SheetTap.felt(ticks.play, then: say)
     sheets = Sheets(over: covers, art: art, picks: picks, say: felt)
     menu = AnchorMenu(in: view, symbols: symbols, say: say)
-    newThread = NewThreadButton(in: view, symbols: symbols, say: say)
+    running = RunningCard(over: view, symbols: symbols, say: say)
     let strip = DotStrip(in: .main)
     capsule = CapsuleView(over: view, strip: strip)
     notes = NotesView(over: view, strip: strip, say: say)
@@ -76,7 +76,7 @@ final class Interface {
   func follow(_ request: LookRequest) {
     guard let window else { return }
     look.follow(request, on: window)
-    newThread.follow(request.colors.onAccent.ink)
+    running.follow(request.colors)
     keyboard.follow(request.colors.onAccent.ink)
     for glass: UIView in [capsule, notes, header] { glass.tintColor = request.colors.text.ink }
   }
