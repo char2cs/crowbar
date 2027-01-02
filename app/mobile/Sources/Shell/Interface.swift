@@ -42,10 +42,11 @@ final class Interface {
     sheets = Sheets(over: covers, art: art, picks: picks, say: felt)
     menu = AnchorMenu(in: view, symbols: symbols, say: say)
     running = RunningCard(over: view, symbols: symbols, say: say)
+    header = HeaderView(over: view, symbols: symbols, say: say)
+    running.order = CardOrder(header: header)
     let strip = DotStrip(in: .main)
     capsule = CapsuleView(over: view, strip: strip)
     notes = NotesView(over: view, strip: strip, say: say)
-    header = HeaderView(over: view, symbols: symbols, say: say)
     driver = DriverView(over: view, wire: wire, header: header)
     view.keyboardLayoutGuide.usesBottomSafeArea = false
     keyboard = Keyboard(under: view, from: view.keyboardLayoutGuide, say: say)
