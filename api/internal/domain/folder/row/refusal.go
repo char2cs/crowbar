@@ -13,11 +13,11 @@ const (
 	subtreeWorkingMessage = "A chat in here is still working; stop it first"
 	nameRequiredMessage   = "A folder needs a name"
 	existsMessage         = "the row is already placed"
-	missingMessage        = "no such row"
+	missingMessage        = "That is no longer there."
 	staleMessage          = "stale"
 	pathHeldMessage       = "a folder that holds threads keeps its path"
 	forThreadMessage      = "for-thread is written once"
-	ownerOnlyMessage      = "only its owner changes this row"
+	ownerOnlyMessage      = "Only what made this can change it."
 	notReadyMessage       = "only a ready folder is detached when its path is gone"
 	keyTakenMessage       = "the owner already has a folder with this key"
 )
