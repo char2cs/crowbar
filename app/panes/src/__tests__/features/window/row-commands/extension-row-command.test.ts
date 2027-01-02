@@ -151,17 +151,14 @@ describe('closeRowDialog', () => {
   it('posts the values of a dialog that takes nothing away and leaves the row in place', () => {
     closeRowDialog(dialog, { value: { name: 'feat' } })
 
-    expect(sent()).toMatchObject({
-      path: '/v1/ext/git/action',
-      body: {
-        id: 'git.move-to-branch',
-        origin: 'user',
-        spaceId: 's1',
-        threadId: 't1',
-        values: { name: 'feat' },
-      },
+    expect(sent().path).toBe('/v1/ext/git/action')
+    expect(sent().body).toEqual({
+      id: 'git.move-to-branch',
+      origin: 'user',
+      spaceId: 's1',
+      threadId: 't1',
+      values: { name: 'feat' },
     })
-    expect(sent().body).not.toHaveProperty('consent')
     expect(removals()).toEqual([])
   })
 
