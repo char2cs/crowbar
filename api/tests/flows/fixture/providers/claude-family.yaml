@@ -1,0 +1,8 @@
+description: reads the chat above through the Crowbar MCP server when asked, and notes everything else
+steps:
+  - do: mcp
+    on: read the chat above
+    tool: get_chat_log
+    args: {chatId: 7a120000-0000-4000-8000-000000002201}
+  - do: text
+    text: noted

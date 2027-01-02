@@ -66,6 +66,10 @@ when:
       args: {projectId: "${appSpace}", id: 7a120000-0000-4000-8000-000000001701, requestId: 7a120000-0000-4000-8000-b00000001701, parentId: "7a120000-0000-4000-8000-000000001702", order: 0}
       expect: {status: 409}
   - post:
+      action: thread.placement
+      args: {projectId: "${appSpace}", id: 7a120000-0000-4000-8000-000000001701, requestId: 7a120000-0000-4000-8000-b00000001703, parentId: "${childFolder}", order: 0}
+      expect: {status: 409}
+  - post:
       action: home.folder.update
       args: {projectId: "${appSpace}", folderId: "${childFolder}", parentId: "${repoFolder}", order: 0}
       expect: {status: 200}

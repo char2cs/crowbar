@@ -111,6 +111,12 @@ flows:
   - id: UF-TRE-20
     area: TRE
     destination: "Engine"
+  - id: UF-TRE-21
+    area: TRE
+    destination: "Engine"
+  - id: UF-TRE-22
+    area: TRE
+    destination: "Engine"
   - id: UF-THR-01
     area: THR
     destination: "Engine"
