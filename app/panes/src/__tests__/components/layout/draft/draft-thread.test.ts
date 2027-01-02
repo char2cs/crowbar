@@ -346,6 +346,24 @@ describe('the files of a thread that is there but has not got them yet', () => {
     await expect(storedDraftFiles('c1')).resolves.toBeUndefined()
   })
 
+  it('keep one that was attached while they were on their way', async () => {
+    await left()
+    const later = new File(['later'], 'b.txt')
+    const uploading = deferred<string[]>()
+    const started = deferred<void>()
+    uploadDraftFiles.mockImplementation(() => {
+      started.resolve()
+      return uploading.promise
+    })
+    const finished = finishUnsentFiles('c1')
+    await started.promise
+    await changeDraftFiles('c1', (kept) => [...kept, later])
+    uploading.resolve(['[a.txt](ref)'])
+    await finished
+
+    await expect(storedDraftFiles('c1')).resolves.toEqual([later])
+  })
+
   it('are left to the page that is sending them', async () => {
     await left()
     const uploading = deferred<string[]>()

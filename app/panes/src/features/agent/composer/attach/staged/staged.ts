@@ -1,4 +1,9 @@
-export const UPLOAD_STATUS = { uploading: 'uploading', done: 'done', bad: 'bad' } as const
+export const UPLOAD_STATUS = {
+  uploading: 'uploading',
+  done: 'done',
+  bad: 'bad',
+  waiting: 'waiting',
+} as const
 
 type Status = (typeof UPLOAD_STATUS)[keyof typeof UPLOAD_STATUS]
 

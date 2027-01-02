@@ -21,6 +21,7 @@ interface ChatDockProps {
   onEditPrompt: (text: string) => void
   pickers: ReactNode
   note?: string
+  waiting?: ReactNode
   error: string
   composer: Omit<ComponentProps<typeof AgentComposer>, 'wsId' | 'chatId' | 'placement'>
   footer?: ComponentProps<typeof ProviderBar>
@@ -56,6 +57,7 @@ export function ChatDock({
   onEditPrompt,
   pickers,
   note,
+  waiting,
   error,
   composer,
   footer,
@@ -78,7 +80,12 @@ export function ChatDock({
         )
       }
       pickers={!blank && pickers}
-      notes={<SessionNote note={note} />}
+      notes={
+        <>
+          {waiting}
+          <SessionNote note={note} />
+        </>
+      }
       pill={
         <AgentComposer
           wsId={wsId}

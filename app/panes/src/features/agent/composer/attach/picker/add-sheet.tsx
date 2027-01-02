@@ -36,7 +36,8 @@ function itemSource({ id, label, glyph, checked }: PlusItem): WishSource {
 }
 
 function fileState(item: Staged): WishFileState {
-  if (item.status === UPLOAD_STATUS.done) return { kind: 'done' }
+  const settled = item.status === UPLOAD_STATUS.done || item.status === UPLOAD_STATUS.waiting
+  if (settled) return { kind: 'done' }
   if (item.status === UPLOAD_STATUS.bad) return { kind: 'failed', retry: item.retry !== undefined }
   return { kind: 'uploading', percent: percentOf(item) ?? 0 }
 }

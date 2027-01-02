@@ -218,15 +218,14 @@
   font-size: calc(15px * var(--app-ui-scale));
   line-height: calc(21px * var(--app-ui-scale));
 }
-.new-thread .thread-actions {
+.new-thread .thread-bar[data-touch] {
   position: relative;
 }
 .new-thread .offline-reason {
   position: absolute;
-  right: 0;
+  inset-inline: 0;
   bottom: calc(100% + 14px);
-  width: max-content;
-  max-width: calc(100vw - 48px);
+  text-align: center;
   font-size: calc(13px * var(--app-ui-scale));
   color: var(--muted-foreground);
 }
