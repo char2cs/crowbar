@@ -17,7 +17,8 @@ import { ThreadNoticesProvider } from '@/features/agent/transcript/rows/thread-n
 import { ChatPaneHost } from './chat-pane-host'
 import { chatSession, type ChatSession } from './chat-session'
 import { closeModelPickers } from '@/features/agent/controls/model/model-picker-open'
-import { draftOf, paramsOf } from '../document/draft-target'
+import { draftOf } from '../document/draft-target'
+import { announced } from './draft/announced'
 import { followSlotFeed } from '@/features/agent/composer/slot/slot-feed'
 import { followFooterFeed } from '@/features/agent/composer/new-thread-footer/feed/footer-feed'
 import { FontStyleInjector } from '@/features/settings/components/font-style-injector'
@@ -131,11 +132,6 @@ function seedPane(chatId: string, spaceId?: string): void {
 function holdTarget(chatId: string, params: PaneParams): void {
   if (!isDraftChatId(chatId)) return
   windowPaneStore.getState().paneActions.holdDraftTarget(chatId, draftOf(params))
-}
-
-function announced(chatId: string): PaneParams {
-  const { placement, draft } = windowPaneStore.getState().panes[ROOT_PANE_ID] ?? {}
-  return { threadId: chatId, ...(placement && { placement }), ...(draft && paramsOf(draft)) }
 }
 
 function AnnounceChat({ client }: { client: Pick<PaneClient, 'setParams'> }) {

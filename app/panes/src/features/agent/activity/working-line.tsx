@@ -1,10 +1,12 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
 import { CaretRightIcon } from '@phosphor-icons/react'
 import { AnimatePresence, domAnimation, LazyMotion, m } from 'framer-motion'
 import { FlickerSpinner } from '@/components/ui/spinner/flicker-spinner'
 import { reasoningHeadline } from '@/features/agent/activity/lib/reasoning-headline'
 import { formatClock, useTextClock } from '@/features/agent/activity/lib/text-clock'
-import { VERB_ROTATION_MS, verbAt } from '@/features/agent/activity/lib/verbs'
+import { LiveHeading } from '@/features/agent/activity/live/live-heading'
+import { RotatingVerb } from '@/features/agent/activity/live/rotating-verb'
+import { PhoneLine, waitsForAnswer } from '@/features/agent/activity/live/phone-line'
 import { useWorkBlock } from '@/features/agent/hooks/use-work-block'
 import type { ToolItem } from '@/features/agent/stores/item/work/tool-item'
 import type { WorkingLineProps } from '@/features/agent/activity/working-line-props'
@@ -12,6 +14,7 @@ import { FAMILY_ICONS } from '@/features/agent/transcript/lib/family-icons'
 import { toolLabel } from '@/features/agent/transcript/lib/tool-label'
 import { WorkMembers } from '@/features/agent/transcript/rows/work/work-members'
 import { TerminalIcon } from '@/features/agent/agent-icons'
+import { isPhone } from '@/lib/shell/platform'
 
 const ICON_PX = 12
 const SHOWN = { height: 'auto', opacity: 1 }
@@ -39,35 +42,13 @@ function liveLineOf(p: WorkingLineProps, thought: string | undefined) {
   return !waitsElsewhere(p, thought)
 }
 
-function RotatingVerb() {
-  const [tick, setTick] = useState(0)
-  useEffect(() => {
-    const timer = window.setInterval(() => setTick((n) => n + 1), VERB_ROTATION_MS)
-    return () => window.clearInterval(timer)
-  }, [])
-  return (
-    <>
-      <span className="sr-only">Working</span>
-      <span aria-hidden="true">{`${verbAt(tick)}…`}</span>
-    </>
-  )
-}
-
-function Heading({ children }: { children: ReactNode }) {
-  return (
-    <span className="verb" data-testid="agent-working-heading" aria-live="polite">
-      {children}
-    </span>
-  )
-}
-
 function LiveLine({ tool, text }: { tool?: ToolItem; text?: string }) {
   const label = tool && !text ? toolLabel(tool) : undefined
   const Icon = (label && tool && FAMILY_ICONS[tool.family]) || TerminalIcon
   return (
     <span className="live">
       <Icon size={ICON_PX} />
-      <Heading>{text ?? label?.verb ?? <RotatingVerb />}</Heading>
+      <LiveHeading>{text ?? label?.verb ?? <RotatingVerb />}</LiveHeading>
       {label?.subject && <code>{label.subject.display}</code>}
     </span>
   )
@@ -109,6 +90,17 @@ function Leaving(props: {
   )
 }
 
+function WideLines({ facts, text, live }: ComponentProps<typeof PhoneLine>) {
+  return (
+    <>
+      {facts.working && <Header since={facts.since} />}
+      <Leaving shown={live}>
+        <LiveLine tool={facts.activeTool} text={text} />
+      </Leaving>
+    </>
+  )
+}
+
 function LiveToggle({ openWork, children }: { openWork?: OpenWork; children: ReactNode }) {
   const block = openWork ?? NO_WORK
   const { open, toggle } = useWorkBlock(block.chatId, block, 'live')
@@ -143,18 +135,27 @@ export function WorkingLine(props: WorkingLineProps) {
   const text = override ?? (props.activeTool ? undefined : thought?.headline || undefined)
   const live = liveLineOf(props, thought?.headline)
   const idle = !working && !connecting
-  const nothingToShow = !live && !openWork && waitsElsewhere(props, thought?.headline)
+  const touch = isPhone()
+  const answering = touch && waitsForAnswer(props)
+  const elsewhere = !answering && waitsElsewhere(props, thought?.headline)
+  const nothingToShow = !live && !openWork && elsewhere
   const body = live && text === thought?.headline ? thought?.body : undefined
 
   return (
     <LazyMotion features={domAnimation}>
       <Leaving as={m.div} shown={!idle && !nothingToShow}>
-        <div className="activity" data-testid="agent-activity-strip" data-row-id={openWork?.id}>
+        <div
+          className="activity"
+          data-testid="agent-activity-strip"
+          data-row-id={openWork?.id}
+          data-touch={touch || undefined}
+        >
           <LiveToggle openWork={openWork}>
-            {working && <Header since={props.since} />}
-            <Leaving shown={live}>
-              <LiveLine tool={props.activeTool} text={text} />
-            </Leaving>
+            {touch ? (
+              <PhoneLine facts={props} text={text} live={live} />
+            ) : (
+              <WideLines facts={props} text={text} live={live} />
+            )}
           </LiveToggle>
           <Leaving as={m.div} shown={!!body}>
             <p className="reasoning-subtitle" data-testid="agent-reasoning">

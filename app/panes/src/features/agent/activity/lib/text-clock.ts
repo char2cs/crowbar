@@ -2,6 +2,7 @@ import { useCallback } from 'react'
 
 const SECONDS_PER_MINUTE = 60
 const SECONDS_PER_HOUR = 3600
+const MINUTES_PER_HOUR = 60
 const MS_PER_SECOND = 1000
 
 type FormatClock = (seconds: number) => string
@@ -20,6 +21,15 @@ export function formatClock(seconds: number): string {
   if (safe < SECONDS_PER_HOUR) return `${minutes}m ${pad(safe % SECONDS_PER_MINUTE)}s`
   const hours = Math.floor(safe / SECONDS_PER_HOUR)
   return `${hours}h ${pad(Math.floor((safe % SECONDS_PER_HOUR) / SECONDS_PER_MINUTE))}m`
+}
+
+export function formatTimer(seconds: number): string {
+  const safe = Math.max(0, Math.floor(seconds))
+  const rest = pad(safe % SECONDS_PER_MINUTE)
+  const minutes = Math.floor(safe / SECONDS_PER_MINUTE)
+  if (safe < SECONDS_PER_HOUR) return `${minutes}:${rest}`
+  const hours = Math.floor(safe / SECONDS_PER_HOUR)
+  return `${hours}:${pad(minutes % MINUTES_PER_HOUR)}:${rest}`
 }
 
 function write(el: HTMLElement, clock: Clock) {
