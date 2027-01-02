@@ -1,7 +1,7 @@
 use sheet::Scheme;
 use ui::ThemeMode;
 
-pub const MODES: [(Scheme, ThemeMode); 3] = [
+const MODES: [(Scheme, ThemeMode); 3] = [
     (Scheme::Light, ThemeMode::Light),
     (Scheme::Dark, ThemeMode::Dark),
     (Scheme::Auto, ThemeMode::System),

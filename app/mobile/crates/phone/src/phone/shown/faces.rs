@@ -16,7 +16,7 @@ impl RailFaces for Faces {
         chosen: Pose,
         palette: &Palette,
     ) -> Stateful<Div> {
-        RailFace::new(palette).host(host, chosen)
+        RailFace::new(palette).with_whole_names().host(host, chosen)
     }
 
     fn button(
@@ -25,7 +25,7 @@ impl RailFaces for Faces {
         face: (IconName, &'static str),
         palette: &Palette,
     ) -> Stateful<Div> {
-        RailFace::new(palette).button(id, face)
+        RailFace::new(palette).with_whole_names().button(id, face)
     }
 }
 

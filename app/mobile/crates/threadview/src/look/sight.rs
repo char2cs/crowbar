@@ -47,10 +47,6 @@ impl Sight {
         Self { part, ..self }
     }
 
-    pub(super) fn is_told(&self) -> bool {
-        self.thing != Thing::Lot
-    }
-
     pub(super) fn is_under(
         &self,
         at: Point<Pixels>,
@@ -98,7 +94,7 @@ mod tests {
         assert_eq!(frame_of(sight.part.frame), frame_of(shown));
         assert_eq!(sight.part.value.as_deref(), Some("Working"));
         assert_eq!(sight.part.states, [PartState::Selected]);
-        assert!(sight.is_told() && sight.is_under(point(px(20.0), px(5.0))));
+        assert!(sight.is_under(point(px(20.0), px(5.0))));
         assert!(!sight.is_under(point(px(20.0), px(-5.0))));
     }
 }

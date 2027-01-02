@@ -152,7 +152,7 @@
   inset: -8px 0;
 }
 .agent-chat .underbar[data-touch] {
-  padding-inline: 12px 10px;
+  padding-inline: calc(var(--touch-text-edge) - 8px) var(--touch-edge);
   min-height: 44px;
   font-size: calc(13px * var(--app-ui-scale));
 }

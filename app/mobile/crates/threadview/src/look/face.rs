@@ -104,11 +104,7 @@ impl<'a> Face<'a> {
     ) -> Option<AnyElement> {
         let side = look.picture(GLYPH);
         let drawn = |name, color| Icon::new(name).size(side).color(color).into_any_element();
-        let lead = Badges::new(&self.row.badges).lead();
-        let named = lead.and_then(|badge| {
-            let icon = IconName::named(badge.icon.as_deref()?)?;
-            Some(drawn(icon, look.tone(badge.tone)))
-        });
+        let named = self.lead().map(|(icon, tone)| drawn(icon, look.tone(tone)));
         if named.is_some() {
             return named;
         }

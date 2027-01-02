@@ -141,7 +141,7 @@ mod tests {
     use store::Asked;
 
     use super::*;
-    use crate::phone::panel::settings::test_support::{Room, backend};
+    use crate::phone::panel::settings::test_support::{Room, backend, with_a_session};
 
     fn choice(choice: &str) -> Value {
         Value::Choice {
@@ -153,15 +153,15 @@ mod tests {
     fn a_closed_sheet_hears_nothing() {
         let cases = [
             Answer::Press {
-                id: "root:host/open".into(),
+                id: "root:devices/open".into(),
             },
             Answer::Set {
-                id: "root:mode/open".into(),
-                value: choice("dark"),
+                id: "root:engine/host".into(),
+                value: choice("box"),
             },
             Answer::PickEntry {
-                menu: "hosts:box".into(),
-                entry: "hosts:box/reconnect".into(),
+                menu: "sessions:chat".into(),
+                entry: "sessions:chat/show".into(),
             },
             Answer::MoveRow {
                 section: "agents".into(),
@@ -169,7 +169,7 @@ mod tests {
                 to: 0,
             },
             Answer::LeavePage {
-                page: "hosts".into(),
+                page: "devices".into(),
             },
             Answer::PressButton {
                 alert: "settings-question".into(),
@@ -229,26 +229,18 @@ mod tests {
         const AWAY: [Step; 2] = [
             |_| {},
             |room| {
-                room.press("root:host/open");
-                room.press("hosts:box/reconnect");
-                let page = "hosts".into();
+                room.press("root:active-sessions/open");
+                room.press("sessions:chat/show");
+                let page = "active-sessions".into();
                 room.panel.hear(&Answer::LeavePage { page });
             },
         ];
         let failed = Outcome::Failed("No answer".into());
-        let failed = failed.answering(Asked::record("hosts", "box"));
+        let failed = failed.answering(Asked::record("sessions", "chat"));
         for (at, step) in AWAY.into_iter().enumerate() {
-            let mut room = Room::open(backend());
+            let mut room = Room::open(with_a_session());
             step(&mut room);
             assert!(!room.panel.hear_outcome(&failed), "step {at}");
         }
-    }
-
-    #[test]
-    fn the_theme_takes_the_place_of_the_settings() {
-        let mut room = Room::open(backend());
-        assert_eq!(room.press("root:theme/open"), Some(SettingsEvent::Theme));
-        assert!(room.is_closed());
-        assert!(!room.panel.is_open());
     }
 }

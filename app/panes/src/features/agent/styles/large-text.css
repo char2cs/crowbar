@@ -26,6 +26,7 @@
 }
 :root[data-large-text] .agent-chat .underbar[data-touch] {
   flex-wrap: wrap;
+  padding-inline-start: var(--touch-text-edge);
 }
 :root[data-large-text] .agent-chat .thread-bar[data-touch] > .thread-fields {
   display: flex;
@@ -130,4 +131,16 @@
 }
 :root[data-large-text] .agent-chat .rq-box {
   max-height: none;
+}
+:root[data-large-text] .new-thread .thread-bar[data-touch] :is(span.chip, .chip > .truncate) {
+  display: -webkit-box;
+  overflow: hidden;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+:root[data-large-text] .new-thread .thread-bar[data-touch] span.chip {
+  line-height: 1.2;
+  padding-block: 4px;
 }

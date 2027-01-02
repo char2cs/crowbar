@@ -36,7 +36,6 @@ impl View {
         cx: &mut Context<'_, Self>,
     ) {
         self.settle_space(cx);
-        self.follow_threads(cx);
         self.follow_removals();
         self.follow_path(cx);
         self.close_gone_dialog(cx);
@@ -71,6 +70,7 @@ impl View {
         cx: &mut Context<'_, Self>,
     ) {
         self.pages.clear();
+        self.card.forget();
         cx.notify();
     }
 

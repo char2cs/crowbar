@@ -23,12 +23,13 @@ impl PhoneView {
         }
         match answer {
             Answer::Slide { .. } => self.slide(answer, window, cx),
-            Answer::Keyboard { .. } => {
-                self.make_room(answer, window, cx);
-                self.tell_threads(answer, cx);
-            },
+            Answer::Keyboard { .. } => self.follow_the_keyboard(answer, window, cx),
             Answer::Surroundings { .. } => self.follow_the_device(answer, window, cx),
-            Answer::NewThread | Answer::Picture { .. } => self.tell_threads(answer, cx),
+            Answer::NewThread
+            | Answer::OpenRunning { .. }
+            | Answer::SeekRunning { .. }
+            | Answer::RunningStands { .. }
+            | Answer::Picture { .. } => self.tell_threads(answer, cx),
             Answer::ScrollToTop => self.scroll_to_the_top(window, cx),
             Answer::Escape => self.stage.update(cx, |stage, cx| stage.escape(window, cx)),
             Answer::DismissNote { id } => self.dismiss_note(id, cx),
@@ -50,6 +51,16 @@ impl PhoneView {
             Answer::Return => self.come_back(answer, window, cx),
             other => tracing::debug!(?other, "no page of this app answers this yet"),
         }
+    }
+
+    fn follow_the_keyboard(
+        &mut self,
+        answer: &Answer,
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) {
+        self.make_room(answer, window, cx);
+        self.tell_threads(answer, cx);
     }
 
     fn go_away(
@@ -88,7 +99,10 @@ impl PhoneView {
     ) -> bool {
         let is_for_a_page = matches!(
             answer,
-            Answer::NewThread | Answer::Shortcut { .. } | Answer::ScrollToTop
+            Answer::NewThread
+                | Answer::OpenRunning { .. }
+                | Answer::Shortcut { .. }
+                | Answer::ScrollToTop
         );
         let is_covered = is_for_a_page && self.is_covered(cx);
         is_covered || self.is_for_a_panel(answer)

@@ -10,6 +10,7 @@ use crate::answer::keyboard_holder::KeyboardHolder;
 use crate::answer::picked_file::PickedFile;
 use crate::answer::value::Value;
 use crate::request::scheme::Scheme;
+use crate::shape::frame::Frame;
 use crate::shape::insets::Insets;
 use crate::shape::phase::Phase;
 use crate::shape::point::Point;
@@ -133,6 +134,20 @@ pub enum Answer {
         file: PickedFile,
     },
     NewThread,
+    OpenRunning {
+        row: String,
+    },
+    HoldRunning {
+        row: String,
+        frame: Frame,
+    },
+    SeekRunning {
+        text: String,
+    },
+    RunningStands {
+        height: f32,
+        raised: bool,
+    },
     Escape,
     ScrollToTop,
     PressHeaderButton {

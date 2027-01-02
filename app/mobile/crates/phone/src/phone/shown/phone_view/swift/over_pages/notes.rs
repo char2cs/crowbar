@@ -85,23 +85,11 @@ impl PhoneView {
         let keyboard: f32 = self.stage.read(cx).keyboard().into();
         let edge = keyboard.max((self.ports.safe_area)(window).bottom.into());
         match page {
-            Some(Page::Threads) => edge.max(self.room_of_the_button(window)),
+            Some(Page::Threads) => edge.max(self.threads.read(cx).room_of_the_card()),
             Some(Page::Thread) => edge.max(keyboard + self.work.desk.read(cx).message_box_room()),
             Some(Page::Files) if !self.stage.read(cx).stage().shows_one_page() => edge,
             Some(Page::Code | Page::Files) => edge + f32::from(CodePage::room_of_the_tabs(window)),
             None => edge,
-        }
-    }
-
-    fn room_of_the_button(
-        &self,
-        window: &Window,
-    ) -> f32 {
-        match &self.button {
-            Some(Request::NewThread { frame, .. }) => {
-                f32::from(window.viewport_size().height) - frame.y
-            },
-            _ => 0.0,
         }
     }
 }
@@ -199,11 +187,16 @@ mod tests {
     }
 
     #[gpui::test]
-    fn on_the_list_a_message_stands_above_the_new_thread_button(cx: &mut TestAppContext) {
+    fn on_the_list_a_message_stands_above_the_card(cx: &mut TestAppContext) {
         let mut opened = open(cx, (Route::default(), px(402.0)));
         show(&mut opened, ("terminal", "no"));
-        let button = opened.button_top().expect("the button is shown");
-        assert!(end(&opened.said_notes()[0]) < button);
+        for height in [84.0, 248.0] {
+            opened.tell(&format!(
+                r#"{{"kind":"runningStands","height":{height},"raised":false}}"#
+            ));
+            opened.settle();
+            assert_eq!(end(&opened.said_notes()[0]), 874.0 - height - 20.0);
+        }
         opened.tell(KEYBOARD);
         opened.settle();
         assert!(end(&opened.said_notes()[0]) < 874.0 - 300.0);

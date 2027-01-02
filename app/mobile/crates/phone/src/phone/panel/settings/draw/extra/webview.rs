@@ -1,8 +1,8 @@
 use settings::WebviewSection;
 use sheet::{Control, Row, Section};
 
+use crate::phone::panel::piece;
 use crate::phone::panel::settings::draw::drawing::Drawing;
-use crate::phone::panel::settings::draw::piece;
 use crate::phone::panel::settings::opened::deed::Deed;
 use crate::phone::panel::settings::settings_event::SettingsEvent;
 
@@ -21,7 +21,6 @@ pub(in crate::phone::panel::settings::draw) fn section(
     };
     let open = is_on.then(|| Control::Open {
         id: drawing.offer((&id, OPEN), Deed::Leave(page)),
-        text: None,
     });
     let row = Row {
         detail: (!is_on).then(|| format!("{} is off", view.name())),

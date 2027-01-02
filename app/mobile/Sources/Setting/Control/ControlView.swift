@@ -8,7 +8,7 @@ struct ControlView: View {
     switch control {
     case .toggle, .select, .number, .button: hand
     case .segmented, .text, .texts: wide
-    case .readout, .mark, .open: still
+    case .readout, .open: still
     }
   }
 
@@ -35,8 +35,7 @@ struct ControlView: View {
   @ViewBuilder private var still: some View {
     switch control {
     case .readout(let readout): ReadoutText(text: readout.text)
-    case .mark(let mark): MarkView(setting: mark)
-    case .open(let open): OpenMark(setting: open)
+    case .open: OpenMark()
     default: EmptyView()
     }
   }
