@@ -275,10 +275,8 @@ mod tests {
         screen.turn_to_files();
         let share = "Share…".to_owned();
         assert!(!screen.offered_on("file src").contains(&share));
-        assert!(
-            screen
-                .offered_on(README)
-                .ends_with(&["|".to_owned(), share])
-        );
+        let offered = screen.offered_on(README);
+        let first = offered.split(|title| title == "|").next();
+        assert_eq!(first.and_then(<[_]>::last), Some(&share));
     }
 }
