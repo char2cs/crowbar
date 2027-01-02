@@ -155,9 +155,9 @@ func (p *fakePlacement) Put(
 	ctx context.Context,
 	space string,
 	id thread.ID,
-	at folder.Placement,
+	drop folder.Drop,
 ) error {
-	return p.Place(ctx, space, id, at)
+	return p.Place(ctx, space, id, drop.At)
 }
 
 func (p *fakePlacement) Path(

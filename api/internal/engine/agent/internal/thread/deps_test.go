@@ -102,7 +102,7 @@ func (placement) Put(
 	context.Context,
 	string,
 	domainthread.ID,
-	folder.Placement,
+	folder.Drop,
 ) error {
 	return nil
 }

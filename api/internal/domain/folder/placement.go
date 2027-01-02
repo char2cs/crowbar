@@ -1,10 +1,15 @@
 package folder
 
 import (
+	"math"
+
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
-const NoPosition = -1
+const (
+	NoPosition   = -1
+	LastPosition = math.MaxInt32
+)
 
 type Placement struct {
 	Folder       string

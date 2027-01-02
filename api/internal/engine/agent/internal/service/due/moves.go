@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
+	ledgermove "github.com/char2cs/crowbar/api/internal/domain/ledger/move"
 )
 
 type Moves interface {
@@ -21,6 +22,21 @@ type Moves interface {
 		threadID string,
 		requestID string,
 		note string,
+	) error
+	Latest(
+		ctx context.Context,
+		threadID string,
+	) (
+		move ledgermove.Move,
+		found bool,
+		err error,
+	)
+	LetIn(
+		ctx context.Context,
+		space string,
+		parent string,
+		row string,
+		following []string,
 	) error
 	Waiting(
 		ctx context.Context,
