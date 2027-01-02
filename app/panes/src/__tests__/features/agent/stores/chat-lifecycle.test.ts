@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import '@/features/agent/stores/outbox/chat-outbox'
+import '@/features/agent/stores/sending/prompt-sender'
 import { followChatLifecycle } from '@/features/agent/stores/chat-lifecycle'
 import { chatStore, expand } from '@/features/agent/stores/chat-store'
 import { openFeed } from '@/features/agent/stores/feed/feed-folds'
@@ -16,11 +16,10 @@ import {
 const panes = () => windowPaneStore.getState().panes
 const actions = () => windowPaneStore.getState().paneActions
 
-const failedMessage = {
+const waitingMessage = {
   requestId: 'r1',
   wsId: 'w',
   text: 'hi',
-  state: 'failed' as const,
 }
 
 let stop = () => {}
@@ -38,14 +37,18 @@ describe('a chat the daemon deleted', () => {
   it('takes its feed, its waiting prompts, its opened rows and its pane with it', () => {
     writeChat({ id: 'c1' })
     openFeed('c1')
-    chatStore.setState({ outbox: { c1: [failedMessage] } })
+    chatStore.setState({
+      sending: { c1: [waitingMessage] },
+      refused: { c1: { ...waitingMessage, failure: { message: 'no' } } },
+    })
     actions().openChat('c1')
     expand('c1', { 't:a': { open: true } })
 
     forgetEntities('chat', ['c1'])
 
     expect(chatStore.getState().feeds.c1).toBeUndefined()
-    expect(chatStore.getState().outbox.c1).toBeUndefined()
+    expect(chatStore.getState().sending.c1).toBeUndefined()
+    expect(chatStore.getState().refused.c1).toBeUndefined()
     expect(chatStore.getState().expanded.c1).toBeUndefined()
     expect(chatPaneIndex(panes()).has('c1')).toBe(false)
   })
