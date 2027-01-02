@@ -3,7 +3,7 @@ import UIKit
 final class RunningList: UIScrollView {
   private static let moves: TimeInterval = 0.3
   private static let fade: CGFloat = 14
-  private static let aside: CGFloat = 20
+  private static let aside: CGFloat = 24
   private static let soon: CGFloat = 10
 
   let nothing = UILabel()
@@ -143,7 +143,7 @@ final class RunningList: UIScrollView {
       hold(view, as: .more)
     }
     nothing.text = content.empty
-    nothing.textColor = RunningRowView.ink(.muted, in: colors)
+    nothing.textColor = RunningRowView.ink(.neutral, in: colors)
   }
 
   private func drawRow(
