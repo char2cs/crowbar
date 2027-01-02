@@ -39,7 +39,7 @@ final class InterfaceTests: XCTestCase {
     let ink = look.colors.onAccent.ink
     XCTAssertEqual(before, [nil, ink])
     XCTAssertEqual(words(in: row), [nil, ink])
-    XCTAssertEqual(interface.newThread.button.configuration?.baseForegroundColor, ink)
+    XCTAssertEqual(interface.running.controls.words.textColor, ink)
   }
 
   @MainActor
@@ -88,11 +88,11 @@ final class InterfaceTests: XCTestCase {
   }
 
   @MainActor
-  func testTheCameraStandsUnderTheHeaderAndOverTheNewThreadButton() throws {
+  func testTheCameraStandsUnderTheHeaderAndOverTheRunningCard() throws {
     let stage = Stage.lit()
     let interface = interface(on: stage, HandCamera(access: .denied), Rust())
     let layers: [UIView] = [
-      interface.newThread.button, interface.camera.view, interface.capsule, interface.notes,
+      interface.running, interface.camera.view, interface.capsule, interface.notes,
       interface.header,
     ]
     let places = try layers.map { try XCTUnwrap(stage.view.subviews.firstIndex(of: $0)) }

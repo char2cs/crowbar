@@ -50,7 +50,7 @@ mod tests {
     use crate::phone::shown::test_support::opened::{Opened, open};
 
     const TAPPED: &str = r#"{"kind":"scrollToTop"}"#;
-    const SHORT: (f32, f32) = (402.0, 240.0);
+    const SHORT: (f32, f32) = (402.0, 180.0);
 
     fn asks_a_page(opened: &Opened) -> bool {
         opened.web.heard("scrollTo({ top: 0")

@@ -35,7 +35,27 @@ impl View {
             Answer::Picture { id, file } if id == PICTURE => self.set_picture(&file.path, cx),
             Answer::Closed { id } if id == PICTURE => self.pictured = None,
             Answer::NewThread => self.start_thread(cx),
+            Answer::OpenRunning { row } => self.open_running(row, cx),
+            Answer::SeekRunning { text } => {
+                text.clone_into(&mut self.card.sought);
+                self.card.forget();
+                cx.notify();
+            },
+            Answer::RunningStands { height, raised } => {
+                (self.card.height, self.card.raised) = (*height, *raised);
+                cx.notify();
+            },
             _ => {},
+        }
+    }
+
+    fn open_running(
+        &mut self,
+        row: &str,
+        cx: &mut Context<'_, Self>,
+    ) {
+        if let Some(Thing::Row(space, row)) = Thing::named(row) {
+            self.press_row((&space, &row, 0), cx);
         }
     }
 

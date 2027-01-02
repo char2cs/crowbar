@@ -4,8 +4,8 @@ use serde_json::{Value, json};
 
 use crate::{
     Answer, Control, DeviceTrait, DropOperation, ElementRole, ElementState, FileState, Icon,
-    KeyboardHolder, Link, Modifier, Opens, Phase, Request, Role, Scheme, Sheet, Symbol, ThemeStep,
-    Tick, Tone,
+    KeyboardHolder, Link, Modifier, Opens, Phase, Request, Role, RunningFont, RunningTile,
+    RunningTone, Scheme, Sheet, Symbol, ThemeStep, Tick, Tone,
 };
 
 #[derive(Clone, Copy)]
@@ -25,7 +25,7 @@ impl From<Drawing> for &'static [u8] {
 
 type Case = (&'static str, fn(&str));
 
-pub(crate) const ASKED: [Case; 15] = [
+pub(crate) const ASKED: [Case; 18] = [
     ("requests", agrees_with::<Request>),
     ("sheets", agrees_with::<Sheet>),
     ("controls", agrees_with::<Control>),
@@ -41,6 +41,9 @@ pub(crate) const ASKED: [Case; 15] = [
     ("modifiers", agrees_with::<Modifier>),
     ("links", agrees_with::<Link>),
     ("dropOperations", agrees_with::<DropOperation>),
+    ("runningTones", agrees_with::<RunningTone>),
+    ("runningFonts", agrees_with::<RunningFont>),
+    ("runningTiles", agrees_with::<RunningTile>),
 ];
 
 pub(crate) const ANSWERED: [Case; 7] = [
