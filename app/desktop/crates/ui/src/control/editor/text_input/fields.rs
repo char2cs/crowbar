@@ -66,6 +66,10 @@ impl Layout for TextInput {
         self.style.centered()
     }
 
+    fn shrinks_hint(&self) -> bool {
+        self.style.shrinks_hint()
+    }
+
     fn record_layout(
         &mut self,
         line: TrackedLine,

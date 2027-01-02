@@ -2,6 +2,7 @@ import { events, request } from '@crowbar/pane-sdk'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { useEffect } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { pointer } from '@/__tests__/__fixtures__/phone/pointer'
 import { listed } from '@/__tests__/__fixtures__/listed'
 import type { FollowedListing } from '@/listing/feed/followed-listing'
 import type { ReviewCodeViewHandle } from '@/review/code/review-code-view-handle'
@@ -16,10 +17,15 @@ const HIT: SearchHit = { path: 'a.ts', side: 'new', lineNumber: 5, preview: 'x' 
 vi.mock('@/review/code/review-code-view', () => ({
   ReviewCodeView: (props: {
     files: readonly unknown[]
+    diffStyle: string
     surfaceRef(handle: ReviewCodeViewHandle): void
   }) => {
     useEffect(() => props.surfaceRef(surface), [props])
-    return <div data-testid="code-view">{props.files.length} files</div>
+    return (
+      <div data-testid="code-view" data-layout={props.diffStyle}>
+        {props.files.length} files
+      </div>
+    )
   },
 }))
 
@@ -112,6 +118,17 @@ describe('ReviewDiffTab', () => {
 
     expect((await screen.findByTestId('code-view')).textContent).toBe('1 files')
     expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it.each([
+    { place: 'a phone', narrow: true, layout: 'unified' },
+    { place: 'a wide page', narrow: false, layout: 'split' },
+  ])('draws side by side as $layout on $place', async ({ narrow, layout }) => {
+    pointer(narrow)
+    renderTab({ listing: listingOf({ files: [ONE_FILE] }) })
+
+    expect((await screen.findByTestId('code-view')).dataset.layout).toBe(layout)
+    vi.restoreAllMocks()
   })
 
   it('shows the changed files and reveals a search hit in the code view', async () => {

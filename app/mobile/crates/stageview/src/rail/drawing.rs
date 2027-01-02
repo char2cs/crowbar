@@ -6,6 +6,7 @@ use sidebar::Host;
 use stage::STRIP_WIDTH;
 use ui::{PartState, Pose, ReadPart, Readable as _, Surface, Theme, radius, touch_wash};
 
+use crate::rail::holdless::holdless;
 use crate::rail::rail_button::RailButton;
 use crate::stage_view::StageView;
 use crate::stage_view::stage_event::StageEvent;
@@ -81,6 +82,7 @@ impl StageView {
         pressable(self.faces().host(host, chosen, &palette), window, cx)
             .readable(part)
             .on_click(pick)
+            .child(holdless())
             .into_any_element()
     }
 

@@ -4,7 +4,8 @@ use std::time::Duration;
 
 use gpui::{
     App, AppContext as _, Bounds, Context, Edges, Entity, Modifiers, Pixels, Point, TestAppContext,
-    VisualTestContext, Window, WindowBounds, WindowOptions, px, size,
+    TouchEvent, TouchId, TouchPhase, VisualTestContext, Window, WindowBounds, WindowOptions, px,
+    size,
 };
 use sheet::GlassButton;
 use sidebar::{Host, HostId, HostKind, HostState};
@@ -171,6 +172,24 @@ impl Opened {
     ) {
         let at = self.bounds(selector).center();
         self.window.simulate_click(at, Modifiers::none());
+        self.wait(SETTLED);
+    }
+
+    pub(crate) fn hold(
+        &mut self,
+        selector: &'static str,
+        time: Duration,
+    ) {
+        let position = self.bounds(selector).center();
+        let touch = |phase| TouchEvent {
+            id: TouchId(1),
+            phase,
+            position,
+            ..TouchEvent::default()
+        };
+        self.window.simulate_event(touch(TouchPhase::Started));
+        self.wait(time);
+        self.window.simulate_event(touch(TouchPhase::Ended));
         self.wait(SETTLED);
     }
 
