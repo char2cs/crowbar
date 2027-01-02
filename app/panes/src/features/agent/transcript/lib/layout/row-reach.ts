@@ -33,7 +33,7 @@ function textHeight(text: string, column: number): number {
     .reduce((sum, height) => sum + height, 0)
 }
 
-export function estimateRowHeight(
+function estimateRowHeight(
   id: string,
   item: TranscriptItem | undefined,
   box = MAX_BOX,

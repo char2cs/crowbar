@@ -1,15 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import type { Range } from '@tanstack/react-virtual'
 import type { TranscriptItem } from '@/features/agent/stores/item/transcript-item'
-import {
-  estimateRowHeight,
-  reachRange,
-  rowHeightsMemo,
-} from '@/features/agent/transcript/lib/layout/row-reach'
+import { reachRange, rowHeightsMemo } from '@/features/agent/transcript/lib/layout/row-reach'
 
 const item = (fields: object) => fields as TranscriptItem
 
-describe('estimateRowHeight', () => {
+const estimateRowHeight = rowHeightsMemo()
+
+describe('the height of a row before it was drawn', () => {
   it.each([
     ['a work group', 'g:1', undefined, undefined, 30],
     ['a tool row', 't:1', item({ kind: 'tool' }), undefined, 30],

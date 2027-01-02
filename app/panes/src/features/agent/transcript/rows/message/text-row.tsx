@@ -112,7 +112,7 @@ function TextRowBody({
   return (
     <article
       className="row"
-      data-row-id={item.id}
+      data-row-id={part?.id ?? item.id}
       data-role="assistant"
       data-phase={item.phase || undefined}
       data-seam={part?.seam}
