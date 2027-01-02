@@ -81,7 +81,7 @@ func (f *fakeThreads) Create(
 		return agent.Thread{}, errRefused
 	}
 	f.created = append(f.created, spec)
-	record = agent.Thread{ID: spec.ID, State: "pending"}
+	record = agent.Thread{ID: spec.ID, State: "pending", PromptID: spec.PromptID}
 	f.records[spec.ID] = record
 	return record, nil
 }

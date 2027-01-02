@@ -12,6 +12,7 @@ const (
 	DeliveryType    = ledgerprompt.DeliveryType
 	OriginCrowbar   = ledgerprompt.OriginCrowbar
 	FateRetracted   = ledgerprompt.FateRetracted
+	FateUnknown     = ledgerprompt.FateUnknown
 )
 
 type (

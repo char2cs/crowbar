@@ -22,7 +22,6 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/permission"
 	resumesession "github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/session"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/unviewed"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/supplier"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/submission"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/answer"
@@ -84,15 +83,10 @@ type Built struct {
 		submission.Submission,
 		error,
 	)]
-	Deliver late.Late[func(
+	Begin late.Late[func(
 		ctx context.Context,
 		threadID string,
-		text string,
 		requestID string,
-		providerID string,
-		chosen *selection.Chat,
-	) (
-		submission.Submission,
-		error,
-	)]
+		text string,
+	) error]
 }

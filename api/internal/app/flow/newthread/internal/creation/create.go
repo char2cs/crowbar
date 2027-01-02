@@ -98,7 +98,7 @@ func (f *create) Create(
 ) {
 	existing, err := f.threads.Get(ctx, req.ID)
 	if err == nil {
-		return existing, nil
+		return existing, requireSameMessage(existing, req)
 	}
 	if problem.CodeOf(err) != problem.NotFound {
 		return agent.Thread{}, fmt.Errorf("newthread: create %s: %w", req.ID, err)
@@ -122,6 +122,17 @@ func (f *create) Create(
 		return thread, nil
 	}
 	return agent.Thread{}, errors.Join(fmt.Errorf("newthread: create %s: %w", req.ID, err), failure)
+}
+
+func requireSameMessage(
+	existing agent.Thread,
+	req request.Request,
+) error {
+	isNamed := req.PromptID != "" && existing.PromptID != ""
+	if isNamed && req.PromptID != existing.PromptID {
+		return fmt.Errorf("newthread: create %s: %w", req.ID, agent.ErrRequestIDInUse)
+	}
+	return nil
 }
 
 func (f *create) requireDeclared(
@@ -258,6 +269,7 @@ func threadSpec(
 		Folder:          req.Folder,
 		ParentThread:    req.ParentThread,
 		Prompt:          req.Prompt,
+		PromptID:        req.PromptID,
 		ProviderID:      req.Provider,
 		Model:           req.Model,
 		Effort:          req.Effort,

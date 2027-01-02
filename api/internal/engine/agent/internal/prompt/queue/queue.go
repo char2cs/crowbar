@@ -8,6 +8,12 @@ import (
 )
 
 type Queue interface {
+	Begin(
+		ctx context.Context,
+		threadID string,
+		requestID string,
+		text string,
+	) error
 	Send(
 		ctx context.Context,
 		threadID string,

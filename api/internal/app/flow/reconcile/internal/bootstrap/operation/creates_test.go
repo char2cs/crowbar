@@ -26,7 +26,7 @@ func TestBootOperationsSettlesThreadCreates(t *testing.T) {
 		{
 			name: "a missing thread is created from the intent as failed with Retry kept",
 			wantCreated: []agent.ThreadSpec{{
-				ID: "t1", SpaceID: spaceID, Folder: "wt", ParentThread: "p1", Prompt: "hi", ProviderID: "claude", Surface: "chat",
+				ID: "t1", SpaceID: spaceID, Folder: "wt", ParentThread: "p1", Prompt: "hi", PromptID: "first", ProviderID: "claude", Surface: "chat",
 			}},
 			wantFailed: map[string]string{"t1": "Crowbar restarted"},
 		},

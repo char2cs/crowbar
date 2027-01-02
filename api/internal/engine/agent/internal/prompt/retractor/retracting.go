@@ -75,14 +75,26 @@ func (r *retracting) Unqueue(
 	if out || err != nil {
 		return taken, err
 	}
-	st, err := r.deps.Ledger.State(ctx, threadID)
+	hold, _, err := r.deps.Holds.Acquire(ctx, threadID)
 	if err != nil {
 		return Result{}, fmt.Errorf("prompt: unqueue: %w", err)
 	}
-	if _, sent := st.Receipt(requestID); sent {
-		return Result{}, fmt.Errorf("prompt: unqueue %s: %w", requestID, submission.ErrWithProvider)
+	defer hold.Release()
+	_, _, err = r.deps.Ledger.Do(ctx, threadID, func(
+		st ledger.State,
+	) (
+		[]ledger.Row,
+		error,
+	) {
+		if _, sent := st.Receipt(requestID); sent {
+			return nil, submission.ErrWithProvider
+		}
+		return queue.Withdraw(requestID, takeBack)
+	})
+	if err != nil {
+		return Result{}, fmt.Errorf("prompt: unqueue %s: %w", requestID, err)
 	}
-	return Result{}, fmt.Errorf("prompt: unqueue %s: %w", requestID, problem.ErrNotFound)
+	return Result{State: OutcomeRetracted}, nil
 }
 
 func (r *retracting) takeOut(
@@ -95,6 +107,9 @@ func (r *retracting) takeOut(
 	out bool,
 	err error,
 ) {
+	if _, err = r.deps.Record(ctx, threadID); err != nil {
+		return Result{}, false, fmt.Errorf("prompt: retract: thread: %w", err)
+	}
 	_, _, err = r.deps.Ledger.Do(ctx, threadID, func(
 		st ledger.State,
 	) (

@@ -13,14 +13,16 @@ type starting struct {
 	prompts Prompts
 	records Records
 	failer  Failer
+	wake    func(ctx context.Context, threadID string)
 }
 
 func New(
 	prompts Prompts,
 	records Records,
 	failer Failer,
+	wake func(ctx context.Context, threadID string),
 ) Starter {
-	return &starting{prompts: prompts, records: records, failer: failer}
+	return &starting{prompts: prompts, records: records, failer: failer, wake: wake}
 }
 
 func (o *starting) Start(
@@ -41,13 +43,14 @@ func (o *starting) Start(
 	if err != nil {
 		return o.overtaken(ctx, id, err)
 	}
+	defer o.wake(ctx, id)
 	if ready.Prompt == "" {
 		return ready, nil
 	}
 	if ready.CreatedBy == "" {
 		ctx = prompt.WithPerson(ctx)
 	}
-	if err := o.prompts.Deliver(ctx, id, ready.Prompt); err != nil {
+	if err := o.prompts.Deliver(ctx, id, ready.PromptID, ready.Prompt); err != nil {
 		return o.failDelivery(ctx, id, err)
 	}
 	return ready, nil

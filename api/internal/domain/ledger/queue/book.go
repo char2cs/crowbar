@@ -74,10 +74,8 @@ func (b *Book) Withdraw(
 	requestID string,
 	takeBack string,
 ) {
-	message, waits := b.Of(requestID)
-	if !waits {
-		return
-	}
+	message, _ := b.Of(requestID)
+	message.RequestID = requestID
 	b.Close(requestID)
 	if b.withdrawn == nil {
 		b.withdrawn = map[string]Withdrawal{}

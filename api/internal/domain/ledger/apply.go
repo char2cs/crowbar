@@ -147,8 +147,11 @@ func (s *State) settlePrompt(r ledgerrow.Row) {
 	if err != nil {
 		return
 	}
-	s.queue.Withdraw(body.RequestID, body.TakeBack)
-	if receipt, sent := s.Receipt(body.RequestID); sent && receipt.Failed() {
+	receipt, sent := s.Receipt(body.RequestID)
+	if !sent && body.Reason == prompt.ReasonRetracted {
+		s.queue.Withdraw(body.RequestID, body.TakeBack)
+	}
+	if sent && receipt.Failed() {
 		s.queue.Fail(body.RequestID, receipt.Reason)
 	}
 }

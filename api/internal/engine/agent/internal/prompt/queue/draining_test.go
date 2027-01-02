@@ -29,12 +29,14 @@ func TestDrain_SendsTheOldestAsItWasWritten(t *testing.T) {
 	assert.False(t, again, "the first one is still on its way")
 }
 
-func TestDrain_LeavesTheQueueToAPersonAtTheTerminal(t *testing.T) {
+func TestDrain_LeavesTheQueueAloneWhileNobodyCanTakeIt(t *testing.T) {
 	tests := []struct {
 		name    string
 		prepare func(w *world)
 	}{
 		{"the terminal waits for a person", func(w *world) { w.atTerminal = true }},
+		{"the thread is not there yet", func(w *world) { w.state = record.StatePending }},
+		{"the thread could not be made", func(w *world) { w.state = record.StateFailed }},
 		{"the thread is shown in its terminal", func(w *world) { w.surface = model.SurfaceTerminal }},
 	}
 	for _, tt := range tests {

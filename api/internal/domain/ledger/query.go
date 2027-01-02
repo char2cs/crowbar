@@ -160,10 +160,17 @@ func (s State) Outcome(requestID string) prompt.Outcome {
 	if taken, withdrawn := s.queue.Withdrawn(requestID); withdrawn {
 		return prompt.Outcome{State: prompt.FateRetracted, TakeBack: taken.TakeBack}
 	}
-	if receipt, sent := s.Receipt(requestID); sent {
-		return receipt.Outcome()
+	receipt, sent := s.Receipt(requestID)
+	if !sent {
+		return prompt.Outcome{State: prompt.FateUnknown}
 	}
-	return prompt.Outcome{State: prompt.FateUnknown}
+	outcome := receipt.Outcome()
+	current, running := s.RunningTurn()
+	isRunning := running && current.RequestID == requestID
+	if outcome.State == prompt.FateDelivered && !isRunning {
+		return prompt.Outcome{State: prompt.FateConsumed}
+	}
+	return outcome
 }
 
 func (s State) Queue() queue.Book { return s.queue }

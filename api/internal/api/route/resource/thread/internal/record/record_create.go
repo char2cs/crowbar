@@ -25,6 +25,7 @@ func create(
 			Effort          string                        `json:"effort"`
 			PermissionLevel string                        `json:"permissionLevel"`
 			Prompt          string                        `json:"prompt"`
+			PromptID        string                        `json:"promptId"`
 			Surface         string                        `json:"surface"`
 			Footers         []threadcreation.CreateFooter `json:"footers"`
 		}
@@ -38,6 +39,7 @@ func create(
 			Folder:          in.Folder,
 			ParentThread:    in.ParentThread,
 			Prompt:          in.Prompt,
+			PromptID:        in.PromptID,
 			Provider:        in.Provider,
 			Model:           in.Model,
 			Effort:          in.Effort,

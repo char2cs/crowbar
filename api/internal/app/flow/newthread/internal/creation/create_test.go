@@ -60,6 +60,22 @@ func TestCreate_RepeatReturnsTheExistingThread(t *testing.T) {
 	assert.Len(t, r.threads.created, 1)
 }
 
+func TestCreate_AnotherFirstMessageUnderAKnownThreadIsRefused(t *testing.T) {
+	r := newRig(t)
+	named := func(promptID string) request.Request {
+		return createRequest(func(req *request.Request) { req.Folder, req.PromptID = gitFolder, promptID })
+	}
+	_, err := r.flow.Create(t.Context(), named("first"))
+	require.NoError(t, err)
+
+	_, repeated := r.flow.Create(t.Context(), named("first"))
+	_, other := r.flow.Create(t.Context(), named("second"))
+
+	require.NoError(t, repeated)
+	require.ErrorIs(t, other, agent.ErrRequestIDInUse)
+	assert.Equal(t, "first", r.threads.created[0].PromptID)
+}
+
 func TestCreate_StartsAtOnceWithoutAnOwnerFooter(t *testing.T) {
 	tests := []struct {
 		name   string

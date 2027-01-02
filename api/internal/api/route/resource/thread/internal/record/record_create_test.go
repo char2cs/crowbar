@@ -21,9 +21,9 @@ func TestCreateAnswers201WithTheThread(t *testing.T) {
 	require.NotContains(t, rec.Body.String(), "repo")
 }
 
-func TestCreatePassesTheChosenSelectionAndLevel(t *testing.T) {
+func TestCreatePassesWhatWasChosenAndTheMessageID(t *testing.T) {
 	fake := newFake()
-	body := `{"id":"` + threadID + `","model":"opus","effort":"high","permissionLevel":"guarded"}`
+	body := `{"id":"` + threadID + `","model":"opus","effort":"high","permissionLevel":"guarded","promptId":"first"}`
 
 	rec := serve(t, newEngine(t, fake), http.MethodPost, "", body)
 
@@ -31,6 +31,7 @@ func TestCreatePassesTheChosenSelectionAndLevel(t *testing.T) {
 	require.Equal(t, "opus", fake.request.Model)
 	require.Equal(t, "high", fake.request.Effort)
 	require.Equal(t, "guarded", fake.request.PermissionLevel)
+	require.Equal(t, "first", fake.request.PromptID)
 }
 
 func TestCreateRepeatReturnsTheSameThreadAndStartsNothingNew(t *testing.T) {

@@ -22,6 +22,7 @@ type Create struct {
 	PermissionLevel string
 	State           string
 	Prompt          string
+	PromptID        string
 	CreatedBy       string
 	Now             time.Time
 }
@@ -57,6 +58,7 @@ func (c Create) EmitEvent(
 		PermissionLevelExplicit: c.PermissionLevel != "",
 		State:                   c.State,
 		Prompt:                  c.Prompt,
+		PromptID:                c.PromptID,
 		CreatedBy:               c.CreatedBy,
 		CreatedAt:               c.Now,
 	}

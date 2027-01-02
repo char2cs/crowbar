@@ -165,6 +165,16 @@ func TestStateOutcome(t *testing.T) {
 		{name: "on its way", rows: []ledgerrow.Row{sent}, want: prompt.Outcome{State: prompt.FatePending}},
 		{name: "its turn began", rows: []ledgerrow.Row{sent, started}, want: prompt.Outcome{State: prompt.FateDelivered}},
 		{
+			name: "its turn is over",
+			rows: []ledgerrow.Row{sent, started, row(t, ledgerrow.KindTurnEnded, "T1", turn.Ended{Status: string(turn.StatusDone)})},
+			want: prompt.Outcome{State: prompt.FateConsumed},
+		},
+		{
+			name: "taken back before it came",
+			rows: []ledgerrow.Row{settled(prompt.Settled{Reason: prompt.ReasonRetracted, TakeBack: "tb"})},
+			want: prompt.Outcome{State: prompt.FateRetracted, TakeBack: "tb"},
+		},
+		{
 			name: "taken out of the queue",
 			rows: []ledgerrow.Row{waiting, settled(prompt.Settled{Reason: prompt.ReasonRetracted, TakeBack: "tb"})},
 			want: prompt.Outcome{State: prompt.FateRetracted, TakeBack: "tb"},

@@ -6,6 +6,7 @@ type CreateRequest struct {
 	Folder          string
 	ParentThread    string
 	Prompt          string
+	PromptID        string
 	Provider        string
 	Model           string
 	Effort          string

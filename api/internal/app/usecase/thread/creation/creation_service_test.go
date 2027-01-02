@@ -105,6 +105,7 @@ func TestCreateRejectsInvalidRequests(t *testing.T) {
 	runErrCases(t, []errCase{
 		{Name: "no space", Run: create(creation.CreateRequest{ID: validID}), Fail: threadargument.ErrSpaceRequired},
 		{Name: "id not a uuid", Run: create(creation.CreateRequest{ID: "x", Space: "s"}), Fail: threadargument.ErrIDInvalid},
+		{Name: "message id not a uuid", Run: create(creation.CreateRequest{ID: validID, Space: "s", PromptID: "x"}), Fail: threadargument.ErrPromptIDInvalid},
 		{Name: "empty id", Run: create(creation.CreateRequest{Space: "s"}), Fail: threadargument.ErrIDInvalid},
 		{
 			Name: "unknown surface",

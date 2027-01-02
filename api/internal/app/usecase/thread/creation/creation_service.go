@@ -54,6 +54,7 @@ func createInput(
 		Folder:          req.Folder,
 		ParentThread:    req.ParentThread,
 		Prompt:          req.Prompt,
+		PromptID:        req.PromptID,
 		Provider:        req.Provider,
 		Model:           req.Model,
 		Effort:          req.Effort,
@@ -71,6 +72,9 @@ func checkCreate(
 	}
 	if _, err := uuid.Parse(req.ID); err != nil {
 		return threadargument.ErrIDInvalid
+	}
+	if req.PromptID != "" && uuid.Validate(req.PromptID) != nil {
+		return threadargument.ErrPromptIDInvalid
 	}
 	return threadargument.CheckSurface(req.Surface)
 }

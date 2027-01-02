@@ -36,7 +36,9 @@ func (q *queuing) Drain(
 	if err != nil {
 		return false, fmt.Errorf("prompt: queue: thread: %w", err)
 	}
-	if found.Surface == model.SurfaceTerminal || q.deps.AtTerminal(threadID) {
+	isStarted := record.StateOf(found) == record.StateReady
+	isAtTerminal := found.Surface == model.SurfaceTerminal || q.deps.AtTerminal(threadID)
+	if !isStarted || isAtTerminal {
 		return false, nil
 	}
 	_, err = q.deps.Deliver(asSent(ctx, next), threadID, next.Text, next.RequestID, next.Provider, chosenIn(next))

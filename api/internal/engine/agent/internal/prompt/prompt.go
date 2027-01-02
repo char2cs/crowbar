@@ -219,6 +219,7 @@ func newRetractor(
 	deps Deps,
 ) retractor.Retractor {
 	return retractor.New(retractor.Deps{
+		Record:     deps.Records.Get,
 		Holds:      deps.Holds,
 		Ledger:     deps.Ledger,
 		View:       deps.Settling.View,

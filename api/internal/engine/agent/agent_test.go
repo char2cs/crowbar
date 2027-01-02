@@ -652,6 +652,18 @@ func (w world) create(
 	return found
 }
 
+func (w world) started(
+	t *testing.T,
+) {
+	t.Helper()
+	_, err := w.agent.ThreadEditor.Create(t.Context(), agent.ThreadSpec{
+		ID: "t1", SpaceID: spaceID, Folder: folderKey, ProviderID: claude, Surface: agent.SurfaceChat,
+	})
+	require.NoError(t, err)
+	_, err = w.agent.ThreadEditor.Start(t.Context(), "t1")
+	require.NoError(t, err)
+}
+
 func TestNew_BuildsTheThreadsRoleOverItsPorts(t *testing.T) {
 	w := newWorld(t)
 
@@ -1706,7 +1718,7 @@ func followingWorld(
 	w := newAssembledWorld(t)
 	stages := w.built
 	require.NoError(t, stages.Provider.Defaults.Set(t.Context(), "guarded"))
-	w.create(t, "t1")
+	w.started(t)
 	if explicit != "" {
 		require.NoError(t, w.agent.ThreadEditor.SetPermissionLevel(t.Context(), "t1", explicit))
 	}

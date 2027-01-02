@@ -19,6 +19,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger/row"
 	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
 	ledgerport "github.com/char2cs/crowbar/api/internal/engine/agent/port/ledger"
 )
@@ -172,6 +173,19 @@ func (emptyLedger) State(
 	return ledger.State{}, nil
 }
 
+func (emptyLedger) Do(
+	_ context.Context,
+	_ string,
+	decide func(ledger.State) ([]row.Row, error),
+) (
+	rows []row.Row,
+	_ ledger.State,
+	err error,
+) {
+	rows, err = decide(ledger.State{})
+	return rows, ledger.State{}, err
+}
+
 func newThreads(
 	t *testing.T,
 	declared footers,
@@ -192,6 +206,7 @@ func newThreads(
 		Providers:   providers{err: enabled},
 		Subtree:     subtree{},
 		Operations:  operations{},
+		InChat:      unwatched,
 		Ledger:      emptyLedger{},
 		Now:         func() time.Time { return time.Unix(100, 0).UTC() },
 	})
@@ -246,4 +261,10 @@ func (idleStopper) Stop(
 	string,
 ) error {
 	return nil
+}
+
+func unwatched(
+	context.Context,
+	string,
+) {
 }

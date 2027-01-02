@@ -14,6 +14,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/queue"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/session"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/problem"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/submission"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/retractor"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/lease"
@@ -99,6 +100,7 @@ func (l *memoryLedger) appendLocked(
 
 type world struct {
 	ledger      *memoryLedger
+	missing     error
 	connected   bool
 	interrupted bool
 	marked      []string
@@ -111,6 +113,15 @@ func newWorld() (
 ) {
 	w = &world{ledger: newLedger()}
 	w.retractor = retractor.New(retractor.Deps{
+		Record: func(
+			context.Context,
+			string,
+		) (
+			record.Record,
+			error,
+		) {
+			return record.Record{ID: threadID}, w.missing
+		},
 		Holds:  lease.NewHolds(exclusion.NewLocks(), exclusion.NewParks()),
 		Ledger: w.ledger,
 		View: func(string) (
@@ -183,14 +194,6 @@ func (w *world) took(
 	w.append(t, ledger.KindTurnStarted, "T-1", session.TurnStarted{RequestID: requestID, RunnerID: runnerID, Provider: "claude"})
 }
 
-func TestRetractorRetract_OfAnUnknownPromptIsNotFound(t *testing.T) {
-	w := newWorld()
-
-	_, err := w.retractor.Retract(t.Context(), threadID, requestID, "tb1")
-
-	require.ErrorIs(t, err, problem.ErrNotFound)
-}
-
 func TestRetractorRetract_InterruptsTheTurnOfADeliveredPrompt(t *testing.T) {
 	cases := []struct {
 		name        string
@@ -238,6 +241,7 @@ type repeatedCase struct {
 	name   string
 	before func(w *world, t *testing.T)
 	take   func(w *world, t *testing.T, takeBack string) (retractor.Result, error)
+	text   string
 }
 
 func (tc repeatedCase) run(t *testing.T) {
@@ -252,7 +256,7 @@ func (tc repeatedCase) run(t *testing.T) {
 
 	require.NoError(t, err)
 	assert.Equal(t, taken, again)
-	assert.Equal(t, "rename it", again.Text)
+	assert.Equal(t, tc.text, again.Text)
 	require.ErrorIs(t, other, problem.ErrConflict)
 	assert.Equal(t, ledgerprompt.Outcome{State: ledgerprompt.FateRetracted, TakeBack: "tb1"}, w.state(t).Outcome(requestID))
 }
@@ -291,10 +295,12 @@ func (w *world) waits(
 
 func TestRetractor_TheSameTakeBackIsAnsweredTheSameAndAnotherConflicts(t *testing.T) {
 	tests := []repeatedCase{
-		{name: "waiting, taken out of the queue", before: (*world).waits, take: (*world).unqueue},
-		{name: "waiting, taken back", before: (*world).waits, take: (*world).retract},
-		{name: "sent, not taken yet", before: (*world).sent, take: (*world).retract},
-		{name: "running", before: (*world).runs, take: (*world).retract},
+		{name: "waiting, taken out of the queue", before: (*world).waits, take: (*world).unqueue, text: "rename it"},
+		{name: "waiting, taken back", before: (*world).waits, take: (*world).retract, text: "rename it"},
+		{name: "sent, not taken yet", before: (*world).sent, take: (*world).retract, text: "rename it"},
+		{name: "running", before: (*world).runs, take: (*world).retract, text: "rename it"},
+		{name: "never came, taken out of the queue", before: (*world).neverCame, take: (*world).unqueue},
+		{name: "never came, taken back", before: (*world).neverCame, take: (*world).retract},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, tc.run)
@@ -328,8 +334,42 @@ func TestRegression_UnqueueNeverInterruptsAMessageThatLeftTheQueue(t *testing.T)
 	assert.True(t, running)
 }
 
-func TestRetractorUnqueue_OfAnUnknownMessageIsNotFound(t *testing.T) {
-	_, err := newWorld().unqueue(t, "tb1")
+func TestRetractor_NothingIsWrittenDownForAThreadThatIsNotThere(t *testing.T) {
+	w := newWorld()
+	w.missing = record.ErrNotFound
 
-	require.ErrorIs(t, err, problem.ErrNotFound)
+	_, unqueued := w.unqueue(t, "tb1")
+	_, retracted := w.retract(t, "tb1")
+
+	require.ErrorIs(t, unqueued, record.ErrNotFound)
+	require.ErrorIs(t, retracted, record.ErrNotFound)
+	assert.Equal(t, prompt.FateUnknown, w.state(t).Outcome(requestID).State)
+}
+
+func (*world) neverCame(
+	*testing.T,
+) {
+}
+
+func TestRetractor_ATakeBackIsWrittenDownBeforeItsMessageCame(t *testing.T) {
+	takes := map[string]func(*world, *testing.T, string) (retractor.Result, error){
+		"taken out of the queue": (*world).unqueue,
+		"taken back":             (*world).retract,
+	}
+	for name, take := range takes {
+		t.Run(name, func(t *testing.T) {
+			w := newWorld()
+
+			taken, err := take(w, t, "tb1")
+
+			require.NoError(t, err)
+			assert.Equal(t, retractor.Result{State: retractor.OutcomeRetracted}, taken)
+			assert.Equal(t, ledgerprompt.Outcome{State: prompt.FateRetracted, TakeBack: "tb1"}, w.state(t).Outcome(requestID))
+			late, err := queue.Add(queue.Message{RequestID: requestID, Text: "rename it"})
+			require.NoError(t, err)
+			_, _, err = w.ledger.Append(t.Context(), threadID, late...)
+			require.NoError(t, err)
+			assert.Empty(t, w.state(t).Queue().Waiting())
+		})
+	}
 }

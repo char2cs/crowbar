@@ -38,6 +38,7 @@ func New(
 ) *Thread {
 	creating := creator.New(creator.Deps{
 		Records:         deps.Records,
+		Ledger:          deps.Ledger,
 		Placement:       deps.Placement,
 		Owners:          deps.Owners,
 		DeclaresFooter:  deps.declaresFooter,
@@ -89,6 +90,7 @@ func New(
 			deps.Prompts,
 			deps.Records,
 			failing,
+			deps.InChat,
 		),
 		running: deps.Running,
 		records: deps.Records,

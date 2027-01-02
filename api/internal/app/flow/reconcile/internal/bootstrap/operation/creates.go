@@ -140,6 +140,7 @@ func threadSpecOf(
 		Folder:          intent.Folder,
 		ParentThread:    intent.ParentThread,
 		Prompt:          intent.Prompt,
+		PromptID:        intent.PromptID,
 		ProviderID:      intent.Provider,
 		Model:           intent.Model,
 		Effort:          intent.Effort,

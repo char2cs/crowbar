@@ -11,6 +11,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	modelprompt "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/prompt"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/queue"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/runner"
 )
 
@@ -31,7 +32,8 @@ func planRetraction(
 ) {
 	prompt, ok := st.Receipt(asked.requestID)
 	if !ok {
-		return retraction{}, fmt.Errorf("prompt %s: %w", asked.requestID, problem.ErrNotFound)
+		rows, err := queue.Withdraw(asked.requestID, asked.id)
+		return retraction{result: Result{State: OutcomeRetracted}, rows: rows}, err
 	}
 	if prompt.Status != modelprompt.StatusPending {
 		return planInterruption(st, prompt, asked.id)

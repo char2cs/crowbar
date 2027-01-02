@@ -26,6 +26,7 @@ type world struct {
 	st         ledger.State
 	seq        int64
 	surface    string
+	state      string
 	missing    error
 	atTerminal bool
 	admits     error
@@ -170,7 +171,7 @@ func (w *world) record(
 	record.Record,
 	error,
 ) {
-	return record.Record{ID: threadID, Surface: w.surface}, w.missing
+	return record.Record{ID: threadID, Surface: w.surface, State: w.state}, w.missing
 }
 
 func (w *world) deliver(
@@ -232,6 +233,7 @@ func TestSend_WaitsBehindWhatIsBusyAndGoesStraightOtherwise(t *testing.T) {
 		{name: "a thread that moves", prepare: func(w *world) { w.delivers = submission.ErrMoving }, delivered: 1, waiting: []string{"new"}},
 		{name: "a thread that got busy meanwhile", prepare: func(w *world) { w.delivers = submission.ErrBusy }, delivered: 1, waiting: []string{"new"}},
 		{name: "a terminal that waits for a person", prepare: func(w *world) { w.atTerminal = true }, waiting: []string{"new"}},
+		{name: "a thread that is not there yet", prepare: func(w *world) { w.state = record.StatePending }, waiting: []string{"new"}},
 		{name: "others wait already", queued: []string{"q1"}, prepare: func(*world) {}, waiting: []string{"q1", "new"}},
 	}
 	for _, tt := range tests {

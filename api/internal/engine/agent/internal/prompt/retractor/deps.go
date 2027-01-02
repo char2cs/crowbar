@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/table"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/lease"
@@ -11,6 +12,7 @@ import (
 )
 
 type Deps struct {
+	Record     func(ctx context.Context, threadID string) (record.Record, error)
 	Holds      lease.Holds
 	Ledger     ledger.Ledger
 	View       func(threadID string) (view table.View, ok bool)

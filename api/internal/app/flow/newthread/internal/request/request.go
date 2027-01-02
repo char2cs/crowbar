@@ -20,6 +20,7 @@ type Request struct {
 	Folder          string   `json:"folder"`
 	ParentThread    string   `json:"parentThreadId,omitempty"`
 	Prompt          string   `json:"prompt,omitempty"`
+	PromptID        string   `json:"promptId,omitempty"`
 	Provider        string   `json:"provider,omitempty"`
 	Model           string   `json:"model,omitempty"`
 	Effort          string   `json:"effort,omitempty"`

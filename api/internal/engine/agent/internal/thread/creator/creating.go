@@ -1,11 +1,14 @@
 package creator
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
 	"log/slog"
 	"slices"
+
+	"github.com/google/uuid"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record/creation"
 
@@ -14,6 +17,9 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/prompt"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/queue"
 	modelrecord "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record/command"
 )
@@ -36,8 +42,11 @@ func (o *creating) Create(
 	error,
 ) {
 	existing, found, err := o.Existing(ctx, spec.ID)
-	if err != nil || found {
+	if err != nil {
 		return existing, err
+	}
+	if found {
+		return existing, o.queueFirst(ctx, existing)
 	}
 	if err := o.requireProvider(ctx, spec); err != nil {
 		return modelrecord.Record{}, err
@@ -49,7 +58,47 @@ func (o *creating) Create(
 	if err != nil {
 		return modelrecord.Record{}, err
 	}
-	return o.insert(ctx, spec, cwd, modelrecord.StatePending)
+	created, err := o.insert(ctx, spec, cwd, modelrecord.StatePending)
+	if err != nil {
+		return created, err
+	}
+	return created, o.queueFirst(ctx, created)
+}
+
+func (o *creating) queueFirst(
+	ctx context.Context,
+	record modelrecord.Record,
+) error {
+	isNamed := record.Prompt != "" && record.PromptID != ""
+	if !isNamed || modelrecord.StateOf(record) != modelrecord.StatePending {
+		return nil
+	}
+	_, _, err := o.deps.Ledger.Do(ctx, record.ID, func(
+		st ledger.State,
+	) (
+		[]ledger.Row,
+		error,
+	) {
+		if st.Outcome(record.PromptID).State != prompt.FateUnknown {
+			return nil, nil
+		}
+		return queue.Add(queue.Message{
+			RequestID: record.PromptID, Text: record.Prompt, First: true, Person: record.CreatedBy == "",
+		})
+	})
+	if err != nil {
+		return fmt.Errorf("thread: create %s: first message: %w", record.ID, err)
+	}
+	return nil
+}
+
+func promptID(
+	spec Spec,
+) string {
+	if spec.Prompt == "" {
+		return ""
+	}
+	return cmp.Or(spec.PromptID, uuid.NewString())
 }
 
 func (o *creating) requireProvider(
@@ -217,6 +266,7 @@ func (o *creating) insert(
 		PermissionLevel: spec.PermissionLevel,
 		State:           state,
 		Prompt:          spec.Prompt,
+		PromptID:        promptID(spec),
 		CreatedBy:       spec.CreatedBy,
 		Now:             o.deps.Now(),
 	})

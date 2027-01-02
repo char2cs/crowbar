@@ -71,19 +71,29 @@ func (m *memory) Apply(
 type prompts struct {
 	delivered map[string]string
 	person    bool
+	requestID string
+	woken     []string
 	err       error
 }
 
 func (p *prompts) Deliver(
 	ctx context.Context,
 	id string,
+	requestID string,
 	prompt string,
 ) error {
 	if p.err != nil {
 		return p.err
 	}
-	p.delivered[id], p.person = prompt, domainprompt.FromPerson(ctx)
+	p.delivered[id], p.requestID, p.person = prompt, requestID, domainprompt.FromPerson(ctx)
 	return nil
+}
+
+func (p *prompts) wake(
+	_ context.Context,
+	id string,
+) {
+	p.woken = append(p.woken, id)
 }
 
 func newStarter(
@@ -94,11 +104,12 @@ func newStarter(
 		sending,
 		records,
 		failer.New(failer.Deps{Records: records}),
+		sending.wake,
 	)
 }
 
 func pendingThread() record.Record {
-	return record.Record{ID: threadID, Prompt: "hello", State: record.StatePending}
+	return record.Record{ID: threadID, Prompt: "hello", PromptID: "first", State: record.StatePending}
 }
 
 func TestStarterStart_MovesPendingToReadyAndDeliversThePrompt(t *testing.T) {
@@ -109,6 +120,7 @@ func TestStarterStart_MovesPendingToReadyAndDeliversThePrompt(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, record.StateReady, got.State)
 	assert.Equal(t, map[string]string{threadID: "hello"}, sending.delivered)
+	assert.Equal(t, "first", sending.requestID)
 }
 
 func TestStarterStart_AThreadWithoutAPromptDeliversNothing(t *testing.T) {
@@ -120,6 +132,7 @@ func TestStarterStart_AThreadWithoutAPromptDeliversNothing(t *testing.T) {
 
 	require.NoError(t, err)
 	assert.Empty(t, sending.delivered)
+	assert.Equal(t, []string{threadID}, sending.woken)
 }
 
 func TestStarterStart_OnlyAThreadAPersonMadeIsStartedInTheirName(t *testing.T) {
@@ -203,6 +216,7 @@ func (c *counted) Deliver(
 	context.Context,
 	string,
 	string,
+	string,
 ) error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -225,7 +239,7 @@ func (o startOrder) check(
 		held:    map[string]bool{},
 	}
 	sending := &counted{}
-	starting := starter.New(sending, records, failer.New(failer.Deps{Records: records}))
+	starting := starter.New(sending, records, failer.New(failer.Deps{Records: records}), unwatched)
 	answers := map[string]chan error{o.first: make(chan error, 1), o.second: make(chan error, 1)}
 	records.read.Add(2)
 	for name, answered := range answers {
@@ -297,7 +311,7 @@ func TestStarterStart_ACallerThatLosesToAFailedDeliveryIsToldItsReason(t *testin
 	}
 	failure := problem.New(problem.Unavailable, "provider is gone")
 	sending := &prompts{delivered: map[string]string{}, err: failure}
-	starting := starter.New(sending, records, failer.New(failer.Deps{Records: records}))
+	starting := starter.New(sending, records, failer.New(failer.Deps{Records: records}), unwatched)
 	lateContext := context.WithValue(t.Context(), caller{}, "late")
 	late := make(chan error, 1)
 	records.read.Add(1)
@@ -325,6 +339,7 @@ func (p *heldPrompts) Deliver(
 	context.Context,
 	string,
 	string,
+	string,
 ) error {
 	close(p.delivering)
 	return <-p.delivery
@@ -333,7 +348,7 @@ func (p *heldPrompts) Deliver(
 func TestStarterStart_ACallerDuringTheDeliveryIsToldTheThreadIsStarted(t *testing.T) {
 	records := &heldRead{memory: newMemory(pendingThread()), held: map[string]bool{"": true}}
 	sending := &heldPrompts{delivering: make(chan struct{}), delivery: make(chan error)}
-	starting := starter.New(sending, records, failer.New(failer.Deps{Records: records}))
+	starting := starter.New(sending, records, failer.New(failer.Deps{Records: records}), unwatched)
 	ctx := t.Context()
 	first := make(chan error, 1)
 	go func() {
@@ -347,4 +362,10 @@ func TestStarterStart_ACallerDuringTheDeliveryIsToldTheThreadIsStarted(t *testin
 	require.ErrorIs(t, err, record.ErrStarted)
 	sending.delivery <- assert.AnError
 	require.ErrorIs(t, <-first, assert.AnError)
+}
+
+func unwatched(
+	context.Context,
+	string,
+) {
 }

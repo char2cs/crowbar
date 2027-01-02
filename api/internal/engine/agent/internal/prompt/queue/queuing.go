@@ -7,6 +7,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
 	ledgerqueue "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/queue"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/selection"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/submission"
 )
@@ -68,6 +69,16 @@ func (q *queuing) mustWait(
 	}
 	if _, known := st.Receipt(requestID); known {
 		return false, nil
+	}
+	found, err := q.deps.Record(ctx, threadID)
+	if err != nil {
+		return false, fmt.Errorf("prompt: queue: thread: %w", err)
+	}
+	if record.StateOf(found) == record.StatePending {
+		return true, nil
+	}
+	if err := record.RequireNotFailed(found); err != nil {
+		return false, fmt.Errorf("prompt: queue: %w", err)
 	}
 	if behind(st, requestID) || q.deps.AtTerminal(threadID) {
 		return true, nil

@@ -45,7 +45,7 @@ func linkDelivery(
 		deliver.NewPromptInterrupts(built.Stop.Interrupter), deliver.NewReviveCarrier,
 	)
 	built.Send.Bind(built.Prompt.Prompt.Send)
-	built.Deliver.Bind(built.Prompt.Prompt.SendWithSwitch)
+	built.Begin.Bind(built.Prompt.Prompt.Begin)
 	built.Queue = due.NewDrive(queueReady, built.Prompt.Prompt.DrainQueue, built.Handed.Await, built.Live.Background)
 	built.Queued.Bind(built.Queue)
 	built.Snapshot = watch.NewSnapshotStages(

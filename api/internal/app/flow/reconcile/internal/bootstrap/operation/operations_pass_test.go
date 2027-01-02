@@ -332,7 +332,7 @@ func createOperation(
 		Action: &call.Action{
 			ID:     domainoperation.ThreadCreate.String(),
 			Target: id,
-			Values: []byte(`{"folder":"wt","parentThreadId":"p1","prompt":"hi","provider":"claude","surface":"chat"}`),
+			Values: []byte(`{"folder":"wt","parentThreadId":"p1","prompt":"hi","promptId":"first","provider":"claude","surface":"chat"}`),
 		},
 	}
 }

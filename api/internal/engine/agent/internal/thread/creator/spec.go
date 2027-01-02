@@ -6,6 +6,7 @@ type Spec struct {
 	Folder          string
 	ParentThread    string
 	Prompt          string
+	PromptID        string
 	ProviderID      string
 	Model           string
 	Effort          string

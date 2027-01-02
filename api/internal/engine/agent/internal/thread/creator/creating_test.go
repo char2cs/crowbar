@@ -7,8 +7,11 @@ import (
 	"time"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model"
+	domainledger "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger"
+	ledgerqueue "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/ledger/queue"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/record"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/creator"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/port/ledger"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -17,6 +20,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	domainprompt "github.com/char2cs/crowbar/api/internal/domain/ledger/prompt"
 	domainthread "github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
@@ -159,7 +163,32 @@ func (p *placement) Owner(
 	return ownerID, nil
 }
 
+type firstMessages struct {
+	ledger.Ledger
+	state domainledger.State
+	seq   int64
+}
+
+func (f *firstMessages) Do(
+	_ context.Context,
+	_ string,
+	decide func(domainledger.State) ([]domainledger.Row, error),
+) (
+	rows []domainledger.Row,
+	_ domainledger.State,
+	err error,
+) {
+	rows, err = decide(f.state.Clone())
+	for _, row := range rows {
+		f.seq++
+		row.Seq = f.seq
+		f.state.Apply(row)
+	}
+	return rows, f.state, err
+}
+
 type world struct {
+	messages  *firstMessages
 	records   *memory
 	placement *placement
 	footer    bool
@@ -169,9 +198,10 @@ type world struct {
 func newWorld() (
 	w *world,
 ) {
-	w = &world{records: newMemory(), placement: &placement{}}
+	w = &world{messages: &firstMessages{}, records: newMemory(), placement: &placement{}}
 	w.creating = creator.New(creator.Deps{
 		Records:   w.records,
+		Ledger:    w.messages,
 		Placement: w.placement,
 		Owners:    w.placement,
 		DeclaresFooter: func(
@@ -219,7 +249,7 @@ func newWorld() (
 }
 
 func spec() creator.Spec {
-	return creator.Spec{ID: threadID, SpaceID: spaceID, Folder: folderKey, Prompt: "hello", ProviderID: "claude", Surface: model.SurfaceChat}
+	return creator.Spec{ID: threadID, SpaceID: spaceID, Folder: folderKey, Prompt: "hello", PromptID: "first", ProviderID: "claude", Surface: model.SurfaceChat}
 }
 
 func TestCreatorCreate_Cwd(t *testing.T) {
@@ -308,6 +338,34 @@ func TestCreatorCreate_IsIdempotentOnTheId(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, first, again)
 	assert.Len(t, w.placement.placed, 1)
+}
+
+func TestCreatorCreate_WritesItsFirstMessageDownOnce(t *testing.T) {
+	w := newWorld()
+	_, err := w.creating.Create(t.Context(), spec())
+	require.NoError(t, err)
+	waiting := []ledgerqueue.Message{{RequestID: "first", Text: "hello", First: true, Person: true}}
+	assert.Equal(t, waiting, w.messages.state.Queue().Waiting())
+	taken, err := ledgerqueue.Withdraw("first", "tb")
+	require.NoError(t, err)
+	w.messages.state.Apply(taken[0])
+
+	_, err = w.creating.Create(t.Context(), spec())
+
+	require.NoError(t, err)
+	assert.Equal(t, domainprompt.FateRetracted, w.messages.state.Outcome("first").State)
+	assert.Empty(t, w.messages.state.Queue().Waiting())
+}
+
+func TestCreatorCreate_AFirstMessageWithoutAnIDGetsOne(t *testing.T) {
+	w := newWorld()
+	unnamed := spec()
+	unnamed.PromptID = ""
+
+	created, err := w.creating.Create(t.Context(), unnamed)
+
+	require.NoError(t, err)
+	assert.Equal(t, domainprompt.FateWaiting, w.messages.state.Outcome(created.PromptID).State)
 }
 
 func TestCreatorCreate_AForgottenIdWritesNothing(t *testing.T) {

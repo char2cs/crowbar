@@ -22,6 +22,15 @@ func (p *Prompt) SendOrQueue(
 	return p.queue.Send(ctx, threadID, text, clientRequestID, provider, chosen)
 }
 
+func (p *Prompt) Begin(
+	ctx context.Context,
+	threadID string,
+	requestID string,
+	text string,
+) error {
+	return p.queue.Begin(ctx, threadID, requestID, text)
+}
+
 func (p *Prompt) DrainQueue(
 	ctx context.Context,
 	threadID string,

@@ -234,7 +234,7 @@ func TestRunsSend_RefusesARequestIDThatIsNotAUUID(t *testing.T) {
 
 func TestRunsSend_LaunchesARunnerForAThreadWithoutOne(t *testing.T) {
 	w := newWorld(t)
-	w.create(t, "t1")
+	w.started(t)
 
 	submission, err := w.agent.Runs.Send(t.Context(), "t1", "hi", uuid.NewString(), "", nil)
 
@@ -358,13 +358,16 @@ func killedAfterATurn(
 	return w, conversation.SessionID
 }
 
-func TestRunsRetract_RefusesAPromptThatWasNeverSent(t *testing.T) {
+func TestRunsRetract_WhatWasNeverSentIsRefusedOnceItComes(t *testing.T) {
 	w := newWorld(t)
-	w.create(t, "t1")
+	w.started(t)
+	requestID := uuid.NewString()
 
-	_, err := w.agent.Runs.Retract(t.Context(), "t1", "r1", "")
+	_, err := w.agent.Runs.Retract(t.Context(), "t1", requestID, "")
+	require.NoError(t, err)
 
-	require.Error(t, err)
+	_, err = w.agent.Runs.Send(t.Context(), "t1", "hi", requestID, "", nil)
+	require.ErrorIs(t, err, agent.ErrRequestIDInUse)
 }
 
 func TestRunsAnswer_RefusesWhenNothingIsWaiting(t *testing.T) {
@@ -476,7 +479,7 @@ func TestRunsMethods_RefuseAThreadThatDoesNotExist(t *testing.T) {
 
 func TestRunsSend_ATurnInProgressTakesTheNextPromptOnTheRunningCLI(t *testing.T) {
 	w := newAssembledWorld(t)
-	w.create(t, "t1")
+	w.started(t)
 	require.NoError(t, w.built.Live.Table.Add(model.Runner{
 		ID: "r1", ProviderID: claude, TerminalSession: "s1", CurrentChatID: "t1",
 		LaunchPermissionLevel: setting.PermissionLevels()[2],
@@ -508,7 +511,7 @@ func midTurnWorld(
 ) {
 	t.Helper()
 	w = newWorld(t)
-	w.create(t, "t1")
+	w.started(t)
 	first := uuid.NewString()
 	sent, err := w.agent.Runs.Send(t.Context(), "t1", "start up", first, "", nil)
 	require.NoError(t, err)
@@ -786,7 +789,6 @@ func atRestEverywhere() map[string]bool {
 
 func TestRegression_AChatIsWorkingUntilTheCLIRestsFromWhatItWasHanded(t *testing.T) {
 	w := handedWorld(t)
-	w.start(t)
 	require.Equal(t, atWorkEverywhere(), w.working(t))
 	changes := w.changes()
 
@@ -2247,7 +2249,11 @@ func TestRegression_AnAgentWithoutAnMCPWireStartsWithoutCrowbarTools(t *testing.
 	w := newWorld(t)
 	_, err := w.agent.Descriptors.UploadDescriptor(t.Context(), []byte(withoutAnMCPWire(t)))
 	require.NoError(t, err)
-	w.createOnMine(t, "t1")
+	_, err = w.agent.ThreadEditor.Create(t.Context(), agent.ThreadSpec{
+		ID: "t1", SpaceID: spaceID, Folder: folderKey, ProviderID: mine, Surface: agent.SurfaceChat,
+	})
+	require.NoError(t, err)
+	w.start(t)
 
 	sent, err := w.agent.Runs.Send(t.Context(), "t1", "hi", uuid.NewString(), "", nil)
 
@@ -2280,7 +2286,7 @@ func TestRegression_AStartThatFailsBeforeTheCLIRunsSaysTheAgentDidNotStart(t *te
 	w.agent, err = agent.New(t.Context(), ports)
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = w.agent.Lifecycle.Shutdown(context.WithoutCancel(t.Context())) })
-	w.create(t, "t1")
+	w.started(t)
 	sentID := uuid.NewString()
 
 	_, err = w.agent.Runs.Send(t.Context(), "t1", "hi", sentID, "", nil)
@@ -2437,7 +2443,7 @@ func TestRegression_OnlyAMentionAPersonSentOpensAThread(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			w := newWorld(t)
-			w.create(t, "t1")
+			w.started(t)
 			w.create(t, "other")
 
 			tc.say(t, w)
@@ -2471,7 +2477,7 @@ func TestThreadsStart_TheFirstMessageMentionsInTheNameOfWhoeverMadeTheThread(t *
 
 func TestRunsSend_TellsTheAgentWhichThreadIsMeant(t *testing.T) {
 	w := newWorld(t)
-	w.create(t, "t1")
+	w.started(t)
 	w.create(t, "other")
 
 	_, err := w.sendAsPerson(t, mentionOfOther)
@@ -2496,7 +2502,7 @@ func TestRunsSend_TellsAWorkingAgentWhichThreadIsMeant(t *testing.T) {
 func TestRunsSend_HandsAnAgentWithoutToolsTheLastTurnsOfTheMentionedThread(t *testing.T) {
 	w := newWorld(t)
 	require.NoError(t, w.preferences.Save(t.Context(), domainagent.ProviderPreference{ProviderID: claude, MCPDisabled: true}))
-	w.create(t, "t1")
+	w.started(t)
 	w.create(t, "other")
 	w.say(t, "other", 25)
 
@@ -2533,7 +2539,7 @@ func (w world) say(
 
 func TestRunsSend_RefusesAMentionOfARemovedThreadBeforeAnythingIsRecorded(t *testing.T) {
 	w := newWorld(t)
-	w.create(t, "t1")
+	w.started(t)
 	w.create(t, "other")
 	_, err := w.agent.ThreadEditor.Delete(t.Context(), "other")
 	require.NoError(t, err)
@@ -2550,7 +2556,7 @@ func (w world) atWork(
 	t *testing.T,
 ) {
 	t.Helper()
-	w.create(t, "t1")
+	w.started(t)
 	w.record(t, modelledger.KindTurnStarted, session.TurnStarted{RequestID: uuid.NewString(), Provider: claude})
 }
 
