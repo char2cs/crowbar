@@ -2,6 +2,8 @@
 mod daemon;
 #[path = "support/http_daemon.rs"]
 mod http_daemon;
+#[path = "support/real_infra/long_chat.rs"]
+mod long_chat;
 #[path = "support/real_infra/phone.rs"]
 mod phone;
 #[path = "support/real_infra/street.rs"]
@@ -25,6 +27,7 @@ use transport::{
 
 use crate::daemon::Daemon;
 use crate::http_daemon::{Handler, Log, NEVER_ANSWERS, UPGRADES, arrival, serve_http, telling};
+use crate::long_chat::LongChat;
 use crate::phone::{Page, Phone};
 use crate::street::{Address, Street};
 
@@ -834,11 +837,15 @@ async fn offered_link(daemon: &Daemon) -> Result<PairingLink, Failure> {
     Ok(PairingLink::parse(link)?)
 }
 
-async fn threads_of_a_new_space(daemon: &Daemon) -> Result<String, Failure> {
+async fn place_for_threads(daemon: &Daemon) -> Result<String, Failure> {
     let space = serde_json::json!({ "name": "work", "path": daemon.home() });
     let space = daemon.ask("POST", "/v1/spaces", space).await?;
     let id = text_at(&space, "/id").ok_or("the space has no id")?;
-    let threads = format!("/v1/spaces/{id}/threads");
+    Ok(format!("/v1/spaces/{id}/threads"))
+}
+
+async fn threads_of_a_new_space(daemon: &Daemon) -> Result<String, Failure> {
+    let threads = place_for_threads(daemon).await?;
     let thread = serde_json::json!({ "id": THREAD });
     daemon.ask("POST", &threads, thread).await?;
     Ok(threads)
@@ -938,4 +945,139 @@ async fn a_real_daemon_pairs_by_its_own_link_lists_its_threads_and_tells_who_it_
     stays_one_device_however_often_it_pairs(&daemon, &phone).await?;
     is_told_that_it_was_removed(&daemon, &Phone::start()?).await?;
     is_gone_with_device_connections_off(&daemon, &Phone::start()?).await
+}
+
+const PAGE_BYTES: usize = 256 * 1024;
+const LAST_ROWS: i64 = -86;
+
+const LONG_CHATS: [LongChat; 4] = [
+    LongChat {
+        id: "00000000-0000-4000-8000-000000000001",
+        calls: 200,
+        letters: 700,
+    },
+    LongChat {
+        id: "00000000-0000-4000-8000-000000000002",
+        calls: 2_000,
+        letters: 700,
+    },
+    LongChat {
+        id: "00000000-0000-4000-8000-000000000003",
+        calls: 10_000,
+        letters: 700,
+    },
+    LongChat {
+        id: "00000000-0000-4000-8000-000000000004",
+        calls: 200,
+        letters: 17_000_000,
+    },
+];
+
+#[derive(Default)]
+struct Answer {
+    bytes: usize,
+    from: u64,
+    rows: Vec<u64>,
+    is_whole: bool,
+}
+
+impl Answer {
+    fn hear(
+        &mut self,
+        told: &str,
+    ) -> TestResult {
+        let frame: serde_json::Value = serde_json::from_str(told)?;
+        let number = |place: &str| frame.pointer(place).and_then(serde_json::Value::as_u64);
+        self.bytes += told.len();
+        self.from = number("/from").unwrap_or(self.from);
+        self.rows.extend(number("/row/seq"));
+        self.is_whole = text_at(&frame, "/t") == Some("synced");
+        Ok(())
+    }
+
+    fn reached(&self) -> Option<u64> {
+        self.rows.last().copied().filter(|row| *row > self.from)
+    }
+}
+
+async fn asked_from(
+    phone: &Phone,
+    chat: &LongChat,
+    since: i64,
+) -> Result<Page, Failure> {
+    let mut page = phone.open_page("/v1/stream").await?;
+    page.next().await.ok_or("the stream says nothing")??;
+    let scope = format!("chat:{}", chat.id);
+    let ask =
+        serde_json::json!({ "op": "sub", "scope": scope, "since": since, "bytes": PAGE_BYTES });
+    page.send(Message::text(ask.to_string())).await?;
+    Ok(page)
+}
+
+async fn listen(
+    page: &mut Page,
+    is_enough: impl Fn(&Answer) -> bool,
+) -> Result<Answer, Failure> {
+    let mut answer = Answer::default();
+    while !is_enough(&answer) {
+        let told = page.next().await.ok_or("the stream ended")??;
+        if let Message::Text(told) = told {
+            answer.hear(&told)?;
+        }
+    }
+    Ok(answer)
+}
+
+async fn opens_on_its_last_rows(
+    phone: &Phone,
+    chat: &LongChat,
+    last: u64,
+) -> TestResult {
+    let mut page = asked_from(phone, chat, LAST_ROWS).await?;
+    let answer = listen(&mut page, |answer| answer.is_whole).await?;
+    assert_eq!(answer.reached(), Some(last), "it ends with the newest row");
+    let bytes = answer.bytes;
+    assert!(
+        bytes < 2 * PAGE_BYTES,
+        "{} calls: {bytes} bytes",
+        chat.calls
+    );
+    Ok(())
+}
+
+async fn goes_on_after_a_cut(
+    phone: &Phone,
+    chat: &LongChat,
+    last: u64,
+) -> TestResult {
+    const BEFORE_THE_CUT: usize = 20;
+    let mut page = asked_from(phone, chat, LAST_ROWS).await?;
+    let heard = listen(&mut page, |answer| {
+        answer.rows.len() >= BEFORE_THE_CUT && answer.reached().is_some()
+    });
+    let reached = heard.await?.reached().ok_or("no row came")?;
+    drop(page);
+    let mut page = asked_from(phone, chat, i64::try_from(reached)?).await?;
+    let rest = listen(&mut page, |answer| answer.is_whole).await?;
+    let missing: Vec<u64> = (reached + 1..=last).collect();
+    assert_eq!(rest.rows, missing, "only what had not arrived is sent");
+    Ok(())
+}
+
+#[tokio::test]
+#[ignore = "real-infra: a real daemon, the binary that CROWBAR_DAEMON names"]
+async fn the_first_answer_of_a_real_daemon_does_not_grow_with_the_chat() -> TestResult {
+    let binary = std::env::var_os("CROWBAR_DAEMON").ok_or("CROWBAR_DAEMON names no daemon")?;
+    let daemon = Daemon::start(binary)?;
+    let phone = Phone::start()?;
+    phone.pair(&offered_link(&daemon).await?).await?;
+    let threads = place_for_threads(&daemon).await?;
+    for chat in &LONG_CHATS {
+        let thread = serde_json::json!({ "id": chat.id });
+        daemon.ask("POST", &threads, thread).await?;
+        let last = chat.write(&daemon)?;
+        opens_on_its_last_rows(&phone, chat, last).await?;
+        goes_on_after_a_cut(&phone, chat, last).await?;
+    }
+    Ok(())
 }
