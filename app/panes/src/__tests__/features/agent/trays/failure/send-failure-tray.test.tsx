@@ -14,7 +14,7 @@ describe('SendFailureTray', () => {
 
   it('says in plain words that the message is back, until it is dismissed', () => {
     const failure = { message: 'fetch failed: ECONNRESET' }
-    chatStore.setState({ refused: { 'chat-1': { requestId: 'r1', text: 'ship it', failure } } })
+    chatStore.setState({ refused: { 'chat-1': { failure } } })
     render(<SendFailureTray chatId="chat-1" />)
     expect(screen.getByTestId('agent-send-failure')).toHaveTextContent('Your message was not sent')
     expect(screen.getByTestId('agent-failed-hint')).toHaveTextContent(/back in the box/)

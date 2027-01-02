@@ -83,15 +83,18 @@ export function stillSending(items: SendingItem[], feed: ChatFeed | undefined): 
 export function isRetryable(feed: ChatFeed, items: SendingItem[], row: UserItem): boolean {
   const { requestId } = row
   const fact = requestId ? feed.facts.prompts[requestId] : undefined
-  if (!fact || [...items, ...feed.facts.queue].some((item) => item.retryOf === requestId))
-    return false
+  const isRetried = [...items, ...feed.facts.queue].some((item) => item.retryOf === requestId)
+  if (!fact || isRetried) return false
   const ended = fact.state === DELIVERED && feed.facts.running?.turnId !== fact.turnId
   return ended || FINISHED_STATES.includes(fact.state)
 }
 
+const hasOpenSend = ({ sending, refused, unanswered }: ChatStoreState, chatId: string) =>
+  chatId in sending || chatId in refused || Boolean(unanswered[chatId]?.length)
+
 export function hasUnsettled(state: ChatStoreState, chatId: string): boolean {
   const queued = state.feeds[chatId]?.facts.queue.length ?? 0
-  return queued > 0 || chatId in state.sending || chatId in state.refused
+  return queued > 0 || hasOpenSend(state, chatId)
 }
 
 export function pendingPromptMemo() {

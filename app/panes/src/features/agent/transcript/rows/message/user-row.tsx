@@ -46,7 +46,8 @@ function usePromptState(chatId: string, id: string, item?: UserItem): PromptStat
     requestId && item?.origin === 'crowbar' ? s.feeds[chatId]?.facts.prompts[requestId] : undefined,
   )
   const retried = useChatStore((s) => {
-    const waiting = [...(s.sending[chatId] ?? []), ...(s.feeds[chatId]?.facts.queue ?? [])]
+    const queue = s.feeds[chatId]?.facts.queue ?? []
+    const waiting = [...(s.sending[chatId] ?? []), ...(s.unanswered[chatId] ?? []), ...queue]
     return item !== undefined && waiting.some((entry) => entry.retryOf === requestId)
   })
   if (unsent) return { text: unsent.text, state: 'sending' }

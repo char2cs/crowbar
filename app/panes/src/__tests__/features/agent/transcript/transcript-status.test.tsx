@@ -77,7 +77,7 @@ describe('waiting for a chat whose connection keeps ending', () => {
 
   beforeEach(async () => {
     vi.stubGlobal('indexedDB', new IDBFactory())
-    chatStore.setState({ feeds: {}, sending: {}, refused: {} })
+    chatStore.setState({ feeds: {}, sending: {}, refused: {}, unanswered: {} })
     streamDaemon.answer = () => []
     reconnect()
     streamDaemon.sent.length = 0
@@ -136,7 +136,7 @@ describe('waiting for a chat whose connection keeps ending', () => {
   })
 })
 
-beforeEach(() => chatStore.setState({ feeds: {}, sending: {}, refused: {} }))
+beforeEach(() => chatStore.setState({ feeds: {}, sending: {}, refused: {}, unanswered: {} }))
 
 describe('TranscriptStatus drawn by the transcript', () => {
   it('says it is still trying when the feed cannot be reached', () => {

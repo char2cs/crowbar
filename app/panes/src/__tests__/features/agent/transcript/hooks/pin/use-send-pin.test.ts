@@ -30,7 +30,9 @@ function watch(start: Props) {
   return { setPinnedId, stick, view }
 }
 
-beforeEach(() => chatStore.setState({ feeds: {}, sending: {}, refused: {}, expanded: {} }))
+beforeEach(() =>
+  chatStore.setState({ feeds: {}, sending: {}, refused: {}, unanswered: {}, expanded: {} }),
+)
 
 describe('useSendPin', () => {
   it.each([

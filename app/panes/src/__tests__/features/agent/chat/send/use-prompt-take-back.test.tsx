@@ -13,10 +13,11 @@ import { slashCatalog } from '@/__tests__/__fixtures__/chat/agent-chat'
 import * as commands from '@/features/agent/api/chat/agent-chat-commands'
 import * as reads from '@/features/agent/api/chat/agent-chat-reads'
 import { loadPromptStashes } from '@/features/agent/composer/draft/stash/prompt-stash-persistence'
+import { ApiError } from '@/lib/errors/problem/api-error'
 import { chatStore } from '@/features/agent/stores/chat-store'
 
 beforeEach(() => {
-  chatStore.setState({ feeds: {}, sending: {}, refused: {} })
+  chatStore.setState({ feeds: {}, sending: {}, refused: {}, unanswered: {} })
   localStorage.clear()
   vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{}'))
   vi.spyOn(reads, 'getSlashCatalog').mockResolvedValue(slashCatalog())
@@ -51,7 +52,7 @@ describe('usePromptTakeBack in the chat view', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Stop this turn' }))
 
-    expect(retract).toHaveBeenCalledWith('w1', 'c1', requestId)
+    expect(retract).toHaveBeenCalledWith('w1', 'c1', requestId, 'anywhere')
     await waitFor(() => expect(markdown()).toBe('never mind'))
   })
 
@@ -68,12 +69,12 @@ describe('usePromptTakeBack in the chat view', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Edit queued message' })),
     )
 
-    expect(retract).toHaveBeenCalledWith('w1', 'c1', 'q1')
+    expect(retract).toHaveBeenCalledWith('w1', 'c1', 'q1', 'queued')
     expect(markdown()).toBe('see [notes](chats/c1/a.md)')
   })
 
-  it('puts a message the phone could not hand over back in the composer, and says why', async () => {
-    vi.spyOn(commands, 'submitAgentPrompt').mockRejectedValue(new TypeError('Failed to fetch'))
+  it('puts a message the daemon refused back in the composer, and says why', async () => {
+    vi.spyOn(commands, 'submitAgentPrompt').mockRejectedValue(new ApiError('no such model', 400))
     seedFeed('c1', spokenIn('c1'))
     draw('c1')
     await type('do not lose me')
