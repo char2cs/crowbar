@@ -12,6 +12,12 @@ import {
   useHostResolved,
   useResolvedHost,
 } from '@/lib/host/host-resolve'
+import { IDBFactory } from 'fake-indexeddb'
+import { threadsBaseForWorkspace } from '@/lib/workspace/capability-url'
+import {
+  hydrateHostPlacements,
+  startHostPlacementCache,
+} from '@/features/hosts/lib/placement/host-placements'
 import {
   chatEntity,
   markProjectsSynced,
@@ -76,6 +82,25 @@ beforeEach(() => {
 afterEach(() => {
   vi.restoreAllMocks()
   destroyHostRuntime('host-1')
+})
+
+describe('a thread remembered from before a reload', () => {
+  const remembered = async () => {
+    vi.stubGlobal('indexedDB', new IDBFactory())
+    await hydrateHostPlacements()
+    const stop = startHostPlacementCache()
+    configureHosts('host-1')
+    putEntities('thread', [threadRecord({ thread: 'w1', spaceId: 's7' })], 'host-1')
+    stop()
+    resetEntities()
+  }
+
+  it('is reached on its computer and in its space before the list arrives', async () => {
+    await remembered()
+    expect(hostIdForWorkspace('w1')).toBe('host-1')
+    expect(threadsBaseForWorkspace('w1')).toContain('/v1/spaces/s7/threads')
+    vi.unstubAllGlobals()
+  })
 })
 
 describe('hostIdForProject', () => {

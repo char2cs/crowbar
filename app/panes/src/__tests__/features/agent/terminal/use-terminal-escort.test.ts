@@ -344,7 +344,7 @@ describe('useTerminalEscort — as the chat pane drives it', () => {
       const view = await renderSurface(store, { isVisible: false })
       expect(chatStore.getState().feeds.c1).toBeUndefined()
       await act(async () => view.rerender(chatPane(store)))
-      expect(chatStore.getState().feeds.c1).toBeDefined()
+      await waitFor(() => expect(chatStore.getState().feeds.c1).toBeDefined())
       await act(async () => view.rerender(chatPane(store, { isVisible: false })))
       expect(chatStore.getState().feeds.c1).toBeDefined()
     })

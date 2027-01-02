@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect } from 'react'
+import { useCallback, useDeferredValue, useLayoutEffect } from 'react'
 import { elementScroll, useVirtualizer } from '@tanstack/react-virtual'
 import type { TranscriptItem } from '@/features/agent/stores/item/transcript-item'
 import type { useTranscriptScroll } from '@/features/agent/transcript/hooks/pin/use-transcript-scroll'
@@ -7,6 +7,7 @@ import { estimateRowHeight, reachRange } from '@/features/agent/transcript/lib/l
 import { keepsRowsStill, measureRow } from '@/features/agent/transcript/lib/layout/scroll-observers'
 
 const OVERSCAN = 12
+const FIRST_OVERSCAN = 1
 
 const scrollThen =
   (afterWrite: () => void): typeof elementScroll =>
@@ -29,12 +30,13 @@ export function useTranscriptVirtualizer({ rows, itemOf, scroll }: VirtualizerQu
     const known = virtualizer.itemSizeCache.get(id)
     return known ?? estimateRowHeight(id, itemOf(id), virtualizer.scrollRect?.width)
   }
+  const overscan = useDeferredValue(OVERSCAN, FIRST_OVERSCAN)
   const virtualizer: RowVirtualizer = useVirtualizer<HTMLDivElement, HTMLDivElement>({
     count: rows.length,
     getScrollElement: () => anchor.scrollRef.current,
     estimateSize: sizeOf,
-    overscan: OVERSCAN,
-    rangeExtractor: reachRange(sizeOf, OVERSCAN),
+    overscan,
+    rangeExtractor: reachRange(sizeOf, overscan),
     measureElement: measureRow,
     getItemKey,
     observeElementRect,

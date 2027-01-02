@@ -45,6 +45,7 @@ const PROJECT = 'project'
 const HOST_ID = 'hostId'
 
 type Placed = 'thread' | 'chat'
+const THREAD: Placed = 'thread'
 type Held = Placed | typeof SPACE
 interface Holders {
   records: object
@@ -111,8 +112,16 @@ function heldOwner(kind: Placed, id: string): Resolution | null {
   return ownerOf(kind, hostIds, spaceId)
 }
 
+function recalledOwner(wsId: string): Resolution | null {
+  const recalled = hostSources().recalledThread(wsId)
+  if (!recalled || listed(entityStore.getState(), recalled.hostId)) return null
+  return ownerOf(THREAD, [recalled.hostId], recalled.spaceId)
+}
+
 function resolveWorkspaceHost(wsId: string): Resolution {
-  const held = wsId ? (heldOwner('thread', wsId) ?? heldOwner('chat', wsId)) : null
+  const held = wsId
+    ? (heldOwner(THREAD, wsId) ?? heldOwner('chat', wsId) ?? recalledOwner(wsId))
+    : null
   if (held) return held
   const spaceId = spaceOfKey(wsId)
   if (!spaceId) return absentEntity('no thread or space of that id is listed')

@@ -7,6 +7,7 @@ import { abortDuring, watchUnhandled } from '@/__tests__/__fixtures__/aborted-wr
 import {
   hydrateHostPlacements,
   persistedHostOf,
+  persistedThread,
   startHostPlacementCache,
 } from '@/features/hosts/lib/placement/host-placements'
 import { threadRecord } from '@/__tests__/__fixtures__/entities/space-entities'
@@ -46,6 +47,16 @@ describe('host placements', () => {
     expect(persistedHostOf('thread', 'w1')).toBe('host-1')
     expect(persistedHostOf('thread', 'c1')).toBe('local')
     expect(persistedHostOf('thread', 'nope')).toBeNull()
+  })
+
+  it('survives a restart with the space a thread is in, so it can be written to at once', async () => {
+    putEntities('thread', [threadRecord({ thread: 'w1', spaceId: 's7' })], 'host-1')
+    await vi.waitFor(async () => expect(await stored()).toBe(1))
+
+    await restart()
+
+    expect(persistedThread('w1')).toEqual({ hostId: 'host-1', spaceId: 's7' })
+    expect(persistedThread('nope')).toBeNull()
   })
 
   it('names no host for an id two hosts both held', async () => {

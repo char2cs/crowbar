@@ -5,6 +5,7 @@ export interface HostSources {
   statusOf(hostId: string): string | undefined
   subscribeHosts(onChange: () => void): () => void
   subscribeStatuses(onChange: () => void): () => void
+  recalledThread(threadId: string): { hostId: string; spaceId: string } | null
 }
 
 class HostSourcesSlot {

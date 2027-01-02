@@ -96,7 +96,7 @@ export function usePaneAttachment({
     attachment,
     revival,
     connecting,
-    canSend: !offline && attachment.state !== PENDING,
+    canSend: !offline && !unready,
     offline,
     startSession,
   }

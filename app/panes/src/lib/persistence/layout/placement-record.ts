@@ -3,4 +3,5 @@ export interface PlacementRecord {
   hostId: string
   kind: 'thread' | 'space'
   id: string
+  spaceId?: string
 }

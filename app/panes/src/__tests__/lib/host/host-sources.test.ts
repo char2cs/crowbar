@@ -7,6 +7,7 @@ const sources = () => ({
   statusOf: () => 'up',
   subscribeHosts: () => () => undefined,
   subscribeStatuses: () => () => undefined,
+  recalledThread: () => null,
 })
 
 describe('host sources', () => {

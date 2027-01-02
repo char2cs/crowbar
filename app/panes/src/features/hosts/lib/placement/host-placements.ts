@@ -7,7 +7,8 @@ import type { PlacementRecord } from '@/lib/persistence/layout/placement-record'
 import { WriteQueue } from '@/lib/persistence/idb/write-queue'
 
 type Placed = PlacementRecord['kind']
-const KINDS: readonly Placed[] = ['thread', 'space']
+const THREAD: Placed = 'thread'
+const KINDS: readonly Placed[] = [THREAD, 'space']
 const STORE = 'host-placements'
 const SEP = '\u0000'
 
@@ -25,12 +26,17 @@ const recordOf = (hostId: string, kind: Placed, id: string): PlacementRecord => 
   id,
 })
 
+function placedAt(s: EntityState, kind: Placed, key: string): PlacementRecord {
+  const { hostId, id } = splitHostKey(key)
+  const record = recordOf(hostId, kind, id)
+  const spaceId = kind === THREAD ? s.byKind.thread[key]?.data.spaceId : undefined
+  return spaceId === undefined ? record : { ...record, spaceId }
+}
+
 function onlyIn(s: EntityState, other: EntityState, kind: Placed): PlacementRecord[] {
-  return Object.keys(s.byKind[kind]).flatMap((key) => {
-    if (key in other.byKind[kind]) return []
-    const { hostId, id } = splitHostKey(key)
-    return [recordOf(hostId, kind, id)]
-  })
+  return Object.keys(s.byKind[kind]).flatMap((key) =>
+    key in other.byKind[kind] ? [] : [placedAt(s, kind, key)],
+  )
 }
 
 function landedHosts(s: EntityState, prev: EntityState): string[] {
@@ -57,10 +63,12 @@ async function deleteHostRows(hostId: string): Promise<void> {
 
 class Placements {
   private held = new Map<string, Set<string>>()
+  private spaces = new Map<string, string>()
   private readonly queue = new WriteQueue()
 
   async hydrate(): Promise<void> {
     this.held = new Map()
+    this.spaces = new Map()
     const rows = await getDB()
       .then((db) => db.getAll(STORE))
       .catch(() => [])
@@ -70,6 +78,10 @@ class Placements {
   hostOf(kind: Placed, id: string): string | null {
     const [only, ...more] = this.held.get(holderKey(kind, id)) ?? []
     return only !== undefined && more.length === 0 ? only : null
+  }
+
+  spaceOf(threadId: string): string | null {
+    return this.spaces.get(holderKey(THREAD, threadId)) ?? null
   }
 
   sync(s: EntityState, prev: EntityState): void {
@@ -93,19 +105,24 @@ class Placements {
     void this.queue.push(() => deleteHostRows(hostId))
   }
 
-  private remember({ kind, id, hostId }: PlacementRecord): void {
+  private remember({ kind, id, hostId, spaceId }: PlacementRecord): void {
     const k = holderKey(kind, id)
     this.held.set(k, (this.held.get(k) ?? new Set()).add(hostId))
+    if (spaceId !== undefined) this.spaces.set(k, spaceId)
   }
 
   private unremember({ kind, id, hostId }: PlacementRecord): void {
     const k = holderKey(kind, id)
     this.held.get(k)?.delete(hostId)
-    if (this.held.get(k)?.size === 0) this.held.delete(k)
+    if (this.held.get(k)?.size !== 0) return
+    this.held.delete(k)
+    this.spaces.delete(k)
   }
 
-  private isHeld({ kind, id, hostId }: PlacementRecord): boolean {
-    return this.held.get(holderKey(kind, id))?.has(hostId) === true
+  private isHeld({ kind, id, hostId, spaceId }: PlacementRecord): boolean {
+    const k = holderKey(kind, id)
+    const sameSpace = spaceId === undefined || this.spaces.get(k) === spaceId
+    return sameSpace && this.held.get(k)?.has(hostId) === true
   }
 
   private heldBy(hostId: string): PlacementRecord[] {
@@ -125,6 +142,12 @@ export function hydrateHostPlacements(): Promise<void> {
 
 export function persistedHostOf(kind: Placed, id: string): string | null {
   return placements.hostOf(kind, id)
+}
+
+export function persistedThread(id: string): { hostId: string; spaceId: string } | null {
+  const hostId = placements.hostOf(THREAD, id)
+  const spaceId = placements.spaceOf(id)
+  return hostId === null || spaceId === null ? null : { hostId, spaceId }
 }
 
 export function startHostPlacementCache(): () => void {

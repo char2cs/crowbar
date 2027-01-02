@@ -1,6 +1,7 @@
 import { hostFailureWords } from '@/features/hosts/lib/host-failure-notice'
 import { reportHostFailure } from '@/features/hosts/lib/host-failures'
 import { hasLocalDaemon } from '@/features/hosts/lib/transport/local-daemon'
+import { persistedThread } from '@/features/hosts/lib/placement/host-placements'
 import {
   followSavedHosts,
   hasPairedRemote,
@@ -19,6 +20,7 @@ export function installHostHooks(): void {
     statusOf: (hostId) => getHostRuntime(hostId)?.getState().status,
     subscribeHosts: (onChange) => useHostConfigStore.subscribe(() => onChange()),
     subscribeStatuses: (onChange) => subscribeHostStatuses(onChange),
+    recalledThread: persistedThread,
   })
   registerHostFailureReporting({
     words: (error) => hostFailureWords(error),

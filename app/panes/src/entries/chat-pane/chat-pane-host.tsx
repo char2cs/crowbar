@@ -117,5 +117,7 @@ function paneStore(wsId: string | null) {
 
 function usePaneWorkspace(chatId: string | null): string | null {
   const paneWsId = useStore(windowPaneStore, (s) => s.panes[ROOT_PANE_ID]?.workspaceId ?? null)
-  return useChatField(chatId ?? '', (c) => c?.workspaceId || null) ?? paneWsId
+  const listed = useChatField(chatId ?? '', (c) => c?.workspaceId || null)
+  const own = chatId && !isDraftChatId(chatId) ? chatId : null
+  return listed ?? paneWsId ?? own
 }

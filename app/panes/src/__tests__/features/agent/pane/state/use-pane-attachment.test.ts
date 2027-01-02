@@ -129,6 +129,17 @@ describe('usePaneAttachment', () => {
     })
   })
 
+  it.each([
+    ['the list has not named yet', undefined, true],
+    ['being made', 'pending' as const, false],
+    ['that failed to be made', 'failed' as const, false],
+  ])('takes words for a thread %s: %s', (_name, state, takes) => {
+    resetEntities()
+    if (state) putEntities('thread', [threadRecord({ thread: 'c9', state })], 'local')
+    expect(attachmentOn('c9').current.canSend).toBe(takes)
+    resetEntities()
+  })
+
   it.each(['pending', 'failed'] as const)(
     'starts no session while the thread is %s, and starts one as usual once it is ready',
     (state) => {

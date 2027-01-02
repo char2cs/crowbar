@@ -20,12 +20,14 @@ vi.mock('@/features/agent/hooks/chat/use-chat-entity', () => ({
 vi.mock('@/features/agent/pane/agent-chat-pane-gate', () => ({
   AgentChatPaneGate: (props: {
     belowOverlayHeader?: boolean
+    wsId: string
     draftSurface?: string
     isVisible: boolean
     onDismissDraft?: () => void
   }) => (
     <div
       data-testid="gate"
+      data-ws={props.wsId}
       data-below={String(props.belowOverlayHeader)}
       data-surface={props.draftSurface}
       data-visible={String(props.isVisible)}
@@ -150,6 +152,15 @@ describe('ChatPaneHost', () => {
     render(<ChatPaneHost client={clientOf()} />)
     expect(screen.queryByTestId('header')).not.toBeNull()
     expect(screen.queryByTestId('gate')).not.toBeNull()
+  })
+
+  it.each([
+    ['a thread the list has not named yet', 'chat-1', 'chat-1'],
+    ['a draft', 'draft-1', ''],
+  ])('reads %s through the workspace "%s" is', (_name, chatId, wsId) => {
+    chatSession.setState({ chatId, active: true })
+    render(<ChatPaneHost client={clientOf()} />)
+    expect(screen.getByTestId('gate').getAttribute('data-ws')).toBe(wsId)
   })
 
   it('draws no header over a draft, and asks the shell to dismiss it', () => {
