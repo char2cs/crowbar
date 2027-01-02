@@ -27,7 +27,7 @@ func TestWriter_TreeEditsPersistAndReturnTheTree(t *testing.T) {
 
 	_, err = w.writer.Create(ctx, TestSpace, "c", "a", "C", EndOfLevel)
 	require.NoError(t, err)
-	reordered, err := w.writer.Reorder(ctx, TestSpace, "b", EndOfLevel, idleThreads{})
+	reordered, err := w.writer.Move(ctx, TestSpace, "b", "a", EndOfLevel, idleThreads{})
 	require.NoError(t, err)
 	assert.Equal(t, []string{"c", "b"}, Orders(reordered, "a"))
 

@@ -75,21 +75,19 @@ func TestRemoveFolder_Refused(t *testing.T) {
 	}
 }
 
-func TestRemoveThread_TakesItsSubThreads(t *testing.T) {
-	got, gone, err := fixture(t).RemoveThread("t-a", workingSet{})
+func TestRemoveThread_LiftsItsSubThreads(t *testing.T) {
+	got, err := fixture(t).RemoveThread("t-a", workingSet{})
 
 	require.NoError(t, err)
-	assert.Equal(t, []thread.ID{"t-a", "t-a-sub"}, gone)
-	assert.Empty(t, got.Children("wt-a"))
-	_, stillThere := got.Placement("t-a-sub")
-	assert.False(t, stillThere)
+	assert.Equal(t, []string{"t-a-sub"}, ids(got.Children("wt-a")))
+	lifted, _ := got.Placement("t-a-sub")
+	assert.Equal(t, folder.Placement{Folder: "wt-a"}, lifted)
 }
 
 func TestRemoveThread_RenumbersItsLevel(t *testing.T) {
-	got, gone, err := fixture(t).RemoveThread("t-ideas", workingSet{})
+	got, err := fixture(t).RemoveThread("t-ideas", workingSet{})
 
 	require.NoError(t, err)
-	assert.Equal(t, []thread.ID{"t-ideas"}, gone)
 	assert.Equal(t, []string{"u-deep"}, ids(got.Children("u-ideas")))
 	assert.Equal(t, []int{0}, ordersOf(got.Children("u-ideas")))
 }
@@ -103,11 +101,10 @@ func TestRemoveThread_Refused(t *testing.T) {
 	}{
 		{"unknown thread", "nowhere", workingSet{}, problem.NotFound},
 		{"itself working", "t-a", workingSet{"t-a": true}, problem.TreeSubtreeWorking},
-		{"a sub-thread working", "t-a", workingSet{"t-a-sub": true}, problem.TreeSubtreeWorking},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			_, _, err := fixture(t).RemoveThread(tc.id, tc.working)
+			_, err := fixture(t).RemoveThread(tc.id, tc.working)
 
 			requireCode(t, tc.wantErr, err)
 		})
@@ -180,4 +177,42 @@ func TestDetachOwnedBy_RefusesTheUser(t *testing.T) {
 	_, err := fixture(t).DetachOwnedBy(folder.UserOwner())
 
 	requireCode(t, problem.Forbidden, err)
+}
+
+func TestRegression_RemovingAWorktreeLiftsWhatWasUnderItsRow(t *testing.T) {
+	got, err := branches(t).RemoveFolder("wt-git", workingSet{})
+
+	require.NoError(t, err)
+	assert.Equal(t, []string{"git", "guest"}, ids(got.Children("talk")))
+	assert.Equal(t, []string{"helper"}, ids(got.Children("git")))
+	own, _ := got.Placement("git")
+	assert.Equal(t, "dev", own.Folder)
+}
+
+func TestRegression_RemovingAThreadLiftsTheWorktreesUnderIt(t *testing.T) {
+	tests := []struct {
+		name       string
+		remove     thread.ID
+		level      string
+		want       []string
+		wantParent string
+	}{
+		{"into the branch", "talk", "dev", []string{"wt-git", "aside", "drawer", "bare", "wt-lone"}, "dev"},
+		{"into the user folder it was filed in", "drawn", "drawer", []string{"wt-git"}, "drawer"},
+		{"out of the worktree that stays", "lone", "wt-lone", []string{"wt-git"}, "wt-lone"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			current, err := branches(t).MoveFolder("wt-git", tc.remove.String(), 0, workingSet{})
+			require.NoError(t, err)
+
+			got, err := current.RemoveThread(tc.remove, workingSet{"helper": true})
+
+			require.NoError(t, err)
+			assert.Equal(t, tc.want, ids(got.Children(tc.level)))
+			stored, _ := got.Folder("wt-git")
+			assert.Equal(t, tc.wantParent, stored.Parent)
+			assert.Equal(t, []string{"guest", "helper"}, ids(got.Children("git")))
+		})
+	}
 }

@@ -11,6 +11,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store/ledger"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
+	domaintree "github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
@@ -177,4 +178,24 @@ func TestOwnerRemove_ARemovalOnAnAggregateThatNeverExistedChangesNothing(t *test
 	got := RemoveOf(t, func(*commandowner.Remove) {}).EmitEvent(nil)
 
 	assert.Empty(t, got.Folders)
+}
+
+func TestOwnerRemove_AGonePathThatHoldsItsOwnThreadStaysDetached(t *testing.T) {
+	current := removeFixture(t, folder.Ready())
+	tree := TreeOf(t, current)
+	stored, _ := tree.Folder(WorktreeID)
+	tree, err := tree.InsertThread("own", folder.Placement{Folder: WorktreeID}, 0)
+	require.NoError(t, err)
+	tree, err = tree.Update(WorktreeID, domaintree.Update{
+		Rev: stored.Rev, Parent: stored.Parent, Path: stored.Path, Style: stored.Style, State: stored.State, ForThread: "own",
+	})
+	require.NoError(t, err)
+	current = current.WithTree(tree)
+	cmd := RemoveOf(t, func(*commandowner.Remove) {})
+
+	require.NoError(t, cmd.Validate(&current))
+
+	kept, found := TreeOf(t, cmd.EmitEvent(&current)).Folder(WorktreeID)
+	assert.True(t, found)
+	assert.True(t, kept.Detached)
 }

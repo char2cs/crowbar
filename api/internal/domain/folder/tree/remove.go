@@ -1,6 +1,8 @@
 package tree
 
 import (
+	"slices"
+
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/row"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/threadview"
@@ -19,18 +21,54 @@ func (t Tree) RemoveFolder(
 	if !found {
 		return Tree{}, row.Missing(operation)
 	}
-	if err = t.refuseWorking(row.Row{Kind: row.Folder, ID: id}, working, operation); err != nil {
+	if err = t.refuseWorking(id, working, operation); err != nil {
 		return Tree{}, err
 	}
-	level := t.Children(stored.Parent)
-	children := t.Children(id)
+	above := t.ParentThread(id)
+	own, hasThread := t.graph().Thread(id)
+	children := slices.DeleteFunc(t.Children(id), func(item row.Row) bool {
+		return hasThread && t.ParentThread(item.ID) == own
+	})
 	removed = t.clone()
 	delete(removed.folders, id)
 	removed.adopt(id, stored.Parent)
-	if len(children) > 0 {
-		removed.number(promoted(level, children, id))
+	for _, child := range children {
+		removed.hangRow(child, above)
 	}
+	if hasThread {
+		children = slices.Insert(children, 0, row.Row{Kind: row.Thread, ID: own.String()})
+	}
+	removed.promote(t, id, children)
 	return removed.revised(t), nil
+}
+
+func (t Tree) hangRow(
+	item row.Row,
+	above thread.ID,
+) {
+	if own, found := t.graph().Thread(item.ID); found {
+		t.hang(own, above)
+	}
+}
+
+func (t Tree) promote(
+	from Tree,
+	id string,
+	children []row.Row,
+) {
+	level := from.graph().Parent(id)
+	beside := slices.Clone(children)
+	beside = slices.DeleteFunc(beside, func(item row.Row) bool {
+		return t.graph().Parent(item.ID) != level
+	})
+	if len(beside) > 0 {
+		t.number(promoted(from.Children(level), beside, id))
+	}
+	for _, child := range children {
+		if lands := t.graph().Parent(child.ID); lands != level {
+			t.add(child, lands, len(t.Children(lands)))
+		}
+	}
 }
 
 func (t Tree) RemoveThread(
@@ -38,24 +76,73 @@ func (t Tree) RemoveThread(
 	working threadview.Working,
 ) (
 	removed Tree,
-	gone []thread.ID,
 	err error,
 ) {
 	_, found := t.threads[id]
 	operation := "remove thread " + id.String()
 	if !found {
-		return Tree{}, nil, row.Missing(operation)
+		return Tree{}, row.Missing(operation)
 	}
-	item := row.Row{Kind: row.Thread, ID: id.String()}
-	if err = t.refuseWorking(item, working, operation); err != nil {
-		return Tree{}, nil, err
+	if working.IsWorking(id) {
+		return Tree{}, row.SubtreeWorking(operation)
+	}
+	return t.withoutThread(id).revised(t), nil
+}
+
+func (t Tree) withoutThread(
+	id thread.ID,
+) (
+	removed Tree,
+) {
+	item := t.rowOf(id)
+	above := t.ParentThread(item.ID)
+	if item.Kind == row.Folder {
+		above = ""
 	}
 	removed = t.clone()
-	for _, member := range t.subtreeOf(item) {
-		delete(removed.threads, thread.ID(member.ID))
-		gone = append(gone, thread.ID(member.ID))
+	delete(removed.threads, id)
+	var lifted []row.Row
+	for _, child := range t.Children(item.ID) {
+		if t.ParentThread(child.ID) == id {
+			removed.hangRow(child, above)
+			removed.fileBeside(t, child, id)
+			lifted = append(lifted, child)
+		}
 	}
-	return removed.revised(t), gone, nil
+	if item.Kind == row.Thread {
+		removed.promote(t, item.ID, lifted)
+		return removed
+	}
+	removed.settle(t, append(lifted, item))
+	return removed
+}
+
+func (t Tree) fileBeside(
+	from Tree,
+	child row.Row,
+	gone thread.ID,
+) {
+	stored, isFolder := t.folders[child.ID]
+	place := from.threads[gone].Folder
+	branch, _ := from.NearestOwned(place)
+	given, _ := from.NearestOwned(stored.Parent)
+	besidesGone := isFolder && branch.ID == given.ID && from.rowOf(gone).Kind == row.Thread
+	if besidesGone && from.ParentThread(gone.String()) == "" {
+		stored.Parent = place
+		t.folders[child.ID] = stored
+	}
+}
+
+func (t Tree) settle(
+	from Tree,
+	rows []row.Row,
+) {
+	for _, item := range rows {
+		lands := t.graph().Parent(item.ID)
+		if lands != from.graph().Parent(item.ID) {
+			t.add(item, lands, len(t.Children(lands)))
+		}
+	}
 }
 
 func (t Tree) adopt(

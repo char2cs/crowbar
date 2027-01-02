@@ -1,63 +1,111 @@
 package tree
 
 import (
-	"cmp"
 	"slices"
 
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/row"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/threadview"
+	"github.com/char2cs/crowbar/api/internal/domain/folder/tree/internal/graph"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
+func (t Tree) graph() graph.Graph {
+	return graph.New(t.folders, t.threads)
+}
+
 func (t Tree) Children(
 	parent string,
-) (
-	rows []row.Row,
+) []row.Row {
+	return t.graph().Children(parent)
+}
+
+func (t Tree) Home(
+	id thread.ID,
+) string {
+	at := t.rowOf(id)
+	if at.Kind == row.Folder {
+		return at.ID
+	}
+	return ""
+}
+
+func (t Tree) ParentThread(
+	id string,
+) thread.ID {
+	return t.graph().ParentThread(id)
+}
+
+func (t Tree) ParentThreads() (
+	parents map[string]thread.ID,
 ) {
-	for id, stored := range t.folders {
-		if stored.Parent == parent {
-			rows = append(rows, row.Row{Kind: row.Folder, ID: id, Order: stored.Order})
-		}
+	rows := t.graph()
+	parents = make(map[string]thread.ID, len(t.folders))
+	for id := range t.folders {
+		parents[id] = rows.ParentThread(id)
 	}
-	for id, placed := range t.threads {
-		if placed.Parent() == parent {
-			rows = append(rows, row.Row{Kind: row.Thread, ID: id.String(), Order: placed.Order})
-		}
-	}
-	slices.SortFunc(rows, compareRows)
-	return rows
+	return parents
 }
 
-func compareRows(
-	a row.Row,
-	b row.Row,
-) int {
-	return cmp.Or(cmp.Compare(a.Order, b.Order), cmp.Compare(a.ID, b.ID))
-}
-
-func (t Tree) descendants(
-	parent string,
-) (
-	rows []row.Row,
-) {
-	for _, child := range t.Children(parent) {
-		rows = append(rows, child)
-		rows = append(rows, t.descendants(child.ID)...)
-	}
-	return rows
-}
-
-func (t Tree) inside(
+func (t Tree) Covers(
 	root string,
-	candidate string,
-) bool {
-	if root == candidate {
-		return true
+) (
+	ids []string,
+) {
+	rows := t.graph()
+	ids = []string{rows.Row(root)}
+	for _, item := range rows.Below(root) {
+		ids = append(ids, item.ID)
 	}
-	return slices.ContainsFunc(t.descendants(root), func(item row.Row) bool {
-		return item.ID == candidate
-	})
+	for _, own := range t.ThreadsIn(root) {
+		ids = append(ids, own.String())
+	}
+	return ids
+}
+
+func (t Tree) IsVacant(
+	id string,
+) bool {
+	return len(t.Children(id)) == 0 && !t.HoldsThreads(id)
+}
+
+func (t Tree) ThreadsIn(
+	id string,
+) (
+	threads []thread.ID,
+) {
+	rows := t.graph()
+	if own, found := rows.Thread(id); found {
+		threads = append(threads, own)
+	}
+	for _, item := range rows.Below(id) {
+		if own, found := rows.Thread(item.ID); found {
+			threads = append(threads, own)
+		}
+	}
+	return threads
+}
+
+func (t Tree) ThreadsAbove(
+	id string,
+) (
+	threads []thread.ID,
+) {
+	rows := t.graph()
+	for _, above := range rows.Above(id) {
+		if own, found := rows.Thread(above); found {
+			threads = append(threads, own)
+		}
+	}
+	return threads
+}
+
+func (t Tree) Within(
+	root string,
+	id string,
+) bool {
+	rows := t.graph()
+	return rows.Row(root) == rows.Row(id) || slices.Contains(rows.Above(id), rows.Row(root))
 }
 
 func (t Tree) add(
@@ -137,21 +185,13 @@ func (t Tree) setOrder(
 	t.threads[threadID] = placed
 }
 
-func (t Tree) subtreeOf(
-	item row.Row,
-) []row.Row {
-	return append([]row.Row{item}, t.descendants(item.ID)...)
-}
-
 func (t Tree) refuseWorking(
-	item row.Row,
+	id string,
 	working threadview.Working,
 	operation string,
 ) error {
-	for _, member := range t.subtreeOf(item) {
-		if member.Kind == row.Thread && working.IsWorking(thread.ID(member.ID)) {
-			return row.SubtreeWorking(operation)
-		}
+	if slices.ContainsFunc(t.ThreadsIn(id), working.IsWorking) {
+		return row.SubtreeWorking(operation)
 	}
 	return nil
 }
@@ -186,13 +226,23 @@ func (t Tree) Owned(
 
 func (t Tree) ThreadSubtree(
 	id thread.ID,
+) []thread.ID {
+	return t.withPlainThreads(id, map[thread.ID]struct{}{})
+}
+
+func (t Tree) withPlainThreads(
+	id thread.ID,
+	seen map[thread.ID]struct{},
 ) (
 	members []thread.ID,
 ) {
+	seen[id] = struct{}{}
 	members = []thread.ID{id}
-	for _, item := range t.descendants(id.String()) {
-		if item.Kind == row.Thread {
-			members = append(members, thread.ID(item.ID))
+	for _, item := range t.Children(id.String()) {
+		child := thread.ID(item.ID)
+		hangsHere := item.Kind == row.Thread && t.threads[child].ParentThread == id
+		if _, visited := seen[child]; hangsHere && !visited {
+			members = append(members, t.withPlainThreads(child, seen)...)
 		}
 	}
 	return members

@@ -101,3 +101,23 @@ func TestDropThread_LiftsTheSubThreadsToItsPlaceInAGappedLevel(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, []string{"t-front", "u-deep", "u-deep2", "t-sub", "t-end"}, Orders(dropped, "u-a"))
 }
+
+func TestRegression_DropThreadLiftsTheWorktreesUnderIt(t *testing.T) {
+	ax := NewAsynx(t)
+	tree := WithThread(t, Fixture(t, TestSpace), "t-sub", folder.Placement{Folder: "u-a", ParentThread: "t-a"})
+	owner := folder.ExtensionOwner("git")
+	made, err := folder.New("wt-sub", TestSpace, owner, "wt:sub")
+	require.NoError(t, err)
+	made.Parent = "u-a"
+	made.Style.Label = "sub"
+	tree, err = tree.InsertFolder(folder.Restore(made, owner, "t-sub"), 0)
+	require.NoError(t, err)
+	Seed(t, ax, tree)
+
+	dropped, err := Send(t, ax, place.DropThread(TestSpace, "t-a", WorkingSet{"t-sub": true}))
+
+	require.NoError(t, err)
+	assert.Equal(t, []string{"u-deep", "u-deep2", "wt-sub"}, Orders(dropped, "u-a"))
+	kept, _ := dropped.Folder("wt-sub")
+	assert.Equal(t, domainthread.ID("t-sub"), kept.ForThread())
+}

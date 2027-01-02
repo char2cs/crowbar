@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure/internal/obligation"
+	"github.com/char2cs/crowbar/api/internal/app/flow/structure/internal/request"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/event"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
@@ -184,6 +185,19 @@ func (s dueSpaces) Get(
 	return space.Space{ID: id, Root: dueRoot}, s.err
 }
 
+type dueCompanions struct {
+	err     error
+	brought []request.BringCompanions
+}
+
+func (c *dueCompanions) BringCompanions(
+	_ context.Context,
+	req request.BringCompanions,
+) error {
+	c.brought = append(c.brought, req)
+	return c.err
+}
+
 type dueRig struct {
 	bus        *dueBus
 	moves      *dueMoves
@@ -191,6 +205,7 @@ type dueRig struct {
 	extensions *dueExtensions
 	folders    fakeFolders
 	spaces     dueSpaces
+	companions *dueCompanions
 }
 
 func newDueRig(
@@ -208,6 +223,7 @@ func newDueRig(
 		threads:    &dueThreads{},
 		extensions: &dueExtensions{result: wittypes.ActionResult{Value: `{"note":"` + dueNote + `"}`}},
 		folders:    dueFolders(state),
+		companions: &dueCompanions{},
 	}
 }
 
@@ -234,7 +250,7 @@ func (r *dueRig) start(
 	t *testing.T,
 ) func(ctx context.Context, fact event.Fact) error {
 	t.Helper()
-	due := obligation.New(r.bus, r.moves, r.threads, r.extensions, r.folders, r.spaces)
+	due := obligation.New(r.bus, r.moves, r.threads, r.extensions, r.folders, r.spaces, r.companions)
 	require.NoError(t, due.Start(context.Background()))
 	return r.bus.handler
 }
@@ -254,7 +270,7 @@ func targetChanged(
 func TestDueStart(t *testing.T) {
 	rig := newDueRig(domainfolder.Ready())
 	rig.bus.err = errBoom
-	err := obligation.New(rig.bus, rig.moves, rig.threads, rig.extensions, rig.folders, rig.spaces).Start(context.Background())
+	err := obligation.New(rig.bus, rig.moves, rig.threads, rig.extensions, rig.folders, rig.spaces, rig.companions).Start(context.Background())
 	require.ErrorIs(t, err, errBoom)
 }
 
@@ -560,4 +576,25 @@ func TestDueIgnoresOtherFacts(t *testing.T) {
 	require.NoError(t, rig.start(t)(context.Background(), fact))
 	assert.Empty(t, rig.threads.applied)
 	assert.Empty(t, rig.threads.failed)
+}
+
+func TestRegression_TheThreadsBelowComeAlongWithAPreparedMove(t *testing.T) {
+	rig := newDueRig(domainfolder.Ready())
+
+	require.NoError(t, rig.start(t)(context.Background(), moveDue(duePayload)))
+
+	assert.Equal(t, []request.BringCompanions{
+		{Space: spaceID, Thread: dueThread, Folder: dueTarget, RequestID: dueRequest},
+	}, rig.companions.brought)
+	assert.Len(t, rig.threads.applied, 1)
+}
+
+func TestDue_AThreadBelowThatCannotComeAlongKeepsTheThreadWhereItIs(t *testing.T) {
+	rig := newDueRig(domainfolder.Ready())
+	rig.companions.err = errBoom
+
+	require.NoError(t, rig.start(t)(context.Background(), moveDue(duePayload)))
+
+	assert.Empty(t, rig.threads.applied)
+	assert.Equal(t, []string{"t1@m1:boom"}, rig.threads.failed)
 }

@@ -116,7 +116,7 @@ func FuzzTreeEdits(f *testing.F) {
 		edits := []asynxModels.Command[ledger.Aggregate]{
 			commandtree.CreateFolder(TestSpace, id, parent, label, index),
 			commandtree.MoveFolder(TestSpace, target, parent, at, WorkingSet{}),
-			commandtree.ReorderFolder(TestSpace, target, index, WorkingSet{}),
+			commandtree.MoveFolder(TestSpace, target, NoParent, index, WorkingSet{}),
 			commandtree.RenameFolder(TestSpace, target, label),
 			commandtree.DeleteFolder(TestSpace, target, WorkingSet{}),
 		}
@@ -134,7 +134,7 @@ func reorderUnlessUnchanged(
 ) {
 	t.Helper()
 	id := fmt.Sprintf("u-%02d", index)
-	_, err := Send(t, ax, commandtree.ReorderFolder(TestSpace, id, (index*7)%folders, WorkingSet{}))
+	_, err := Send(t, ax, commandtree.MoveFolder(TestSpace, id, NoParent, (index*7)%folders, WorkingSet{}))
 	if !errors.Is(err, commandtree.ErrUnchanged) {
 		assert.NoError(t, err)
 	}

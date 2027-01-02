@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/domain/folder/row"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
@@ -22,7 +21,8 @@ func (d *deletion) guard(
 	pending []string,
 	err error,
 ) {
-	for _, id := range threadsUnder(layout, root) {
+	for _, held := range layout.ThreadsIn(root) {
+		id := held.String()
 		state, err := d.threads.State(ctx, id)
 		if err != nil && problem.CodeOf(err) == problem.NotFound {
 			continue
@@ -38,19 +38,4 @@ func (d *deletion) guard(
 		}
 	}
 	return pending, nil
-}
-
-func threadsUnder(
-	layout tree.Tree,
-	parent string,
-) (
-	threads []string,
-) {
-	for _, item := range layout.Children(parent) {
-		if item.Kind == row.Thread {
-			threads = append(threads, item.ID)
-		}
-		threads = append(threads, threadsUnder(layout, item.ID)...)
-	}
-	return threads
 }

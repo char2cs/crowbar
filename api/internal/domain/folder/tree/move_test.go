@@ -302,3 +302,126 @@ func withCheckoutFor(
 	require.NoError(t, err)
 	return held
 }
+
+func TestRegression_ARowNeverEntersItsOwnSubtree(t *testing.T) {
+	tests := []struct {
+		name string
+		move func(current tree.Tree) error
+	}{
+		{"a thread into the worktree under it, by folder", func(current tree.Tree) error {
+			_, err := current.MoveThread("talk", folder.Placement{Folder: "wt-git"}, 0, workingSet{})
+			return err
+		}},
+		{"a thread into the worktree under it, by thread", func(current tree.Tree) error {
+			_, err := current.MoveThread("talk", folder.Placement{Folder: "wt-git", ParentThread: "git"}, 0, workingSet{})
+			return err
+		}},
+		{"a worktree onto its own thread", func(current tree.Tree) error {
+			_, err := current.MoveFolder("wt-git", "git", 0, workingSet{})
+			return err
+		}},
+		{"a worktree onto a thread in it", func(current tree.Tree) error {
+			_, err := current.MoveFolder("wt-git", "guest", 0, workingSet{})
+			return err
+		}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			requireCode(t, problem.TreeCycle, tc.move(branches(t)))
+		})
+	}
+}
+
+func TestRegression_AThreadEntersTheWorktreeThatLeftIt(t *testing.T) {
+	dragged, err := branches(t).MoveFolder("wt-git", "dev", 0, workingSet{})
+	require.NoError(t, err)
+
+	got, err := dragged.MoveThread("talk", folder.Placement{Folder: "wt-git", ParentThread: "git"}, 0, workingSet{})
+
+	require.NoError(t, err)
+	assert.Equal(t, []string{"talk", "guest", "helper"}, ids(got.Children("wt-git")))
+}
+
+func TestRegression_AWorktreeMovesUnderAThread(t *testing.T) {
+	tests := []struct {
+		name       string
+		id         string
+		parent     string
+		wantParent string
+		wantAbove  thread.ID
+	}{
+		{"onto a thread of its branch", "wt-lone", "aside", "dev", "aside"},
+		{"onto a thread filed in a user folder", "wt-lone", "drawn", "dev", "drawn"},
+		{"onto a thread with its own worktree", "wt-lone", "git", "wt-git", "git"},
+		{"onto that worktree's folder", "wt-lone", "wt-git", "wt-git", ""},
+		{"onto a thread working in another worktree", "wt-lone", "guest", "dev", "guest"},
+		{"out to its branch again", "wt-git", "dev", "dev", ""},
+		{"out to a user folder", "wt-git", "drawer", "drawer", ""},
+		{"within its level", "wt-git", "talk", "dev", "talk"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			current := branches(t)
+			before, _ := current.Folder(tc.id)
+
+			got, err := current.MoveFolder(tc.id, tc.parent, 0, workingSet{})
+
+			require.NoError(t, err)
+			moved, _ := got.Folder(tc.id)
+			assert.Equal(t, tc.wantParent, moved.Parent)
+			assert.Equal(t, tc.wantAbove, got.ParentThread(tc.id))
+			assert.Greater(t, moved.Rev, before.Rev)
+			assert.Contains(t, ids(got.Children(tc.parent)), tc.id)
+		})
+	}
+}
+
+func TestRegression_AWorktreeUnderAThreadRefused(t *testing.T) {
+	tests := []struct {
+		name    string
+		id      string
+		parent  string
+		working workingSet
+		wantErr problem.Code
+	}{
+		{"a folder without a thread of its own", "bare", "aside", workingSet{}, problem.TreeNotAContainer},
+		{"a user folder", "drawer", "aside", workingSet{}, problem.TreeNotAContainer},
+		{"a thread of another repository", "wt-lone", "far", workingSet{}, problem.TreeCrossContext},
+		{"its own thread working", "wt-lone", "aside", workingSet{"lone": true}, problem.TreeSubtreeWorking},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			_, err := branches(t).MoveFolder(tc.id, tc.parent, 0, tc.working)
+
+			requireCode(t, tc.wantErr, err)
+		})
+	}
+}
+
+func TestRegression_AThreadEntersTheWorktreeMadeForItFromOutside(t *testing.T) {
+	current := branches(t)
+	outside, err := current.MoveThread("aside", folder.Placement{Folder: "away"}, 0, workingSet{})
+	require.NoError(t, err)
+	made, err := outside.InsertFolder(forThread(t, "wt-aside", "dev", "aside"), endOfLevel)
+	require.NoError(t, err)
+
+	got, err := made.MoveThread("aside", folder.Placement{Folder: "wt-aside"}, 0, workingSet{})
+
+	require.NoError(t, err)
+	placed, _ := got.Placement("aside")
+	assert.Equal(t, "wt-aside", placed.Folder)
+}
+
+func TestRegression_RowsInAWorktreeAreNumberedWithTheThreadsUnderIt(t *testing.T) {
+	got, err := branches(t).MoveThread("aside", folder.Placement{Folder: "wt-git"}, 1, workingSet{})
+
+	require.NoError(t, err)
+	assert.Equal(t, []string{"guest", "aside", "helper"}, ids(got.Children("git")))
+	requireDense(t, got, "wt-git")
+}
+
+func TestTree_CompanionsLeaveOutWorktrees(t *testing.T) {
+	current := withThread(t, branches(t), "beside", folder.Placement{Folder: "dev", ParentThread: "talk"})
+
+	assert.Equal(t, []thread.ID{"beside"}, current.Companions("talk"))
+}

@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/command/place"
 	"github.com/char2cs/crowbar/api/internal/app/repository/folder/internal/store"
 	"github.com/char2cs/crowbar/api/internal/domain/extension"
 	domainfolder "github.com/char2cs/crowbar/api/internal/domain/folder"
@@ -54,7 +53,7 @@ func (t *Folders) OwnerOf(
 		return "", fmt.Errorf("folder repository: owner of %s: %w", thread, err)
 	}
 	placed, _ := held.Tree.Placement(thread)
-	nearest, found := place.NearestOwnedFolder(held.Tree, placed.Folder)
+	nearest, found := held.Tree.NearestOwned(placed.Folder)
 	if !found {
 		return "", nil
 	}

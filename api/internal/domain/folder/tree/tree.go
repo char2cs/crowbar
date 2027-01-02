@@ -129,9 +129,11 @@ func (t Tree) clone() Tree {
 func (t Tree) revised(
 	from Tree,
 ) Tree {
+	rows, before := t.graph(), from.graph()
 	for id, current := range t.folders {
 		previous, known := from.folders[id]
-		if known && !current.PlacedLike(previous) {
+		staysPut := current.PlacedLike(previous) && rows.ParentThread(id) == before.ParentThread(id)
+		if known && !staysPut {
 			current.Rev = previous.Rev + 1
 			t.folders[id] = current
 		}

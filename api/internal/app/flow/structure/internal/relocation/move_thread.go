@@ -30,6 +30,9 @@ func (m *treeMover) MoveThread(
 	if _, placed := held.Tree.Placement(moved); !placed {
 		return fmt.Errorf("structure: move thread %s: %w", req.ID, problem.ErrNotFound)
 	}
+	if home := held.Tree.Home(moved); home != "" && home != req.Parent {
+		return m.moveHome(ctx, req, home)
+	}
 	record, err := m.records.Get(ctx, req.ID)
 	if err != nil {
 		return fmt.Errorf("structure: move thread %s: %w", req.ID, err)
@@ -38,7 +41,24 @@ func (m *treeMover) MoveThread(
 	if err := m.relocate(ctx, held.Tree, record, req, at); err != nil {
 		return err
 	}
-	return m.bringCompanions(ctx, held.Tree, req, at.Folder)
+	return m.bringAll(ctx, held.Tree, request.BringCompanions{
+		Space:     req.Space,
+		Thread:    req.ID,
+		Folder:    at.Folder,
+		RequestID: req.RequestID,
+	})
+}
+
+func (m *treeMover) moveHome(
+	ctx context.Context,
+	req request.MoveThread,
+	home string,
+) error {
+	_, err := m.MoveFolder(ctx, request.MoveFolder{Space: req.Space, ID: home, Parent: req.Parent, Index: req.Index})
+	if err != nil {
+		return fmt.Errorf("structure: move thread %s: %w", req.ID, err)
+	}
+	return nil
 }
 
 func (m *treeMover) relocate(
@@ -56,46 +76,6 @@ func (m *treeMover) relocate(
 		return m.placeInPlace(ctx, layout, req, at)
 	}
 	return m.requestMove(ctx, layout, req, at)
-}
-
-func (m *treeMover) bringCompanions(
-	ctx context.Context,
-	layout tree.Tree,
-	req request.MoveThread,
-	folderID string,
-) error {
-	moved := thread.ID(req.ID)
-	if from, _ := layout.Placement(moved); from.Folder == folderID {
-		return nil
-	}
-	for _, companion := range layout.Companions(moved) {
-		if err := m.bring(ctx, layout, req, companion, folderID); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-func (m *treeMover) bring(
-	ctx context.Context,
-	layout tree.Tree,
-	req request.MoveThread,
-	companion thread.ID,
-	folderID string,
-) error {
-	at, _ := layout.Placement(companion)
-	at.Folder = folderID
-	record, err := m.records.Get(ctx, companion.String())
-	if err != nil {
-		return fmt.Errorf("structure: move thread %s: %w", companion, err)
-	}
-	return m.relocate(ctx, layout, record, request.MoveThread{
-		Space:     req.Space,
-		ID:        companion.String(),
-		Parent:    at.ParentThread.String(),
-		Index:     at.Order,
-		RequestID: req.RequestID + "-" + companion.String(),
-	}, at)
 }
 
 func destinationOf(

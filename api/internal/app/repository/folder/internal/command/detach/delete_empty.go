@@ -90,9 +90,8 @@ func (c DeleteEmpty) emptyLeaf(
 	found bool,
 ) {
 	for _, stored := range tree.Folders() {
-		empty := len(tree.Children(stored.ID)) == 0
 		detachedOfOwner := stored.Owner() == c.Owner && stored.Detached
-		if detachedOfOwner && empty {
+		if detachedOfOwner && tree.IsVacant(stored.ID) {
 			return stored.ID, true
 		}
 	}
