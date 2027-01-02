@@ -1,7 +1,6 @@
 package render
 
 import (
-	"context"
 	"fmt"
 	"os"
 	"slices"
@@ -11,7 +10,6 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/template"
 
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mcpinject"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 	envport "github.com/char2cs/crowbar/api/internal/engine/agent/port/env"
 )
@@ -19,19 +17,16 @@ import (
 const workingDirectoryEnv = "PWD="
 
 type planning struct {
-	inject func(ctx context.Context, req mcpinject.Request) (mcpinject.Injection, error)
-	bin    envport.BinPath
+	bin envport.BinPath
 }
 
 func NewPlanner(
-	inject func(ctx context.Context, req mcpinject.Request) (mcpinject.Injection, error),
 	bin envport.BinPath,
 ) Planner {
-	return &planning{inject: inject, bin: bin}
+	return &planning{bin: bin}
 }
 
 func (p *planning) Build(
-	ctx context.Context,
 	d *spawn.AliasDescriptor,
 	tctx template.Values,
 	steps []spawn.Step,
@@ -40,24 +35,11 @@ func (p *planning) Build(
 	plan *modelspawn.Plan,
 	err error,
 ) {
-	injection, err := p.inject(ctx, mcpinject.Request{
-		RunnerID:    tctx.Segid,
-		ProviderID:  tctx.Provider,
-		TmpDir:      tctx.Tmp,
-		RelayID:     tctx.RelayID,
-		RelayDir:    tctx.RelayDir,
-		CrowbarBin:  tctx.CrowbarBin,
-		CrowbarHome: tctx.CrowbarHome,
-		DaemonHost:  tctx.DaemonHost,
-	})
-	if err != nil {
-		return nil, fmt.Errorf("lifecycle: spawn runner: inject mcp: %w", err)
-	}
-	plan, err = spawn.Plan(d, tctx, os.Environ(), injection.Args, steps)
+	plan, err = spawn.Plan(d, tctx, os.Environ(), steps)
 	if err != nil {
 		return nil, fmt.Errorf("lifecycle: spawn runner: build spawn plan: %w", err)
 	}
-	plan.Env = withPWD(append(plan.Env, injection.Env...), tctx.Cwd)
+	plan.Env = withPWD(plan.Env, tctx.Cwd)
 	p.pointAtAttach(plan, attachArgv)
 	return plan, nil
 }

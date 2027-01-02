@@ -31,7 +31,7 @@ func unsupportedStep(
 	if _, known := dispatch.HandlerFor(step.Kind); !known {
 		return true
 	}
-	return asksQuestions(step)
+	return asksQuestions(step) || servesPage(step)
 }
 
 func asksQuestions(
@@ -44,6 +44,13 @@ func asksQuestions(
 		return action.Ask != nil && len(action.Ask.Questions) > 0
 	}
 	return false
+}
+
+func servesPage(
+	step sequence.Step,
+) bool {
+	call, isCall := step.Action.(*toolcall.MCP)
+	return isCall && call.Page != ""
 }
 
 func nestedSteps(

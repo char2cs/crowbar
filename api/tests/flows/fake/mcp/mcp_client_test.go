@@ -7,9 +7,9 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/char2cs/crowbar/api/tests/flows/fake/claude/internal/hook"
-	"github.com/char2cs/crowbar/api/tests/flows/fake/claude/internal/rpc"
-	"github.com/char2cs/crowbar/api/tests/flows/fake/claude/internal/testkit"
+	mcpkit "github.com/char2cs/crowbar/api/tests/flows/fake/mcp/testkit"
+
+	"github.com/char2cs/crowbar/api/tests/flows/fake/mcp/rpc"
 
 	"github.com/stretchr/testify/require"
 )
@@ -19,12 +19,12 @@ func TestMCPClientCall(t *testing.T) {
 		name  string
 		style string
 	}{
-		{name: "json reply", style: testkit.ReplyJSON},
-		{name: "event stream reply", style: testkit.ReplyEvents},
+		{name: "json reply", style: mcpkit.ReplyJSON},
+		{name: "event stream reply", style: mcpkit.ReplyEvents},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			fake, server := testkit.NewMCPFake(t, tc.style, "branch_out")
+			fake, server := mcpkit.NewMCPFake(t, tc.style, "branch_out")
 			client := NewMCPClient(rpc.MCPConfig{"crw_git": {URL: server.URL, Headers: map[string]string{"Authorization": "Bearer tok"}}})
 			result, err := client.Call(context.Background(), "crw_git", "branch_out", map[string]any{"base": "main"})
 			require.NoError(t, err)
@@ -38,13 +38,13 @@ func TestMCPClientCall(t *testing.T) {
 }
 
 func TestMCPClientReportsAnErrorReply(t *testing.T) {
-	_, server := testkit.NewMCPFake(t, testkit.ReplyJSON, "branch_out")
+	_, server := mcpkit.NewMCPFake(t, mcpkit.ReplyJSON, "branch_out")
 	_, err := NewMCPClient(rpc.MCPConfig{"crw_git": {URL: server.URL}}).Call(context.Background(), "crw_git", "explode", nil)
 	require.ErrorIs(t, err, rpc.ErrRemote)
 }
 
 func TestMCPClientCallInitialisesOnce(t *testing.T) {
-	fake, server := testkit.NewMCPFake(t, testkit.ReplyJSON)
+	fake, server := mcpkit.NewMCPFake(t, mcpkit.ReplyJSON)
 	client := NewMCPClient(rpc.MCPConfig{"crw": {URL: server.URL}})
 	_, first := client.Call(context.Background(), "crw", "x", nil)
 	_, second := client.Call(context.Background(), "crw", "x", nil)
@@ -73,12 +73,12 @@ func TestMCPClientReportsRefusal(t *testing.T) {
 	server := httptest.NewServer(statusHandler{status: http.StatusNotFound})
 	defer server.Close()
 	_, err := NewMCPClient(rpc.MCPConfig{"crw": {URL: server.URL}}).Call(context.Background(), "crw", "x", nil)
-	require.ErrorIs(t, err, hook.ErrRefused)
+	require.ErrorIs(t, err, rpc.ErrRefused)
 }
 
 func TestMCPClientOwner(t *testing.T) {
-	_, core := testkit.NewMCPFake(t, testkit.ReplyJSON, "get_chat_log")
-	_, git := testkit.NewMCPFake(t, testkit.ReplyEvents, "branch_out", "get_review_scope")
+	_, core := mcpkit.NewMCPFake(t, mcpkit.ReplyJSON, "get_chat_log")
+	_, git := mcpkit.NewMCPFake(t, mcpkit.ReplyEvents, "branch_out", "get_review_scope")
 	client := NewMCPClient(rpc.MCPConfig{"crw": {URL: core.URL}, "crw_git": {URL: git.URL}})
 	tests := []struct {
 		name    string

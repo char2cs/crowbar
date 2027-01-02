@@ -24,13 +24,6 @@ func (c Values) HookCurl() string {
 	return "curl --fail --silent --show-error --config " + shellWord(filepath.Join(c.Tmp, "hook.curl"))
 }
 
-func (c Values) RelayTokenFile() string {
-	if c.RelayID == "" {
-		return ""
-	}
-	return filepath.Join(c.RelayDir, c.RelayID+".token")
-}
-
 func (c Values) ScopeFlags() string {
 	flags := "--project=" + c.ProjectID
 	if c.CrowbarHome != "" {
@@ -83,8 +76,6 @@ func (c Values) pairs() []string {
 		"{segid}", c.Segid,
 		"{runner_token}", c.RunnerToken,
 		"{relay_id}", c.RelayID,
-		"{relay_token_file}", c.RelayTokenFile(),
-		"{relay_token}", c.RelayToken,
 		"{provider}", c.Provider,
 		"{project_id}", c.ProjectID,
 		"{session_id}", c.Session,

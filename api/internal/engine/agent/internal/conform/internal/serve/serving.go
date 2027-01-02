@@ -54,9 +54,6 @@ func (s serving) OpenEndpoint(
 	io.Closer,
 	error,
 ) {
-	if err := spawn.WriteMCPFiles(s.descriptor, templates); err != nil {
-		return nil, fmt.Errorf("agent: conform endpoint: write the mcp files: %w", err)
-	}
 	endpoint := protocol.Endpoint{
 		Argv: expandConnect(s.descriptor.Runtime.API.Connect, templates),
 		Env:  spawn.ClearEnv(os.Environ(), s.descriptor.Spawn.Env.Clear),

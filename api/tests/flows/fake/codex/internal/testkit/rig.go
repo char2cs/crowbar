@@ -14,6 +14,8 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/fake"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/codex"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/codex/port"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/mcp"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/mcp/rpc"
 )
 
 const (
@@ -52,12 +54,33 @@ func StartPlan(
 	t *testing.T,
 	plan fake.Script,
 	sessions port.Sessions,
+) *Rig {
+	t.Helper()
+	return startWith(t, plan, sessions, rpc.MCPConfig{})
+}
+
+func StartWithTools(
+	t *testing.T,
+	source string,
+	tools rpc.MCPConfig,
+) *Rig {
+	t.Helper()
+	plan, err := fake.Parse([]byte(source))
+	require.NoError(t, err)
+	return startWith(t, plan, port.NewFileSessions(t.TempDir()), tools)
+}
+
+func startWith(
+	t *testing.T,
+	plan fake.Script,
+	sessions port.Sessions,
+	tools rpc.MCPConfig,
 ) (
 	r *Rig,
 ) {
 	t.Helper()
 	pauses := &PauseLog{}
-	server, err := codex.New(plan, pauses.Pace, port.Sequence("id"), sessions)
+	server, err := codex.New(plan, pauses.Pace, port.Sequence("id"), sessions, mcp.NewMCPClient(tools))
 	require.NoError(t, err)
 	inReader, inWriter := io.Pipe()
 	outReader, outWriter := io.Pipe()

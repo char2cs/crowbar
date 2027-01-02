@@ -9,6 +9,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mapping"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/apiframe"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnarg"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/protocol/internal/apiclient/apistate"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/descriptor"
@@ -61,6 +62,7 @@ func (s *stepper) payload(
 	values map[string]string,
 ) map[string]any {
 	literals := s.mem.Literals()
+	literals[spawnarg.ServersValue] = struct{}{}
 	expand := frame.CloneValues(values)
 	expand[frame.CallIDKey] = frame.NewCallID()
 	payload, _ := mapping.ExpandTree(step.Send, expand, literals).(map[string]any)

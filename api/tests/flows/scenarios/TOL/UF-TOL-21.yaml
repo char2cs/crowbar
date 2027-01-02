@@ -1,0 +1,54 @@
+id: UF-TOL-21
+surfaces: [api]
+variants: [steady]
+given:
+  - space: main
+  - provider: codex-reads-chats
+when:
+  - post:
+      action: home.thread.create
+      args: {projectId: "${space.main.id}", id: 7a130000-0000-4000-8000-002100000001, provider: codex}
+      expect: {status: 201}
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a130000-0000-4000-8000-002100000001
+        text: remember the milk
+        clientRequestId: 7a130000-0000-4000-8000-a02100000001
+      expect: {status: 200}
+  - get-until:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a130000-0000-4000-8000-002100000001, before: 1000, bytes: 262144}
+      deadline: 60s
+      contains: {/rows: [{kind: turn_ended, body: {status: done}}]}
+  - post:
+      action: home.thread.create
+      args: {projectId: "${space.main.id}", id: 7a130000-0000-4000-8000-002100000002, provider: codex}
+      expect: {status: 201}
+  - post:
+      action: home.thread.prompt
+      args:
+        projectId: "${space.main.id}"
+        id: 7a130000-0000-4000-8000-002100000002
+        text: read the other chat
+        clientRequestId: 7a130000-0000-4000-8000-a02100000002
+      expect: {status: 200}
+  - get-until:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a130000-0000-4000-8000-002100000002, before: 1000, bytes: 262144}
+      deadline: 60s
+      contains: {/rows: [{kind: turn_ended, body: {status: done}}]}
+then:
+  - get:
+      action: thread.row.list
+      args: {projectId: "${space.main.id}", chatId: 7a130000-0000-4000-8000-002100000002, before: 1000, bytes: 262144}
+      contains:
+        /rows:
+          - kind: tool_call
+            body: {kind: mcp, mcpServer: crw, mcpTool: list_folders, phase: post, status: ok}
+          - kind: tool_call
+            body: {kind: mcp, mcpServer: crw, mcpTool: get_chat_log, phase: post, status: ok}
+          - kind: assistant_text
+            body:
+              text: "`get_chat_log` answered:\n\n```json\n{\"content\":[{\"type\":\"text\",\"text\":\"Showing all 2 turns, oldest first.\\nuser: remember the milk\\n\\nassistant (codex): noted\\n\\n\"}],\"isError\":false}\n```"

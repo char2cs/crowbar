@@ -1,8 +1,6 @@
 package spawnplan_test
 
 import (
-	"os"
-	"path/filepath"
 	"testing"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn"
@@ -54,43 +52,4 @@ func TestPrependArgs_RendersStaticArgsBeforeWhatIsThere(t *testing.T) {
 	spawnplan.PrependArgs(d, template.Values{Segid: "SEG"}, plan)
 
 	assert.Equal(t, []string{"--segment", "SEG", "tail"}, plan.Argv)
-}
-
-func TestWriteMCPFiles_WritesTheTokenFileAndLeavesArgvSteps(t *testing.T) {
-	ctx := scratch(t)
-	ctx.RunnerToken = "tok-1"
-	extra := "mcp_injection:\n  - write_file: { path: '{tmp}/mcp.token', content: '{runner_token}' }\n" +
-		"  - pass_arg: { arg: --mcp-config, value: '{}' }\n"
-
-	require.NoError(t, spawnplan.WriteMCPFiles(probe(t, extra), ctx))
-
-	path := filepath.Join(ctx.Tmp, "mcp.token")
-	body, err := os.ReadFile(path)
-	require.NoError(t, err)
-	assert.Equal(t, "tok-1", string(body))
-	info, err := os.Stat(path)
-	require.NoError(t, err)
-	assert.Equal(t, os.FileMode(0o600), info.Mode().Perm())
-}
-
-func TestWriteMCPFiles_WritesNothingWithoutAFileStep(t *testing.T) {
-	ctx := scratch(t)
-	extra := "mcp_injection:\n  - pass_arg: { arg: --mcp-config, value: '{}' }\n"
-
-	require.NoError(t, spawnplan.WriteMCPFiles(probe(t, extra), ctx))
-
-	entries, err := os.ReadDir(ctx.Tmp)
-	require.NoError(t, err)
-	assert.Empty(t, entries)
-}
-
-func TestWriteMCPFiles_ReportsAWriteFailure(t *testing.T) {
-	ctx := scratch(t)
-	blocker := filepath.Join(ctx.Tmp, "blocker")
-	require.NoError(t, os.WriteFile(blocker, nil, 0o600))
-	extra := "mcp_injection:\n  - write_file: { path: " + filepath.Join(blocker, "x") + ", content: c }\n"
-
-	err := spawnplan.WriteMCPFiles(probe(t, extra), ctx)
-
-	assert.Error(t, err)
 }

@@ -2,10 +2,13 @@ package startup
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mcpinject"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawnarg"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/spawn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/link"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/registry"
@@ -41,7 +44,11 @@ func (s *sessioning) Establish(
 	sessionID string,
 	err error,
 ) {
-	established, err := conn.Driver.EstablishSession(ctx, promptEvent, sessionValues(tctx))
+	values, err := sessionValues(tctx)
+	if err != nil {
+		return "", err
+	}
+	established, err := conn.Driver.EstablishSession(ctx, promptEvent, values)
 	if err == nil {
 		return established["session_id"], nil
 	}
@@ -57,16 +64,21 @@ func sessionValues(
 	tctx template.Values,
 ) (
 	values map[string]string,
+	err error,
 ) {
+	servers, err := serversValue(tctx.Tools.Servers)
+	if err != nil {
+		return nil, err
+	}
 	values = map[string]string{
-		"session_id":       tctx.Session,
-		"cwd":              tctx.Cwd,
-		"context":          tctx.Context,
-		"crowbar":          tctx.CrowbarBin,
-		"relay_id":         tctx.RelayID,
-		"relay_token_file": tctx.RelayTokenFile(),
-		"daemon_host":      tctx.DaemonHost,
-		"crowbar_home":     tctx.CrowbarHome,
+		spawnarg.ServersValue: servers,
+		"session_id":          tctx.Session,
+		"cwd":                 tctx.Cwd,
+		"context":             tctx.Context,
+		"crowbar":             tctx.CrowbarBin,
+		"relay_id":            tctx.RelayID,
+		"daemon_host":         tctx.DaemonHost,
+		"crowbar_home":        tctx.CrowbarHome,
 	}
 	for name, value := range tctx.PermissionVars {
 		values["permission."+name] = value
@@ -74,5 +86,21 @@ func sessionValues(
 	for name, value := range tctx.ModelParts {
 		values["model."+name] = value
 	}
-	return values
+	return values, nil
+}
+
+func serversValue(
+	servers []mcpinject.Shim,
+) (
+	encoded string,
+	err error,
+) {
+	if servers == nil {
+		servers = []mcpinject.Shim{}
+	}
+	raw, err := json.Marshal(servers)
+	if err != nil {
+		return "", fmt.Errorf("lifecycle: api transport: encode the tool servers: %w", err)
+	}
+	return string(raw), nil
 }

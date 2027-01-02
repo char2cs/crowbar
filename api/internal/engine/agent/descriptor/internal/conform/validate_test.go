@@ -76,7 +76,7 @@ func TestValidate_AnUnknownKeyIsAnErrorAtItsPath(t *testing.T) {
 
 func TestValidate_FindingsAreOrderedByLine(t *testing.T) {
 	summary := validate(minimal(
-		"session:\n  resume: { arg: \"--resume\" }\nmcp_injection:\n  - pass_arg: { arg: \"{nope}\" }\n",
+		"session:\n  resume: { arg: \"--resume\" }\nconfig_injection:\n  - pass_arg: { arg: \"{nope}\" }\n",
 	))
 
 	require.GreaterOrEqual(t, len(summary.Findings), 2)

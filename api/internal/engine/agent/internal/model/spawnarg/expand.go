@@ -4,7 +4,10 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/template"
 )
 
-const ServersPlaceholder = "{mcp_servers}"
+const (
+	ServersValue       = "mcp_servers"
+	ServersPlaceholder = "{" + ServersValue + "}"
+)
 
 func Expand(
 	text string,

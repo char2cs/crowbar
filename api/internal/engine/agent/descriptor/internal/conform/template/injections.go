@@ -20,7 +20,6 @@ func Injections(descriptor *spec.Descriptor) map[string]inject.Steps {
 	return map[string]inject.Steps{
 		"config_injection":      descriptor.ConfigInjection,
 		"hooks_injection":       descriptor.HooksInjection,
-		"mcp_injection":         descriptor.MCPInject,
 		"context_inject":        descriptor.ContextInject,
 		"resume_context_inject": descriptor.ResumeContextInject,
 	}

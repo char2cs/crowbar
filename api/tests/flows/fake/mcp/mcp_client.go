@@ -8,12 +8,12 @@ import (
 	"maps"
 	"slices"
 
-	"github.com/char2cs/crowbar/api/tests/flows/fake/claude/internal/rpc"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/mcp/rpc"
 )
 
 const (
 	protocolVersion   = "2025-06-18"
-	clientName        = "fake-claude"
+	clientName        = "fake-agent"
 	clientVersion     = "1"
 	methodInitialize  = "initialize"
 	methodInitialized = "notifications/initialized"

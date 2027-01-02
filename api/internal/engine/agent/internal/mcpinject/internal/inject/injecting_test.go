@@ -329,19 +329,6 @@ func TestInjectorMintRunnerTokenIsRevokedWithTheRunner(t *testing.T) {
 	require.ErrorIs(t, err, mcpspec.ErrUnauthorized)
 }
 
-func TestInjectorMintRelayTokenOpensNoServerUntilInjected(t *testing.T) {
-	r := newRig(t, "hermes", []string{"crw_ext"})
-
-	minted, err := r.injector.MintRelayToken("relay-1", "runner-1")
-	require.NoError(t, err)
-
-	relayID, err := r.injector.VerifyRelay(minted, "crw")
-	require.ErrorIs(t, err, mcpspec.ErrNotFound)
-	require.Empty(t, relayID)
-	_, err = r.injector.VerifyRelay("relay-1.forged", "crw")
-	require.ErrorIs(t, err, mcpspec.ErrUnauthorized)
-}
-
 func requireRunnerServers(
 	t *testing.T,
 	r rig,
@@ -386,18 +373,22 @@ func TestInjectorRetireKeepsOnlyRecentRunnersCredentials(t *testing.T) {
 		runnerID := fmt.Sprintf("runner-%d", i)
 		runner, err := r.injector.MintRunnerToken(runnerID)
 		require.NoError(t, err)
-		relay, err := r.injector.MintRelayToken(fmt.Sprintf("relay-%d", i), runnerID)
+		request := r.request
+		request.RunnerID, request.RelayID = runnerID, fmt.Sprintf("relay-%d", i)
+		_, err = r.injector.Inject(t.Context(), request)
+		require.NoError(t, err)
+		relay, err := os.ReadFile(filepath.Join(request.RelayDir, request.RelayID+".token"))
 		require.NoError(t, err)
 		r.injector.Retire(runnerID)
-		runners, relays = append(runners, runner), append(relays, relay)
+		runners, relays = append(runners, runner), append(relays, string(relay))
 	}
 
 	require.ErrorIs(t, r.injector.VerifyHook(runners[0], "runner-0"), mcpspec.ErrUnauthorized)
 	require.NoError(t, r.injector.VerifyHook(runners[299], "runner-299"))
-	_, err := r.injector.VerifyRelay(relays[0], "crowbar")
+	_, err := r.injector.VerifyRelay(relays[0], "crw")
 	require.ErrorIs(t, err, mcpspec.ErrUnauthorized)
-	_, err = r.injector.VerifyRelay(relays[299], "crowbar")
-	require.ErrorIs(t, err, mcpspec.ErrNotFound)
+	_, err = r.injector.VerifyRelay(relays[299], "crw")
+	require.NoError(t, err)
 }
 
 func TestInjectorUnbindForgetsWhatARelayWasBoundTo(t *testing.T) {

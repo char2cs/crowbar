@@ -3,7 +3,6 @@ package startup
 import (
 	"context"
 	"errors"
-	"fmt"
 	"log/slog"
 	"os"
 
@@ -34,7 +33,7 @@ type starting struct {
 	plan   step.SelectionPlan
 	conns  registry.Conns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]]
 	origin func(threadID, providerID, relayID string) protocol.ApidriverOrigin
-	fork   func(argv []string) (kill func(), stdio protocol.JSONRPCStdio, err error)
+	fork   func(argv, env []string) (kill func(), stdio protocol.JSONRPCStdio, err error)
 }
 
 func NewStart(
@@ -42,7 +41,7 @@ func NewStart(
 	plan step.SelectionPlan,
 	conns registry.Conns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]],
 	origin func(threadID, providerID, relayID string) protocol.ApidriverOrigin,
-	fork func(argv []string) (kill func(), stdio protocol.JSONRPCStdio, err error),
+	fork func(argv, env []string) (kill func(), stdio protocol.JSONRPCStdio, err error),
 ) Start {
 	return &starting{cfg: cfg, plan: plan, conns: conns, origin: origin, fork: fork}
 }
@@ -69,7 +68,7 @@ func (s *starting) Start(
 	if !declared {
 		return nil, nil, nil
 	}
-	return s.serve(ctx, runnerID, d, argv, origin)
+	return s.serve(ctx, runnerID, d, argv, tctx.Tools.Env, origin)
 }
 
 func (s *starting) serve(
@@ -77,13 +76,14 @@ func (s *starting) serve(
 	runnerID string,
 	d *spawn.AliasDescriptor,
 	argv []string,
+	env []string,
 	origin protocol.ApidriverOrigin,
 ) (
 	conn *link.Conn[protocol.Conn, *spawn.AliasDescriptor],
 	connCtx context.Context,
 	err error,
 ) {
-	kill, stdio, err := s.fork(argv)
+	kill, stdio, err := s.fork(argv, env)
 	if err != nil {
 		slog.WarnContext(ctx, "lifecycle: api transport: start serve", "err", err, "runner_id", runnerID)
 		return nil, nil, err
@@ -109,9 +109,6 @@ func (s *starting) dial(
 	connCtx context.Context,
 	err error,
 ) {
-	if err = spawn.WriteMCPFiles(d, tctx); err != nil {
-		return nil, nil, fmt.Errorf("lifecycle: api transport: write the mcp files: %w", err)
-	}
 	endpoint := protocol.Endpoint{
 		Argv: expandArgv(d.Runtime.API.Connect, tctx),
 		Env:  spawn.ClearEnv(os.Environ(), d.Spawn.Env.Clear),

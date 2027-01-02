@@ -3,6 +3,8 @@ package main
 import (
 	"context"
 	"fmt"
+	"io"
+	"log/slog"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -10,6 +12,7 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/fake"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/codex"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/codex/port"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/mcp"
 )
 
 const (
@@ -53,7 +56,9 @@ func Run(
 		return exitFailure
 	}
 	sessions := port.NewFileSessions(filepath.Join(filepath.Dir(path), sessionsName))
-	server, err := codex.New(selected, port.SystemPacer, port.Sequence(fmt.Sprintf("%s-%d", idPrefix, env.PID)), sessions)
+	tools := mcp.NewMCPClient(toolServers(env.Args, env.Lookup))
+	defer closeTools(tools)
+	server, err := codex.New(selected, port.SystemPacer, port.Sequence(fmt.Sprintf("%s-%d", idPrefix, env.PID)), sessions, tools)
 	if err != nil {
 		return exitFailure
 	}
@@ -61,4 +66,12 @@ func Run(
 		return exitFailure
 	}
 	return exitClean
+}
+
+func closeTools(
+	tools io.Closer,
+) {
+	if err := tools.Close(); err != nil {
+		slog.Warn("fake codex: close the tool servers", "err", err)
+	}
 }

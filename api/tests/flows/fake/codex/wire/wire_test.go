@@ -12,6 +12,8 @@ import (
 	"github.com/char2cs/crowbar/api/tests/flows/fake/codex"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/codex/internal/testkit"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/codex/port"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/mcp"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/mcp/rpc"
 )
 
 func TestWireSpeaksJSONRPC2(t *testing.T) {
@@ -53,7 +55,7 @@ func (brokenWriter) Write(
 func TestWireWriteFailureEndsTheServer(t *testing.T) {
 	plan, err := fake.Parse([]byte("steps: [{do: hang}]\n"))
 	require.NoError(t, err)
-	server, err := codex.New(plan, port.SystemPacer, port.Sequence("id"), port.NewFileSessions(t.TempDir()))
+	server, err := codex.New(plan, port.SystemPacer, port.Sequence("id"), port.NewFileSessions(t.TempDir()), mcp.NewMCPClient(rpc.MCPConfig{}))
 	require.NoError(t, err)
 	input := strings.NewReader(`{"jsonrpc":"2.0","id":1,"method":"initialize"}` + "\n")
 	require.ErrorIs(t, server.Serve(context.Background(), input, brokenWriter{}), io.ErrClosedPipe)

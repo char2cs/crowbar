@@ -108,13 +108,12 @@ func Plan(
 	d *descriptor.Descriptor,
 	ctx template.Values,
 	baseEnv []string,
-	injected []string,
 	extra []Step,
 ) (
 	*spawn.Plan,
 	error,
 ) {
-	return spawnplan.Plan(d, ctx, baseEnv, injected, extra)
+	return spawnplan.Plan(d, ctx, baseEnv, extra)
 }
 
 func RefusedResume(
@@ -176,11 +175,4 @@ func SessionPinsRelay(
 	d *descriptor.Descriptor,
 ) bool {
 	return spawnplan.SessionPinsRelay(d)
-}
-
-func WriteMCPFiles(
-	d *descriptor.Descriptor,
-	ctx template.Values,
-) error {
-	return spawnplan.WriteMCPFiles(d, ctx)
 }

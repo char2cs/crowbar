@@ -3,6 +3,7 @@ package spawnplan_test
 import (
 	"testing"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/mcpspec"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/template"
 
@@ -21,17 +22,21 @@ func modelStep() []spawn.Step {
 }
 
 func TestAPIServeArgv(t *testing.T) {
-	argv, declared := spawnplan.APIServeArgv(probe(t, apiProbe), template.Values{Segid: "SEG"}, modelStep())
+	ctx := template.Values{Segid: "SEG", Tools: mcpspec.Injection{Args: []string{"-c", "tools"}}}
+
+	argv, declared := spawnplan.APIServeArgv(probe(t, apiProbe), ctx, modelStep())
 
 	assert.True(t, declared)
-	assert.Equal(t, []string{"probe", "serve", "--seg", "SEG", "-c", "cfg", "--model", "m"}, argv)
+	assert.Equal(t, []string{"probe", "serve", "--seg", "SEG", "-c", "cfg", "-c", "tools", "--model", "m"}, argv)
 }
 
 func TestAPIAttachArgv(t *testing.T) {
-	argv, declared := spawnplan.APIAttachArgv(probe(t, apiProbe), template.Values{Session: "sess-1"}, modelStep())
+	ctx := template.Values{Session: "sess-1", Tools: mcpspec.Injection{Args: []string{"-c", "tools"}}}
+
+	argv, declared := spawnplan.APIAttachArgv(probe(t, apiProbe), ctx, modelStep())
 
 	assert.True(t, declared)
-	assert.Equal(t, []string{"probe", "--base", "resume", "sess-1", "-c", "cfg", "-c", "hooks", "--model", "m"}, argv)
+	assert.Equal(t, []string{"probe", "--base", "resume", "sess-1", "-c", "cfg", "-c", "hooks", "-c", "tools", "--model", "m"}, argv)
 }
 
 func TestAPIArgv_AbsentForAHooksOnlyDescriptor(t *testing.T) {

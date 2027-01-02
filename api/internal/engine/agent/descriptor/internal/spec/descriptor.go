@@ -29,7 +29,6 @@ type Descriptor struct {
 	Session             session.Spec                `yaml:"session"`
 	ConfigInjection     inject.Steps                `yaml:"config_injection"`
 	HooksInjection      inject.Steps                `yaml:"hooks_injection"`
-	MCPInject           inject.Steps                `yaml:"mcp_injection"`
 	MCPWire             runtimespec.MCPWireSpec     `yaml:"mcp_wire"`
 	AddDirs             inject.Steps                `yaml:"add_dirs"`
 	ContextInject       inject.Steps                `yaml:"context_inject"`

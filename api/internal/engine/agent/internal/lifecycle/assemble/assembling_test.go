@@ -26,6 +26,10 @@ import (
 const refusingProviderEnv = "CROWBAR_LIFECYCLE_REFUSING_PROVIDER"
 
 func TestMain(m *testing.M) {
+	if record := os.Getenv(assemble.RecordingServerEnv); record != "" {
+		serveRecording(record)
+		return
+	}
 	if os.Getenv(refusingProviderEnv) != "" {
 		serveRefusingProvider()
 		return
@@ -115,6 +119,19 @@ func TestSpawnAssembleRunTellsOfToolsOnlyWhenTheyReachTheAgent(t *testing.T) {
 	}
 }
 
+func TestSpawnAssembleRunAbandonsWhenTheToolsCannotBeInjected(t *testing.T) {
+	h := assemble.NewSpawnHarness(t)
+	h.Inject = (&assemble.FakeInjector{Err: os.ErrPermission}).Inject
+	h.Wire(t)
+	prepared, err := h.Prepare.Run(context.Background(), "t1", "codex", "r1", step.Input{})
+	require.NoError(t, err)
+
+	_, err = h.Assemble.Run(context.Background(), prepared)
+
+	require.ErrorIs(t, err, os.ErrPermission)
+	require.NotEmpty(t, h.Dirs.Reaped)
+}
+
 func TestSpawnAssembleRunRefusesASecondLiveRunner(t *testing.T) {
 	h := assemble.NewSpawnHarness(t)
 	prepared, err := h.Prepare.Run(context.Background(), "t1", "codex", "r1", step.Input{})
@@ -148,4 +165,85 @@ func TestSpawnAssembleRunWarnsWhenAMovedChatNarrowsItsLevel(t *testing.T) {
 	_, err = h.Assemble.Run(context.Background(), prepared)
 	require.NoError(t, err)
 	require.Contains(t, h.Injection.Recorded["r1"], "moved")
+}
+
+func serveRecording(
+	record string,
+) {
+	started, err := json.Marshal(map[string]any{"Argv": os.Args, "Env": os.Environ()})
+	if err != nil || os.WriteFile(record, started, 0o600) != nil {
+		return
+	}
+	scanner := bufio.NewScanner(os.Stdin)
+	for scanner.Scan() {
+		var call struct {
+			ID json.RawMessage `json:"id"`
+		}
+		if json.Unmarshal(scanner.Bytes(), &call) != nil || len(call.ID) == 0 {
+			continue
+		}
+		line, _ := json.Marshal(map[string]any{"id": call.ID, "result": map[string]any{"thread": map[string]string{"id": "s-1"}}})
+		_, _ = fmt.Fprintln(os.Stdout, string(line))
+	}
+}
+
+func TestRegression_EveryBuiltinDescriptorGetsTheCrowbarServersOnEveryChannel(t *testing.T) {
+	builtins, err := descriptor.New("").List(context.Background(), func([]byte) bool { return true })
+	require.NoError(t, err)
+	require.NotEmpty(t, builtins)
+	for _, tc := range arrivalCases(builtins) {
+		t.Run(tc.name, func(t *testing.T) { requireServersArrive(t, tc) })
+	}
+}
+
+type arrivalCase struct {
+	name    string
+	d       *descriptor.Descriptor
+	channel assemble.LaunchChannel
+	toolsOn bool
+	want    []string
+}
+
+func arrivalCases(
+	builtins []*descriptor.Descriptor,
+) (
+	cases []arrivalCase,
+) {
+	for _, d := range builtins {
+		cases = append(cases, descriptorArrivals(d)...)
+	}
+	return cases
+}
+
+func descriptorArrivals(
+	d *descriptor.Descriptor,
+) (
+	cases []arrivalCase,
+) {
+	if !d.MCPWire.Supported() {
+		return nil
+	}
+	for _, channel := range assemble.DeclaredChannels(d) {
+		name := d.ID + "/" + channel.Name
+		on := arrivalCase{name: name + "/tools on", d: d, channel: channel, toolsOn: true, want: []string{"crw", "crw_git"}}
+		off := arrivalCase{name: name + "/tools off", d: d, channel: channel}
+		cases = append(cases, on, off)
+	}
+	return cases
+}
+
+func requireServersArrive(
+	t *testing.T,
+	tc arrivalCase,
+) {
+	t.Helper()
+	h := assemble.NewSpawnHarness(t)
+	h.Providers.Mcp = tc.toolsOn
+	h.Inject = assemble.NewInjector(h.Providers).Inject
+	h.Wire(t)
+
+	got := tc.channel.Receive(t, h, tc.d)
+
+	require.Equal(t, tc.want, got.Servers(t, tc.d.MCPWire))
+	assemble.RequireTokenOnlyInEnv(t, got)
 }

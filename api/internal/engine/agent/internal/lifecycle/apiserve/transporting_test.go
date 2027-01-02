@@ -59,7 +59,7 @@ func TestApiserveTransportForSurfaceStopsWhenTheProgramCannotStart(t *testing.T)
 func TestApiserveTransportForSurfaceKeepsTheErrorChainOutOfTheNotice(
 	t *testing.T,
 ) {
-	chain := errors.New("lifecycle: api transport: write the mcp files: open /x: permission denied")
+	chain := errors.New("lifecycle: api transport: connect: open /x: permission denied")
 	d, err := descriptor.New(t.TempDir()).Get(context.Background(), "claude", nil)
 	require.NoError(t, err)
 	var said []string

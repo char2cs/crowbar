@@ -7,17 +7,17 @@ import (
 )
 
 func TestTemplateRules_AnUnknownTemplateVariableIsAnError(t *testing.T) {
-	report := validate(minimal("mcp_injection:\n  - pass_arg: { arg: --dir, value: \"{cwd_jsno}\" }\n"))
+	report := validate(minimal("config_injection:\n  - pass_arg: { arg: --dir, value: \"{cwd_jsno}\" }\n"))
 
 	finding := findingFor(t, report, "template.unknown_var")
 
-	assert.Equal(t, "mcp_injection[0].pass_arg.value", finding.Path)
+	assert.Equal(t, "config_injection[0].pass_arg.value", finding.Path)
 	assert.Contains(t, finding.Message, "{cwd_jsno}")
 	assert.Contains(t, finding.Hint, "cwd_json")
 }
 
 func TestTemplateRules_APermissionVariableIsKnown(t *testing.T) {
-	report := validate(minimal("mcp_injection:\n  - pass_arg: { arg: --mode, value: \"{permission.level}\" }\n"))
+	report := validate(minimal("config_injection:\n  - pass_arg: { arg: --mode, value: \"{permission.level}\" }\n"))
 
 	assert.NotContains(t, rulesOf(report), "template.unknown_var")
 }

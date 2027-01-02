@@ -31,7 +31,7 @@ func newConnection(
 	c *connection,
 ) {
 	c = &connection{app: app, wire: wire.NewWire(out), turns: dispatch.NewTurns(), fatal: make(chan error, 1)}
-	c.env = &turn.Env{Wire: c.wire, Ids: app.ids, Pace: app.pace, Sessions: app.sessions, ExitDelayMS: &c.exitDelayMS, Play: dispatch.PlaySteps}
+	c.env = &turn.Env{Wire: c.wire, Ids: app.ids, Pace: app.pace, Sessions: app.sessions, Tools: app.tools, ExitDelayMS: &c.exitDelayMS, Play: dispatch.PlaySteps}
 	return c
 }
 

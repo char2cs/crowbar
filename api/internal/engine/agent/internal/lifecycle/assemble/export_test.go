@@ -2,12 +2,26 @@ package assemble
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
+	"strconv"
+	"strings"
 	"sync"
 	"testing"
+
+	"github.com/stretchr/testify/require"
+
+	domainterminal "github.com/char2cs/crowbar/api/internal/domain/terminal"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lifecycle/native/attachment"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/flow"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn/step"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/thread/binding"
+	"github.com/char2cs/crowbar/api/internal/testutil/peer"
 
 	asynxModels "github.com/char2cs/asynx/models"
 
@@ -50,7 +64,7 @@ func NewSpawnHarness(
 	h = &spawnHarness{
 		home: t.TempDir(), cwd: t.TempDir(), Store: NewFakeLedger(), Providers: &FakeProviders{},
 		Dirs: &FakeDirs{}, Conns: NewConns(), Live: table.NewTable[runnerexit.Exit](),
-		Injection: &FakeInjections{},
+		Injection: &FakeInjections{}, Inject: (&FakeInjector{}).Inject,
 	}
 	h.Records = &FakeRecords{Records: map[string]modelrecord.Record{
 		"t1": {ID: "t1", SpaceID: "sp", Cwd: h.cwd, ProviderID: "codex", Model: "gpt", PermissionLevel: "ask"},
@@ -76,6 +90,8 @@ type spawnHarness struct {
 	Assemble  Assemble
 
 	ApiTransport bool
+	Inject       func(ctx context.Context, req mcpinject.Request) (mcpinject.Injection, error)
+	Transport    apiserve.Transport
 }
 
 func (h *spawnHarness) Wire(
@@ -98,10 +114,12 @@ func (h *spawnHarness) Wire(
 		site.NewSite(h.home, h.Dirs, FakePaths{}).Resolve, descriptors, h.Store, fakeSigils{}.Guard,
 		fakeAttachments{}.Materialize, abandonValue,
 	)
+	h.Transport = transport
 	h.Assemble = NewAssemble(Deps{
 		Plan:       FakePlan{},
 		Render:     render.NewRender(cfg, FakeTokens{}, FakePaths{}, FakeHookURL{}, FakePromptTexts{}).Render,
-		BuildPlan:  render.NewPlanner((&FakeInjector{Injection: mcpinject.Injection{}}).Inject, FakeBinPath{}).Build,
+		BuildPlan:  render.NewPlanner(FakeBinPath{}).Build,
+		Inject:     h.Inject,
 		Transport:  transport,
 		Injections: h.Injection,
 		Live:       h.Live,
@@ -121,6 +139,7 @@ func (h *spawnHarness) requireEnabled(
 
 func (h *spawnHarness) serveFork() func(
 	argv []string,
+	env []string,
 ) (
 	func(),
 	protocol.JSONRPCStdio,
@@ -132,12 +151,13 @@ func (h *spawnHarness) serveFork() func(
 	}
 	return func(
 		argv []string,
+		environ []string,
 	) (
 		func(),
 		protocol.JSONRPCStdio,
 		error,
 	) {
-		return apiproc.ForkApiserve(bin, argv)
+		return apiproc.ForkApiserve(bin, argv, environ)
 	}
 }
 
@@ -281,13 +301,6 @@ func (FakeTokens) MintRunner(
 	runnerID string,
 ) string {
 	return "run-" + runnerID
-}
-
-func (FakeTokens) MintRelay(
-	relayID string,
-	_ string,
-) string {
-	return "relay-" + relayID
 }
 
 type FakePlan struct{}
@@ -534,4 +547,352 @@ func NewConns() registry.Conns[*link.Conn[protocol.Conn, *spawn.AliasDescriptor]
 
 func NewFakeLedger() *FakeLedger {
 	return &FakeLedger{states: map[string]ledger.State{}}
+}
+
+const (
+	RecordingServerEnv = "CROWBAR_LIFECYCLE_RECORDING_SERVER"
+	coreServer         = "crw"
+	extensionServer    = "crw_git"
+	attachedRunner     = "r1"
+)
+
+type received struct {
+	Argv    []string
+	Env     []string
+	Session json.RawMessage
+}
+
+func (r received) Servers(
+	t *testing.T,
+	wire descriptor.MCPWireSpec,
+) (
+	names []string,
+) {
+	t.Helper()
+	names = append(flagServers(r.Argv, wire), fileServers(t, r.Argv, wire)...)
+	return append(names, sessionServers(t, r.Session)...)
+}
+
+func flagServers(
+	argv []string,
+	wire descriptor.MCPWireSpec,
+) (
+	names []string,
+) {
+	for _, arg := range argv {
+		rest, inTable := strings.CutPrefix(arg, wire.Table+".")
+		name, _, isURL := strings.Cut(rest, ".url=")
+		listed := wire.Table != "" && inTable && isURL
+		if listed {
+			names = append(names, name)
+		}
+	}
+	return names
+}
+
+func fileServers(
+	t *testing.T,
+	argv []string,
+	wire descriptor.MCPWireSpec,
+) (
+	names []string,
+) {
+	t.Helper()
+	at := slices.Index(argv, wire.Flag)
+	if wire.File == "" || at < 0 {
+		return nil
+	}
+	raw, err := os.ReadFile(argv[at+1])
+	require.NoError(t, err)
+	var config struct {
+		Servers map[string]any `json:"mcpServers"`
+	}
+	require.NoError(t, json.Unmarshal(raw, &config))
+	return slices.Sorted(maps.Keys(config.Servers))
+}
+
+func sessionServers(
+	t *testing.T,
+	params json.RawMessage,
+) (
+	names []string,
+) {
+	t.Helper()
+	if len(params) == 0 {
+		return nil
+	}
+	var session struct {
+		Editor struct {
+			Servers json.RawMessage `json:"mcp_servers"`
+		} `json:"editor"`
+	}
+	require.NoError(t, json.Unmarshal(params, &session))
+	if len(session.Editor.Servers) == 0 {
+		return nil
+	}
+	var servers []struct {
+		Name string `json:"name"`
+	}
+	require.NoError(t, json.Unmarshal(session.Editor.Servers, &servers), "mcp_servers must be a JSON list, got %s", session.Editor.Servers)
+	for _, server := range servers {
+		names = append(names, server.Name)
+	}
+	return names
+}
+
+func RequireTokenOnlyInEnv(
+	t *testing.T,
+	at received,
+) {
+	t.Helper()
+	for _, arg := range at.Argv {
+		_, quoted, named := strings.Cut(arg, ".bearer_token_env_var=")
+		if !named {
+			continue
+		}
+		name, err := strconv.Unquote(quoted)
+		require.NoError(t, err)
+		token := envValue(at.Env, name)
+		require.NotEmpty(t, token, "%s is not in the environment", name)
+		require.NotContains(t, strings.Join(at.Argv, " "), token)
+	}
+}
+
+func envValue(
+	environ []string,
+	name string,
+) (
+	value string,
+) {
+	for _, entry := range environ {
+		if found, ok := strings.CutPrefix(entry, name+"="); ok {
+			value = found
+		}
+	}
+	return value
+}
+
+type LaunchChannel struct {
+	Name    string
+	Receive func(t *testing.T, h *spawnHarness, d *spawn.AliasDescriptor) received
+}
+
+func DeclaredChannels(
+	d *spawn.AliasDescriptor,
+) (
+	channels []LaunchChannel,
+) {
+	if _, declared := d.Surfaces[model.SurfaceTerminal]; declared {
+		channels = append(channels, LaunchChannel{Name: "terminal", Receive: receiveAtTerminal})
+	}
+	if len(d.Runtime.API.Serve) > 0 {
+		channels = append(channels, LaunchChannel{Name: "server", Receive: receiveAtServer})
+	}
+	delivery := d.Runtime.API.Delivery
+	dialled := delivery == descriptor.APIDeliveryWebsocket || delivery == descriptor.APIDeliveryHTTP
+	if dialled {
+		channels = append(channels, LaunchChannel{Name: "dialled session", Receive: receiveAtDialledSession})
+	}
+	if len(d.Runtime.API.Attach) > 0 {
+		channels = append(channels, LaunchChannel{Name: "attach", Receive: receiveAtAttach})
+	}
+	return channels
+}
+
+func (h *spawnHarness) launch(
+	t *testing.T,
+	d *spawn.AliasDescriptor,
+	surface string,
+) flow.Assembled {
+	t.Helper()
+	record := h.Records.Records["t1"]
+	record.ProviderID, record.Surface = d.ID, surface
+	h.Records.Records["t1"] = record
+	prepared, err := h.Prepare.Run(context.Background(), "t1", d.ID, attachedRunner, step.Input{})
+	require.NoError(t, err)
+	assembled, err := h.Assemble.Run(context.Background(), prepared)
+	require.NoError(t, err)
+	t.Cleanup(func() { h.Conns.Drop(attachedRunner) })
+	return assembled
+}
+
+func receiveAtTerminal(
+	t *testing.T,
+	h *spawnHarness,
+	d *spawn.AliasDescriptor,
+) received {
+	t.Helper()
+	plan := h.launch(t, d, model.SurfaceTerminal).Plan
+	return received{Argv: plan.Argv, Env: plan.Env}
+}
+
+func receiveAtServer(
+	t *testing.T,
+	h *spawnHarness,
+	d *spawn.AliasDescriptor,
+) (
+	at received,
+) {
+	t.Helper()
+	record := filepath.Join(t.TempDir(), "server.json")
+	t.Setenv(RecordingServerEnv, record)
+	h.ApiTransport = true
+	h.Wire(t)
+	h.launch(t, d, model.SurfaceChat)
+	raw, err := os.ReadFile(record)
+	require.NoError(t, err)
+	require.NoError(t, json.Unmarshal(raw, &at))
+	return at
+}
+
+func receiveAtAttach(
+	t *testing.T,
+	h *spawnHarness,
+	d *spawn.AliasDescriptor,
+) received {
+	t.Helper()
+	receiveAtServer(t, h, d)
+	served, connected := h.Conns.Get(attachedRunner)
+	require.True(t, connected)
+	argv := h.Transport.AttachArgv(served.Agent, served.Template)
+	view := &recordingTerminal{}
+	attach := attachment.NewAttach(attachment.AttachDeps{
+		Conns: h.Conns, Attached: binding.NewAttached[*spawn.AliasDescriptor](), Surfaces: presence.NewSurfaces(),
+		Terminal: view, Bin: FakeBinPath{}, GetRecord: h.Records.Get, HandOver: func(string) {}, Touch: untouched{},
+	})
+	runner := model.Runner{ID: attachedRunner, ProviderID: d.ID, CurrentChatID: "t1"}
+	require.NoError(t, attach.Fork(context.Background(), runner, served, served.Template, argv, nil))
+	return view.got
+}
+
+func receiveAtDialledSession(
+	t *testing.T,
+	h *spawnHarness,
+	d *spawn.AliasDescriptor,
+) received {
+	t.Helper()
+	gateway := peer.NewFakeWS(t)
+	answer, err := json.Marshal(map[string]any{"url": gateway.URL(gateway.NewTicket()), "protocols": []string{}})
+	require.NoError(t, err)
+	bin := t.TempDir()
+	connect := "#!/bin/sh\nprintf '%s' '" + string(answer) + "'\n"
+	require.NoError(t, os.WriteFile(filepath.Join(bin, d.Runtime.API.Connect[0]), []byte(connect), 0o700))
+	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
+	sessions := make(chan json.RawMessage, 1)
+	go answerCalls(t.Context(), gateway, sessions)
+	h.ApiTransport = true
+	h.Wire(t)
+	h.launch(t, d, model.SurfaceChat)
+	return received{Session: <-sessions}
+}
+
+func answerCalls(
+	ctx context.Context,
+	gateway *peer.FakeWS,
+	sessions chan<- json.RawMessage,
+) {
+	for {
+		select {
+		case frame := <-gateway.Frames:
+			answerCall(gateway, frame, sessions)
+		case <-ctx.Done():
+			return
+		}
+	}
+}
+
+func answerCall(
+	gateway *peer.FakeWS,
+	frame []byte,
+	sessions chan<- json.RawMessage,
+) {
+	var call struct {
+		ID     json.RawMessage `json:"id"`
+		Params json.RawMessage `json:"params"`
+	}
+	if json.Unmarshal(frame, &call) != nil || len(call.ID) == 0 {
+		return
+	}
+	var params map[string]any
+	if json.Unmarshal(call.Params, &params) == nil && params["editor"] != nil {
+		sessions <- call.Params
+	}
+	reply, err := json.Marshal(map[string]any{
+		"jsonrpc": "2.0", "id": call.ID, "result": map[string]string{"session_id": "s-1"},
+	})
+	if err == nil {
+		_ = gateway.Send(reply)
+	}
+}
+
+type recordingTerminal struct {
+	got received
+}
+
+func (r *recordingTerminal) CreateCommand(
+	_ context.Context,
+	_ domainterminal.Owner,
+	_ string,
+	argv []string,
+	environ []string,
+	_ func(int, string),
+) (
+	string,
+	error,
+) {
+	r.got = received{Argv: argv, Env: environ}
+	return "view-1", nil
+}
+
+func (r *recordingTerminal) TerminateGraceful(
+	_ context.Context,
+	_ string,
+) error {
+	return nil
+}
+
+func (r *recordingTerminal) Write(
+	_ context.Context,
+	_ string,
+	_ []byte,
+) error {
+	return nil
+}
+
+type untouched struct{}
+
+func (untouched) Touch(
+	_ context.Context,
+	_ string,
+) {
+}
+
+type extensionServers struct{}
+
+func (extensionServers) Names(
+	_ context.Context,
+	_ string,
+) (
+	[]string,
+	error,
+) {
+	return []string{extensionServer}, nil
+}
+
+type loopbackListener struct{}
+
+func (loopbackListener) URL() (
+	string,
+	error,
+) {
+	return "http://127.0.0.1:1", nil
+}
+
+func NewInjector(
+	providers *FakeProviders,
+) mcpinject.Injector {
+	return mcpinject.New(
+		extensionServers{}, providers, loopbackListener{}, mcpinject.NewRelayBindings(),
+		shippedDescriptors{source: descriptor.New("")},
+	)
 }

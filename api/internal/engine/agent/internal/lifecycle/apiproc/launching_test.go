@@ -10,12 +10,12 @@ import (
 )
 
 func TestForkApiserveRejectsEmptyArgv(t *testing.T) {
-	_, _, err := apiproc.ForkApiserve(apiproc.FakeBinPath{}, nil)
+	_, _, err := apiproc.ForkApiserve(apiproc.FakeBinPath{}, nil, nil)
 	require.Error(t, err)
 }
 
 func TestForkApiserveMissingExecutable(t *testing.T) {
-	_, _, err := apiproc.ForkApiserve(apiproc.FakeBinPath{}, []string{"/nonexistent/crowbar-serve"})
+	_, _, err := apiproc.ForkApiserve(apiproc.FakeBinPath{}, []string{"/nonexistent/crowbar-serve"}, nil)
 	require.Error(t, err)
 	require.Equal(t, problem.FailedDependency, problem.Of(err).Code)
 	require.Equal(t, "Crowbar couldn’t find the crowbar-serve command on this machine. "+

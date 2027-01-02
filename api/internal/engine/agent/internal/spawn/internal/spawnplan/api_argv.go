@@ -38,7 +38,7 @@ func APIAttachArgv(
 	}
 	plan := expandedPlan(d.Runtime.API.Attach, ctx)
 	PrependArgs(d, ctx, plan)
-	if err := Inject(d, ctx, plan, extra); err != nil {
+	if err := injectWithTools(d, ctx, plan, extra); err != nil {
 		return nil, false
 	}
 	return planArgv(plan), true

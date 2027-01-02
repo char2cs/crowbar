@@ -3,6 +3,8 @@ package assemble
 import (
 	"context"
 
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/mcpinject"
+
 	modelspawn "github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/spawn"
 
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/model/runnerexit"
@@ -23,8 +25,9 @@ import (
 type Deps struct {
 	Plan       step.SelectionPlan
 	Render     func(in environment.Context) (template.Values, bool)
-	BuildPlan  func(ctx context.Context, d *spawn.AliasDescriptor, tctx template.Values, steps []spawn.Step, attachArgv []string) (*modelspawn.Plan, error)
+	BuildPlan  func(d *spawn.AliasDescriptor, tctx template.Values, steps []spawn.Step, attachArgv []string) (*modelspawn.Plan, error)
 	Transport  Transport
+	Inject     func(ctx context.Context, req mcpinject.Request) (mcpinject.Injection, error)
 	Injections supplier.Injections
 	Live       table.Table[runnerexit.Exit]
 	Require    func(ctx context.Context, providerID string) error

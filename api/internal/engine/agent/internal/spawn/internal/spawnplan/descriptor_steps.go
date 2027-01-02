@@ -20,15 +20,6 @@ func collectSteps(
 	return steps
 }
 
-func mcpSteps(
-	d *descriptor.Descriptor,
-) []spawn.Step {
-	return collectSteps(len(d.MCPInject), func(index int) spawn.Step {
-		step := d.MCPInject[index]
-		return spawn.Step{Verb: step.Verb, Args: step.Args}
-	})
-}
-
 func configSteps(
 	d *descriptor.Descriptor,
 ) []spawn.Step {

@@ -31,21 +31,20 @@ func Inject(
 	plan *spawn.Plan,
 	extra []spawn.Step,
 ) error {
-	steps := slices.Concat(mcpSteps(d), configSteps(d), hooksSteps(d), addDirSteps(d), extra)
+	steps := slices.Concat(configSteps(d), hooksSteps(d), addDirSteps(d), extra)
 	return applySteps(steps, ctx, plan)
 }
 
-func injectWith(
+func injectWithTools(
 	d *descriptor.Descriptor,
 	ctx template.Values,
 	plan *spawn.Plan,
-	injected []string,
 	extra []spawn.Step,
 ) error {
 	if err := Inject(d, ctx, plan, nil); err != nil {
 		return err
 	}
-	plan.Argv = append(plan.Argv, injected...)
+	plan.Argv = append(plan.Argv, ctx.Tools.Args...)
 	return applySteps(extra, ctx, plan)
 }
 
@@ -55,23 +54,11 @@ func InjectServe(
 	plan *spawn.Plan,
 	extra []spawn.Step,
 ) error {
-	steps := slices.Concat(mcpSteps(d), configSteps(d), extra)
-	return applySteps(steps, ctx, plan)
-}
-
-func WriteMCPFiles(
-	d *descriptor.Descriptor,
-	ctx template.Values,
-) error {
-	for _, step := range mcpSteps(d) {
-		if step.Verb != stepverb.VerbWriteFile {
-			continue
-		}
-		if err := stepverb.ApplyStep(step, ctx, nil); err != nil {
-			return err
-		}
+	if err := applySteps(configSteps(d), ctx, plan); err != nil {
+		return err
 	}
-	return nil
+	plan.Argv = append(plan.Argv, ctx.Tools.Args...)
+	return applySteps(extra, ctx, plan)
 }
 
 func applySteps(

@@ -3,8 +3,8 @@ package emission
 import (
 	"github.com/char2cs/crowbar/api/tests/flows/fake"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/claude/internal/host"
-	"github.com/char2cs/crowbar/api/tests/flows/fake/claude/internal/mcp"
 	"github.com/char2cs/crowbar/api/tests/flows/fake/claude/internal/terminal"
+	"github.com/char2cs/crowbar/api/tests/flows/fake/mcp"
 )
 
 type SessionConfig struct {

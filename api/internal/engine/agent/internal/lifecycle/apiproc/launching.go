@@ -17,6 +17,7 @@ const serveExitBound = 5 * time.Second
 func ForkApiserve(
 	bin env.BinPath,
 	argv []string,
+	environ []string,
 ) (
 	kill func(),
 	stdio protocol.JSONRPCStdio,
@@ -27,6 +28,7 @@ func ForkApiserve(
 	}
 	executable := bin.Resolve(argv[0])
 	cmd := &exec.Cmd{Path: executable, Args: append([]string{executable}, argv[1:]...)}
+	cmd.Env = append(cmd.Environ(), environ...)
 	ownProcessGroup(cmd)
 	stdio, err = protocol.StartServe(cmd)
 	if err != nil {

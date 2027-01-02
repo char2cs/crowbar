@@ -229,3 +229,52 @@ func TestApidriverRemember_SendExpandsTheLatestFrameNumberAsANumber(t *testing.T
 
 	require.JSONEq(t, `{"fence":3,"label":"step","tag":"g3"}`, <-cancelParams)
 }
+
+const serversDescriptorYAML = `
+id: neutral
+runtime:
+  transport: api
+  api:
+    protocol: jsonrpc2
+    delivery: stdio
+    format: ndjson
+    serve: [x]
+    handshake: { call: hello, notify: ready }
+spawn:
+  cmd: x
+  interactive_required: true
+events:
+  prompt:
+    fresh:
+      - call: open
+        send: { servers: "{mcp_servers}", note: "{context}" }
+        capture: { session_id: id }
+    resume:
+      - call: reopen
+        send: { servers: "{mcp_servers}", note: "{context}" }
+    action:
+      - call: submit
+        send: { text: "{text}" }
+`
+
+func TestRegression_TheToolServersAreSentAsAJSONListOnEverySessionCall(t *testing.T) {
+	tests := []struct {
+		name   string
+		call   string
+		values map[string]string
+	}{
+		{name: "a new session", call: "open", values: map[string]string{"mcp_servers": `[{"name":"crw"}]`}},
+		{name: "a resumed session", call: "reopen", values: map[string]string{"session_id": "s", "mcp_servers": `[{"name":"crw"}]`}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			stdio, seen := scriptedApidriverServer(t, []apidriverScriptedCall{{method: tc.call, result: `{"id":"s"}`}})
+			drv := startApidriver(t, parseApidriverDescriptor(t, serversDescriptorYAML), stdio, nil)
+
+			_, err := drv.EstablishSession(t.Context(), apidriverPrompt, tc.values)
+
+			require.NoError(t, err)
+			require.JSONEq(t, `{"servers":[{"name":"crw"}],"note":""}`, (*seen)[0])
+		})
+	}
+}
