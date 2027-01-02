@@ -21,6 +21,15 @@ impl PhoneView {
         if let Some(wish) = self.wish_of(answer) {
             return self.answer_wish(&wish, answer, cx);
         }
+        self.hand_on(answer, window, cx);
+    }
+
+    fn hand_on(
+        &mut self,
+        answer: &Answer,
+        window: &mut Window,
+        cx: &mut Context<'_, Self>,
+    ) {
         match answer {
             Answer::Slide { .. } => self.slide(answer, window, cx),
             Answer::Keyboard { .. } => self.follow_the_keyboard(answer, window, cx),
