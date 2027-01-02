@@ -95,6 +95,18 @@ mod tests {
         }
     }
 
+    fn slot_of(
+        moved: &str,
+        (parent, index, following): Cut,
+    ) -> Slot {
+        Slot {
+            parent: parent.to_owned(),
+            from: origin(moved).to_owned(),
+            index,
+            following: following.iter().map(ToString::to_string).collect(),
+        }
+    }
+
     #[test]
     fn a_drop_has_a_place_among_its_new_siblings_and_names_those_that_follow() {
         let rows = rows();
@@ -104,12 +116,7 @@ mod tests {
         };
         for (moved, mode, target, wanted) in DROPS {
             let slot = slot_for(levels, (moved, target), mode);
-            let wanted = wanted.map(|(parent, index, following)| Slot {
-                parent: parent.to_owned(),
-                from: origin(moved).to_owned(),
-                index,
-                following: following.iter().map(ToString::to_string).collect(),
-            });
+            let wanted = wanted.map(|cut| slot_of(moved, cut));
             assert_eq!(slot, wanted, "{moved} {mode:?} {target}");
         }
     }
