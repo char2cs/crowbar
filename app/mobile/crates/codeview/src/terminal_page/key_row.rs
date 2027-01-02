@@ -11,9 +11,9 @@ const KEYS: [(&str, &str); 7] = [
     ("escape", "esc"),
     ("tab", "tab"),
     (CONTROL, "ctrl"),
-    ("left", "←"),
-    ("down", "↓"),
     ("up", "↑"),
+    ("down", "↓"),
+    ("left", "←"),
     ("right", "→"),
 ];
 const SIGNS: [&str; 5] = ["/", "-", "|", "~", "."];
@@ -165,5 +165,15 @@ mod tests {
         screen.cx.update(gpui::Window::blur);
         screen.settle();
         assert_eq!(screen.offered_keys(), [] as [String; 0]);
+    }
+
+    #[gpui::test]
+    fn the_arrows_stand_as_in_the_thread_s_terminal(cx: &mut TestAppContext) {
+        let mut screen = Screen::open(cx);
+        screen.press("open terminal");
+        screen.connect_terminal();
+        screen.press("terminal");
+        let keys = screen.offered_keys();
+        assert_eq!(keys[3..7], ["up", "down", "left", "right"]);
     }
 }

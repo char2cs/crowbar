@@ -25,4 +25,32 @@ final class KeyRowTests: XCTestCase {
     row.follow([])
     XCTAssertEqual(row.height, 0)
   }
+
+  @MainActor
+  func testTheRowEndsWithAWholeKeyWhereverItComesToRest() {
+    let stage = Stage.lit()
+    let host = stage.view
+    let row = KeyRow(in: host, above: host.keyboardLayoutGuide, say: Rust().say)
+    row.follow(
+      (0..<20).map { ActionButton(id: "\($0)", title: "esc", role: .plain, enabled: true) }
+    )
+    stage.window.layoutIfNeeded()
+    let keys = row.subviews.compactMap { $0 as? UIStackView }.flatMap(\.arrangedSubviews)
+    for from in [0, 30, 200, 400] as [CGFloat] {
+      var rest = CGPoint(x: from, y: 0)
+      row.scrollViewWillEndDragging(row, withVelocity: .zero, targetContentOffset: &rest)
+      row.contentOffset = rest
+      row.layoutIfNeeded()
+      XCTAssertEqual(keys.filter { isCut($0, by: row) }, [], "from \(from)")
+    }
+  }
+
+  @MainActor
+  private func isCut(
+    _ key: UIView,
+    by row: KeyRow
+  ) -> Bool {
+    let frame = row.convert(key.bounds, from: key).insetBy(dx: 0.5, dy: 0)
+    return frame.intersects(row.bounds) && !row.bounds.contains(frame)
+  }
 }
