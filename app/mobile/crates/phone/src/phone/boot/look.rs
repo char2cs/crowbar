@@ -18,7 +18,7 @@ pub fn stand_in(
 
 #[must_use]
 pub fn ground(cx: &App) -> (f32, f32, f32) {
-    let Rgba { r, g, b, .. } = Theme::app(cx).page_color().into();
+    let Rgba { r, g, b, .. } = Theme::app(cx).ground_color().into();
     (r, g, b)
 }
 
