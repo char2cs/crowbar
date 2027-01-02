@@ -5,18 +5,26 @@ import { followStatus } from '@/frame/follow-status'
 import type { ChangesFeed } from './changes-feed'
 import type { FeedState } from './feed-state'
 
+const AWAY_CODE = 'Unavailable'
+
+function isAway(error: unknown): boolean {
+  return error instanceof Error && Reflect.get(error, 'code') === AWAY_CODE
+}
+
 function unread(folderId: string): FeedState {
-  return { folderId, status: null, failed: false }
+  return { folderId, status: null, failed: false, away: false }
 }
 
 function load(folderId: string, set: (update: (previous: FeedState) => FeedState) => void) {
   const watch = { cancelled: false }
   getChanges(folderId).then(
     (status) => {
-      if (!watch.cancelled) set(() => ({ folderId, status, failed: false }))
+      if (!watch.cancelled) set(() => ({ folderId, status, failed: false, away: false }))
     },
-    () => {
-      if (!watch.cancelled) set((previous) => ({ ...keptFor(previous, folderId), failed: true }))
+    (error: unknown) => {
+      const away = isAway(error)
+      if (!watch.cancelled)
+        set((previous) => ({ ...keptFor(previous, folderId), failed: true, away }))
     },
   )
   return () => {
@@ -37,6 +45,6 @@ export function useChanges(folderId: string): ChangesFeed {
   useEffect(() => followThreads(refresh), [refresh])
   useEffect(() => followStatus(folderId, refresh), [folderId, refresh])
 
-  const { status, failed } = keptFor(state, folderId)
-  return { status, failed, refresh }
+  const { status, failed, away } = keptFor(state, folderId)
+  return { status, failed, away, refresh }
 }

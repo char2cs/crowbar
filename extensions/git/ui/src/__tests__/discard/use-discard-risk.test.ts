@@ -1,10 +1,10 @@
-import { request } from '@crowbar/pane-sdk'
-import { renderHook, waitFor } from '@testing-library/react'
+import { events, request } from '@crowbar/pane-sdk'
+import { act, renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { DiscardRisk } from '@/discard/risk/discard-risk'
 import { useDiscardRisk } from '@/discard/use-discard-risk'
 
-vi.mock('@crowbar/pane-sdk', () => ({ request: vi.fn() }))
+vi.mock('@crowbar/pane-sdk', () => ({ request: vi.fn(), events: { on: vi.fn() } }))
 
 const requestMock = vi.mocked(request)
 
@@ -18,6 +18,7 @@ const risk: DiscardRisk = {
 
 beforeEach(() => {
   requestMock.mockReset()
+  vi.mocked(events.on).mockReturnValue(() => {})
 })
 
 describe('useDiscardRisk', () => {
@@ -40,6 +41,20 @@ describe('useDiscardRisk', () => {
     const { result } = renderHook(() => useDiscardRisk({ dropBranch: false }))
 
     await waitFor(() => expect(result.current).toEqual({ status: 'failed' }))
+  })
+
+  it('reads again by itself when the computer is back', async () => {
+    let back = () => {}
+    vi.mocked(events.on).mockImplementation((_name, handler) => {
+      back = () => handler(null)
+      return () => {}
+    })
+    requestMock.mockRejectedValueOnce(new Error('down')).mockResolvedValue(risk)
+    const { result } = renderHook(() => useDiscardRisk({ dropBranch: false }))
+    await waitFor(() => expect(result.current).toEqual({ status: 'failed' }))
+
+    act(() => back())
+    await waitFor(() => expect(result.current).toEqual({ status: 'ready', risk }))
   })
 
   it('ignores an answer that lands after the choice changed', async () => {

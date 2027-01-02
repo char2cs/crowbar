@@ -31,6 +31,7 @@ const (
 type manifestAction struct {
 	ID    string         `yaml:"id"`
 	Opens map[string]any `yaml:"opens"`
+	Hold  bool           `yaml:"hold"`
 }
 
 type manifestTool struct {
@@ -146,6 +147,18 @@ func TestBuildRoutesEveryManifestEntryAndNothingElse(t *testing.T) {
 	}
 	if len(routes.Serves) != 0 {
 		t.Fatalf("serves = %v, want none", slices.Collect(maps.Keys(routes.Serves)))
+	}
+}
+
+func TestTheActionsThatDestroyWorkAreHeld(t *testing.T) {
+	var held []string
+	for _, action := range loadManifest(t).Contributes.Actions {
+		if action.Hold {
+			held = append(held, action.ID)
+		}
+	}
+	if want := []string{"git.discard", "git.remove"}; !slices.Equal(held, want) {
+		t.Fatalf("held actions = %v, want %v", held, want)
 	}
 }
 
