@@ -392,3 +392,11 @@
   background: color-mix(in oklch, currentColor 16%, transparent);
   color: inherit;
 }
+.agent-chat .field .thread-ref {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
+}
