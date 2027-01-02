@@ -16,13 +16,12 @@ final class RunningRowView: UIControl {
 
   let name = UILabel()
   let detail = UILabel()
-  let spinner: DotSpinner
+  let spinner = DotSpinner(nil)
   private(set) var tile: RunningTileView?
   private var text = RunningText.usual
 
-  init(strip: DotStrip?) {
-    spinner = DotSpinner(strip)
-    super.init(frame: .zero)
+  override init(frame: CGRect) {
+    super.init(frame: frame)
     clipsToBounds = true
     isAccessibilityElement = true
     accessibilityTraits = .button
@@ -82,9 +81,10 @@ final class RunningRowView: UIControl {
     tile?.removeFromSuperview()
     tile = row.tile.map { RunningTileView($0, colors: style.colors, symbols: symbols) }
     tile.map(addSubview)
-    spinner.isHidden = !row.spins
+    spinner.isHidden = row.dots == nil
     spinner.ink = Self.ink(.neutral, in: style.colors)
-    row.spins ? spinner.turn() : spinner.rest()
+    row.dots.map(spinner.wear)
+    row.dots == nil ? spinner.rest() : spinner.turn()
     accessibilityLabel = row.name.text
     accessibilityValue = row.words
     setNeedsLayout()

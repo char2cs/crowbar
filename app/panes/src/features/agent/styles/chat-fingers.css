@@ -262,8 +262,8 @@
     .new-thread
     .blk
     > .slate-p:first-child:has([data-slate-placeholder]) {
-    font-size: calc(32px * var(--app-ui-scale));
-    line-height: calc(38px * var(--app-ui-scale));
+    font-size: calc(32px * min(var(--app-ui-scale), 1.75));
+    line-height: calc(38px * min(var(--app-ui-scale), 1.75));
   }
   :where(:root[data-platform='ios']) .new-thread .thread-bar {
     --touch-row: calc(var(--touch-inset) - (44px - var(--touch-circle)) / 2);

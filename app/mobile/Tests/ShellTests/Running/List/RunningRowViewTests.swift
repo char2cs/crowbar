@@ -8,17 +8,18 @@ final class RunningRowViewTests: XCTestCase {
   func testItSaysTheNameAndTheSecondLineAndSpinsOnlyWhileTheThreadWorks() throws {
     let content: RunningContent = try Contract.read("requests", "running")
     let cases = [
-      (content.rows[0], "Waiting for you 3", false),
-      (content.rows[1], "tide-work +7 −6 3", true),
+      (content.rows[0], "Waiting for you 3", nil as String?),
+      (content.rows[1], "tide-work +7 −6 3", "syncing"),
     ]
-    for (row, detail, spins) in cases {
-      let view = RunningRowView(strip: DotStrip(in: .main))
+    for (row, detail, dots) in cases {
+      let view = RunningRowView(frame: .zero)
       view.frame = CGRect(x: 0, y: 0, width: 380, height: 52)
       view.show(row, in: RunningStyle(colors: nil, text: .usual), symbols: SymbolShelf(.main))
       view.layoutIfNeeded()
       XCTAssertEqual(view.name.text, row.name.text)
       XCTAssertEqual(view.detail.text, detail)
-      XCTAssertEqual(view.spinner.isHidden, !spins)
+      XCTAssertEqual(view.spinner.isHidden, dots == nil)
+      XCTAssertEqual(view.spinner.pattern, dots)
       XCTAssertEqual(view.accessibilityValue, row.words)
       XCTAssertNotNil(view.tile)
       XCTAssertGreaterThan(view.name.frame.width, 0)
@@ -30,7 +31,7 @@ final class RunningRowViewTests: XCTestCase {
     let content: RunningContent = try Contract.read("requests", "running")
     let cases: [(RunningText, CGFloat, Int)] = [(.usual, 17, 1), (.huge, 51, 2)]
     for (text, size, lines) in cases {
-      let view = RunningRowView(strip: DotStrip(in: .main))
+      let view = RunningRowView(frame: .zero)
       view.frame = CGRect(x: 0, y: 0, width: 380, height: 300)
       let style = RunningStyle(colors: nil, text: text)
       view.show(content.rows[0], in: style, symbols: SymbolShelf(.main))
@@ -39,6 +40,7 @@ final class RunningRowViewTests: XCTestCase {
       XCTAssertEqual((font as? UIFont)?.pointSize, size)
       XCTAssertEqual(view.name.numberOfLines, lines)
       XCTAssertEqual(view.spinner.bounds.width, CGFloat(text.spinner))
+      XCTAssertTrue(view.spinner.isHidden)
     }
     let long = RunningRow(
       id: "row home long",
@@ -50,7 +52,7 @@ final class RunningRowViewTests: XCTestCase {
       ),
       detail: [],
       badges: [],
-      spins: false,
+      dots: nil,
       words: nil
     )
     XCTAssertEqual(RunningRowView.height(of: long, across: 380, in: .usual), 52)

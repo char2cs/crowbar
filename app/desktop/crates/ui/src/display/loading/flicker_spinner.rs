@@ -19,6 +19,7 @@ use crate::foundation::opaque_debug;
 pub struct FlickerSpinner {
     id: ElementId,
     size: Pixels,
+    pattern: Option<&'static str>,
 }
 
 impl FlickerSpinner {
@@ -26,7 +27,25 @@ impl FlickerSpinner {
         Self {
             id: id.into(),
             size: spacing::STEP_4,
+            pattern: None,
         }
+    }
+
+    pub fn patterns() -> impl Iterator<Item = &'static str> {
+        sprites::names()
+    }
+
+    pub fn pattern_for(key: &str) -> &'static str {
+        sprites::name_for(key)
+    }
+
+    #[must_use]
+    pub fn pattern(
+        mut self,
+        name: &'static str,
+    ) -> Self {
+        self.pattern = Some(name);
+        self
     }
 
     #[must_use]
@@ -74,7 +93,11 @@ impl RenderOnce for FlickerSpinner {
         cx: &mut App,
     ) -> impl IntoElement {
         let color = window.text_style().color;
-        let playback = window.use_keyed_state(self.id, cx, |_, cx| Playback::start(cx));
+        let pattern = self.pattern;
+        let playback = window.use_keyed_state(self.id, cx, move |_, cx| match pattern {
+            Some(name) => Playback::named(name, cx),
+            None => Playback::start(cx),
+        });
         let shown = playback.update(cx, Playback::frame);
         let layers = shown.map(|(sprite, frame)| sprite.layers(frame));
         canvas(

@@ -1,6 +1,6 @@
 import { open } from '@crowbar/pane-sdk'
 import { fireEvent, render, screen } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cardState } from '@/__tests__/__fixtures__/phone/merge-card-state'
 import { listed } from '@/__tests__/__fixtures__/listed'
 import { PhoneFileList } from '@/changes/phone/list/phone-file-list'
@@ -13,7 +13,10 @@ const FILES = [listed('a.ts'), listed('src/z.ts')]
 
 const SEEN = new Map([[markOf(FILES[0]).path, markOf(FILES[0]).signature]])
 
+const NOW = 1_700_000_000_000
+
 beforeEach(() => {
+  vi.setSystemTime(NOW)
   vi.mocked(open).mockReset()
 })
 
@@ -22,6 +25,8 @@ function list(ticks: ReturnType<typeof cardState> | null) {
     <PhoneFileList files={FILES} threads={{ 'src/z.ts': 1 }} marks={SEEN} ticks={ticks} />,
   )
 }
+
+afterEach(() => void vi.useRealTimers())
 
 describe('PhoneFileList', () => {
   it('lists the files flat, with their comments and which were viewed', () => {
@@ -55,7 +60,9 @@ describe('PhoneFileList', () => {
     })
     list(ticks)
     fireEvent.click(screen.getByText(name))
-    expect(vi.mocked(open).mock.calls).toEqual(opened ? [['review', revealParams(opened)]] : [])
+    expect(vi.mocked(open).mock.calls).toEqual(
+      opened ? [['review', revealParams(opened, NOW)]] : [],
+    )
     expect(vi.mocked(ticks.togglePath).mock.calls).toEqual(ticked ? [[ticked]] : [])
   })
 })

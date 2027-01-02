@@ -67,6 +67,10 @@ impl Sprite {
         layers.into_iter().map(drawn).collect()
     }
 
+    pub(crate) fn cycle(&self) -> Duration {
+        self.step * self.frames
+    }
+
     pub(crate) fn frame_at(
         &self,
         elapsed: Duration,
