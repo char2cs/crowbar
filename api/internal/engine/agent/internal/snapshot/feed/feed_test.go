@@ -1,6 +1,9 @@
 package feed_test
 
 import (
+	"github.com/char2cs/crowbar/api/internal/domain/ledger/message"
+	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
+
 	"errors"
 	"strings"
 	"testing"
@@ -94,21 +97,36 @@ func rowAt[B any](
 	return row
 }
 
-func TestRegression_FeedAppendedCutsARowTooBigForOneFrame(t *testing.T) {
-	feed, _, _ := NewFeed(nil)
-	out, err := feed.Subscribe(t.Context(), "t1", 0, 5000)
-	require.NoError(t, err)
-	Take(t, out, 1)
+func TestRegression_FeedAppendedCutsARowLikeTheWindowDoes(t *testing.T) {
+	long := strings.Repeat("line\n", 300_000)
+	cases := []struct {
+		name string
+		kind ledger.Kind
+		body any
+	}{
+		{"a tool's output", ledger.KindToolCall, session.ToolCall{ToolID: "a", Phase: session.ToolPost, Output: long}},
+		{"a message", ledgerrow.KindAssistantText, message.AssistantText{MessageID: "m", Text: long}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			row := rowAt(t, 1, tc.kind, tc.body)
+			feed, _, _ := NewFeed(nil)
+			out, err := feed.Subscribe(t.Context(), "t1", 0, 5000)
+			require.NoError(t, err)
+			Take(t, out, 1)
 
-	feed.Appended("t1", []ledger.Row{
-		rowAt(t, 1, ledger.KindToolCall, session.ToolCall{ToolID: "a", Phase: session.ToolPost, Output: strings.Repeat("line\n", 20000)}),
-		rowAt(t, 2, ledger.KindToolCall, session.ToolCall{ToolID: "b", Phase: session.ToolPost, Output: strings.Repeat("line\n", 600000)}),
-	})
-	frames := Take(t, out, 2)
+			feed.Appended("t1", []ledger.Row{row})
+			live := Take(t, out, 1)[0].Row
 
-	assert.Empty(t, frames[0].Row.Trimmed, "an ordinary row arrives as it is")
-	assert.Equal(t, []string{"output"}, frames[1].Row.Trimmed)
-	assert.Less(t, len(frames[1].Row.Body), 320_000)
+			reopened, _, _ := NewFeed([]ledger.Row{row})
+			window, err := reopened.Subscribe(t.Context(), "t1", 0, 5000)
+			require.NoError(t, err)
+			read := Take(t, window, 1)[0].Row
+			assert.NotEmpty(t, live.Trimmed, "its full text is offered")
+			assert.Equal(t, read.Trimmed, live.Trimmed)
+			assert.JSONEq(t, string(read.Body), string(live.Body))
+		})
+	}
 }
 
 func TestFeedSubscribeSinceBeyondTheHeadResyncsFromTheHead(t *testing.T) {
