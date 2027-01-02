@@ -5,10 +5,6 @@ struct SheetView: View {
   let art: SheetArt
 
   var body: some View {
-    dressed(page)
-  }
-
-  func dressed(_ page: some View) -> some View {
     page
       .environment(art.look)
       .environment(art.symbols)

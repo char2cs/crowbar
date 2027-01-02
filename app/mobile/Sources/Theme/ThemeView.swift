@@ -7,14 +7,21 @@ struct ThemeView: View {
   @Environment(Look.self) private var look
 
   var body: some View {
-    NavigationStack { page }
+    VStack(spacing: 0) {
+      SheetBar(title: theme.title, close: close)
+      ScrollView { parts }.scrollBounceBehavior(.basedOnSize)
+    }
+    .background(look.surface.ignoresSafeArea())
+    .crowbarUI()
   }
 
-  private var page: some View {
-    ScrollView { ThemeParts(theme: theme, say: say) }
-      .scrollBounceBehavior(.basedOnSize)
-      .background(look.surface.ignoresSafeArea())
-      .crowbarUI()
-      .modifier(SheetTop(title: theme.title, close: close))
+  private var parts: some View {
+    ZStack(alignment: .top) {
+      theme.colors.map { ColorParts(colors: $0, say: say) }
+      SchemeButtons(scheme: theme.scheme, say: say)
+    }
+    .frame(maxWidth: .infinity)
+    .padding(.horizontal, Spacing.large)
+    .padding(.bottom, Spacing.xwide)
   }
 }
