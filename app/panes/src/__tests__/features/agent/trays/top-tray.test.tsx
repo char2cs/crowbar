@@ -4,12 +4,13 @@ import { chatStore } from '@/features/agent/stores/chat-store'
 import { dropFeed } from '@/features/agent/stores/feed/feed-folds'
 import { noRowActions } from '@/__tests__/__fixtures__/transcript/row-actions'
 import { ledger, seedFeed } from '@/__tests__/__fixtures__/transcript/ledger-rows'
-import { resetChatStore } from '@/__tests__/__fixtures__/chat/agent-chat'
+import { resetChatStore, writeChat } from '@/__tests__/__fixtures__/chat/agent-chat'
+import { holdUnanswered } from '@/features/agent/stores/sending/unanswered/unanswered'
 import { TopTray } from '@/features/agent/trays/top-tray'
 
 const rest = { wsId: 'ws', chatId: 'chat-1', providers: [], actions: noRowActions, onEdit() {} }
 const plan = [{ id: '1', text: 'Survey docs', status: 'active' }]
-const lost = { requestId: 'r0', text: 'lost', failure: { message: 'no' } }
+const lost = { failure: { message: 'no' } }
 const refuse = () => chatStore.setState({ refused: { 'chat-1': lost } })
 
 beforeEach(resetChatStore)
@@ -62,6 +63,26 @@ describe('TopTray', () => {
     act(() => seedFeed('chat-1', [l.release(), l.prompt('r1', 'later')]))
 
     expect(screen.queryByTestId('agent-top-tray')).toBeNull()
+  })
+
+  it('says that a queue waits for its thread to leave the terminal', () => {
+    writeChat({ id: 'chat-1', surface: 'terminal' })
+    seedFeed('chat-1', [ledger().queue('r1', 'later')])
+    render(<TopTray plan={undefined} {...rest} />)
+    expect(screen.getByTestId('agent-failed-hint')).toHaveTextContent(/open in the terminal/)
+    expect(screen.getByRole('button', { name: 'Send' })).toBeEnabled()
+  })
+
+  it('offers what nobody answered for, but not while the queue shows it', () => {
+    const send = { requestId: 'r1', wsId: 'ws', text: 'lost on the way', takingBack: true as const }
+    act(() => holdUnanswered('chat-1', send))
+    render(<TopTray plan={undefined} {...rest} />)
+    expect(screen.getByTestId('agent-unanswered-tray')).toHaveTextContent('lost on the way')
+
+    act(() => seedFeed('chat-1', [ledger().queue('r1', 'lost on the way')]))
+
+    expect(screen.queryByTestId('agent-unanswered-tray')).toBeNull()
+    expect(screen.getByTestId('agent-queued-tray')).toBeInTheDocument()
   })
 
   it.each([

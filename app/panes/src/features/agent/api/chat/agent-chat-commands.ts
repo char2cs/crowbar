@@ -6,9 +6,11 @@ import type { LandingChatPresentation } from '@/features/settings/lib/landing-ch
 import { chatBaseOn } from '@/lib/workspace/capability-url'
 import type { AgentPromptResult } from '@/features/agent/api/prompt/agent-prompt-result'
 import type { SubmitAgentPromptOptions } from '@/features/agent/api/prompt/submit-agent-prompt-options'
+import type { RetractReach } from '@/features/agent/api/chat/retract-reach'
 import type { RetractAnswer } from '@/features/agent/api/choice/retract-answer'
 
 const POST = 'POST'
+const QUEUED: RetractReach = 'queued'
 
 export async function answerChoice(
   wsId: string,
@@ -39,9 +41,11 @@ export async function retractPrompt(
   wsId: string,
   chatId: string,
   requestId: string,
+  reach: RetractReach,
 ): Promise<RetractAnswer> {
+  const only = reach === QUEUED ? `?only=${QUEUED}` : ''
   return apiFetch<RetractAnswer>(
-    `${chatBase(wsId)}/${encodeURIComponent(chatId)}/prompts/${encodeURIComponent(requestId)}/retract`,
+    `${chatBase(wsId)}/${encodeURIComponent(chatId)}/prompts/${encodeURIComponent(requestId)}/retract${only}`,
     { method: POST },
   )
 }

@@ -7,6 +7,7 @@ home.thread.handoff: {method: GET, path: "/v1/spaces/{projectId}/threads/{id}/ha
 home.thread.list: {method: GET, path: "/v1/spaces/{projectId}/threads"}
 home.thread.permission-level: {method: PUT, path: "/v1/spaces/{projectId}/threads/{id}/permission-level"}
 home.thread.prompt: {method: POST, path: "/v1/spaces/{projectId}/threads/{id}/prompts"}
+home.thread.queue-send: {method: POST, path: "/v1/spaces/{projectId}/threads/{id}/queue/send"}
 home.thread.rename: {method: POST, path: "/v1/spaces/{projectId}/threads/{id}/rename"}
 home.thread.resume: {method: POST, path: "/v1/spaces/{projectId}/threads/{id}/resume"}
 home.thread.retract: {method: POST, path: "/v1/spaces/{projectId}/threads/{id}/prompts/{requestId}/retract"}

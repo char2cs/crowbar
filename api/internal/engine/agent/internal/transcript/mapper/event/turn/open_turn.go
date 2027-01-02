@@ -1,6 +1,8 @@
 package turn
 
 import (
+	"slices"
+
 	"github.com/google/uuid"
 
 	ledgerprompt "github.com/char2cs/crowbar/api/internal/domain/ledger/prompt"
@@ -106,7 +108,11 @@ func openCrowbarPrompts(
 		return nil, err
 	}
 	ran, err := settleRunBefore(st, src, taken[0])
-	return append(append([]modelledger.Row{row}, joined...), ran...), err
+	if err != nil {
+		return nil, err
+	}
+	left, err := withdrawCopy(st, src)
+	return slices.Concat([]modelledger.Row{row}, joined, ran, left), err
 }
 
 func providerPromptTurn(

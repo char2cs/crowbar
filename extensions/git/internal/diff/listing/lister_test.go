@@ -97,7 +97,7 @@ func everyLine() []string {
 		"modified  my file.txt +1 -0",
 		"modified  é.txt +1 -1",
 		"untracked  new/image.png +-1 --1",
-		"untracked  new/text.txt +0 -0",
+		"untracked  new/text.txt +1 -0",
 	}
 }
 
@@ -192,7 +192,7 @@ func (tc goneCase) run(t *testing.T) {
 }
 
 func TestAListGoesOnWhenTheFileItStoppedAtIsGone(t *testing.T) {
-	const second, third, fourth = "added  d.txt +1 -0", "untracked  f.txt +0 -0", "untracked  h.txt +0 -0"
+	const second, third, fourth = "added  d.txt +1 -0", "untracked  f.txt +1 -0", "untracked  h.txt +1 -0"
 	cases := []goneCase{
 		{name: "between two files", from: scan.Position{Path: "c.txt"}, want: []string{second, third, fourth}},
 		{name: "after the last tracked file", from: scan.Position{Path: "e.txt"}, want: []string{third, fourth}},
@@ -201,6 +201,30 @@ func TestAListGoesOnWhenTheFileItStoppedAtIsGone(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, tc.run)
+	}
+}
+
+func TestANewFileHasTheSameLinesInTheListAsReadAlone(t *testing.T) {
+	built := newScene(t, func(repo *fake.Repo) {
+		repo.Git("config", "submodule.recurse", "true")
+		repo.Git("config", "color.ui", "always")
+		repo.Git("config", "grep.lineNumber", "true")
+		repo.Write("new/a file.txt", "1\n\n3\n")
+		repo.Write("new/empty.txt", "")
+		repo.Write("new/open.txt", "1\n2")
+		repo.Write("new/é.txt", "1\r\n2\r\n")
+	})
+	files := built.page(t, scan.Position{}, wholeDiff).Files
+	want := []string{"untracked  new/a file.txt +3 -0", "untracked  new/empty.txt +0 -0", "untracked  new/open.txt +2 -0", "untracked  new/é.txt +2 -0"}
+	if got := linesOf(files); !slices.Equal(got, want) {
+		t.Fatalf("files = %q, want %q", got, want)
+	}
+	for _, listed := range files {
+		alone, _, err := built.lister.File(built.repo.Dir(), built.base, listed.Path)
+		listing.RequireNoError(t, err)
+		if alone.Additions != listed.Additions {
+			t.Fatalf("%s has %d lines alone, want %d", listed.Path, alone.Additions, listed.Additions)
+		}
 	}
 }
 

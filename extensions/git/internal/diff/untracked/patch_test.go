@@ -15,6 +15,7 @@ import (
 const (
 	listOp    = "ls-files"
 	contentOp = "--eol"
+	linesOp   = "grep"
 	newPath   = "new.txt"
 	patchText = "diff --git a/new.txt b/new.txt\n"
 )
@@ -27,6 +28,7 @@ type reply struct {
 type scriptedGit struct {
 	list    reply
 	content reply
+	lines   reply
 	diff    reply
 }
 
@@ -39,6 +41,9 @@ func (g scriptedGit) Run(
 ) {
 	if slices.Contains(args, contentOp) {
 		return g.content.result, g.content.err
+	}
+	if args[0] == linesOp {
+		return g.lines.result, g.lines.err
 	}
 	if args[0] == listOp {
 		return g.list.result, g.list.err

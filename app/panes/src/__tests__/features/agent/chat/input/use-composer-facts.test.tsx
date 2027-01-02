@@ -23,7 +23,7 @@ const push = (row: LedgerRow) => act(() => void applyFeedFrame('chat-1', { type:
 const sendNow = () => act(() => chatStore.setState({ sending: { 'chat-1': [sendingEntry] } }))
 
 beforeEach(() => {
-  chatStore.setState({ feeds: {}, sending: {}, refused: {} })
+  chatStore.setState({ feeds: {}, sending: {}, refused: {}, unanswered: {} })
   openFeed('chat-1')
   applyFeedFrame('chat-1', { type: 'ready', epoch: 'e1' })
 })

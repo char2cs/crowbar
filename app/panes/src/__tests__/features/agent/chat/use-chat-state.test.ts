@@ -31,7 +31,7 @@ const propsOf = (over: Partial<AgentChatViewProps> = {}) =>
   }) as unknown as AgentChatViewProps
 
 beforeEach(() => {
-  chatStore.setState({ feeds: {}, sending: {}, refused: {} })
+  chatStore.setState({ feeds: {}, sending: {}, refused: {}, unanswered: {} })
   localStorage.clear()
   openFeed('chat-1')
   applyFeedFrame('chat-1', { type: 'ready', epoch: 'e1' })

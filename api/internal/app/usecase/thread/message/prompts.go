@@ -26,4 +26,12 @@ type Prompts interface {
 		result promptview.RetractView,
 		err error,
 	)
+	Unqueue(
+		ctx context.Context,
+		id string,
+		requestID string,
+	) (
+		result promptview.RetractView,
+		err error,
+	)
 }
