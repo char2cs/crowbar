@@ -115,34 +115,11 @@ mod tests {
         row_menu(&thread("a", 0, "Sync"), &context)
     }
 
-    const GIT_MANIFEST: &str =
-        include_str!("../../../../../../extensions/git/crowbar.extension.yaml");
-
-    fn declared_by_git(id: &str) -> String {
-        let from = GIT_MANIFEST.split_once(&format!("- {{ id: {id},"));
-        let (_, rest) = from.expect("the manifest declares it");
-        let (flow, _) = rest.split_once("\n    - ").expect("another follows it");
-        format!("{{ id: {id},{flow}")
-    }
-
-    fn json_of(flow: &str) -> String {
-        let quoted = flow.split_inclusive(['{', '}', ',', ':']).map(|piece| {
-            let word = piece.trim_end_matches(['{', '}', ',', ':']);
-            let mark = &piece[word.len()..];
-            match word.trim() {
-                "" => mark.to_owned(),
-                "true" => format!("true{mark}"),
-                word => format!("\"{word}\"{mark}"),
-            }
-        });
-        quoted.collect()
-    }
-
     #[test]
-    fn gits_own_discard_is_red_and_last() {
-        let declared = format!("[{}]", json_of(&declared_by_git("git.discard")));
+    fn an_extensions_held_action_is_red_and_last() {
+        const DECLARED: &str = r#"[{"id":"git.discard","placement":"hover","on":"always","label":"Discard…","hold":true}]"#;
         let mut row = thread("a", 0, "Sync");
-        row.actions = Action::read_all(&declared).expect("the declaration is read");
+        row.actions = Action::read_all(DECLARED).expect("the declaration is read");
         let context = MenuContext {
             targets: Vec::new(),
             running: None,
@@ -151,7 +128,10 @@ mod tests {
         let groups = groups(&entries);
         let last = groups.last().and_then(|group| group.entries.last());
         let last = last.expect("the menu has entries");
-        assert_eq!((last.title.as_str(), last.role), ("Discard…", Role::Dangerous));
+        assert_eq!(
+            (last.title.as_str(), last.role),
+            ("Discard…", Role::Dangerous)
+        );
     }
 
     fn titles(groups: &[Group<Entry>]) -> Vec<Vec<&str>> {

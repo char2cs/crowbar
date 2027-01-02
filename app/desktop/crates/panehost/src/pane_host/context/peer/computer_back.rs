@@ -106,35 +106,52 @@ mod tests {
         assert_eq!(loads(&f), 2);
     }
 
-    #[test]
-    fn a_page_that_asked_before_it_registered_hears_it_too() {
-        let mut f = fixture();
-        show(&mut f);
+    fn follow_the_return(f: &mut Fixture) {
         let follow = PaneFrame::Subscribe {
             id: RequestId::new(1),
             event: EventName::new(BACK).unwrap(),
         };
         f.post("r", &protocol::encode(&follow).unwrap());
-        register(&mut f, "r", REVIEW);
-        come_back(&mut f, "local");
-        assert_eq!((loads(&f), told(&f)), (1, 1));
     }
+
+    type Start = fn(&mut Fixture);
+
+    const STARTS: [(&str, Start, usize); 3] = [
+        (
+            "it did not ask",
+            |f| {
+                register(f, "r", REVIEW);
+            },
+            0,
+        ),
+        (
+            "it asked after it registered",
+            |f| {
+                register(f, "r", REVIEW);
+                follow_the_return(f);
+            },
+            1,
+        ),
+        (
+            "it asked before it registered",
+            |f| {
+                follow_the_return(f);
+                register(f, "r", REVIEW);
+            },
+            1,
+        ),
+    ];
 
     #[test]
     fn a_page_that_is_there_stays_and_hears_it_when_it_asked_to() {
-        let mut f = fixture();
-        show(&mut f);
-        register(&mut f, "r", REVIEW);
-        come_back(&mut f, "local");
-        assert_eq!((loads(&f), told(&f)), (1, 0), "it did not ask");
-        let follow = PaneFrame::Subscribe {
-            id: RequestId::new(1),
-            event: EventName::new(BACK).unwrap(),
-        };
-        f.post("r", &protocol::encode(&follow).unwrap());
-        come_back(&mut f, "build-box");
-        assert_eq!(told(&f), 0, "another computer");
-        come_back(&mut f, "local");
-        assert_eq!((loads(&f), told(&f)), (1, 1));
+        for (case, start, heard) in STARTS {
+            let mut f = fixture();
+            show(&mut f);
+            start(&mut f);
+            come_back(&mut f, "build-box");
+            assert_eq!(told(&f), 0, "{case}: another computer");
+            come_back(&mut f, "local");
+            assert_eq!((loads(&f), told(&f)), (1, heard), "{case}");
+        }
     }
 }

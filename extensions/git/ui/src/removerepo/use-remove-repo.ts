@@ -12,6 +12,7 @@ import { isRepoRisk, type RepoRisk } from './repo-risk'
 
 const KEEP_CONSENT = 'keep-work-at-risk'
 const FAILED: RemoveRepoStep = 'failed'
+const CONFIRM: RemoveRepoStep = 'confirm'
 
 interface RemoveRepo {
   label: string | undefined
@@ -24,16 +25,11 @@ interface RemoveRepo {
 }
 
 export function useRemoveRepo(): RemoveRepo {
-  const [step, setStep] = useState<RemoveRepoStep>('confirm')
+  const [step, setStep] = useState<RemoveRepoStep>(CONFIRM)
   const [risk, setRisk] = useState<RepoRisk>()
   const [label, setLabel] = useState<string>()
 
-  useEffect(() => followLabel(keepRead, () => setStep(FAILED)), [])
-
-  function keepRead(read: string) {
-    setLabel(read)
-    setStep((current) => (current === FAILED ? 'confirm' : current))
-  }
+  useFollowedLabel(setLabel, setStep)
 
   async function confirm() {
     setStep('checking')
@@ -44,7 +40,7 @@ export function useRemoveRepo(): RemoveRepo {
 
   function keepRetried(read: string) {
     setLabel(read)
-    setStep('confirm')
+    setStep(CONFIRM)
   }
 
   function retryLabel() {
@@ -65,6 +61,26 @@ export function useRemoveRepo(): RemoveRepo {
     retryLabel,
     deleteAnyway,
   }
+}
+
+type SetStep = (next: RemoveRepoStep | ((current: RemoveRepoStep) => RemoveRepoStep)) => void
+
+function mended(current: RemoveRepoStep): RemoveRepoStep {
+  return current === FAILED ? CONFIRM : current
+}
+
+function keeping(setLabel: (label: string) => void, setStep: SetStep): (read: string) => void {
+  return (read) => {
+    setLabel(read)
+    setStep(mended)
+  }
+}
+
+function useFollowedLabel(setLabel: (label: string) => void, setStep: SetStep): void {
+  useEffect(
+    () => followLabel(keeping(setLabel, setStep), () => setStep(FAILED)),
+    [setLabel, setStep],
+  )
 }
 
 function followLabel(onLabel: (label: string) => void, onFailed: () => void): () => void {
