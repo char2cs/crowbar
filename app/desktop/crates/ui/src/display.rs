@@ -5,6 +5,7 @@ mod scroll_area;
 mod stage_panel;
 mod toast;
 
+pub use label::fitted_text::{FittedText, pieces};
 pub use label::kbd::Kbd;
 pub use label::letter_rise::LetterRise;
 pub(crate) use label::tracked_line::TrackedLine;

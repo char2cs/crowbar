@@ -1,7 +1,7 @@
 use backdrop::{conditions_of, solved};
 use gpui::{Hsla, Rgba};
 use gradient::SpaceTheme;
-use ui::{Appearance, Palette, Surface, Theme, Wordmark};
+use ui::{Appearance, Contrast, Palette, Surface, Theme, Wordmark};
 
 const BRIGHT: f32 = 0.45;
 const ON_COLORS: f32 = 0.74;
@@ -31,10 +31,12 @@ impl Look {
     ) -> Self {
         let tinted = theme.with_tint(solved(space, conditions_of(&theme)));
         let palette = tinted.palette(Surface::Ground);
-        let colored = tinted.palette(Surface::Chrome).foreground();
+        let chrome = tinted.palette(Surface::Chrome);
+        let colored = chrome.foreground();
         let moss = Wordmark::moss(Appearance::Light);
         let (ink, quiet) = match space.color_count() {
             0 => (palette.foreground(), palette.muted_foreground()),
+            _ if theme.contrast() == Contrast::Increased => (colored, chrome.muted_foreground()),
             _ => (colored, colored.opacity(ON_COLORS)),
         };
         let (accent, on_accent) = match space.color_count() {
@@ -99,7 +101,7 @@ pub(crate) fn whitened(
 
 #[cfg(test)]
 mod tests {
-    use gradient::Tint;
+    use gradient::{Point, Tint};
     use ui::ThemeMode;
     use ui::testing::contrast_ratio;
 
@@ -131,6 +133,19 @@ mod tests {
         let moss = Wordmark::moss(Appearance::Light);
         assert_eq!(brightened(moss, Appearance::Light), moss);
         assert!(brightened(moss, Appearance::Dark).l > moss.l);
+    }
+
+    #[test]
+    fn with_more_contrast_the_quiet_words_come_closer_to_the_ink() {
+        let mut colors = SpaceTheme::default();
+        colors.field_mut().place(Point::new(179.0, 233.0));
+        for (mode, space) in CASES.iter().zip([SpaceTheme::default(), colors]) {
+            let usual = Theme::default().with_mode(*mode);
+            let strong = usual.with_contrast(Contrast::Increased);
+            let [usual, strong] = [usual, strong].map(|theme| Look::of(theme, &space));
+            assert_ne!(strong.quiet, usual.quiet, "{mode:?}");
+            assert_eq!(strong.ink, usual.ink, "{mode:?}");
+        }
     }
 
     fn plain(mode: ThemeMode) -> Look {
