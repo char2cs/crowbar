@@ -43,6 +43,14 @@ import {
   providerCanStartOnTerminal,
 } from '@/features/agent/api/provider/agent-providers-api'
 import { isPhone } from '@/lib/shell/platform'
+import { windowPaneStore } from '@/features/panes/stores/window-pane-store'
+import type { ComposerShape } from '@/features/agent/composer/plate/shape/composer-shape'
+import { handlePickerKey } from '@/features/agent/chat/keyboard/composer-keys'
+import { goneThreadRefusal } from '@/features/agent/chat/send/gone-thread'
+import { usePlaceMention } from '@/features/agent/hooks/prompt-assist/use-place-mention'
+import { ChatMarkdownAssetProvider } from '@/features/agent/composer/plate/attachments/image/chat-markdown-asset-provider'
+import { usePlaceCommands } from '@/features/agent/hooks/prompt-assist/use-slash-catalog'
+import { DraftPicker } from '@/features/agent/pane/draft-picker'
 import { SelectionCluster } from '@/features/agent/controls/provider/selection-cluster'
 import { usePaneProviders } from '@/features/agent/hooks/pane/use-pane-providers'
 import { useDraftFit } from '@/features/agent/hooks/prompt-assist/use-draft-fit'
@@ -81,6 +89,8 @@ const BYTES_PER_KB = 1024
 const LIMIT_BYTES = LIMIT_MB * BYTES_PER_KB * BYTES_PER_KB
 
 type EditorRef = RefObject<ChatMarkdownEditorHandle | null>
+type Place = ReturnType<typeof usePlaceMention>
+type Commands = ReturnType<typeof usePlaceCommands>
 
 const tooLarge = (file: DraftFile) => (file.size ?? 0) > LIMIT_BYTES
 
@@ -123,7 +133,8 @@ function useDraftPromotion(
     const prompt = raw.trim()
     const nothingToSend = !prompt && files.length === 0
     if (nothingToSend || sending) return
-    const refused = refusal(prompt)
+    const spaceId = windowPaneStore.getState().panes[paneId]?.draft?.spaceId ?? ''
+    const refused = refusal(prompt) ?? goneThreadRefusal(prompt, spaceId) ?? null
     setError(refused ?? '')
     if (refused) return
     const message = { ...pick, files, placement, text: prompt }
@@ -152,6 +163,16 @@ function takeDroppedFiles(event: DragEvent, take?: (files: File[]) => void) {
   take?.(Array.from(event.dataTransfer.files))
 }
 
+function useDraftCommands(hostId: string, pick: DraftPick, place: Place, editorRef: EditorRef) {
+  const providers = usePaneProviders(hostId)
+  return usePlaceCommands({
+    placeId: place.key,
+    providerId: defaultProvider(providers, pick.provider)?.id ?? '',
+    gap: place.gap,
+    editor: () => editorRef.current,
+  })
+}
+
 function useDraftSurface(props: DraftChatPaneProps) {
   const editorRef = useRef<ChatMarkdownEditorHandle>(null)
   const surfaceRef = useRef<HTMLElement>(null)
@@ -160,13 +181,24 @@ function useDraftSurface(props: DraftChatPaneProps) {
   const pick = useDraftPick(props.chatId)
   const draft = useDraftPromotion(props, pick)
   const greeting = useNewThreadGreeting(props)
+  const place = usePlaceMention({
+    paneId: props.paneId,
+    draftId: props.chatId,
+    hostId: props.hostId,
+    editor: () => editorRef.current,
+  })
   useFileDrop(surfaceRef, draft.attachPaths)
-  return { editorRef, surfaceRef, hasText, setHasText, entrance, pick, draft, greeting }
+  const commands = useDraftCommands(props.hostId, pick, place, editorRef)
+  const held = { editorRef, surfaceRef, hasText, setHasText, entrance, pick, draft, greeting }
+  return { ...held, place, commands }
 }
 
 function footerOf(props: DraftChatPaneProps, editorRef: EditorRef) {
   const { paneId, chatId, isVisible, onPlace } = props
-  const onSettled = () => editorRef.current?.focus()
+  const onSettled = () => {
+    const editor = editorRef.current
+    if (!isPhone() || editor?.holdsFocus()) editor?.focus()
+  }
   return (
     <div className="thread-fields">
       {isPhone() && <PlaceChip paneId={paneId} onPlace={onPlace} onSettled={onSettled} />}
@@ -175,9 +207,30 @@ function footerOf(props: DraftChatPaneProps, editorRef: EditorRef) {
   )
 }
 
+type PaneBound = 'focused' | 'chatId' | 'onHeight'
+
+function DraftWriting({
+  pane,
+  ...written
+}: Omit<DocumentProps, PaneBound> & { pane: DraftChatPaneProps }) {
+  const { wsId, chatId, isActive, surface, onHeight } = pane
+  return (
+    <>
+      <ChatMarkdownAssetProvider wsId={written.place.spaceId || wsId}>
+        <DraftDocument
+          {...written}
+          focused={isActive}
+          chatId={chatId}
+          onHeight={surface === 'modal' ? onHeight : undefined}
+        />
+      </ChatMarkdownAssetProvider>
+      <DraftPicker place={written.place} commands={written.commands} />
+    </>
+  )
+}
+
 export function DraftChatPane(props: DraftChatPaneProps) {
   const { editorRef, draft, hasText, ...page } = useDraftSurface(props)
-
   return (
     <section
       ref={page.surfaceRef}
@@ -191,14 +244,14 @@ export function DraftChatPane(props: DraftChatPaneProps) {
       onDrop={(event) => takeDroppedFiles(event, draft.attach)}
     >
       <div role="group" aria-label="New thread" className="thread-card">
-        <DraftDocument
-          focused={props.isActive}
+        <DraftWriting
+          pane={props}
           editorRef={editorRef}
-          chatId={props.chatId}
           greeting={page.greeting}
           onHasText={page.setHasText}
           draft={draft}
-          onHeight={props.surface === 'modal' ? props.onHeight : undefined}
+          place={page.place}
+          commands={page.commands}
         />
         <DraftBar
           footer={footerOf(props, editorRef)}
@@ -207,6 +260,8 @@ export function DraftChatPane(props: DraftChatPaneProps) {
           pick={page.pick}
           onPick={(change) => pickForDraft(props.chatId, change)}
           draft={draft}
+          place={page.place}
+          commands={page.commands}
           hasText={hasText}
           onSend={() => draft.send(editorRef.current?.getMarkdown() ?? '')}
         />
@@ -224,6 +279,47 @@ function focusFromEmptySpace(event: MouseEvent<HTMLDivElement>, editorRef: Edito
   pressOnEmptySpace(event, empty, () => editorRef.current?.focus())
 }
 
+interface DocumentProps {
+  focused: boolean
+  editorRef: EditorRef
+  chatId: string
+  greeting: string
+  onHasText: Dispatch<SetStateAction<boolean>>
+  draft: ReturnType<typeof useDraftPromotion>
+  place: Place
+  commands: Commands
+  onHeight: DraftChatPaneProps['onHeight']
+}
+
+function pickerKeys(place: Place, commands: Commands) {
+  if (place.mention.open) return { slash: place.picker, selectSlashItem: place.pick }
+  return { slash: commands.picker, selectSlashItem: commands.pick }
+}
+
+function pickerTakes(event: KeyboardEvent<HTMLDivElement>, place: Place, commands: Commands) {
+  const isSendChord = event.key === 'Enter' && (event.metaKey || event.ctrlKey)
+  if (isSendChord && !place.mention.open) return false
+  return handlePickerKey({ targets: pickerKeys(place, commands), event })
+}
+
+function keyDownOf(draft: ReturnType<typeof useDraftPromotion>, place: Place, commands: Commands) {
+  return (event: KeyboardEvent<HTMLDivElement>, readMarkdown: () => string) => {
+    if (pickerTakes(event, place, commands)) return
+    const pip = isPipSendKey(event)
+    if (!pip && !isSendKey(event)) return
+    event.preventDefault()
+    draft.send(readMarkdown(), pip ? 'pip' : undefined)
+  }
+}
+
+function shapeNoter(onHasText: DocumentProps['onHasText'], place: Place, commands: Commands) {
+  return (shape: ComposerShape) => {
+    onHasText(!shape.empty)
+    place.noteShape(shape)
+    commands.noteShape(shape)
+  }
+}
+
 function DraftDocument({
   focused,
   editorRef,
@@ -231,23 +327,12 @@ function DraftDocument({
   greeting,
   onHasText,
   draft,
+  place,
+  commands,
   onHeight,
-}: {
-  focused: boolean
-  editorRef: EditorRef
-  chatId: string
-  greeting: string
-  onHasText: Dispatch<SetStateAction<boolean>>
-  draft: ReturnType<typeof useDraftPromotion>
-  onHeight: DraftChatPaneProps['onHeight']
-}) {
+}: DocumentProps) {
   const sheetRef = useDraftFit(onHeight)
-  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>, readMarkdown: () => string) => {
-    const pip = isPipSendKey(event)
-    if (!pip && !isSendKey(event)) return
-    event.preventDefault()
-    draft.send(readMarkdown(), pip ? 'pip' : undefined)
-  }
+  const noteShape = shapeNoter(onHasText, place, commands)
   return (
     <div
       role="presentation"
@@ -265,8 +350,8 @@ function DraftDocument({
             onAttachFiles={draft.attach}
             autoFocus={focused}
             document
-            onShapeChange={(shape) => onHasText(!shape.empty)}
-            onKeyDown={handleKeyDown}
+            onShapeChange={noteShape}
+            onKeyDown={keyDownOf(draft, place, commands)}
             className="blk"
           />
         </DndScope>
@@ -279,6 +364,8 @@ function DraftDocument({
 function DraftBar({
   footer,
   draft,
+  place,
+  commands,
   hasText,
   onSend,
   ...selection
@@ -289,6 +376,8 @@ function DraftBar({
   pick: DraftPick
   onPick: (change: Partial<DraftPick>) => void
   draft: ReturnType<typeof useDraftPromotion>
+  place: Place
+  commands: Commands
   hasText: boolean
   onSend: () => void
 }) {
@@ -312,6 +401,9 @@ function DraftBar({
           sending={draft.sending}
           hasContent={hasText || draft.files.length > 0}
           onAttach={draft.attach}
+          onMentionFile={place.offerFiles}
+          onMentionThread={place.offerThreads}
+          onStartCommand={commands.offer}
           onSend={onSend}
         />
       </div>

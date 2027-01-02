@@ -8,6 +8,7 @@ import { cn } from '@/lib/styling/class-names'
 
 const GROUPS = ['Commands', 'Runs in the terminal', 'Skills']
 const FILE_ICON_SIZE = 14
+const NOTE_CLASS = 'tnote'
 const THREAD_NOTE = 'The agent can read the thread you mention.'
 const NO_THREADS = 'No other thread found on this computer.'
 const SKILL_KIND = 'skill'
@@ -25,6 +26,7 @@ interface ComposerSlashPickerProps {
   query?: string
   scope?: string
   total?: number
+  note?: string
   onSelect: (item: PickerItem) => void
 }
 
@@ -203,7 +205,7 @@ function filesHead(items: PickerItem[], scope?: string): string | undefined {
 function NoThreads() {
   return (
     <div className="slash" role="status">
-      <p className="tnote">{NO_THREADS}</p>
+      <p className={NOTE_CLASS}>{NO_THREADS}</p>
     </div>
   )
 }
@@ -217,6 +219,7 @@ export function ComposerSlashPicker({
   query = '',
   total,
   scope,
+  note,
   onSelect,
 }: ComposerSlashPickerProps) {
   const listRef = useRef<HTMLDivElement>(null)
@@ -234,7 +237,8 @@ export function ComposerSlashPicker({
       role="listbox"
       aria-label={LABELS[variant]}
     >
-      {mentionsThreads && <p className="tnote">{THREAD_NOTE}</p>}
+      {mentionsThreads && <p className={NOTE_CLASS}>{THREAD_NOTE}</p>}
+      {note && <p className={NOTE_CLASS}>{note}</p>}
       {variant !== COMMANDS && <GroupHead name={filesHead(items, scope)} />}
       <PickerList
         items={items}

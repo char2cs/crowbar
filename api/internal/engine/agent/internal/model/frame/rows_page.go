@@ -5,6 +5,7 @@ import (
 )
 
 type RowsPage struct {
-	Rows []ledger.Row `json:"rows"`
-	From int64        `json:"from"`
+	Rows    []ledger.Row        `json:"rows"`
+	From    int64               `json:"from"`
+	Earlier *ledger.EarlierWork `json:"earlier,omitempty"`
 }

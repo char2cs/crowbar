@@ -2,7 +2,7 @@ import type { LifecycleMessage } from './lifecycle-message'
 import type { DiffLayout } from '@/review/tab/diff-layout'
 import type { ReviewView } from '@/review/pane/review-view'
 import type { ReviewSession } from './review-session'
-import { revealedPath } from './reveal-params'
+import { revealOf } from './reveal-params'
 
 const THREAD_PARAM = 'threadId'
 
@@ -32,10 +32,10 @@ function savedOf(state: unknown): SavedState {
   }
 }
 
-function withReveal(session: ReviewSession, path: string | undefined): ReviewSession {
-  if (!path) return session
-  const nonce = (session.reveal?.nonce ?? 0) + 1
-  return { ...session, view: 'files', reveal: { path, nonce } }
+function withReveal(session: ReviewSession, { params }: LifecycleMessage): ReviewSession {
+  const reveal = revealOf(params)
+  if (!reveal || reveal.nonce === session.reveal?.nonce) return session
+  return { ...session, view: 'files', reveal }
 }
 
 function mounted(session: ReviewSession, message: LifecycleMessage): ReviewSession {
@@ -47,16 +47,11 @@ function mounted(session: ReviewSession, message: LifecycleMessage): ReviewSessi
     diffStyle: saved.diffStyle ?? session.diffStyle,
     active: true,
   }
-  return withReveal(restored, revealedPath(message.params))
+  return withReveal(restored, message)
 }
 
 export function reduceSession(session: ReviewSession, message: LifecycleMessage): ReviewSession {
   if (message.event === 'mount') return mounted(session, message)
-  if (message.event === 'activate') {
-    return withReveal({ ...session, active: true }, revealedPath(message.params))
-  }
-  if (message.event === 'deactivate' || message.event === 'park') {
-    return { ...session, active: false }
-  }
-  return session
+  if (message.event === 'destroy') return session
+  return withReveal({ ...session, active: message.event === 'activate' }, message)
 }

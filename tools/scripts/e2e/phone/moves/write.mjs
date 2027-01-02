@@ -1,4 +1,5 @@
 import { KEYBOARD, button, field, id, row, says } from '../driver/target.mjs'
+import { NEW_THREAD } from './card.mjs'
 import { bring } from './walk.mjs'
 
 const START = button('Start thread')
@@ -7,7 +8,7 @@ const BESIDE_IT = id('2 New thread')
 const NEW_PAPER = field('New thread')
 
 export async function openNewThread(phone) {
-  await phone.tap(id('new-thread'))
+  await phone.tap(NEW_THREAD)
   await phone.see(NEW_PAPER)
 }
 

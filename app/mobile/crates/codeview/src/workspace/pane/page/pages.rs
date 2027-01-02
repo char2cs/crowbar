@@ -1,5 +1,6 @@
 use std::collections::BTreeMap;
 
+use browser::PageState;
 use browserbar::BrowserBar;
 use gpui::{Entity, Subscription};
 use panehost::{Keyboard, PaneHost, VisiblePane, WindowLook};
@@ -24,6 +25,7 @@ pub(crate) struct Pages {
     pub(crate) chat_corners: Corners,
     pub(crate) docks: BTreeMap<PaneId, u32>,
     pub(crate) bars: BTreeMap<PaneId, (Entity<BrowserBar>, Subscription)>,
+    pub(crate) visits: BTreeMap<PaneId, PageState>,
 }
 
 ui::opaque_debug!(Pages);
@@ -46,6 +48,7 @@ impl Pages {
             chat_corners: Corners::default(),
             docks: BTreeMap::new(),
             bars: BTreeMap::new(),
+            visits: BTreeMap::new(),
         }
     }
 

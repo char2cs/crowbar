@@ -1,3 +1,7 @@
+import * as drafts from '@/components/layout/draft/draft-thread'
+import * as starts from '@/components/layout/draft/draft-start'
+import { vi } from 'vitest'
+import { useFooterFeed } from '@/features/agent/composer/new-thread-footer/feed/footer-feed'
 import { act, fireEvent, screen } from '@testing-library/react'
 import { PlateController, useEditorRef, type PlateEditor } from 'platejs/react'
 import { DraftChatPane } from '@/features/agent/pane/draft-chat-pane'
@@ -52,6 +56,17 @@ export function pane({
   )
 }
 
+export function offerTrees() {
+  const value = [{ value: 'tree', label: 'this worktree', enabled: true }]
+  const field = {
+    id: 'where',
+    label: 'Where',
+    kind: { kind: 'select' as const, value: { kind: 'fixed' as const, value } },
+    required: false,
+  }
+  useFooterFeed.setState({ footers: [{ extensionId: 'git', fields: [field], submit: 'git.go' }] })
+}
+
 export const box = () =>
   document.querySelector<HTMLElement>('[contenteditable][aria-label="New thread"]')!
 export const start = () => screen.getByRole('button', { name: 'Start thread' })
@@ -66,3 +81,21 @@ export const pasteEvent = (image?: File, text = '') =>
   })
 export const png = () => new File(['x'], 'image.png', { type: 'image/png' })
 export const listed = (name: string) => screen.queryAllByRole('button', { name: `Remove ${name}` })
+
+export function holdCreate() {
+  const draft = {
+    paneId: 'p1',
+    draftId: 'draft-1',
+    spaceId: 's1',
+    folderId: '',
+    parentThreadId: '',
+    mode: 'new',
+  }
+  vi.spyOn(drafts, 'draftOfPane').mockReturnValue(draft as never)
+  let finish = () => {}
+  const created = vi
+    .spyOn(starts, 'startDraftThread')
+    .mockImplementation(() => new Promise<void>((resolve) => (finish = resolve)))
+  const accept = (chatId: string) => act(async () => created.mock.calls[0]![0].onCreated?.(chatId))
+  return { created, accept, finish: () => act(async () => finish()) }
+}

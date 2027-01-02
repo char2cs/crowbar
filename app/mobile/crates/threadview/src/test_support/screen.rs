@@ -173,7 +173,7 @@ impl<'a> Screen<'a> {
 
     pub(crate) fn raised(&mut self) -> Vec<f32> {
         self.cx.update(|window, cx| {
-            let card = Theme::of(window, cx).palette(Surface::Window).card();
+            let card = Theme::of(window, cx).palette(Surface::Ground).card();
             let quads = window.painted_quads();
             let cards = quads.iter().filter(|quad| quad.background == card.into());
             let mut heights: Vec<f32> = cards

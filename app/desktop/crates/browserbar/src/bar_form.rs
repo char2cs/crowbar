@@ -1,4 +1,5 @@
-use ui::{ButtonSize, TextInputStyle};
+use gpui::{AnyElement, IntoElement, ParentElement as _, Styled as _, div};
+use ui::{ButtonSize, ReadPart, Readable as _, TextInputStyle};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum BarForm {
@@ -23,6 +24,21 @@ impl BarForm {
 
     pub(crate) const fn picks(self) -> bool {
         matches!(self, Self::Pointer)
+    }
+
+    pub(crate) fn told(
+        self,
+        drawn: impl IntoElement,
+        part: ReadPart,
+    ) -> AnyElement {
+        match self {
+            Self::Pointer => drawn.into_any_element(),
+            Self::Touch => div()
+                .relative()
+                .child(drawn)
+                .readable(part)
+                .into_any_element(),
+        }
     }
 }
 

@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { CaretRightIcon } from '@phosphor-icons/react'
+import type { EarlierWork } from '@/features/agent/api/feed/earlier-work'
 import { useWorkBlock } from '@/features/agent/hooks/use-work-block'
 import { useChatStore } from '@/features/agent/stores/chat-store'
 import type { ChatStoreState } from '@/features/agent/stores/chat-store-state'
@@ -15,6 +16,7 @@ interface StepLinesProps {
   id: string
   members: string[]
   earlier?: string[]
+  before?: EarlierWork
 }
 
 const isStep = (items: ItemMap, id: string) => {
@@ -56,10 +58,11 @@ function useSteps(chatId: string, members: string[], most: number) {
   return useChatStore(select)
 }
 
-export function StepLines({ chatId, id, members, earlier }: StepLinesProps) {
+export function StepLines({ chatId, id, members, earlier, before }: StepLinesProps) {
   const { open, toggle } = useWorkBlock(chatId, { members, earlier }, 'live')
   const last = useSteps(chatId, members, MOST_LINES)
   const all = useSteps(chatId, members, open ? members.length : MOST_LINES)
+  const hidden = last.hidden + (before?.steps ?? 0)
   if (last.ids.length === 0) return null
   return (
     <article className="row step-lines" data-row-id={id} data-testid="agent-step-lines">
@@ -70,7 +73,7 @@ export function StepLines({ chatId, id, members, earlier }: StepLinesProps) {
           aria-expanded={open ?? false}
           onClick={toggle}
         >
-          {last.hidden} earlier {last.hidden === 1 ? 'step' : 'steps'}
+          {hidden} earlier {hidden === 1 ? 'step' : 'steps'}
           <CaretRightIcon size={CARET_PX} className="work-caret" />
         </button>
       )}

@@ -3,7 +3,7 @@ import type { QueueHold } from '@/features/agent/stores/prompt/queue/queue-hold'
 const NEXT_NOT_SENT = 'Your next message could not be sent.'
 
 const WORDS: Record<string, string> = {
-  daemon_restart: 'Crowbar was restarted on this computer, so nothing was sent by itself.',
+  daemon_restart: 'Crowbar was restarted on this computer.',
   chat_busy: 'The agent did not take your next message.',
   not_started: 'The agent did not start.',
   agent_not_started: 'The agent did not start.',

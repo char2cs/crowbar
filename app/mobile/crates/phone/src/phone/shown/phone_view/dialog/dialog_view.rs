@@ -134,7 +134,7 @@ impl DialogView {
     ) -> Stateful<Div> {
         let (id, name, event) = button;
         let theme = Theme::of(window, cx);
-        let palette = theme.palette(Surface::Window);
+        let palette = theme.palette(Surface::Ground);
         div()
             .id(id)
             .debug_selector(move || id.into())
@@ -160,7 +160,7 @@ impl DialogView {
         cx: &App,
     ) -> impl IntoElement {
         let theme = Theme::of(window, cx);
-        let palette = theme.palette(Surface::Window);
+        let palette = theme.palette(Surface::Ground);
         let scale = theme.ui_scale();
         let part = ReadPart::new(TITLE, self.title.clone(), PartRole::Heading);
         let from = div()
@@ -193,7 +193,7 @@ impl Render for DialogView {
         cx: &mut Context<'_, Self>,
     ) -> impl IntoElement {
         let safe = (self.safe_area)(window);
-        let page = Theme::of(window, cx).palette(Surface::Window);
+        let page = Theme::of(window, cx).palette(Surface::Ground);
         let covered = Foot::AboveTheEdge.covered(self.keyboard, safe.bottom);
         self.page.update(cx, |page, _| page.cover(covered));
         let busy = self

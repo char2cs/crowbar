@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"time"
 	"unicode/utf8"
+	"unsafe"
 
 	"github.com/char2cs/crowbar/extensions/git/internal/guest/tag"
 )
@@ -47,6 +48,17 @@ func EncodeJSON(value any) (
 		return nil, fmt.Errorf("encode json: %w", err)
 	}
 	return encoded, nil
+}
+
+func EncodeJSONText(value any) (
+	text string,
+	err error,
+) {
+	encoded, err := EncodeJSON(value)
+	if err != nil {
+		return "", err
+	}
+	return unsafe.String(unsafe.SliceData(encoded), len(encoded)), nil
 }
 
 func (t *jsonTypes) append(

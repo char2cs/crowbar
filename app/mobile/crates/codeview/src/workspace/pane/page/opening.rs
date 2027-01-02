@@ -128,6 +128,7 @@ impl Workspace {
 mod tests {
     use gpui::TestAppContext;
     use panehost::HostEvent;
+    use protocol::PaneId;
 
     use crate::test_support::screen::Screen;
     use crate::workspace::part::event::Event;
@@ -146,6 +147,31 @@ mod tests {
         assert_eq!(screen.param_of(&shown, "commit").as_deref(), Some("abc123"));
         screen.page_says(&panel, open);
         assert_eq!(screen.tabs().len(), 2, "the same diff is not opened twice");
+    }
+
+    fn asks_for(
+        screen: &mut Screen<'_>,
+        asked: &str,
+    ) -> PaneId {
+        let panel = screen.show_panel();
+        let open = format!(
+            r#"{{"sdk":1,"kind":"pane.open","typeId":"ext.git.diff","params":{{"file":"YQ","asked":"{asked}"}}}}"#
+        );
+        screen.page_says(&panel, &open);
+        screen.turn_to_code();
+        screen.shown_pane()
+    }
+
+    #[gpui::test]
+    fn an_open_tab_is_told_every_wish_of_the_panel(cx: &mut TestAppContext) {
+        let mut screen = Screen::with_panel(cx);
+        let tab = asks_for(&mut screen, "1");
+        screen.say_ready(&tab);
+        for asked in ["2", "3"] {
+            assert_eq!(asks_for(&mut screen, asked), tab);
+            let wish = format!(r#"\"asked\":\"{asked}\""#);
+            assert!(screen.told(&tab).contains(&wish), "{asked}");
+        }
     }
 
     #[gpui::test]

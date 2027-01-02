@@ -17,6 +17,16 @@ final class DotStripTests: XCTestCase {
     XCTAssertNil(DotStrip("<html></html>"))
   }
 
+  func testTheAppBringsEveryPatternARowCanHave() throws {
+    let cases = try Contract.names("dotPatterns")
+    for pattern in cases {
+      let strip = DotStrip(in: .main, named: pattern)
+      XCTAssertFalse(strip?.dots.isEmpty ?? true, pattern)
+    }
+    let brought = Bundle.main.urls(forResourcesWithExtension: "svg", subdirectory: nil) ?? []
+    XCTAssertEqual(Set(brought.map { $0.deletingPathExtension().lastPathComponent }), cases)
+  }
+
   func testTheAppBringsTheStrip() throws {
     let strip = try XCTUnwrap(DotStrip(in: .main))
     XCTAssertEqual(strip.dots.count, 25)

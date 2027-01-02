@@ -3,6 +3,9 @@ import UIKit
 final class CardControls: UIView {
   private static let name = "new-thread"
   private static let usual: CGFloat = 50
+  private static let largest: CGFloat = 23
+  private static let plain: CGFloat = 17
+  private static let most = largest / plain
   private static let icon: CGFloat = 16
   private static let gap: CGFloat = 6
   private static let side: CGFloat = 26
@@ -32,7 +35,7 @@ final class CardControls: UIView {
     plus.image = symbols.image(.own(.plus), side: Self.icon)
     plus.tintColor = .white
     words.textColor = .white
-    Self.letter(words)
+    words.adjustsFontSizeToFitWidth = true
     plus.isUserInteractionEnabled = false
     words.isUserInteractionEnabled = false
     words.isAccessibilityElement = false
@@ -41,27 +44,23 @@ final class CardControls: UIView {
     offer.addSubview(words)
     addSubview(chevron)
     addSubview(offer)
-    registerForTraitChanges(GlassText.traits) { (controls: CardControls, _) in
-      Self.letter(controls.words)
-      controls.setNeedsLayout()
-    }
+    letter(at: 1)
   }
 
   @available(*, unavailable)
   required init?(coder: NSCoder) { nil }
 
-  static func height(for traits: UITraitCollection) -> CGFloat {
-    let metrics = UIFontMetrics(forTextStyle: .body)
-    return max(usual, metrics.scaledValue(for: usual, compatibleWith: traits))
+  static func height(at scale: CGFloat) -> CGFloat {
+    max(usual, usual * min(scale, most))
   }
 
   static func span(
-    from: CGFloat,
-    to: CGFloat
+    from before: CGFloat,
+    to after: CGFloat
   ) -> (start: Double, length: Double) {
-    guard from != to else { return (0, 0) }
-    let edge = min(max((gone - from) / (to - from), 0), 1)
-    return to > from ? (0, edge) : (edge, 1 - edge)
+    guard before != after else { return (0, 0) }
+    let edge = min(max((gone - before) / (after - before), 0), 1)
+    return after > before ? (0, edge) : (edge, 1 - edge)
   }
 
   override func layoutSubviews() {
@@ -83,8 +82,12 @@ final class CardControls: UIView {
     words.frame = CGRect(x: lead, y: 0, width: width - lead - Self.side, height: side)
   }
 
-  func show(_ title: String) {
+  func show(
+    _ title: String,
+    at scale: CGFloat
+  ) {
     words.text = title
+    letter(at: scale)
     start.accessibilityLabel = title
     setNeedsLayout()
   }
@@ -100,11 +103,11 @@ final class CardControls: UIView {
   }
 
   func fade(
-    from: CGFloat,
-    to: CGFloat
+    from before: CGFloat,
+    to after: CGFloat
   ) {
-    let seen = max(0, min(1, 1 - to / Self.gone))
-    let span = Self.span(from: from, to: to)
+    let seen = max(0, min(1, 1 - after / Self.gone))
+    let span = Self.span(from: before, to: after)
     UIView.animateKeyframes(withDuration: 0, delay: 0) { [weak self] in
       self?.keyframe(seen, over: span)
     }
@@ -122,9 +125,8 @@ final class CardControls: UIView {
     }
   }
 
-  private static func letter(_ label: UILabel) {
-    let plain = CrowbarFont.uiFont(size: size, weight: .semibold)
-    label.font = UIFontMetrics(forTextStyle: .body)
-      .scaledFont(for: plain, compatibleWith: label.traitCollection)
+  private func letter(at scale: CGFloat) {
+    let size = Self.size * min(scale, Self.most)
+    words.font = CrowbarFont.uiFont(size: size, weight: .semibold)
   }
 }

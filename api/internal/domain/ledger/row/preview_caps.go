@@ -1,5 +1,10 @@
 package row
 
+const (
+	DetailPreview  int64 = 8 << 10
+	MessagePreview int64 = 64 << 10
+)
+
 type PreviewCaps struct {
 	Detail  int64
 	Message int64

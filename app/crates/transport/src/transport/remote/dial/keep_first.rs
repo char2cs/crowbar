@@ -47,7 +47,7 @@ mod tests {
     use crate::error::Error;
     use crate::host::hosts::KnownHost;
     use crate::host::hosts::test_support::MemoryStorage;
-    use crate::transport::remote::dial::DIAL_TIMEOUT;
+    use crate::transport::remote::link::SILENCE_LIMIT;
 
     const FIRST: &str = "a.local:1";
     const OTHER: &str = "10.0.0.2:1";
@@ -77,7 +77,7 @@ mod tests {
     }
 
     async fn silent() -> Result<Dialled, Error> {
-        timeout(DIAL_TIMEOUT, pending())
+        timeout(SILENCE_LIMIT, pending())
             .await
             .map_err(|_| Error::UpgradeTimeout)
     }

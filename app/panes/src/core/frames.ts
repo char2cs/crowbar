@@ -29,6 +29,8 @@ const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v)
 const problem: Check = (v) => isRecord(v) && str(v.code) && str(v.message)
 
+const earlier: Check = (v) => isRecord(v) && num(v.steps) && str(v.since)
+
 type Spec = { check: Check; optional?: true }
 
 const SHAPES: Record<Frame['t'], Record<string, Spec>> = {
@@ -45,7 +47,12 @@ const SHAPES: Record<Frame['t'], Record<string, Spec>> = {
     scope: { check: str },
     seq: { check: num, optional: true },
   },
-  row: { scope: { check: str }, row: { check: isRecord }, from: { check: num, optional: true } },
+  row: {
+    scope: { check: str },
+    row: { check: isRecord },
+    from: { check: num, optional: true },
+    earlier: { check: earlier, optional: true },
+  },
   delta: { scope: { check: str }, delta: { check: isRecord } },
   signal: {
     scope: { check: str },

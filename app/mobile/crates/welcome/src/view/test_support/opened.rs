@@ -298,7 +298,7 @@ impl<'a> Opened<'a> {
 
     pub(crate) fn page(&mut self) -> Hsla {
         let theme = self.cx.update(|window, cx| Theme::of(window, cx));
-        theme.palette(Surface::Window).pane_chrome_bg()
+        theme.palette(Surface::Ground).pane_chrome_bg()
     }
 
     pub(crate) fn elements(&mut self) -> Vec<ReadPart> {

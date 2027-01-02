@@ -15,12 +15,9 @@ import (
 )
 
 const (
-	detailBytes      = 8 << 10
-	messageBytes     = 64 << 10
 	DefaultPageBytes = 256 << 10
 	MaxPageBytes     = 4 << 20
 	feedCapacity     = 1024
-	liveBytes        = 256 << 10
 	replayPage       = 256
 )
 
@@ -76,7 +73,7 @@ func (f *feed) Appended(
 	threadID string,
 	rows []modelledger.Row,
 ) {
-	f.pushing.Rows(threadID, previewed(rows, modelledger.PreviewCaps{Detail: liveBytes, Message: liveBytes}))
+	f.pushing.Rows(threadID, previewed(rows, previewCaps()))
 }
 
 func (f *feed) Delta(
@@ -141,6 +138,7 @@ func (f *feed) attach(
 	for _, row := range page.Rows {
 		rowFrame := subscription.RowFrame(row)
 		rowFrame.From, page.From = page.From, 0
+		rowFrame.Earlier, page.Earlier = page.Earlier, nil
 		if !emit(rowFrame) {
 			return ctx.Err()
 		}

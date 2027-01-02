@@ -10,6 +10,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/app/model/providerview"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/provider/slash"
+	folderplace "github.com/char2cs/crowbar/api/internal/domain/folder/place"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
@@ -19,6 +20,43 @@ var errEngine = errors.New("engine failed")
 type fakeEngine struct {
 	catalog agent.SlashCatalog
 	err     error
+	roots   []string
+}
+
+func (f *fakeEngine) PlaceSlashCatalog(
+	_ context.Context,
+	providerID string,
+	root string,
+) (
+	catalog agent.SlashCatalog,
+	err error,
+) {
+	f.roots = append(f.roots, providerID+" "+root)
+	return f.catalog, f.err
+}
+
+type fakePlaces struct {
+	err error
+}
+
+func (f fakePlaces) Place(
+	_ context.Context,
+	threadID string,
+) (
+	place folderplace.Place,
+	err error,
+) {
+	return folderplace.Place{Root: "/branch/" + threadID}, f.err
+}
+
+func (f fakePlaces) SpacePlace(
+	_ context.Context,
+	space string,
+) (
+	place folderplace.Place,
+	err error,
+) {
+	return folderplace.Place{Root: "/space/" + space}, f.err
 }
 
 func (f *fakeEngine) SlashCatalog(
@@ -72,7 +110,7 @@ func TestSlashCatalogMapsTheEngineCatalogToTheView(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			got, err := slash.New(&fakeEngine{catalog: tc.catalog}).SlashCatalog(t.Context(), "thread")
+			got, err := slash.New(&fakeEngine{catalog: tc.catalog}, fakePlaces{}).SlashCatalog(t.Context(), "thread")
 
 			require.NoError(t, err)
 			assert.Equal(t, tc.want, got)
@@ -83,7 +121,7 @@ func TestSlashCatalogMapsTheEngineCatalogToTheView(t *testing.T) {
 func TestSlashCatalogRefusesAMissingThread(t *testing.T) {
 	t.Parallel()
 
-	_, err := slash.New(&fakeEngine{}).SlashCatalog(t.Context(), "")
+	_, err := slash.New(&fakeEngine{}, fakePlaces{}).SlashCatalog(t.Context(), "")
 
 	assert.Equal(t, problem.InvalidArgument, problem.CodeOf(err))
 }
@@ -91,7 +129,56 @@ func TestSlashCatalogRefusesAMissingThread(t *testing.T) {
 func TestEngineErrorsAreWrapped(t *testing.T) {
 	t.Parallel()
 
-	_, err := slash.New(&fakeEngine{err: errEngine}).SlashCatalog(t.Context(), "thread")
+	_, err := slash.New(&fakeEngine{err: errEngine}, fakePlaces{}).SlashCatalog(t.Context(), "thread")
 
 	require.ErrorIs(t, err, errEngine)
+}
+
+func TestPlaceCatalogsReadTheCheckoutOfThePlace(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name string
+		read func(slash.Slash, context.Context, string, string) (providerview.SlashCatalogView, error)
+		id   string
+		want string
+	}{
+		{"a space", slash.Slash.SpaceCatalog, "s1", "claude /space/s1"},
+		{"a thread's checkout", slash.Slash.CheckoutCatalog, "t1", "claude /branch/t1"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			engine := &fakeEngine{catalog: agent.SlashCatalog{ProviderID: "claude", Completeness: "declared"}}
+
+			got, err := tc.read(slash.New(engine, fakePlaces{}), t.Context(), tc.id, "claude")
+
+			require.NoError(t, err)
+			assert.Equal(t, "declared", got.Completeness)
+			assert.Equal(t, []string{tc.want}, engine.roots)
+		})
+	}
+}
+
+func TestPlaceCatalogsRefuseWhatTheyCannotRead(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name     string
+		service  slash.Slash
+		provider string
+	}{
+		{"no provider named", slash.New(&fakeEngine{}, fakePlaces{}), ""},
+		{"an unknown place", slash.New(&fakeEngine{}, fakePlaces{err: errEngine}), "claude"},
+		{"an engine that fails", slash.New(&fakeEngine{err: errEngine}, fakePlaces{}), "claude"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			_, err := tc.service.SpaceCatalog(t.Context(), "s1", tc.provider)
+
+			require.Error(t, err)
+		})
+	}
 }

@@ -30,7 +30,7 @@ impl Look {
         space: &SpaceTheme,
     ) -> Self {
         let tinted = theme.with_tint(solved(space, conditions_of(&theme)));
-        let palette = tinted.palette(Surface::Window);
+        let palette = tinted.palette(Surface::Ground);
         let colored = tinted.palette(Surface::Chrome).foreground();
         let moss = Wordmark::moss(Appearance::Light);
         let (ink, quiet) = match space.color_count() {

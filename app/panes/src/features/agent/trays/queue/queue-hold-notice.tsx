@@ -21,7 +21,7 @@ export function QueueHoldNotice({ wsId, chatId, hold, offline }: QueueHoldNotice
   return (
     <FailureNotice
       tone="warn"
-      headline="Queued messages are waiting for you"
+      headline="Queue paused"
       hint={queueHoldWords(hold)}
       headlineTestId="agent-queue-held"
       actions={

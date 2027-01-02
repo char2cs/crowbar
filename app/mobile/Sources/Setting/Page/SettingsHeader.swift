@@ -8,16 +8,26 @@ struct SettingsHeader: View {
 
   var body: some View {
     GrowingStack(alignment: .leading, spacing: Spacing.small) {
-      heading
-      section.chooser.map { ControlView(control: $0, say: say).textCase(nil) }
+      heading.layoutPriority(1)
+      chooser
     }
     .padding(.trailing, section.hasGrips ? RowMetrics.grip : 0)
+  }
+
+  private var side: Alignment { textSize.isAccessibilitySize ? .leading : .trailing }
+
+  @ViewBuilder private var chooser: some View {
+    if let control = section.chooser {
+      ControlView(control: control, say: say)
+        .textCase(nil)
+        .frame(maxWidth: .infinity, alignment: side)
+    }
   }
 
   private var heading: some View {
     HStack(alignment: .firstTextBaseline, spacing: Spacing.small) {
       section.title.map { SheetHeading(title: $0) }
-      Spacer(minLength: 0)
+      if section.chooser == nil { Spacer(minLength: 0) }
       if !textSize.isAccessibilitySize { columns }
     }
     .accessibilityElement(children: .combine)
