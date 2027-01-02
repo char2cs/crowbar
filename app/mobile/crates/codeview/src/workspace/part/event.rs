@@ -10,6 +10,7 @@ pub enum Event {
     Turn(Page),
     Ask(Box<Request>),
     OpenLink(String),
+    OpenThread(String),
     PageCall(Box<PageCall>),
     Page(Box<HostEvent>),
     Command { pane: PaneId, command: String },

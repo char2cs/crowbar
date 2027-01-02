@@ -5,4 +5,6 @@ export interface MentionItem {
   name: string
   dir: string
   isDir: boolean
+  threadId?: string
+  group?: string
 }

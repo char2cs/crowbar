@@ -58,6 +58,20 @@ type coreLogs struct {
 	turns []chat.Turn
 	read  []string
 	err   error
+
+	mentions   map[string]string
+	mentionErr error
+}
+
+func (c *coreLogs) Mentioned(
+	_ context.Context,
+	threadID string,
+	mentionedID string,
+) (
+	bool,
+	error,
+) {
+	return c.mentions[threadID] == mentionedID, c.mentionErr
 }
 
 func (c *coreLogs) ReadChatLog(

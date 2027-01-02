@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useRef, type ReactNode } from 'react'
+import { ChatsCircleIcon } from '@phosphor-icons/react'
 import { FileExplorerIcon } from '@/features/file-explorer/components/file-explorer-icon'
 import { commandGroup } from '@/features/agent/hooks/prompt-assist/use-slash-catalog'
 import { positioned } from '@/features/agent/composer/positioned'
@@ -7,12 +8,18 @@ import { cn } from '@/lib/styling/class-names'
 
 const GROUPS = ['Commands', 'Runs in the terminal', 'Skills']
 const FILE_ICON_SIZE = 14
+const THREAD_NOTE = 'The agent can read the thread you mention.'
+const NO_THREADS = 'No other thread found on this computer.'
 const SKILL_KIND = 'skill'
 const SELECTED_ROW = '[aria-selected="true"]'
 const NEAREST = { block: 'nearest' } as const
 
+const COMMANDS = 'commands'
+
+type Variant = typeof COMMANDS | 'files' | 'threads'
+
 interface ComposerSlashPickerProps {
-  variant?: 'commands' | 'files'
+  variant?: Variant
   items: PickerItem[]
   selected: number
   query?: string
@@ -58,6 +65,22 @@ function CommandRow({ item, on, query }: { item: PickerItem; on: boolean; query:
   )
 }
 
+function ThreadRow({ item, query }: { item: PickerItem; query: string }) {
+  return (
+    <>
+      <span className="fi">
+        <ChatsCircleIcon size={FILE_ICON_SIZE} />
+      </span>
+      <span className="fn tn">{marked(item.insertText, query)}</span>
+    </>
+  )
+}
+
+function MentionRow({ item, query }: { item: PickerItem; query: string }) {
+  const Row = item.threadId ? ThreadRow : FileRow
+  return <Row item={item} query={query} />
+}
+
 function FileRow({ item, query }: { item: PickerItem; query: string }) {
   const name = item.name ?? item.insertText
   return (
@@ -72,16 +95,19 @@ function FileRow({ item, query }: { item: PickerItem; query: string }) {
   )
 }
 
-const groupOf = (item: PickerItem) => commandGroup({ kind: item.kind, terminal: item.terminal })
+const commandGroupOf = ({ kind, terminal }: PickerItem) => GROUPS[commandGroup({ kind, terminal })]
+const mentionGroupOf = ({ group }: PickerItem) => group
 
-const opensGroup = (items: PickerItem[], index: number) =>
-  index === 0 || groupOf(items[index]) !== groupOf(items[index - 1])
+function openedGroups(items: PickerItem[], variant: Variant): (string | undefined)[] {
+  const groups = items.map(variant === COMMANDS ? commandGroupOf : mentionGroupOf)
+  return groups.map((group, index) => (group === groups[index - 1] ? undefined : group))
+}
 
 interface ListProps {
   items: PickerItem[]
   selected: number
   query: string
-  files: boolean
+  variant: Variant
   onSelect: (item: PickerItem) => void
 }
 
@@ -89,38 +115,44 @@ function PickerRow({
   item,
   on,
   query,
-  files,
+  variant,
   onSelect,
 }: Omit<ListProps, 'items' | 'selected'> & { item: PickerItem; on: boolean }) {
+  const isCommand = variant === COMMANDS
   return (
     <button
       type="button"
       role="option"
       aria-selected={on}
-      className={cn('row', on && 'on', !files && 'two')}
+      className={cn('row', on && 'on', isCommand && 'two')}
       onMouseDown={(event) => event.preventDefault()}
       onClick={() => onSelect(item)}
     >
-      {files ? (
-        <FileRow item={item} query={query} />
-      ) : (
+      {isCommand ? (
         <CommandRow item={item} on={on} query={query} />
+      ) : (
+        <MentionRow item={item} query={query} />
       )}
     </button>
   )
 }
 
-function PickerList({ items, selected, query, files, onSelect }: ListProps) {
+function GroupHead({ name }: { name?: string }) {
+  return name ? <div className="gh">{name}</div> : null
+}
+
+function PickerList({ items, selected, query, variant, onSelect }: ListProps) {
+  const opened = openedGroups(items, variant)
   return (
     <div className="list">
       {items.map((item, index) => (
         <Fragment key={item.id}>
-          {!files && opensGroup(items, index) && <div className="gh">{GROUPS[groupOf(item)]}</div>}
+          <GroupHead name={opened[index]} />
           <PickerRow
             item={item}
             on={index === selected}
             query={query}
-            files={files}
+            variant={variant}
             onSelect={onSelect}
           />
         </Fragment>
@@ -129,10 +161,15 @@ function PickerList({ items, selected, query, files, onSelect }: ListProps) {
   )
 }
 
-function PickerFooter({ files, count, total }: { files: boolean; count: number; total: number }) {
-  const summary = files
-    ? `${count} ${count === 1 ? 'match' : 'matches'}`
-    : `${count} of ${total} commands`
+interface FooterProps {
+  variant: Variant
+  count: number
+  total: number
+}
+
+function PickerFooter({ variant, count, total }: FooterProps) {
+  const matches = `${count} ${count === 1 ? 'match' : 'matches'}`
+  const summary = variant === COMMANDS ? `${count} of ${total} commands` : matches
   return (
     <div className="pf">
       <span>{summary}</span>
@@ -143,9 +180,9 @@ function PickerFooter({ files, count, total }: { files: boolean; count: number; 
       </span>
       <span>
         <kbd>↵</kbd>
-        {files ? 'mention' : 'run'}
+        {variant === COMMANDS ? 'run' : 'mention'}
       </span>
-      {files ? (
+      {variant === 'files' ? (
         <span>
           <kbd>tab</kbd>open folder
         </span>
@@ -158,8 +195,23 @@ function PickerFooter({ files, count, total }: { files: boolean; count: number; 
   )
 }
 
+function filesHead(items: PickerItem[], scope?: string): string | undefined {
+  if (items.every(({ threadId }) => threadId)) return undefined
+  return scope ? `Files in ${scope}` : 'Files'
+}
+
+function NoThreads() {
+  return (
+    <div className="slash" role="status">
+      <p className="tnote">{NO_THREADS}</p>
+    </div>
+  )
+}
+
+const LABELS = { [COMMANDS]: 'Commands', files: 'Files and threads', threads: 'Threads' }
+
 export function ComposerSlashPicker({
-  variant = 'commands',
+  variant = COMMANDS,
   items,
   selected,
   query = '',
@@ -172,25 +224,26 @@ export function ComposerSlashPicker({
     listRef.current?.querySelector<HTMLElement>(SELECTED_ROW)?.scrollIntoView(NEAREST)
   }, [selected])
 
-  if (items.length === 0) return null
-  const files = variant === 'files'
+  if (items.length === 0) return variant === 'threads' ? <NoThreads /> : null
+  const mentionsThreads = items.some(({ threadId }) => threadId)
   return (
     <div
       ref={listRef}
       className="slash"
       id="agent-skill-picker"
       role="listbox"
-      aria-label={files ? 'Files' : 'Commands'}
+      aria-label={LABELS[variant]}
     >
-      {files && <div className="gh">{scope ? `Files in ${scope}` : 'Files'}</div>}
+      {mentionsThreads && <p className="tnote">{THREAD_NOTE}</p>}
+      {variant !== COMMANDS && <GroupHead name={filesHead(items, scope)} />}
       <PickerList
         items={items}
         selected={selected}
         query={query}
-        files={files}
+        variant={variant}
         onSelect={onSelect}
       />
-      <PickerFooter files={files} count={items.length} total={total ?? items.length} />
+      <PickerFooter variant={variant} count={items.length} total={total ?? items.length} />
     </div>
   )
 }

@@ -9,7 +9,7 @@ import (
 	internalcaller "github.com/char2cs/crowbar/api/internal/app/access/mcp/internal/caller"
 	corechat "github.com/char2cs/crowbar/api/internal/app/access/mcp/internal/core/chat"
 	corescope "github.com/char2cs/crowbar/api/internal/app/access/mcp/internal/core/scope"
-	"github.com/char2cs/crowbar/api/internal/app/access/mcp/internal/core/transcript"
+	"github.com/char2cs/crowbar/api/internal/domain/chat/transcript"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 

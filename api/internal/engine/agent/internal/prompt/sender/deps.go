@@ -24,6 +24,7 @@ type Deps struct {
 	Replay           func(ctx context.Context, threadID, requestID, text string) (submission submission.Submission, done bool, err error)
 	RequireIdle      func(ctx context.Context, threadID, runnerID string) error
 	RequireNoPending func(ctx context.Context, threadID string) error
+	Lead             func(ctx context.Context, sending submission.Request[*mapping.AliasDescriptor]) (string, error)
 	SendTyped        func(ctx context.Context, sending submission.Request[*mapping.AliasDescriptor]) (submission submission.Submission, handled bool, err error)
 	SendRelay        func(ctx context.Context, sending submission.Request[*mapping.AliasDescriptor]) (submission submission.Submission, handled bool, err error)
 	Resolve          func(

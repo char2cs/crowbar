@@ -4,24 +4,19 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"strings"
 
 	internalcaller "github.com/char2cs/crowbar/api/internal/app/access/mcp/internal/caller"
 	"github.com/char2cs/crowbar/api/internal/app/access/mcp/internal/core/argument"
-	"github.com/char2cs/crowbar/api/internal/app/access/mcp/internal/core/chat"
 	corescope "github.com/char2cs/crowbar/api/internal/app/access/mcp/internal/core/scope"
-	"github.com/char2cs/crowbar/api/internal/app/access/mcp/internal/core/transcript"
+	"github.com/char2cs/crowbar/api/internal/domain/chat/transcript"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 )
 
 const (
-	toolGetChatLog      = "get_chat_log"
-	noChatTurnsText     = "This chat has no turns yet."
-	maxTurnBodyChars    = 800
-	turnBodyIndent      = "  "
-	chatLogTurnsNoun    = "turns"
-	chatLogTurnTemplate = "%s: %s\n\n"
+	toolGetChatLog   = "get_chat_log"
+	noChatTurnsText  = "This chat has no turns yet."
+	chatLogTurnsNoun = "turns"
 )
 
 func (c *core) getChatLog(
@@ -36,11 +31,7 @@ func (c *core) getChatLog(
 	if err := decodeArguments(args, &in); err != nil {
 		return "", err
 	}
-	scope, err := c.scopeOf(ctx, caller)
-	if err != nil {
-		return "", fmt.Errorf("mcp: %s: %w", toolGetChatLog, err)
-	}
-	if err := refuseUnreadable(scope, in.ChatID); err != nil {
+	if err := c.requireReadable(ctx, caller, in.ChatID); err != nil {
 		return "", fmt.Errorf("mcp: %s: %w", toolGetChatLog, err)
 	}
 	turns, err := c.logs.ReadChatLog(ctx, in.ChatID)
@@ -55,7 +46,23 @@ func (c *core) getChatLog(
 	if window.Empty() {
 		return note, nil
 	}
-	return note + renderChatLog(turns[window.Start:window.End]), nil
+	return note + transcript.Render(turns[window.Start:window.End]), nil
+}
+
+func (c *core) requireReadable(
+	ctx context.Context,
+	caller internalcaller.Caller,
+	chatID string,
+) error {
+	mentioned, err := c.logs.Mentioned(ctx, caller.ThreadID, chatID)
+	if mentioned || err != nil {
+		return err
+	}
+	scope, err := c.scopeOf(ctx, caller)
+	if err != nil {
+		return err
+	}
+	return refuseUnreadable(scope, chatID)
 }
 
 func refuseUnreadable(
@@ -73,15 +80,4 @@ func refuseUnreadable(
 		return corescope.ErrOwnThread
 	}
 	return nil
-}
-
-func renderChatLog(
-	turns []chat.Turn,
-) string {
-	var b strings.Builder
-	for _, turn := range turns {
-		fmt.Fprintf(&b, chatLogTurnTemplate,
-			turn.Speaker, transcript.IndentBody(transcript.TruncateBody(turn.Body, maxTurnBodyChars), turnBodyIndent))
-	}
-	return b.String()
 }

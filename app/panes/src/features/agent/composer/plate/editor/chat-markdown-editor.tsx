@@ -10,6 +10,11 @@ import {
 } from '@/features/agent/composer/plate/chat-attachment-insert'
 import type { CaretEdges } from '@/features/agent/composer/plate/caret-edges'
 import { ChatComposerChipPlugin } from '@/features/agent/composer/plate/editor/chat-composer-chips'
+import { ThreadMentionPlugin } from '@/features/agent/composer/plate/editor/thread-mention-plugin'
+import {
+  threadRefNode,
+  type ThreadRef,
+} from '@/features/agent/composer/plate/attachments/link/thread-ref'
 import { chatComposerPlugins } from '@/features/agent/composer/plate/editor/chat-composer-plugins'
 import {
   blankParagraph,
@@ -188,6 +193,7 @@ function useChatEditor(props: ChatMarkdownEditorProps, refs: KeyRefs) {
     chatComposerStructurePlugin,
     titlePlugin,
     ChatComposerChipPlugin,
+    ThreadMentionPlugin,
     keyPlugin,
     dropGuardPlugin,
   ]
@@ -285,12 +291,17 @@ function appendMarkdown(actions: Actions, markdown: string) {
   actions.report()
 }
 
-function completeMention(actions: Actions, text: string) {
+function insertMention(editor: PlateEditor, mention: string | ThreadRef) {
+  if (typeof mention === 'string') return editor.tf.insertText(mention)
+  editor.tf.insertNodes([threadRefNode(mention), { text: ' ' }], { select: true })
+}
+
+function completeMention(actions: Actions, mention: string | ThreadRef) {
   const { editor } = actions
   const typed = mentionBefore(editor)
   if (typed === null) return
   editor.tf.delete({ distance: typed.length + 1, unit: 'character', reverse: true })
-  editor.tf.insertText(text)
+  insertMention(editor, mention)
   actions.focusAndReport()
 }
 
@@ -344,7 +355,7 @@ function buildHandle(actions: Actions): ChatMarkdownEditorHandle {
     getMarkdown: () => chatValueToMarkdown(editor.children as Value),
     setMarkdown: actions.load,
     appendMarkdown: (markdown) => appendMarkdown(actions, markdown),
-    completeMention: (text) => completeMention(actions, text),
+    completeMention: (mention) => completeMention(actions, mention),
     insertTrigger: (trigger) => insertTrigger(actions, trigger),
     startCommand: () => startCommand(actions),
     completeCommand: (text) => completeCommand(actions, text),

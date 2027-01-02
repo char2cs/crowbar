@@ -10,4 +10,12 @@ type Logs interface {
 		[]Turn,
 		error,
 	)
+	Mentioned(
+		ctx context.Context,
+		threadID string,
+		mentionedID string,
+	) (
+		bool,
+		error,
+	)
 }

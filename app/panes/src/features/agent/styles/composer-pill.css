@@ -372,3 +372,24 @@
 .agent-chat .composer-ref {
   background: var(--muted);
 }
+.agent-chat :is(.agent-prose, .field) .thread-ref {
+  border-radius: 5px;
+  padding: 0.1em 0.35em;
+  background: color-mix(in oklch, var(--primary) 11%, transparent);
+  color: var(--primary);
+  font-weight: 500;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  -webkit-touch-callout: none;
+}
+.agent-chat .thread-ref svg {
+  display: inline;
+  margin-inline-end: 0.3em;
+  vertical-align: -0.12em;
+}
+.agent-chat :is(.bubble, .queued.sent) .agent-prose .thread-ref {
+  background: color-mix(in oklch, currentColor 16%, transparent);
+  color: inherit;
+}

@@ -9,6 +9,11 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
+func TestPromptFromPerson(t *testing.T) {
+	assert.False(t, prompt.FromPerson(t.Context()), "nobody is taken for a person unasked")
+	assert.True(t, prompt.FromPerson(prompt.WithRetryOf(prompt.WithPerson(t.Context()), "req-1")))
+}
+
 func TestPromptRetryOf(t *testing.T) {
 	tests := []struct {
 		name string

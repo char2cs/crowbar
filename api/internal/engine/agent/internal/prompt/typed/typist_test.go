@@ -127,6 +127,7 @@ func (f *fakeTerminal) Write(
 }
 
 type typing struct {
+	lead      string
 	ledger    *memoryLedger
 	term      *fakeTerminal
 	screen    terminal.ScreenState
@@ -324,7 +325,7 @@ func (f *typing) send(
 ) {
 	t.Helper()
 	return f.sender().Send(t.Context(), submission.Request[*mapping.AliasDescriptor]{
-		ID: requestID, Text: text, Record: record.Record{ID: threadID}, Live: f.live,
+		ID: requestID, Text: text, Lead: f.lead, Record: record.Record{ID: threadID}, Live: f.live,
 		Target: submission.Target[*mapping.AliasDescriptor]{Descriptor: f.desc},
 	})
 }

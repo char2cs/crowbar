@@ -19,6 +19,7 @@ import (
 )
 
 type revival struct {
+	leadErr  error
 	disabled error
 	busy     error
 	resolved []string
@@ -55,6 +56,15 @@ func (r *revival) reviver() reviver.Reviver {
 			bool,
 		) {
 			return model.Runner{ID: "r1"}, true
+		},
+		Lead: func(
+			_ context.Context,
+			sending submission.Request[*mapping.AliasDescriptor],
+		) (
+			string,
+			error,
+		) {
+			return "about " + sending.Text, r.leadErr
 		},
 		Launch: func(
 			_ context.Context,
@@ -125,4 +135,14 @@ func TestReviverLaunch_CarriesTheSelectionAndTheRequestToTheCarrier(t *testing.T
 	require.Len(t, r.launched, 1)
 	assert.Equal(t, "req-1", r.launched[0].ID)
 	assert.Equal(t, "hello", r.launched[0].Text)
+	assert.Equal(t, "about hello", r.launched[0].Lead)
+}
+
+func TestReviverLaunch_AMentionThatCannotBeToldLaunchesNothing(t *testing.T) {
+	r := &revival{leadErr: submission.ErrMentionGone}
+
+	_, err := r.reviver().Launch(t.Context(), nil, record.Record{ID: "t1"}, "req-1", "hello", nil, delivery.Plan[*mapping.AliasDescriptor]{})
+
+	require.ErrorIs(t, err, submission.ErrMentionGone)
+	assert.Empty(t, r.launched)
 }

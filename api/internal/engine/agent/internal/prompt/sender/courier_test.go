@@ -31,6 +31,7 @@ type flow struct {
 	typedErr   error
 	relayed    *submission.Submission
 	idleErr    error
+	leadErr    error
 	pendingErr error
 	live       bool
 	awaited    int
@@ -101,6 +102,15 @@ func (f *flow) sender() sender.Sender {
 			error,
 		) {
 			return submission.Target[*mapping.AliasDescriptor]{Descriptor: &mapping.AliasDescriptor{ID: "claude"}}, nil
+		},
+		Lead: func(
+			_ context.Context,
+			sending submission.Request[*mapping.AliasDescriptor],
+		) (
+			string,
+			error,
+		) {
+			return "about " + sending.Target.Descriptor.ID + "/" + sending.Text, f.leadErr
 		},
 		Replay: func(
 			context.Context,
@@ -343,6 +353,17 @@ func TestSenderSend_PassesATypedFailure(t *testing.T) {
 	assert.Empty(t, f.launched)
 }
 
+func TestSenderSend_AMentionThatCannotBeToldSendsNothing(t *testing.T) {
+	f := newFlow()
+	f.typed = &submission.Submission{RunnerID: "r1"}
+	f.leadErr = submission.ErrMentionGone
+
+	_, err := send(t, f, "hello")
+
+	require.ErrorIs(t, err, submission.ErrMentionGone)
+	assert.Empty(t, f.launched)
+}
+
 func TestSenderSend_WhileWorkIsOpenIsBusy(t *testing.T) {
 	cases := []struct {
 		name string
@@ -384,6 +405,7 @@ func TestSenderSend_FallsBackToTheCarrierLaunchWithTheLiveRunner(t *testing.T) {
 	assert.Equal(t, "r2", got.RunnerID)
 	require.Len(t, f.launched, 1)
 	assert.Equal(t, "hello", f.launched[0].Text)
+	assert.Equal(t, "about claude/hello", f.launched[0].Lead)
 	assert.Equal(t, "r1", f.launched[0].Live.ID)
 	assert.Equal(t, 1, f.resolved)
 }

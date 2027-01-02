@@ -207,3 +207,16 @@ describe('useComposerDraft — restoring the stash of an unsent message', () => 
     act(() => release())
   })
 })
+
+describe('useComposerDraft — another thread', () => {
+  it('types the @ for the person and offers threads alone', () => {
+    const { result } = composing('')
+    const insertTrigger = vi.fn()
+    result.current.editorRef.current!.insertTrigger = insertTrigger
+
+    act(() => result.current.mentionThread())
+
+    expect(insertTrigger).toHaveBeenCalledExactlyOnceWith('@')
+    expect(result.current.mention.threadsOnly).toBe(true)
+  })
+})

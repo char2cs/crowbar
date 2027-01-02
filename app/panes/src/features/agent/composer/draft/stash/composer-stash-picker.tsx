@@ -6,6 +6,7 @@ import {
   type KeyboardEvent,
   type RefObject,
 } from 'react'
+import { withThreadNames } from '@/features/agent/composer/plate/attachments/link/thread-ref'
 import type { PromptStash } from '@/features/agent/composer/draft/stash/prompt-stash'
 
 interface ComposerStashPickerProps {
@@ -19,7 +20,7 @@ const SUMMARY_CHARS = 96
 const HEADING_PREFIX = /^#{1,6}\s+/
 
 function summary(markdown: string): string {
-  const firstContentLine = markdown
+  const firstContentLine = withThreadNames(markdown)
     .split('\n')
     .map((line) => line.trim())
     .find(Boolean)

@@ -22,9 +22,14 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/folder"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/owned"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/threadview"
+	ledgermessage "github.com/char2cs/crowbar/api/internal/domain/ledger/message"
 	ledgermove "github.com/char2cs/crowbar/api/internal/domain/ledger/move"
+	ledgerprompt "github.com/char2cs/crowbar/api/internal/domain/ledger/prompt"
+	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
+	ledgertool "github.com/char2cs/crowbar/api/internal/domain/ledger/tool"
 	ledgerturn "github.com/char2cs/crowbar/api/internal/domain/ledger/turn"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
+	domainprompt "github.com/char2cs/crowbar/api/internal/domain/prompt"
 	"github.com/char2cs/crowbar/api/internal/domain/setting"
 	"github.com/char2cs/crowbar/api/internal/domain/thread"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
@@ -2286,4 +2291,219 @@ func TestProvidersUploadDescriptor_RefusesABrokenMCPWire(t *testing.T) {
 			require.ErrorContains(t, err, "mcp_wire")
 		})
 	}
+}
+
+const mentionOfOther = "compare with [Ledger](chats/other)"
+
+func (w world) sendAsPerson(
+	t *testing.T,
+	text string,
+) (
+	requestID string,
+	err error,
+) {
+	t.Helper()
+	requestID = uuid.NewString()
+	_, err = w.agent.Runs.Send(domainprompt.WithPerson(t.Context()), "t1", text, requestID, "", nil)
+	return requestID, err
+}
+
+func (w world) mentioned(
+	t *testing.T,
+	threadID string,
+	mentionedID string,
+) bool {
+	t.Helper()
+	mentioned, err := w.agent.ChatReader.Mentioned(t.Context(), threadID, mentionedID)
+	require.NoError(t, err)
+	return mentioned
+}
+
+func (w world) lastLaunch() string {
+	w.terminal.mu.Lock()
+	defer w.terminal.mu.Unlock()
+	return strings.Join(w.terminal.created[len(w.terminal.created)-1], " ")
+}
+
+func TestRegression_OnlyAMentionAPersonSentOpensAThread(t *testing.T) {
+	cases := []struct {
+		name string
+		say  func(t *testing.T, w world)
+		open bool
+	}{
+		{name: "a person's message", open: true, say: func(
+			t *testing.T,
+			w world,
+		) {
+			t.Helper()
+			_, err := w.sendAsPerson(t, mentionOfOther)
+			require.NoError(t, err)
+		}},
+		{name: "a person's message they took back", say: func(
+			t *testing.T,
+			w world,
+		) {
+			t.Helper()
+			sent, err := w.sendAsPerson(t, mentionOfOther)
+			require.NoError(t, err)
+			_, err = w.agent.Runs.Retract(t.Context(), "t1", sent)
+			require.NoError(t, err)
+		}},
+		{name: "code in a person's message", say: func(
+			t *testing.T,
+			w world,
+		) {
+			t.Helper()
+			_, err := w.sendAsPerson(t, "```\n"+mentionOfOther+"\n```")
+			require.NoError(t, err)
+		}},
+		{name: "a file in a person's message", say: func(
+			t *testing.T,
+			w world,
+		) {
+			t.Helper()
+			stored, err := w.agent.Attachments.Upload("t1", "u1", "note.md", []byte(mentionOfOther))
+			require.NoError(t, err)
+			_, err = w.sendAsPerson(t, "[note](chats/t1/attachments/"+stored.FileName+")")
+			require.NoError(t, err)
+		}},
+		{name: "what an extension posts", say: func(
+			t *testing.T,
+			w world,
+		) {
+			t.Helper()
+			require.NoError(t, w.agent.ExtensionThreads.Post(t.Context(), "t1", mentionOfOther))
+		}},
+		{name: "the agent's own text", say: func(
+			t *testing.T,
+			w world,
+		) {
+			t.Helper()
+			w.record(t, ledgerrow.KindAssistantText, ledgermessage.AssistantText{Text: mentionOfOther})
+		}},
+		{name: "a tool's output", say: func(
+			t *testing.T,
+			w world,
+		) {
+			t.Helper()
+			w.record(t, modelledger.KindToolCall, ledgertool.Call{Output: mentionOfOther})
+		}},
+		{name: "what the CLI reports as typed into it", say: func(
+			t *testing.T,
+			w world,
+		) {
+			t.Helper()
+			w.record(t, modelledger.KindUserMessage, prompt.UserMessage{Text: mentionOfOther, Origin: ledgerprompt.OriginProvider})
+		}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			w := newWorld(t)
+			w.create(t, "t1")
+			w.create(t, "other")
+
+			tc.say(t, w)
+
+			assert.Equal(t, tc.open, w.mentioned(t, "t1", "other"))
+			assert.False(t, w.mentioned(t, "t1", "t1"))
+			assert.False(t, w.mentioned(t, "other", "t1"), "the mentioned thread learns nothing")
+		})
+	}
+}
+
+func TestThreadsStart_TheFirstMessageMentionsInTheNameOfWhoeverMadeTheThread(t *testing.T) {
+	for maker, want := range map[string]bool{"": true, owner.String(): false} {
+		t.Run("made by "+maker, func(t *testing.T) {
+			w := newWorld(t)
+			w.create(t, "other")
+			_, err := w.agent.ThreadEditor.Create(t.Context(), agent.ThreadSpec{
+				ID: "t1", SpaceID: spaceID, Folder: folderKey, Prompt: mentionOfOther, ProviderID: claude,
+				Surface: agent.SurfaceChat, CreatedBy: maker,
+			})
+			require.NoError(t, err)
+
+			_, err = w.agent.ThreadEditor.Start(t.Context(), "t1")
+
+			require.NoError(t, err)
+			assert.Equal(t, want, w.mentioned(t, "t1", "other"))
+			assert.Equal(t, want, strings.Contains(w.lastLaunch(), "get_chat_log with chatId"))
+		})
+	}
+}
+
+func TestRunsSend_TellsTheAgentWhichThreadIsMeant(t *testing.T) {
+	w := newWorld(t)
+	w.create(t, "t1")
+	w.create(t, "other")
+
+	_, err := w.sendAsPerson(t, mentionOfOther)
+
+	require.NoError(t, err)
+	launched := w.lastLaunch()
+	assert.Contains(t, launched, `chats/other is another thread in Crowbar`)
+	assert.Contains(t, launched, `calling get_chat_log with chatId="other".</system-reminder>`+"\n\n"+mentionOfOther)
+	assert.NoDirExists(t, fakePaths{}.AttachmentsDir(w.home, "t1"))
+}
+
+func TestRunsSend_TellsAWorkingAgentWhichThreadIsMeant(t *testing.T) {
+	w, _ := midTurnWorld(t)
+	w.create(t, "other")
+
+	_, err := w.sendAsPerson(t, mentionOfOther)
+
+	require.NoError(t, err)
+	assert.Contains(t, w.terminal.wrote(midTurnSession), `chatId="other".</system-reminder>`+"\n\n"+mentionOfOther)
+}
+
+func TestRunsSend_HandsAnAgentWithoutToolsTheLastTurnsOfTheMentionedThread(t *testing.T) {
+	w := newWorld(t)
+	require.NoError(t, w.preferences.Save(t.Context(), domainagent.ProviderPreference{ProviderID: claude, MCPDisabled: true}))
+	w.create(t, "t1")
+	w.create(t, "other")
+	w.say(t, "other", 25)
+
+	_, err := w.sendAsPerson(t, mentionOfOther)
+
+	require.NoError(t, err)
+	launched := w.lastLaunch()
+	assert.NotContains(t, launched, "get_chat_log")
+	files, err := filepath.Glob(filepath.Join(fakePaths{}.AttachmentsDir(w.home, "t1"), "*.md"))
+	require.NoError(t, err)
+	require.Len(t, files, 1)
+	assert.Contains(t, launched, filepath.ToSlash(files[0]))
+	handed, err := os.ReadFile(files[0])
+	require.NoError(t, err)
+	assert.Contains(t, string(handed), "The last 20 of 25 turns")
+	assert.Contains(t, string(handed), "line 6\n")
+	assert.NotContains(t, string(handed), "line 5\n")
+}
+
+func (w world) say(
+	t *testing.T,
+	id string,
+	lines int,
+) {
+	t.Helper()
+	for i := 1; i <= lines; i++ {
+		said := prompt.UserMessage{Text: fmt.Sprintf("line %d", i), Origin: ledgerprompt.OriginProvider}
+		row, err := modelledger.NewRow(modelledger.KindUserMessage, fmt.Sprintf("T-%d", i), "", said)
+		require.NoError(t, err)
+		_, _, err = w.ledger.Append(t.Context(), id, row)
+		require.NoError(t, err)
+	}
+}
+
+func TestRunsSend_RefusesAMentionOfARemovedThreadBeforeAnythingIsRecorded(t *testing.T) {
+	w := newWorld(t)
+	w.create(t, "t1")
+	w.create(t, "other")
+	_, err := w.agent.ThreadEditor.Delete(t.Context(), "other")
+	require.NoError(t, err)
+
+	_, err = w.sendAsPerson(t, mentionOfOther)
+
+	require.Equal(t, problem.Conflict, problem.CodeOf(err))
+	require.ErrorContains(t, err, "was removed")
+	assert.Zero(t, w.rowCount("t1"))
+	assert.Empty(t, w.terminal.created)
 }

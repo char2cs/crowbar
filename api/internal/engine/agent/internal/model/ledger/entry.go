@@ -5,6 +5,7 @@ type Entry struct {
 	RequestID string
 	Text      string
 	Dispatch  string
+	Lead      string
 	Delivery  string
 	Carrier   string
 	Admit     func(State) error

@@ -24,7 +24,7 @@ func (s *promptService) Send(
 	if err = threadargument.RequireThread(req.Thread); err != nil {
 		return promptview.SubmissionView{}, fmt.Errorf("thread: send: %w", err)
 	}
-	retryCtx := domainprompt.WithRetryOf(ctx, req.RetryOf)
+	retryCtx := domainprompt.WithRetryOf(domainprompt.WithPerson(ctx), req.RetryOf)
 	sent, err := s.prompter.Send(retryCtx, req.Thread, req.Text, req.RequestID, req.Provider, engineSelection(req.Selection))
 	if err != nil {
 		return promptview.SubmissionView{}, fmt.Errorf("thread: send %s: %w", req.Thread, err)

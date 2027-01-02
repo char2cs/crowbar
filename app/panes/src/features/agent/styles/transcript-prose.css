@@ -124,7 +124,7 @@
 .agent-chat :is(.bubble, .queued.sent) .agent-prose [class*='slate-listStyleType-']::marker {
   color: inherit;
 }
-.agent-chat :is(.bubble, .queued.sent) .agent-prose a:not(.chat-attachment-box) {
+.agent-chat :is(.bubble, .queued.sent) .agent-prose a:not(.chat-attachment-box, .thread-ref) {
   color: inherit;
   text-decoration: underline;
   text-decoration-color: currentColor;

@@ -7,4 +7,6 @@ export interface PickerItem {
   name?: string
   dir?: string
   isDir?: boolean
+  threadId?: string
+  group?: string
 }

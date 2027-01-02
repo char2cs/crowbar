@@ -36,6 +36,7 @@ function open() {
     onClose: vi.fn(),
     onInsertMarkdown: vi.fn(),
     onMentionFile: vi.fn(),
+    onMentionThread: vi.fn(),
     onStartCommand: vi.fn(),
     onRestoreStash: vi.fn(),
   }
@@ -70,6 +71,7 @@ describe('AddSheet', () => {
       ['files', 'files'],
       ['mention', 'nothing'],
       ['command', 'nothing'],
+      ['thread', 'nothing'],
       ['restore-stash', 'nothing'],
       ['draw/new', 'nothing'],
     ])
@@ -79,6 +81,7 @@ describe('AddSheet', () => {
   it.each([
     ['mention', 'onMentionFile'],
     ['command', 'onStartCommand'],
+    ['thread', 'onMentionThread'],
     ['restore-stash', 'onRestoreStash'],
   ] as const)('goes and does what %s says', async (source, action) => {
     const sheet = open()

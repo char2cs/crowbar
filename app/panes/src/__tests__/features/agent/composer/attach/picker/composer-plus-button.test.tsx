@@ -19,6 +19,7 @@ function draw(overrides: Partial<Parameters<typeof ComposerPlusButton>[0]> = {})
     onOpenAttachFile: vi.fn(),
     onFiles: vi.fn(),
     onMentionFile: vi.fn(),
+    onMentionThread: vi.fn(),
     onStartCommand: vi.fn(),
     ...overrides,
   }
@@ -38,12 +39,14 @@ describe('ComposerPlusButton for a mouse', () => {
       'Paste image',
       'Mention a file',
       'Run a command',
+      'Another thread',
     ])
   })
 
   it.each([
     ['attach files', 'onOpenAttachFile', undefined],
     ['mention a file', 'onMentionFile', undefined],
+    ['another thread', 'onMentionThread', undefined],
     ['run a command', 'onStartCommand', undefined],
   ] as const)('routes "%s" to %s', async (row, action, arg) => {
     const user = userEvent.setup()
@@ -123,6 +126,7 @@ describe('ComposerPlusButton with composer actions', () => {
       'Paste image',
       'Mention a file',
       'Run a command',
+      'Another thread',
       'New sketch',
       'Grid',
     ])
@@ -167,6 +171,7 @@ describe('ComposerPlusButton for fingers', () => {
       'Attach files',
       'Mention a file',
       'Run a command',
+      'Another thread',
     ])
   })
 

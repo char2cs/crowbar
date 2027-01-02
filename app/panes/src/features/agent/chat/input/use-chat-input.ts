@@ -1,5 +1,6 @@
 import { useState, type KeyboardEvent } from 'react'
 import { finishUnsentFiles } from '@/components/layout/draft/draft-thread'
+import { goneThreadRefusal } from '@/features/agent/chat/send/gone-thread'
 import { unsentFilesRefusal } from '@/features/agent/chat/send/unsent-files'
 import type { DraftFile } from '@/features/agent/composer/draft/persist/draft-file'
 import { OFFLINE_SEND_REASON } from '@/features/agent/composer/draft/composer-state'
@@ -56,6 +57,8 @@ function enqueueDraft(
   if (props.threadBlocked) return
   const blocked = blockOf(props)
   if (blocked) return composer.setError(blocked)
+  const gone = goneThreadRefusal(text ?? composer.read(), props.wsId)
+  if (gone) return composer.setError(gone)
   const waiting = unsentFilesRefusal(sending.unsentFiles)
   if (waiting) {
     composer.setError(waiting)
