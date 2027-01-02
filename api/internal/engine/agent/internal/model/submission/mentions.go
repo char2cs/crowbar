@@ -13,6 +13,12 @@ func FromPerson(
 	return prompt.FromPerson(ctx)
 }
 
+func WithPerson(
+	ctx context.Context,
+) context.Context {
+	return prompt.WithPerson(ctx)
+}
+
 func Mentions(
 	ctx context.Context,
 	text string,

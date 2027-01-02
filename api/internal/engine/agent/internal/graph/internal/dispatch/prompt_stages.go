@@ -119,6 +119,7 @@ func NewPromptStages(
 		API:           promptAPI{conns: conns},
 		Losses:        losses,
 		Screens:       screens,
+		AtTerminal:    func(threadID string) bool { return waiting.Wait(threadID).Waiting },
 		Dialogs:       plans,
 		Commands:      termcommand.NewCommands(live.ByThread, agents, history),
 		Attached:      promptAttached{attached: attached},
@@ -138,11 +139,7 @@ func NewPromptStages(
 	return PromptStages{
 		Prompt: sending,
 		Answer: promptanswer.NewResponder(promptanswer.Deps{
-			Desk:     desk,
-			Record:   records.Get,
-			ByThread: live.ByThread,
-			Ledger:   history,
-			Agents:   agents,
+			Desk: desk, Record: records.Get, ByThread: live.ByThread, Ledger: history, Agents: agents,
 		}),
 		TermwaitAnswer: termanswer.NewAnswerer(waiting, live.ByThread, terminal),
 		Revive:         revive.NewLauncher(live, phases, lastActive, carrier(sending)),

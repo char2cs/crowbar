@@ -16,6 +16,7 @@ import {
 import { applyReasoning, applySubagent } from '@/features/agent/stores/fold/ledger/fold-subagents'
 import { ItemMap } from '@/features/agent/stores/item/item-map'
 import { applyShell } from '@/features/agent/stores/fold/ledger/fold-shells'
+import { applyPromptQueued, applyQueue } from '@/features/agent/stores/fold/ledger/fold-queue'
 import { applyMove } from '@/features/agent/stores/fold/ledger/fold-moves'
 import { liveKey } from '@/features/agent/stores/item/transcript-items'
 import { applyAssistantText, applyPlan } from '@/features/agent/stores/fold/text-fold'
@@ -62,6 +63,8 @@ const emptyFacts: TurnFacts = {
   model: '',
   models: {},
   calls: {},
+  queue: [],
+  hold: null,
 }
 
 export function emptyFeed(): ChatFeed {
@@ -313,6 +316,8 @@ const appliers: { [K in RowKind]: Apply<K> } = {
   plan: applyPlan,
   move: applyMove,
   shell: applyShell,
+  prompt_queued: applyPromptQueued,
+  queue: applyQueue,
 }
 
 export function applyRow(feed: ChatFeed, row: LedgerRow): ChatFeed {

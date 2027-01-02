@@ -9,6 +9,8 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/ledger"
 	ledgermessage "github.com/char2cs/crowbar/api/internal/domain/ledger/message"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger/move"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger/prompt"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger/queue"
 	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger/turn"
 )
@@ -91,4 +93,50 @@ func TestState_ReplyBeforeNamesThePreviousTurnsReplyOfTheSameRunner(t *testing.T
 	st.Apply(withSeq(text(t, "T2", "m", 0, "spoke"), 9))
 	_, _, ok = st.ReplyBefore("T2")
 	assert.False(t, ok, "a turn that spoke needs no earlier reply")
+}
+
+func queuedPrompt(
+	t *testing.T,
+	requestID string,
+) ledgerrow.Row {
+	t.Helper()
+	return row(t, ledgerrow.KindPromptQueued, "", queue.Message{RequestID: requestID, Text: requestID})
+}
+
+func TestQueueReady_OnlyAQuietThreadHandsOutItsOldestMessage(t *testing.T) {
+	began := row(t, ledgerrow.KindTurnStarted, "T1", turn.Started{RequestID: "r1", RunnerID: "run-1"})
+	settled := row(t, ledgerrow.KindPromptSettled, "", prompt.Settled{RequestID: "q1", Reason: prompt.ReasonRetracted})
+	tests := []struct {
+		name string
+		rows []ledgerrow.Row
+		want string
+	}{
+		{name: "at rest", want: "q1"},
+		{name: "a turn runs", rows: []ledgerrow.Row{crowbarPrompt(t, "r1", "a", "T1"), began}},
+		{name: "the turn ended", rows: []ledgerrow.Row{crowbarPrompt(t, "r1", "a", "T1"), began, row(t, ledgerrow.KindTurnEnded, "T1", turn.Ended{Status: "done"})}, want: "q1"},
+		{name: "a prompt is on its way", rows: []ledgerrow.Row{crowbarPrompt(t, "r1", "a", "T1")}},
+		{name: "a move waits", rows: []ledgerrow.Row{row(t, ledgerrow.KindMove, "", move.Move{Phase: move.Requested, RequestID: "m1"})}},
+		{name: "the chat compacts", rows: []ledgerrow.Row{compaction(t, "")}},
+		{name: "the queue is held", rows: []ledgerrow.Row{row(t, ledgerrow.KindQueue, "", queue.Hold{Phase: queue.Held})}},
+		{name: "the oldest was sent", rows: []ledgerrow.Row{crowbarPrompt(t, "q1", "a", "T1"), row(t, ledgerrow.KindPromptSettled, "", prompt.Settled{RequestID: "q1", Consumed: true})}, want: "q2"},
+		{name: "what went before it failed", rows: []ledgerrow.Row{crowbarPrompt(t, "r1", "a", "T1"), row(t, ledgerrow.KindPromptSettled, "", prompt.Settled{RequestID: "r1", Reason: prompt.ReasonNotStarted})}},
+		{name: "what went before it was taken back", rows: []ledgerrow.Row{crowbarPrompt(t, "r1", "a", "T1"), row(t, ledgerrow.KindPromptSettled, "", prompt.Settled{RequestID: "r1", Reason: prompt.ReasonRetracted})}, want: "q1"},
+		{name: "the oldest was taken out", rows: []ledgerrow.Row{settled}, want: "q2"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			rows := append([]ledgerrow.Row{queuedPrompt(t, "q1"), queuedPrompt(t, "q2")}, tt.rows...)
+
+			next, ready := ledger.Fold("c1", sequenced(t, rows...)).QueueReady()
+
+			assert.Equal(t, tt.want != "", ready)
+			assert.Equal(t, tt.want, next.RequestID)
+		})
+	}
+}
+
+func TestQueue_KeepsAChatOpen(t *testing.T) {
+	st := ledger.Fold("c1", sequenced(t, queuedPrompt(t, "q1")))
+
+	assert.True(t, st.HasOpenWork())
 }

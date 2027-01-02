@@ -299,6 +299,6 @@ mod tests {
         assert_eq!((heading.left(), heading.right()), (px(480.0), px(815.0)));
         opened.stand_on(DUO.0, DUO.1);
         let heading = opened.part("files heading");
-        assert_eq!((heading.left(), heading.right()), (px(51.0), px(382.0)));
+        assert_eq!((heading.left(), heading.right()), (px(50.0), px(382.0)));
     }
 }

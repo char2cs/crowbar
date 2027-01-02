@@ -4,7 +4,7 @@ import { ledger, seedFeed } from '@/__tests__/__fixtures__/transcript/ledger-row
 import { chatStore } from '@/features/agent/stores/chat-store'
 import { useTranscriptFeed } from '@/features/agent/transcript/hooks/use-transcript-feed'
 
-beforeEach(() => chatStore.setState({ feeds: {}, outbox: {}, expanded: {} }))
+beforeEach(() => chatStore.setState({ feeds: {}, sending: {}, refused: {}, expanded: {} }))
 
 describe('useTranscriptFeed', () => {
   it.each([

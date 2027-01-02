@@ -5,7 +5,6 @@ import { cn } from '@/lib/styling/class-names'
 import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
 import { PencilIcon } from '@/features/agent/agent-icons'
 import { useChatStore } from '@/features/agent/stores/chat-store'
-import { SESSION_LOST_TEXT } from '@/features/agent/stores/outbox/outbox'
 import type { UserItem } from '@/features/agent/stores/item/dialogue/user-item'
 import { MarkdownMessageStatic } from '@/features/agent/transcript/plate/message/markdown-message-static'
 import { MessageBoundary } from '@/features/agent/transcript/rows/message-boundary'
@@ -18,6 +17,7 @@ const PENDING = 'pending'
 const HARNESS = 'harness'
 const MAX_INLINE_CHARS = 160
 const MAX_INLINE_LINES = 3
+const SESSION_LOST_TEXT = 'The session was lost. Start a new conversation to send this.'
 
 type Unsent = 'sending' | typeof PENDING | typeof REFUSED
 
@@ -40,14 +40,15 @@ function refusedWords(reason: string) {
 function usePromptState(chatId: string, id: string, item?: UserItem): PromptState {
   const requestId = item ? item.requestId : id.slice(2)
   const unsent = useChatStore((s) =>
-    item ? undefined : s.outbox[chatId]?.find((entry) => entry.requestId === requestId),
+    item ? undefined : s.sending[chatId]?.find((entry) => entry.requestId === requestId),
   )
   const fact = useChatStore((s) =>
     requestId && item?.origin === 'crowbar' ? s.feeds[chatId]?.facts.prompts[requestId] : undefined,
   )
-  const retried = useChatStore((s) =>
-    item ? !!s.outbox[chatId]?.some((entry) => entry.retryOf === requestId) : false,
-  )
+  const retried = useChatStore((s) => {
+    const waiting = [...(s.sending[chatId] ?? []), ...(s.feeds[chatId]?.facts.queue ?? [])]
+    return item !== undefined && waiting.some((entry) => entry.retryOf === requestId)
+  })
   if (unsent) return { text: unsent.text, state: 'sending' }
   if (fact?.state === PENDING) return { text: item?.text, state: PENDING }
   if (fact?.state === 'settled' && fact.builtin) return { text: item?.text, builtin: true }

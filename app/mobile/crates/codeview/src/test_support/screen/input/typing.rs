@@ -185,6 +185,11 @@ impl Screen<'_> {
         self.settle();
     }
 
+    pub(crate) fn let_the_keyboard_go(&mut self) {
+        self.cx.update(gpui::Window::blur);
+        self.settle();
+    }
+
     pub(crate) fn is_typing(&mut self) -> bool {
         let pane = self.shown_pane();
         self.workspace.update_in(self.cx, |workspace, window, cx| {

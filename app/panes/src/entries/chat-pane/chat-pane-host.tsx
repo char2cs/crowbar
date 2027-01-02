@@ -77,7 +77,7 @@ export function ChatPaneHost({ client }: { client: HostClient }) {
 
 function TabTitle({ chatId, client }: { chatId: string; client: Pick<PaneClient, 'setTitle'> }) {
   const named = useChatField(chatId, (c) => c?.title ?? '')
-  const sent = useChatStore((s) => s.outbox[chatId]?.find((item) => item.carried)?.text)
+  const sent = useChatStore((s) => s.sending[chatId]?.find((item) => item.carried)?.text)
   const title = named || ((sent && withThreadNames(sent).trim().split('\n', 1)[0]?.trim()) ?? '')
   useEffect(() => {
     if (title) client.setTitle(title)

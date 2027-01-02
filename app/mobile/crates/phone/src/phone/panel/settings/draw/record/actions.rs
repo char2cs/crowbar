@@ -27,7 +27,7 @@ fn button(
     let id = offer(drawing, place, action);
     let button = Button {
         enabled: action.disabled_reason().is_none(),
-        ..piece::button((id, action.name()), piece::role_of(action))
+        ..piece::button((id, piece::word_of(action)), piece::role_of(action))
     };
     Control::Button { button }
 }
@@ -67,7 +67,7 @@ fn offer(
 #[cfg(test)]
 mod tests {
     use settings::{Confirm, PageId, Record, RecordAction, RecordCommand, Records};
-    use sheet::Answer;
+    use sheet::{Answer, Control};
 
     use crate::phone::panel::settings::test_support::{Room, backend};
 
@@ -77,6 +77,20 @@ mod tests {
             .opening(PageId::of_extension("notes"))
             .action(RecordAction::text("reload", "Reload"))
             .action(RecordAction::text("remove", "Remove").confirm(confirm))
+    }
+
+    #[test]
+    fn an_icon_of_the_desktop_is_the_word_of_its_question() {
+        let confirm = Confirm::new("Revoke iPhone?", "It needs a new code.", "Revoke");
+        let revoke = RecordAction::new("revoke", "trash", "Revoke iPhone").confirm(confirm);
+        let listed = Records::Ready(vec![Record::new("iphone", "iPhone").action(revoke)]);
+        let mut room = Room::open(backend().with_records("devices", listed));
+        room.press("root:devices/open");
+        let row = room.row("devices:iphone");
+        let Some(Control::Button { button }) = row.controls.first() else {
+            panic!("a button: {row:?}");
+        };
+        assert_eq!((&*row.title, &*button.title), ("iPhone", "Revoke"));
     }
 
     #[test]

@@ -42,7 +42,8 @@ func decodeRows(
 		case ledgerrow.KindUserMessage, ledgerrow.KindTurnStarted, ledgerrow.KindPromptSettled,
 			ledgerrow.KindRunnerStarted, ledgerrow.KindRunnerExited, ledgerrow.KindTurnEnded, ledgerrow.KindTurnFailed,
 			ledgerrow.KindAssistantText, ledgerrow.KindReasoning, ledgerrow.KindToolCall, ledgerrow.KindAsk,
-			ledgerrow.KindAskResolved, ledgerrow.KindSubagent, ledgerrow.KindPlan, ledgerrow.KindMove, ledgerrow.KindShell:
+			ledgerrow.KindAskResolved, ledgerrow.KindSubagent, ledgerrow.KindPlan, ledgerrow.KindMove, ledgerrow.KindShell,
+			ledgerrow.KindPromptQueued, ledgerrow.KindQueue:
 			out = append(out, string(r.Kind))
 		}
 	}
@@ -445,7 +446,7 @@ func TestState_AnAskIsPendingUntilResolved(t *testing.T) {
 }
 
 func TestState_AnOpenCompactionEndsBeforeARowItCannotOutlive(t *testing.T) {
-	st := ledger.Fold("c1", sequenced(t, started(t, "r1"), compaction(t, marker.CompactionStarted, "pt-1")))
+	st := ledger.Fold("c1", sequenced(t, started(t, "r1"), compaction(t, "pt-1")))
 	scoped := row(t, ledgerrow.KindTurnStarted, "T2", turn.Started{ProviderTurnID: "pt-2"})
 	scoped.Scope = "agent-1"
 	cases := map[string]struct {
@@ -459,7 +460,7 @@ func TestState_AnOpenCompactionEndsBeforeARowItCannotOutlive(t *testing.T) {
 		"an unnamed turn starts": {row(t, ledgerrow.KindTurnStarted, "T2", turn.Started{}), true},
 		"its own turn starts":    {row(t, ledgerrow.KindTurnStarted, "T1", turn.Started{ProviderTurnID: "pt-1"}), false},
 		"a subagent turn starts": {scoped, false},
-		"a marker":               {compaction(t, marker.CompactionStarted, ""), false},
+		"a marker":               {compaction(t, ""), false},
 	}
 	for name, c := range cases {
 		before, err := st.CompactionEndedBefore(c.next)
@@ -469,7 +470,7 @@ func TestState_AnOpenCompactionEndsBeforeARowItCannotOutlive(t *testing.T) {
 }
 
 func TestEndCompaction_EndsOnlyAnOpenOne(t *testing.T) {
-	open := ledger.Fold("c1", sequenced(t, compaction(t, marker.CompactionStarted, "")))
+	open := ledger.Fold("c1", sequenced(t, compaction(t, "")))
 
 	rows, err := ledger.EndCompaction(open)
 	require.NoError(t, err)

@@ -6,7 +6,7 @@ import type { CachedFeed } from '@/features/agent/stores/feed/cached-feed'
 import { workAhead } from '@/features/agent/transcript/lib/layout/work-groups'
 import type { ChatFeed } from '@/features/agent/stores/prompt/chat-feed'
 
-const FEED_SCHEMA = 2
+const FEED_SCHEMA = 3
 const MAX_ITEMS = 500
 const MAX_CHATS = 100
 const STORE = 'chat-feeds'

@@ -1,13 +1,16 @@
 import { BRANCHES } from '../../computer/household.mjs'
+import { middleOf } from '../../driver/phone.mjs'
 import { id } from '../../driver/target.mjs'
 import { assert, assertEqual } from '../../../lib/wait.mjs'
 import { start } from '../../moves/connect.mjs'
 import { openCode } from '../../moves/code.mjs'
 import { everyTab, tabsOn } from '../../moves/tabs.mjs'
+import { carryOutOfTheMenu } from '../../moves/carry.mjs'
 import { openBranch } from '../../moves/walk.mjs'
 
 const [LAMP] = BRANCHES
 const FILE = 'README.md'
+const FOLDER = 'src'
 const REVIEW = 'Review'
 const TERMINALS = 5
 const NEW_FILES = 3
@@ -25,6 +28,7 @@ export default {
     assertEqual(before.length, COUNT, 'ten tabs are open')
     for (const name of [FILE, REVIEW]) assert(labelsOf(before).includes(name), `${name} is a tab`)
     await closeOneInTheMiddle(phone, before)
+    await moveAFile(phone)
   },
 }
 
@@ -37,6 +41,22 @@ async function openTen(phone) {
   await phone.see({ idStart: 'tab ', label: REVIEW, state: 'selected' })
   for (let made = 0; made < TERMINALS; made += 1) await openAnother(phone, 'terminal')
   for (let made = 0; made < NEW_FILES; made += 1) await openAnother(phone, 'new-file')
+}
+
+async function moveAFile(phone) {
+  phone.step(`hold “${FILE}” and carry it out of its menu into “${FOLDER}”`)
+  const [file, folder] = [FILE, FOLDER].map((path) => id(`file ${path}`))
+  await phone.tap(id('open-files-code'))
+  await phone.see(file)
+  await phone.hold(file)
+  const [share, remove] = [await phone.read('Share…'), await phone.read('Delete')]
+  assert(share.area.y < remove.area.y, 'deleting stands below everything else')
+  await phone.tap('Copy Path')
+  await phone.seeGone('Delete')
+  await carryOutOfTheMenu(phone, file, middleOf(await phone.read(folder)))
+  await phone.seeGone(file)
+  await phone.tap(folder)
+  await phone.see(id(`file ${FOLDER}/${FILE}`))
 }
 
 async function openAnother(phone, what) {

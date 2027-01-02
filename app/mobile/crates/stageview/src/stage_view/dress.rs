@@ -7,6 +7,19 @@ use crate::stage_view::filled::Filled;
 use stage::Page;
 
 impl StageView {
+    #[must_use]
+    pub fn worn(&self) -> (&SpaceTheme, Option<&SpaceTheme>) {
+        match &self.blend {
+            Some(([below, above], _)) => (below, Some(above)),
+            None => (&self.theme, None),
+        }
+    }
+
+    #[must_use]
+    pub fn come(&self) -> f32 {
+        self.blend.as_ref().map_or(0.0, |(_, come)| *come)
+    }
+
     pub fn wear(
         &mut self,
         theme: SpaceTheme,
@@ -214,6 +227,20 @@ mod tests {
         let blend = Some((ends.map(SpaceTheme::clone), come));
         opened.change(|view, window, cx| view.blend(blend, window, cx));
         grounds(opened).last().map_or_default(|veil| veil.a)
+    }
+
+    #[gpui::test]
+    fn it_says_which_grounds_it_wears_and_how_far_the_second_has_come(cx: &mut TestAppContext) {
+        let mut opened = open(cx, (Page::Thread, px(402.0)));
+        let (plain, strong) = (SpaceTheme::default(), colored(1, 0.25));
+        let ends = [plain.clone(), strong.clone()];
+        opened.change(|view, window, cx| view.blend(Some((ends, 0.25)), window, cx));
+        opened.change(|view, _, _| {
+            assert_eq!(view.worn(), (&plain, Some(&strong)));
+            assert!((view.come() - 0.25).abs() < f32::EPSILON);
+        });
+        opened.change(|view, window, cx| view.blend(None, window, cx));
+        opened.change(|view, _, _| assert_eq!((view.worn().1, view.come()), (None, 0.0)));
     }
 
     #[gpui::test]

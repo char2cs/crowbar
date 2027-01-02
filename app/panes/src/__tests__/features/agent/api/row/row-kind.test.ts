@@ -5,7 +5,9 @@ import ledgerKinds from '@/__tests__/__fixtures__/transcript/ledger-kinds.json'
 const rowKinds: Record<RowKind, true> = {
   user_message: true,
   turn_started: true,
+  prompt_queued: true,
   prompt_settled: true,
+  queue: true,
   turn_ended: true,
   turn_failed: true,
   session_bound: true,

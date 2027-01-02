@@ -114,26 +114,10 @@ function makePromptStashMarkdown(markdown: string): string {
   return markdown.replace(/(!?)\[([^\]]*)\]\(([^)]+)\)/g, stashedLink)
 }
 
-export function createPromptStash(
-  markdown: string,
-  options: { id?: string; now?: Date } = {},
-): PromptStash | null {
+function createPromptStash(markdown: string): PromptStash | null {
   const prepared = makePromptStashMarkdown(markdown).trim()
   if (!prepared || byteLength(prepared) > MAX_PROMPT_STASH_BYTES) return null
-  const id = options.id ?? nanoid()
-  const item = {
-    id,
-    markdown: prepared,
-    createdAt: (options.now ?? new Date()).toISOString(),
-  }
-  return isPromptStash(item) ? item : null
-}
-
-export function addPromptStash(items: PromptStash[], item: PromptStash): PromptStash[] {
-  return [item, ...items.filter((candidate) => candidate.id !== item.id)].slice(
-    0,
-    MAX_PROMPT_STASHES,
-  )
+  return { id: nanoid(), markdown: prepared, createdAt: new Date().toISOString() }
 }
 
 export function loadPromptStashes(wsId: string, chatId: string): PromptStash[] {
@@ -199,10 +183,6 @@ export function stashPrompt(
 ): boolean {
   const item = createPromptStash(markdown)
   if (!item) return false
-  return savePromptStashes(
-    registry,
-    wsId,
-    chatId,
-    addPromptStash(loadPromptStashes(wsId, chatId), item),
-  )
+  const newest = [item, ...loadPromptStashes(wsId, chatId)].slice(0, MAX_PROMPT_STASHES)
+  return savePromptStashes(registry, wsId, chatId, newest)
 }
