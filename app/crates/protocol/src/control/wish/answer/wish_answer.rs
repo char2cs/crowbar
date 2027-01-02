@@ -10,6 +10,7 @@ pub enum WishAnswer {
     PickEffort { effort: String },
     PickPermission { permission: String },
     PickPlace { place: String },
+    RetryPlaces,
     PickEntry { entry: String },
     AddFrom { source: String },
     AddFiles { files: Vec<PickedFile> },

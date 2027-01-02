@@ -51,7 +51,7 @@ impl PhoneView {
         let page = scene.page_at(at.x.into());
         let row = match page? {
             Page::Threads => self.threads.update(cx, |threads, _| threads.row_at(at)),
-            Page::Code => self.work.beside.code.read(cx).row_at(at),
+            Page::Code => self.work.beside.code.read(cx).row_at(at, cx),
             Page::Files => self.work.beside.files.read(cx).row_at(at, cx),
             Page::Thread => None,
         };

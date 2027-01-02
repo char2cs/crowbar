@@ -117,7 +117,8 @@ impl Workspace {
         cx: &App,
     ) -> Vec<Shortcut> {
         let typing = self.typing.as_ref().and_then(WeakEntity::upgrade);
-        typing.map_or_default(|page| page.read(cx).chords(cx))
+        let typed = typing.map_or_default(|page| page.read(cx).chords(cx));
+        self.find_key().into_iter().chain(typed).collect()
     }
 
     pub(crate) fn key_pressed(

@@ -15,7 +15,7 @@ struct SchemeButtons: View {
   private var buttons: some View {
     ForEach(Self.shown) { shown in
       SymbolButton(symbol: shown.icon, side: SymbolSize.large) { say(.pickScheme(scheme: shown)) }
-        .background(shown == scheme ? look.surface : .clear, in: .circle)
+        .background(shown == scheme ? look.soft : .clear, in: .circle)
         .accessibilityLabel(shown.title)
         .accessibilityAddTraits(shown == scheme ? .isSelected : [])
     }

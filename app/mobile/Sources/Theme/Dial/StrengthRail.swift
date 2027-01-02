@@ -11,6 +11,8 @@ struct StrengthRail {
 
   func offset(at share: Double) -> CGFloat { share * reach }
 
+  func middle(at share: Double) -> CGFloat { offset(at: share) + Self.thumb * Self.half }
+
   func share(at place: CGFloat) -> Double {
     (place - Self.thumb * Self.half) / reach
   }

@@ -53,6 +53,10 @@ impl Page {
         self.size.0
     }
 
+    pub(crate) fn width(&self) -> f32 {
+        self.size.1
+    }
+
     pub(crate) fn is_heading(
         &self,
         row: &RowId,

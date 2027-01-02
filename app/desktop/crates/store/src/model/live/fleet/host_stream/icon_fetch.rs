@@ -15,7 +15,7 @@ pub(crate) fn wanted(
     hub: &Hub,
     host: &str,
 ) -> Vec<IconAsk> {
-    hub.edit(|state| begin_all(state, host))
+    hub.quietly(|state| begin_all(state, host))
 }
 
 fn begin_all(
@@ -160,6 +160,13 @@ mod tests {
         assert!(wanted(&hub, "local").is_empty(), "held");
         let held = hub.read(|state| state.icons.file_for("p", URL).map(ToOwned::to_owned));
         assert_eq!(held, Some(path));
+    }
+
+    #[test]
+    fn looking_for_images_wakes_nobody() {
+        let (state, _daemon) = state();
+        let hub = Hub::new(state, Arc::new(|| panic!("nothing changed")));
+        assert!(wanted(&hub, "local").is_empty());
     }
 
     fn asks_for(version: &str) -> usize {

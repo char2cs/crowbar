@@ -1,5 +1,4 @@
 mod drawing;
-mod entry;
 mod framing;
 mod holding;
 mod listed;
@@ -14,7 +13,8 @@ use gpui::{
     ScrollHandle, Styled as _, Subscription, Window, div, px,
 };
 use ui::{
-    IconName, PartRole, ReadPart, Readable as _, Surface, TextInput, TextInputEvent, TextInputStyle,
+    Glide, IconName, PartRole, ReadPart, Readable as _, Surface, TextInput, TextInputEvent,
+    TextInputStyle,
 };
 use ui::{Theme, text_size};
 
@@ -26,8 +26,10 @@ use crate::workspace::file::offering::ROOT;
 
 const FILTER: &str = "Find a file";
 const FILES: &str = "Files";
-const TITLE: f32 = 22.0;
-const ROUTE: f32 = 12.0;
+const TITLE: (f32, f32) = (30.0, 34.0);
+const ROUTE: (f32, f32) = (11.5, 14.0);
+const BETWEEN: f32 = 2.0;
+const AROUND: (f32, f32) = (18.0, 8.0);
 const PADDING: f32 = 12.0;
 
 pub struct FilesPage {
@@ -38,6 +40,7 @@ pub struct FilesPage {
     scroll: ScrollHandle,
     frames: Frames,
     filter_end: Rc<Cell<Option<f32>>>,
+    raised: Option<Glide>,
     _heard: [Subscription; 2],
 }
 
@@ -51,7 +54,7 @@ impl FilesPage {
     ) -> Self {
         let filter = cx.new(|cx| {
             TextInput::new(FILTER, cx)
-                .on(Surface::Window)
+                .on(Surface::Ground)
                 .style(TextInputStyle::Touch)
                 .leading_icon(IconName::MagnifyingGlass)
         });
@@ -68,6 +71,7 @@ impl FilesPage {
             scroll: ScrollHandle::new(),
             frames,
             filter_end: Rc::default(),
+            raised: None,
             _heard: heard,
         }
     }
@@ -100,26 +104,29 @@ impl FilesPage {
         cx: &Context<'_, Self>,
     ) -> gpui::Div {
         let theme = Theme::of(window, cx);
-        let palette = theme.palette(Surface::Window);
+        let palette = theme.palette(Surface::Ground);
         let thread = self.workspace.read(cx).thread();
         let route = thread.map_or_default(|thread| thread.route.clone());
         div()
             .relative()
             .flex_none()
-            .px(px(PADDING))
-            .pb(px(PADDING / 2.0))
+            .px(px(AROUND.0))
+            .py(px(AROUND.1))
             .child(
                 div()
                     .font_family(theme.heading_family())
-                    .text_size(text_size::of(TITLE))
+                    .text_size(text_size::of(TITLE.0))
+                    .line_height(text_size::of(TITLE.1))
                     .text_color(palette.foreground())
                     .child(title.clone()),
             )
             .child(
                 div()
+                    .mt(px(BETWEEN))
                     .truncate()
                     .font_family(theme.mono_family())
-                    .text_size(text_size::of(ROUTE))
+                    .text_size(text_size::of(ROUTE.0))
+                    .line_height(text_size::of(ROUTE.1))
                     .text_color(palette.muted_foreground())
                     .child(route),
             )
@@ -166,9 +173,61 @@ impl Render for FilesPage {
 
 #[cfg(test)]
 mod tests {
-    use gpui::TestAppContext;
+    use gpui::{Hsla, TestAppContext, rgb};
+    use ui::{Appearance, SpaceLook, SpaceTint, Surface, Theme};
 
     use crate::test_support::screen::Screen;
+
+    const INK: u32 = 0x00f4_f3ee;
+
+    fn color_the_space(screen: &mut Screen<'_>) {
+        screen.cx.update(|window, cx| {
+            let tint = SpaceTint::of(rgb(0x0033_6699), Appearance::Dark).with_ink(rgb(INK));
+            let own = window.window_handle().window_id();
+            Theme::wear(own, SpaceLook::new(tint), cx);
+        });
+        screen.settle();
+    }
+
+    #[gpui::test]
+    fn the_words_wear_the_ink_of_a_colored_space_and_the_window_s_without_one(
+        cx: &mut TestAppContext
+    ) {
+        let mut screen = Screen::with_panel(cx);
+        screen.turn_to_files();
+        let of_the_window = screen.cx.update(|window, cx| {
+            let palette = Theme::of(window, cx).palette(Surface::Window);
+            [palette.foreground(), palette.muted_foreground()]
+        });
+        for part in ["filter", "file src", "section git.changes"] {
+            let inks = screen.inks_in(part);
+            let own = of_the_window.map(|ink| inks.contains(&ink));
+            assert!(own.contains(&true), "{part}: {inks:?}");
+        }
+        color_the_space(&mut screen);
+        for part in ["filter", "file src", "section git.changes"] {
+            let inks = screen.inks_in(part);
+            let ink = Hsla::from(rgb(INK));
+            let mut worn = inks.iter().map(|worn| worn.alpha(1.0));
+            assert!(worn.any(|worn| worn == ink), "{part}: {inks:?}");
+            let left = of_the_window.iter().any(|ink| inks.contains(ink));
+            assert!(!left, "{part}: {inks:?}");
+        }
+    }
+
+    #[gpui::test]
+    fn the_heading_has_a_line_for_its_name_and_one_for_the_route(cx: &mut TestAppContext) {
+        let mut screen = Screen::open(cx);
+        screen.turn_to_files();
+        for (scale, height) in [(1.0, 66.0), (2.0, 114.0)] {
+            screen.scale_text(scale);
+            let heading = screen.frame_of("files heading");
+            assert!(
+                (heading.height - height).abs() < 0.5,
+                "{scale}: {heading:?}"
+            );
+        }
+    }
 
     #[gpui::test]
     fn a_file_opens_a_tab_and_leads_back_to_the_code(cx: &mut TestAppContext) {

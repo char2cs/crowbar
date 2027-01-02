@@ -46,15 +46,11 @@ func (s *Source) Read(
 		}
 		snap.Frames = append(snap.Frames, frame)
 	}
-	for _, view := range snapshot.Tree.Threads {
-		frame, found, err := s.threadFrame(ctx, view)
-		if err != nil {
-			return topic.Snapshot{}, err
-		}
-		if found {
-			snap.Frames = append(snap.Frames, frame)
-		}
+	threads, err := s.threadFrames(ctx, space, snapshot.Tree.Threads)
+	if err != nil {
+		return topic.Snapshot{}, err
 	}
+	snap.Frames = append(snap.Frames, threads...)
 	snap.Cursor = topic.Cursor{folderSource: snapshot.Offsets.Folders, threadSource: snapshot.Offsets.Threads}
 	return snap, nil
 }
@@ -90,7 +86,7 @@ func (s *Source) ThreadPlaced(
 	delta topic.Delta,
 	err error,
 ) {
-	frame, _, err := s.threadFrame(ctx, view)
+	frame, err := s.threadFrame(ctx, view)
 	if err != nil {
 		return topic.Delta{}, err
 	}

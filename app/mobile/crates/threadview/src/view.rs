@@ -30,7 +30,7 @@ use crate::page::search::finder::Finder;
 use crate::view::carry::carried::Carried;
 use crate::view::carry::parting::Parting;
 use crate::view::event::Event;
-use crate::view::parts::Parts;
+use crate::view::parts::{Opened, Parts};
 use crate::view::spot::Spot;
 use crate::view::stand::Stand;
 
@@ -39,6 +39,7 @@ pub struct View {
     commands: Rc<dyn Sink>,
     extensions: Rc<dyn Extensions>,
     folders: Rc<dyn Folders>,
+    opened: Opened,
     clock: Rc<dyn Clock>,
     toasts: Entity<ToastQueue>,
     tree: Tree,
@@ -95,6 +96,7 @@ impl View {
             commands: parts.commands,
             extensions: parts.extensions,
             folders: parts.folders,
+            opened: parts.opened,
             clock: parts.clock,
             toasts: parts.toasts,
             tree: Tree::default(),

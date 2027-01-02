@@ -29,6 +29,7 @@ mod tests {
             title: "Where it runs".to_owned(),
             places: Vec::new(),
             chosen: None,
+            note: None,
         });
         let made = HostEvent::WishMade {
             pane: pane.clone(),

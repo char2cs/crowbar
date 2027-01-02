@@ -14,4 +14,11 @@ type Summaries interface {
 		ledger.Summary,
 		error,
 	)
+	Summaries(
+		ctx context.Context,
+		chatIDs []string,
+	) (
+		map[string]ledger.Summary,
+		error,
+	)
 }

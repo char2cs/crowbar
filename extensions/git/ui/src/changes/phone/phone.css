@@ -1,0 +1,257 @@
+.ph {
+  --ph-text: calc(17px * var(--app-ui-scale, 1));
+  --ph-small: calc(15px * var(--app-ui-scale, 1));
+  --ph-mono: calc(13px * var(--app-ui-scale, 1));
+  --ph-finger: 44px;
+  padding: 0 16px calc(24px + env(safe-area-inset-bottom, 0px));
+  font-size: var(--ph-text);
+  line-height: 1.3;
+}
+
+.ph-branch,
+.ph-folder,
+.ph-numbers {
+  font-family: var(--font-mono, 'Geist Mono', ui-monospace, monospace);
+}
+
+.ph-branch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  padding: 8px 0 12px;
+}
+
+.ph-branch-name {
+  flex: 1 1 0;
+  min-width: 3.5em;
+  overflow-wrap: anywhere;
+}
+
+.ph-totals {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.ph-files {
+  container-type: inline-size;
+}
+
+.ph-row {
+  display: flex;
+  border-bottom: 1px solid var(--ch-border);
+}
+
+.ph-tick {
+  display: flex;
+  flex: none;
+  align-items: center;
+  width: var(--ph-finger);
+}
+
+.ph .ck,
+.ph .ck input {
+  width: min(calc(20px * var(--app-ui-scale, 1)), 32px);
+  height: min(calc(20px * var(--app-ui-scale, 1)), 32px);
+}
+
+.ph .ck svg {
+  width: 70%;
+  height: 70%;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.ph-file {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: var(--ph-finger);
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ph-words {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ph-name,
+.ph-folder {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ph-name {
+  font-weight: 500;
+}
+
+.ph-row[data-viewed='true'] .ph-name {
+  color: var(--ch-muted);
+}
+
+.ph-folder {
+  min-height: 1.3em;
+  color: var(--ch-muted);
+  direction: rtl;
+  font-size: var(--ph-mono);
+  text-align: left;
+}
+
+.ph-numbers {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  min-height: 1.4em;
+  font-size: var(--ph-mono);
+}
+
+.ph .ch-threads {
+  min-width: 1.6em;
+  border-radius: 1em;
+  font-size: calc(12px * var(--app-ui-scale, 1));
+}
+
+@container (max-width: 15em) {
+  .ph-file {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+  }
+
+  .ph-words {
+    flex: none;
+  }
+
+  .ph-name {
+    display: -webkit-box;
+    min-height: 2.6em;
+    overflow-wrap: anywhere;
+    white-space: normal;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+}
+
+.ph-note,
+.ph-merged {
+  margin: 0;
+  padding: 12px 0;
+  color: var(--ch-muted);
+  font-size: var(--ph-text);
+}
+
+.ph-review,
+.ph-retry {
+  width: 100%;
+  min-height: 50px;
+  padding: 8px 16px;
+  border: 1px solid transparent;
+  border-radius: 25px;
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.ph-review {
+  margin: 16px 0 8px;
+  background: var(--ch-primary);
+  color: var(--primary-foreground, #ffffff);
+}
+
+.ph-retry {
+  margin-top: 12px;
+  border-color: var(--ch-border);
+  background: none;
+  color: inherit;
+}
+
+.ph-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: var(--ph-finger);
+  padding: 10px 0;
+  border: 0;
+  border-bottom: 1px solid var(--ch-border);
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ph-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px 0;
+}
+
+.ph .ch-message,
+.ph .ch-select,
+.ph .ch-button {
+  min-height: var(--ph-finger);
+  font-size: var(--ph-text);
+}
+
+.ph .ch-message {
+  max-height: 40vh;
+}
+
+.ph .ch-select,
+.ph .ch-button {
+  height: auto;
+}
+
+.ph .ch-select {
+  margin-block: 0;
+  padding-right: 2em;
+}
+
+.ph .ch-select-frame svg {
+  top: 50%;
+  width: 1em;
+  height: 1em;
+  transform: translateY(-50%);
+}
+
+.ph .ch-button {
+  padding: 8px 12px;
+}
+
+.ph .ch-note,
+.ph .ch-problem,
+.ph .ch-error-reason {
+  max-height: none;
+  font-size: var(--ph-small);
+  line-height: 1.35;
+}
+
+.ph .ch-problem {
+  padding: 8px 0;
+}
+
+.ph .ch-error {
+  margin: 12px 0 0;
+}
+
+.ph .ch-error-title {
+  font-size: var(--ph-text);
+}

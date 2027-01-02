@@ -4,6 +4,7 @@ import { ledger, seedFeed } from '@/__tests__/__fixtures__/transcript/ledger-row
 import { chatStore } from '@/features/agent/stores/chat-store'
 import type { PromptMoment } from '@/features/agent/api/prompt/prompt-moment'
 import type { OutboxItem } from '@/features/agent/stores/item/work/outbox-item'
+import { setDevice } from '@/__tests__/__fixtures__/shell/set-device'
 import { useTranscriptRows } from '@/features/agent/transcript/hooks/use-transcript-rows'
 import { provider, setProviders, writeChat } from '@/__tests__/__fixtures__/chat/agent-chat'
 
@@ -35,6 +36,21 @@ describe('useTranscriptRows', () => {
     expect(nobody.result.current.rows).toEqual([])
     expect(nobody.result.current.items).toBeUndefined()
   })
+
+  it.each([
+    { device: 'phone', isSetApart: false },
+    { device: 'computer', isSetApart: true },
+  ] as const)(
+    'sets the first message apart on a $device: $isSetApart',
+    ({ device, isSetApart }) => {
+      setDevice(device)
+      const l = ledger()
+      seedFeed('chat-1', [l.prompt('r1', 'look'), l.start('turn-1', 'r1'), l.end('turn-1')])
+      const { result } = renderHook(() => useTranscriptRows({ chatId: 'chat-1', working: false }))
+      expect(result.current.places.get(result.current.rows[0]!)?.firstTurn).toBe(isSetApart)
+      setDevice('computer')
+    },
+  )
 
   it('appends a prompt on its way that the feed does not hold yet', () => {
     const l = ledger()

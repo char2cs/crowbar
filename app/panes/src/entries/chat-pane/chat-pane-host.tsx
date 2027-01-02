@@ -17,6 +17,7 @@ import { useShellDraws } from '@/lib/shell/sheet/shell-sheets'
 import type { PaneClient } from '@/sdk/pane/pane-client'
 import { ChatPaneHeader, useThreadChips } from './chat-pane-header'
 import { chatSession } from './chat-session'
+import { placeDraft } from './draft/place-draft'
 import { WindowGrip } from '../window/window-grip'
 
 const TOGGLE_IDE = 'panes.toggleEditor'
@@ -25,6 +26,7 @@ const DISMISS_NEW_THREAD = 'newThread.dismiss'
 type HostClient = Pick<
   PaneClient,
   | 'setTitle'
+  | 'setParams'
   | 'runCommand'
   | 'slotAction'
   | 'setHeight'
@@ -61,6 +63,7 @@ export function ChatPaneHost({ client }: { client: HostClient }) {
               isActivePane={active}
               isVisible={active || isHeaderDrawn || !isDraftChatId(chatId)}
               draftSurface={surface}
+              onPlaceDraft={(folderId) => placeDraft(client, chatId, folderId)}
               onDismissDraft={() => client.runCommand(DISMISS_NEW_THREAD)}
               onDraftHeight={(height) => client.setHeight(height)}
             />

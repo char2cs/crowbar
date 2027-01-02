@@ -3,9 +3,16 @@ use sidebar::{ProjectTree, Row};
 
 use crate::look::Look;
 use crate::look::face::Face;
+use crate::look::face::seat::Seat;
 use crate::page::line::Line;
 use crate::page::tally::Tally;
-use crate::view::draw::rowset::rows::{COUNT, FINGER, GAP, SIDE, SMALL, STEP};
+
+pub(crate) const FINGER: f32 = 44.0;
+pub(crate) const SIDE: f32 = 8.0;
+pub(crate) const STEP: f32 = 18.0;
+pub(crate) const GAP: f32 = 12.0;
+pub(crate) const COUNT: f32 = 15.0;
+pub(crate) const SMALL: f32 = 14.0;
 
 pub(crate) fn height(
     line: &Line,
@@ -13,19 +20,28 @@ pub(crate) fn height(
     (width, look): (f32, &Look),
 ) -> impl Fn(f32) -> f32 {
     let row = line.row().and_then(|at| tree.rows.get(at));
-    let margins = STEP.mul_add(f32::from(line.indent()), 2.0 * SIDE) * look.scale;
-    let room = width - margins - 2.0 * GAP;
+    let room = room(line.indent(), (width, look));
     move |usual| match (line, row) {
-        (Line::Thread { .. }, Some(row)) => Face::of(row).height(look, room, usual),
+        (Line::Thread { .. }, Some(row)) => {
+            Face::of(row).height(look, Seat { room, end: 0.0 }, usual)
+        },
         (Line::Folder { tally, .. }, Some(row)) => {
-            let face = Face::tallied(row, *tally);
-            face.height(look, room - end_of((row, *tally), look), usual)
+            let end = end_of((row, *tally), look);
+            Face::tallied(row, *tally).height(look, Seat { room, end }, usual)
         },
         _ => usual,
     }
 }
 
-fn end_of(
+pub(crate) fn room(
+    indent: u8,
+    (width, look): (f32, &Look),
+) -> f32 {
+    let margins = STEP.mul_add(f32::from(indent), 2.0 * SIDE) * look.scale;
+    width - margins - 2.0 * GAP
+}
+
+pub(crate) fn end_of(
     (row, tally): (&Row, Tally),
     look: &Look,
 ) -> f32 {

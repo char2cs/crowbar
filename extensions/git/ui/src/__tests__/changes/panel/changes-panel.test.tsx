@@ -2,6 +2,7 @@ import { events, open, panel, request } from '@crowbar/pane-sdk'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { listed } from '@/__tests__/__fixtures__/listed'
+import { pointer } from '@/__tests__/__fixtures__/phone/pointer'
 import { revealParams } from '@/review/session/reveal-params'
 import { ChangesPanel } from '@/changes/panel/changes-panel'
 
@@ -178,5 +179,26 @@ describe('ChangesPanel', () => {
       workspace: 'f1',
       mark: [{ path: 'src/a.ts', signature: 'M||2|1' }],
     })
+  })
+})
+
+describe('ChangesPanel under a finger', () => {
+  it.each([
+    ['a finger', true, 'Review changes'],
+    ['a mouse', false, 'Changed — 1 file'],
+  ])('draws its look for %s', async (_name, coarse, words) => {
+    pointer(coarse)
+    serve()
+    render(<ChangesPanel compact={false} />)
+    expect(await screen.findByText(words)).toBeTruthy()
+    vi.restoreAllMocks()
+  })
+
+  it('has no repository to show under a finger either', () => {
+    pointer(true)
+    vi.mocked(panel.context).mockReturnValue({})
+    render(<ChangesPanel compact={false} />)
+    expect(screen.getByText('No repository open')).toBeTruthy()
+    vi.restoreAllMocks()
   })
 })

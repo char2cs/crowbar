@@ -1,4 +1,4 @@
-use gpui::Context;
+use gpui::{App, Context};
 use protocol::{PaneId, RequestId, Wish};
 use sheet::{Answer, Request};
 
@@ -16,17 +16,37 @@ impl PhoneView {
         wished: &Wish,
         cx: &Context<'_, Self>,
     ) {
-        let name = name((pane, id));
-        let desk = self.work.desk.read(cx);
-        let request = wish(&name, wished, |anchor| desk.frame_in(pane, anchor));
-        self.say_or_tell(request);
         let wished = Wished {
             pane: pane.clone(),
             id,
             wish: wished.clone(),
             picked: Vec::new(),
+            is_said: false,
         };
-        self.work.wishes.insert(name, wished);
+        self.work.wishes.insert(name((pane, id)), wished);
+        self.say_the_wishes_in_sight(cx);
+    }
+
+    pub(crate) fn say_the_wishes_in_sight(
+        &mut self,
+        cx: &App,
+    ) {
+        let desk = self.work.desk.read(cx);
+        let waiting = self
+            .work
+            .wishes
+            .iter_mut()
+            .filter(|(_, held)| !held.is_said);
+        let due = waiting.filter(|(_, held)| !is_sheet(&held.wish) || desk.is_in_sight(&held.pane));
+        let requests: Vec<_> = due
+            .map(|(name, held)| {
+                held.is_said = true;
+                wish(name, &held.wish, |anchor| desk.frame_in(&held.pane, anchor))
+            })
+            .collect();
+        for request in requests {
+            self.say_or_tell(request);
+        }
     }
 
     pub(crate) fn change_wish(
@@ -39,7 +59,8 @@ impl PhoneView {
             return;
         };
         held.wish = wished.clone();
-        if let Some(request) = changed_wish(&name, wished) {
+        let is_said = held.is_said;
+        if let Some(request) = changed_wish(&name, wished).filter(|_| is_said) {
             self.say_or_tell(request);
         }
     }
@@ -52,8 +73,7 @@ impl PhoneView {
         let Some(wished) = self.work.wishes.remove(&id) else {
             return;
         };
-        self.ports.voice.say(&Request::Close { id });
-        self.let_go_of_files(wished);
+        self.close_the_wish(id, wished);
     }
 
     pub(crate) fn forget_wishes(
@@ -65,9 +85,19 @@ impl PhoneView {
             .extract_if(.., |_, wished| !stays(&wished.pane))
             .collect();
         for (id, wished) in gone {
-            self.ports.voice.say(&Request::Close { id });
-            self.let_go_of_files(wished);
+            self.close_the_wish(id, wished);
         }
+    }
+
+    fn close_the_wish(
+        &self,
+        id: String,
+        wished: Wished,
+    ) {
+        if wished.is_said {
+            self.ports.voice.say(&Request::Close { id });
+        }
+        self.let_go_of_files(wished);
     }
 
     pub(crate) fn wish_of(
@@ -78,8 +108,9 @@ impl PhoneView {
         if let Some(sheet) = sheet_of(answer) {
             return wishes.contains_key(sheet).then(|| sheet.to_owned());
         }
-        let is_answered =
-            |wished: &Wished| is_sheet(&wished.wish) && wish_answer(&wished.wish, answer).is_ok();
+        let is_answered = |wished: &Wished| {
+            wished.is_said && is_sheet(&wished.wish) && wish_answer(&wished.wish, answer).is_ok()
+        };
         let mut open = wishes.iter().filter(|(_, wished)| is_answered(wished));
         open.next().map(|(name, _)| name.clone())
     }
@@ -266,5 +297,25 @@ mod tests {
         opened.web.end();
         opened.load();
         assert_eq!(sheet(&opened).1, "closed");
+    }
+
+    #[gpui::test]
+    fn a_sheet_waits_until_its_page_is_on_screen(cx: &mut TestAppContext) {
+        let mut opened = at_a_thread(cx);
+        let page = opened.web.shown().expect("the thread's page");
+        opened.page_says(r#"{"sdk":1,"kind":"command.run","command":"newThread.dismiss"}"#);
+        opened.settle();
+        opened.web.post(page, PLACES);
+        opened.settle();
+        let shows = |opened: &Opened| {
+            opened.spoken.all(|said| match said {
+                Request::Show { id, .. } => Some(id.clone()),
+                _ => None,
+            })
+        };
+        assert_eq!(shows(&opened), Vec::<String>::new(), "nobody looks at it");
+        opened.hear_outcome("chat");
+        opened.settle();
+        assert_eq!(shows(&opened).len(), 1);
     }
 }

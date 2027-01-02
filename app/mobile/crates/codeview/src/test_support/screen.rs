@@ -12,7 +12,7 @@ use std::rc::Rc;
 use editorview::FakeDocuments;
 use gpui::{AppContext as _, Entity, TestAppContext, VisualTestContext, px, size};
 use layout::Layout;
-use protocol::{PaneTypeId, Params};
+use protocol::{PaneId, PaneTypeId, Params};
 use sidebar::{ExtensionPanel, FileRow, PanelEntry};
 use stage::Page;
 use ui::{ToastPlacement, ToastQueue};
@@ -278,6 +278,14 @@ impl<'a> Screen<'a> {
             workspace.place(Page::Files, None, cx);
         });
         self.settle();
+    }
+
+    pub(crate) fn is_in_sight(
+        &mut self,
+        pane: &PaneId,
+    ) -> bool {
+        self.workspace
+            .read_with(self.cx, |workspace, _| workspace.is_in_sight(pane))
     }
 
     pub(crate) fn turn_away(
