@@ -52,6 +52,7 @@ final class RunningCard: GlassLayer {
     layer.zPosition = 0
     host.insertSubview(self, at: 0)
     isHidden = true
+    maximumContentSizeCategory = .extraExtraExtraLarge
     dim.backgroundColor = .black
     dim.alpha = 0
     dim.isUserInteractionEnabled = false
@@ -86,15 +87,6 @@ final class RunningCard: GlassLayer {
     dim.frame = page
     guard motion?.state != .active else { return }
     stand(at: rest.rawValue)
-  }
-
-  func show(_ request: NewThreadRequest) {
-    controls.show(request.title)
-    isHidden = false
-    UIView.performWithoutAnimation {
-      setNeedsLayout()
-      layoutIfNeeded()
-    }
   }
 
   func show(_ content: RunningContent) {

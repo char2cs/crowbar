@@ -47,7 +47,9 @@ struct RunningPlan: Equatable {
 
   private func parts(_ raised: CGFloat) -> [Part] {
     let spaces = content?.spaces ?? []
-    return spaces.enumerated().flatMap { index, space in
+    let isQuiet = content?.rows.isEmpty == true && content?.more != nil
+    let quiet = isQuiet ? [overflow(raised)] : []
+    return quiet + spaces.enumerated().flatMap { index, space in
       let gap = index == 0 ? 0 : Self.between * raised
       let head = Part(item: .heading(space.id), height: heading * raised, opacity: raised, gap: gap)
       return [head] + space.rows.flatMap { listed($0, raised) }
@@ -65,7 +67,11 @@ struct RunningPlan: Equatable {
       opacity: isShown ? 1 : raised
     )
     guard held.id == content?.rows.last?.id, content?.more != nil else { return [own] }
+    return [own, overflow(raised)]
+  }
+
+  private func overflow(_ raised: CGFloat) -> Part {
     let fading = max(0, 1 - raised * Self.fadesBy)
-    return [own, Part(item: .more, height: row * (1 - raised), opacity: fading)]
+    return Part(item: .more, height: row * (1 - raised), opacity: fading)
   }
 }

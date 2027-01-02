@@ -5,13 +5,14 @@ import XCTest
 
 final class RunningCardTests: XCTestCase {
   @MainActor
-  func testItStandsAtTheBottomOnceRustAsksForNewThreadAndTakesOnlyItsOwnTouches() throws {
+  func testItStandsAtTheBottomOnceRustSaysWhatRunsAndTakesOnlyItsOwnTouches() throws {
     let stage = Stage.lit()
     stage.window.isHidden = false
-    let card = RunningCard(over: stage.view, symbols: SymbolShelf(.main), say: { _ in })
+    let rust = Rust()
+    let card = RunningCard(over: stage.view, symbols: SymbolShelf(.main), say: rust.say)
     XCTAssertTrue(card.isHidden)
-    let asked: NewThreadRequest = try Contract.read("requests", "newThread")
-    card.show(asked)
+    card.show(.idle)
+    XCTAssertEqual(rust.told, [.runningStands(height: 84, raised: false)])
     XCTAssertFalse(card.isHidden)
     XCTAssertEqual(card.surface.frame, CGRect(x: 10, y: 706, width: 380, height: 84))
     XCTAssertEqual(card.controls.frame, CGRect(x: 17, y: 17, width: 346, height: 50))
@@ -27,12 +28,50 @@ final class RunningCardTests: XCTestCase {
   }
 
   @MainActor
+  func testItStandsHigherWithRowsAndClosesForAnotherComputer() throws {
+    let stage = Stage.lit()
+    stage.window.isHidden = false
+    let card = RunningCard(over: stage.view, symbols: SymbolShelf(.main), say: { _ in })
+    card.show(try Contract.read("requests", "running"))
+    XCTAssertEqual(card.surface.frame, CGRect(x: 10, y: 545, width: 380, height: 245))
+    card.settle(to: .raised)
+    card.show(.idle)
+    XCTAssertEqual(card.rest, .raised)
+    card.show(try Contract.read("requests", "running"))
+    card.show(
+      RunningContent(
+        computer: "laptop",
+        space: "home",
+        rows: [],
+        more: nil,
+        spaces: [],
+        empty: nil,
+        search: "",
+        newThread: "New thread"
+      )
+    )
+    XCTAssertEqual(card.rest, .closed)
+  }
+
+  @MainActor
+  func testAtTheLargestTextItGrowsNoFurtherThanTheGlassWordsDo() throws {
+    let stage = Stage.lit()
+    let card = RunningCard(over: stage.view, symbols: SymbolShelf(.main), say: { _ in })
+    card.show(try Contract.read("requests", "running"))
+    stage.size(.extraExtraExtraLarge)
+    let tall = card.surface.frame.height
+    XCTAssertGreaterThan(tall, 245)
+    stage.size(.accessibilityExtraExtraExtraLarge)
+    XCTAssertEqual(card.surface.frame.height, tall, accuracy: 0.5)
+    XCTAssertLessThan(tall, stage.view.bounds.height / 2)
+  }
+
+  @MainActor
   func testPulledUpItCoversThePageAndEscapeOrATapBesideItCloseIt() throws {
     let stage = Stage.lit()
     stage.window.isHidden = false
     let card = RunningCard(over: stage.view, symbols: SymbolShelf(.main), say: { _ in })
-    let asked: NewThreadRequest = try Contract.read("requests", "newThread")
-    card.show(asked)
+    card.show(.idle)
     XCTAssertFalse(card.accessibilityPerformEscape())
     card.controls.chevron.sendActions(for: .primaryActionTriggered)
     XCTAssertEqual(card.rest, .raised)
@@ -54,12 +93,11 @@ final class RunningCardTests: XCTestCase {
   func testItStaysUpWhileItIsAwayAndWearsTheLook() throws {
     let stage = Stage.lit()
     let card = RunningCard(over: stage.view, symbols: SymbolShelf(.main), say: { _ in })
-    let request: NewThreadRequest = try Contract.read("requests", "newThread")
     let look: LookRequest = try Contract.read("requests", "look")
-    card.show(request)
+    card.show(.idle)
     card.settle(to: .raised)
     card.isHidden = true
-    card.show(request)
+    card.show(.idle)
     XCTAssertEqual(card.rest, .raised)
     card.follow(look.colors)
     XCTAssertEqual(card.surface.ground.backgroundColor, look.colors.surface.ink)

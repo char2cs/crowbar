@@ -14,6 +14,7 @@ final class CardSearch: UIVisualEffectView {
     cornerConfiguration = .capsule(maximumRadius: Self.corner)
     let plain = CrowbarFont.uiFont(size: Self.words, weight: .medium)
     field.font = UIFontMetrics(forTextStyle: .body).scaledFont(for: plain)
+    field.adjustsFontForContentSizeCategory = true
     field.clearButtonMode = .always
     field.autocorrectionType = .no
     field.returnKeyType = .search

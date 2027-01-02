@@ -26,6 +26,23 @@ final class RunningPlanTests: XCTestCase {
     }
   }
 
+  func testTheQuietRowOfOtherSpacesStandsAloneWhenNothingRunsHere() {
+    let content = RunningContent(
+      computer: "studio",
+      space: "home",
+      rows: [],
+      more: "3 in Quiver and Asynx",
+      spaces: [],
+      empty: nil,
+      search: "",
+      newThread: "New thread"
+    )
+    let plan = RunningPlan(content: content, row: 52, heading: 34)
+    XCTAssertEqual(plan.closedHeight, 52)
+    XCTAssertEqual(plan.lines(at: 0).map(\.item), [.more])
+    XCTAssertEqual(plan.lines(at: 1).map(\.height), [0])
+  }
+
   func testWithNothingToShowItIsEmpty() {
     let plan = RunningPlan(content: nil, row: 52, heading: 34)
     XCTAssertEqual(plan.closedHeight, 0)

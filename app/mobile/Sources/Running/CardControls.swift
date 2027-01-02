@@ -3,7 +3,6 @@ import UIKit
 final class CardControls: UIView {
   private static let name = "new-thread"
   private static let usual: CGFloat = 50
-  private static let largest = UIContentSizeCategory.extraExtraExtraLarge
   private static let icon: CGFloat = 16
   private static let gap: CGFloat = 6
   private static let side: CGFloat = 26
@@ -52,11 +51,8 @@ final class CardControls: UIView {
   required init?(coder: NSCoder) { nil }
 
   static func height(for traits: UITraitCollection) -> CGFloat {
-    let asked = traits.preferredContentSizeCategory
-    let size = asked > largest ? largest : asked
-    let held = UITraitCollection(preferredContentSizeCategory: size)
     let metrics = UIFontMetrics(forTextStyle: .body)
-    return max(usual, metrics.scaledValue(for: usual, compatibleWith: held))
+    return max(usual, metrics.scaledValue(for: usual, compatibleWith: traits))
   }
 
   static func span(

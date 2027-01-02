@@ -3,7 +3,6 @@ import UIKit
 final class RunningList: UIScrollView {
   private static let moves: TimeInterval = 0.3
   private static let fade: CGFloat = 14
-  private static let largest = UIContentSizeCategory.extraExtraExtraLarge
 
   let nothing = UILabel()
   let edge = CAGradientLayer()
@@ -17,14 +16,11 @@ final class RunningList: UIScrollView {
   private var progress: CGFloat = 0
 
   var plan: RunningPlan {
-    let asked = traitCollection.preferredContentSizeCategory
-    let size = asked > Self.largest ? Self.largest : asked
-    let held = UITraitCollection(preferredContentSizeCategory: size)
     let metrics = UIFontMetrics(forTextStyle: .body)
     return RunningPlan(
       content: content,
-      row: metrics.scaledValue(for: RunningPlan.usualRow, compatibleWith: held),
-      heading: metrics.scaledValue(for: RunningPlan.usualHeading, compatibleWith: held)
+      row: metrics.scaledValue(for: RunningPlan.usualRow, compatibleWith: traitCollection),
+      heading: metrics.scaledValue(for: RunningPlan.usualHeading, compatibleWith: traitCollection)
     )
   }
 
@@ -42,6 +38,9 @@ final class RunningList: UIScrollView {
     addSubview(nothing)
     edge.colors = [UIColor.black.cgColor, UIColor.black.cgColor, UIColor.clear.cgColor]
     layer.mask = edge
+    registerForTraitChanges(GlassText.traits) { (list: RunningList, _) in
+      list.redraw()
+    }
   }
 
   @available(*, unavailable)
@@ -84,7 +83,7 @@ final class RunningList: UIScrollView {
 
   func follow(_ next: Palette) {
     colors = next
-    content.map(draw)
+    redraw()
   }
 
   func lay(at value: CGFloat) {
@@ -101,8 +100,13 @@ final class RunningList: UIScrollView {
     let end = lines.last.map { $0.top + $0.height } ?? 0
     contentSize = CGSize(width: bounds.width, height: end)
     nothing.frame = CGRect(x: 0, y: 0, width: bounds.width, height: plan.row)
-    nothing.alpha = lines.isEmpty ? min(max(value, 0), 1) : 0
+    nothing.alpha = content?.spaces.isEmpty == false ? 0 : min(max(value, 0), 1)
     setNeedsLayout()
+  }
+
+  private func redraw() {
+    content.map(draw)
+    lay(at: progress)
   }
 
   private func draw(_ content: RunningContent) {

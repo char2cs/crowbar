@@ -73,12 +73,11 @@ final class CardControlsTests: XCTestCase {
   }
 
   @MainActor
-  func testItsHeightFollowsTheTextAsFarAsTheGlassWordsDo() {
-    let heights = [UIContentSizeCategory.small, .large, .extraExtraExtraLarge, .accessibilityLarge]
+  func testItsHeightFollowsTheText() {
+    let heights = [UIContentSizeCategory.small, .large, .extraExtraExtraLarge]
       .map { CardControls.height(for: UITraitCollection(preferredContentSizeCategory: $0)) }
     XCTAssertEqual(heights[0], 50)
     XCTAssertEqual(heights[1], 50)
     XCTAssertGreaterThan(heights[2], 50)
-    XCTAssertEqual(heights[3], heights[2])
   }
 }
