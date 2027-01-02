@@ -1,49 +1,36 @@
-use gpui::FontWeight;
-use slotview::Badges;
-
 use crate::look::Look;
-use crate::look::face::{DETAIL, DETAIL_LINE, Face, GLYPH, MONO_DETAIL, NAME_LINE, SPINNER};
+use crate::look::face::fit::Fit;
+use crate::look::face::seat::Seat;
+use crate::look::face::{DETAIL, DETAIL_LINE, Face, NAME_LINE};
 
-const SHELL_GAP: f32 = 12.0;
 const MOST_LINES: f32 = 2.0;
 
 impl Face<'_> {
     pub(crate) fn height(
         &self,
         look: &Look,
-        room: f32,
+        seat: Seat,
         usual: f32,
     ) -> f32 {
         if !look.is_huge() {
             return usual;
         }
-        let room = room - self.beside_the_words(look);
-        let name = gpui::Font {
-            weight: FontWeight::MEDIUM,
-            ..gpui::font(self.family(look).0)
-        };
+        let fit = self.fit(look, seat);
         let label = self.row.shown_label();
-        let names = look.lines_of(label, name, (self.family(look).1, room));
-        let details = self.detail_lines(look, room);
-        let words = names
-            .min(MOST_LINES)
-            .mul_add(NAME_LINE, details * DETAIL_LINE);
+        let size = self.family(look).1 * fit.share;
+        let names = look.lines_of(label, self.name_font(look), (size, fit.name));
+        let below = self.below(look, &fit);
+        let words = names.min(MOST_LINES).mul_add(NAME_LINE * fit.share, below);
         usual.max(words + usual - NAME_LINE - DETAIL_LINE)
     }
 
-    fn beside_the_words(
+    pub(super) fn below(
         &self,
         look: &Look,
+        fit: &Fit,
     ) -> f32 {
-        let pictured = |size: f32| f32::from(look.picture(size)) + SHELL_GAP;
-        let glyph = self.glyph(look).map(|_| pictured(GLYPH));
-        let spinner = self.is_busy().then(|| pictured(SPINNER));
-        let mono = gpui::font(look.mono);
-        let badges = Badges::new(&self.row.badges);
-        let texts = badges.trailing().filter_map(|badge| badge.text.clone());
-        let wide = |text: String| look.width(&text, mono.clone(), MONO_DETAIL) + SHELL_GAP;
-        let badged: f32 = texts.map(wide).sum();
-        glyph.unwrap_or_default() + spinner.unwrap_or_default() + badged
+        let text = self.detail_lines(look, fit.detail) * DETAIL_LINE;
+        fit.below(text, look.scale)
     }
 
     fn detail_lines(
@@ -81,6 +68,10 @@ mod tests {
         let short = thread("a", 0, "Sync");
         let mut long = thread("b", 0, "Open the gate of the old lighthouse by the harbour");
         long.attention = Attention::Needed;
+        let seat = Seat {
+            room: 300.0,
+            end: 0.0,
+        };
         for (row, scale, is_higher) in [
             (&short, 3.0, false),
             (&long, 1.0, false),
@@ -90,7 +81,7 @@ mod tests {
             let now = Instant::now();
             let turns = Turns::new(Rotation::new(now), now, Motion::default());
             let look = cx.update(|window, cx| Look::of(window, cx, turns));
-            let high = Face::of(row).height(&look, 300.0, USUAL);
+            let high = Face::of(row).height(&look, seat, USUAL);
             assert_eq!(high > USUAL, is_higher, "{scale}: {high}");
         }
     }

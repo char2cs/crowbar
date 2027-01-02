@@ -12,7 +12,8 @@ use crate::view::carry::parting::Parting;
 use crate::view::carry::room::Room;
 use crate::view::carry::slot::Slot;
 use crate::view::carry::spread::{Spread, held};
-use crate::view::draw::rowset::rows::{BAR, SIDE, STEP};
+use crate::view::draw::rowset::rows::BAR;
+use crate::view::draw::rowset::tall::{SIDE, STEP};
 use crate::view::spot::Spot;
 
 const INTO_A_ROW: f32 = 0.5;

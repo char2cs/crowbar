@@ -16,6 +16,8 @@ use crate::view::draw::rowset::tell;
 const FINGER: f32 = 44.0;
 const GONE: f32 = 0.6;
 const BAR: f32 = 2.0;
+const BAR_SIDE: f32 = 12.0;
+const BAR_CORNER: f32 = 1.0;
 pub(crate) const KEEP: &str = "keep";
 
 pub(crate) struct Leaving<'a> {
@@ -41,13 +43,18 @@ impl Leaving<'_> {
             .text_size(Look::size(NAME))
             .line_height(look.points(NAME_LINE))
             .child(row.shown_label().to_owned());
+        let drained = div()
+            .h_full()
+            .w(gpui::relative(left))
+            .rounded(px(BAR_CORNER))
+            .bg(look.palette.destructive());
         let bar = div()
             .absolute()
-            .left_0()
-            .bottom_0()
+            .left(px(BAR_SIDE))
+            .right(px(BAR_SIDE))
+            .bottom(px(BAR))
             .h(px(BAR))
-            .w(gpui::relative(left))
-            .bg(look.palette.destructive());
+            .child(drained);
         [
             name.into_any_element(),
             self.keep(row),
@@ -83,6 +90,7 @@ impl Leaving<'_> {
 mod tests {
     use gpui::TestAppContext;
     use sidebar::{RemovalTray, RowId};
+    use ui::{Surface, Theme};
 
     use crate::test_support::screen::Screen;
 
@@ -98,5 +106,34 @@ mod tests {
         assert!(!screen.ids("row").contains(&"home locks".to_owned()));
         screen.press("keep locks");
         assert_eq!(screen.element("row home locks").label, "Lock files");
+    }
+
+    #[gpui::test]
+    fn the_bar_of_a_removed_row_keeps_to_the_inside_of_it(cx: &mut TestAppContext) {
+        let mut screen = Screen::at_home(cx);
+        let row = RowId::from("locks");
+        let frame = screen.element("row home locks").frame;
+        screen
+            .view
+            .update(screen.cx, |view, cx| view.request_removal(&row, cx));
+        screen.draw();
+        let scale = screen.cx.update(|window, _| window.scale_factor());
+        let red = |window: &mut gpui::Window, cx: &mut gpui::App| {
+            Theme::of(window, cx).palette(Surface::Window).destructive()
+        };
+        let red = screen.cx.update(red);
+        let quads = screen.cx.update(|window, _| window.painted_quads());
+        let bars = quads
+            .into_iter()
+            .filter(|quad| quad.background == red.into());
+        let sides = bars.map(|quad| {
+            let bar = quad.bounds;
+            [bar.left(), bar.right(), bar.top(), bar.bottom()].map(|at| at.as_f32() / scale)
+        });
+        let mut bars: Vec<_> = sides.collect();
+        bars.dedup();
+        let (left, right) = (f32::from(frame.left()), f32::from(frame.right()));
+        let end = f32::from(frame.bottom());
+        assert_eq!(bars, [[left + 12.0, right - 12.0, end - 4.0, end - 2.0]]);
     }
 }

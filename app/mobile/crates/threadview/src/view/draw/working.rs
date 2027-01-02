@@ -1,5 +1,8 @@
+mod head;
+mod wave;
+
 use gpui::{
-    AnyElement, Context, Div, FontWeight, InteractiveElement, IntoElement, ParentElement, Pixels,
+    AnyElement, Context, Div, InteractiveElement, IntoElement, ParentElement, Pixels,
     StatefulInteractiveElement, Styled, div, px,
 };
 use sidebar::{ProjectId, RemovalTray, Row};
@@ -7,17 +10,15 @@ use ui::Motion;
 
 use crate::look::Look;
 use crate::look::face::Face;
+use crate::look::face::seat::Seat;
 use crate::look::sight::Sight;
 use crate::look::thing::Thing;
 use crate::page::roster::Roster;
 use crate::view::View;
 use crate::view::draw::rowset::leaving::Leaving;
-use crate::view::draw::{HEADER, grown, heading};
+use crate::view::draw::working::head::{HEAD, WORKING};
+use crate::view::draw::{HEADER, grown};
 
-const HEAD: f32 = 36.0;
-const LABEL: f32 = 13.0;
-const LABEL_LINE: f32 = 20.0;
-const SIDE: f32 = 16.0;
 const EDGE: f32 = 8.0;
 const GAP: f32 = 12.0;
 const ROW: f32 = 50.0;
@@ -25,8 +26,6 @@ const PITCH: f32 = 52.0;
 const LOT: f32 = 236.0;
 const LOT_SHARE: f32 = 0.4;
 const CORNER: f32 = 15.0;
-const RULE: f32 = 0.14;
-const WORKING: &str = "Working";
 const KEEP: &str = "keep working";
 
 impl View {
@@ -128,8 +127,15 @@ impl View {
         row: &Row,
         look: &Look,
     ) -> f32 {
+        Face::of(row).height(look, self.seat(look), PITCH)
+    }
+
+    fn seat(
+        &self,
+        look: &Look,
+    ) -> Seat {
         let room = self.width() - 2.0 * EDGE * look.scale - 2.0 * GAP;
-        Face::of(row).height(look, room, PITCH)
+        Seat { room, end: 0.0 }
     }
 
     fn roster(
@@ -139,33 +145,6 @@ impl View {
         let tree = self.shelf.tree(space);
         let resting = || Roster::resting(&tree.rows);
         self.rosters.entry(space.clone()).or_insert_with(resting)
-    }
-
-    fn working_head(
-        &self,
-        share: f32,
-        look: &Look,
-    ) -> AnyElement {
-        let label = div()
-            .text_size(Look::size(LABEL))
-            .line_height(look.points(LABEL_LINE))
-            .font_weight(FontWeight::MEDIUM)
-            .text_color(look.quiet())
-            .child(WORKING);
-        let rule = div().flex_1().h(px(1.0)).bg(look.ink().opacity(RULE));
-        let head = div()
-            .relative()
-            .h(look.points(HEAD * share))
-            .opacity(share)
-            .overflow_hidden()
-            .mx(look.points(SIDE))
-            .gap(look.points(GAP))
-            .flex()
-            .items_center()
-            .child(label)
-            .child(rule);
-        let sight = heading(WORKING, "working".to_owned());
-        self.sights.note(head, sight).into_any_element()
     }
 
     fn leaving(
@@ -212,7 +191,7 @@ impl View {
         }
         let shell = shell
             .on_click(cx.listener(move |view, _, _, cx| view.press_row((&space, &id, 0), cx)))
-            .children(face.parts(look));
+            .children(face.parts(look, self.seat(look), None));
         let sight = Sight::button(row.shown_label(), thing).valued(face.words());
         self.sights.note(shell, sight).into_any_element()
     }

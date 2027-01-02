@@ -9,13 +9,14 @@ use ui::IconName;
 use crate::look::Look;
 use crate::page::Page;
 use crate::page::line::Line;
-use crate::page::outline::{NO_THREADS, Outline};
+use crate::page::outline::Outline;
 use crate::page::place::Place;
 use crate::view::View;
 use crate::view::draw::rowset::plain::note_height;
 use crate::view::draw::rowset::tall;
 use crate::view::spot::Spot;
 
+const NO_THREADS: &str = "No threads yet.";
 const NEW_SPACE: (&str, IconName) = ("New space", IconName::Plus);
 const NO_SPACES: &str = "A space holds repositories and threads.";
 const EMPTY_SPACE: &str = "Start a thread or add a repository.";
@@ -81,7 +82,11 @@ impl View {
         if title.is_none() && tree.sync == ScopeSync::Pending {
             return vec![Line::Loading; LOADING];
         }
-        let empty = rows.is_empty().then(|| Line::Note(NO_THREADS.to_owned()));
+        let is_heading = |line: &Line| matches!(line, Line::Heading { .. });
+        let empty = rows
+            .iter()
+            .all(is_heading)
+            .then(|| Line::Note(NO_THREADS.to_owned()));
         title.into_iter().chain(rows).chain(empty).collect()
     }
 
@@ -141,7 +146,7 @@ mod tests {
     use gpui::TestAppContext;
 
     use super::*;
-    use crate::test_support::rows::home;
+    use crate::test_support::rows::{branch, home, repository, thread};
     use crate::test_support::screen::Screen;
 
     #[gpui::test]
@@ -157,6 +162,31 @@ mod tests {
             screen.refresh();
             assert_eq!(screen.notes(), wanted, "{sync:?}");
             assert_eq!(screen.ids("row").is_empty(), rows.is_empty());
+        }
+    }
+
+    #[gpui::test]
+    fn only_a_page_with_nothing_but_branches_says_there_are_no_threads(cx: &mut TestAppContext) {
+        let empty = vec![
+            repository("crowbar", "crowbar"),
+            branch("main", "main"),
+            branch("returns", "feature/returns"),
+        ];
+        let beneath = thread("refunds", 2, "Partial refunds");
+        let beside = thread("refunds", 1, "Partial refunds");
+        let held = |row| empty.iter().cloned().chain([row]).collect();
+        let cases: [(Vec<Row>, &[&str]); 3] = [
+            (empty.clone(), &[NO_THREADS]),
+            (held(beneath), &[]),
+            (held(beside), &[]),
+        ];
+        let mut screen = Screen::at_home(cx);
+        screen.press("row home crowbar");
+        screen.stand_at(1);
+        for (rows, wanted) in cases {
+            screen.shell.put("home", &rows);
+            screen.refresh();
+            assert_eq!(screen.notes(), wanted, "{rows:?}");
         }
     }
 }

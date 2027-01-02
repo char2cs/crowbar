@@ -1,5 +1,5 @@
 use std::cell::RefCell;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use sidebar::{
     ActiveSpace, Command, CurrentChat, Error, Focus, Host, HostChoice, HostId, HostKind,
@@ -23,6 +23,7 @@ pub(crate) struct Shell {
     pub(crate) sent: RefCell<Vec<Command>>,
     pub(crate) opens: RefCell<RowOpening>,
     pub(crate) gone: RefCell<Option<String>>,
+    pub(crate) opened: RefCell<HashSet<RowId>>,
 }
 
 impl Shell {
@@ -58,6 +59,7 @@ impl Shell {
             sent: RefCell::default(),
             opens: RefCell::new(RowOpening::Call),
             gone: RefCell::default(),
+            opened: RefCell::default(),
         }
     }
 

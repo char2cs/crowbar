@@ -7,11 +7,14 @@ mod tabs;
 mod wish;
 
 use std::collections::BTreeMap;
+use std::rc::Rc;
 
 use codeview::{Parts, Workspace};
 use gpui::{App, AppContext as _, Entity, Window};
+use sidebar::RowId;
 use stage::Page;
 use store::DraftThread;
+use threadview::Opened;
 
 use crate::phone::route::keeping::keeper::Keeper;
 use crate::phone::route::keeping::tabs::kept_tabs;
@@ -49,6 +52,14 @@ impl Work {
         }
     }
 
+    pub(crate) fn opened(&self) -> Opened {
+        let desk = self.desk.clone();
+        Rc::new(move |cx| {
+            let rows = desk.read(cx).rows().into_iter();
+            rows.map(|(_, row)| RowId::from(row)).collect()
+        })
+    }
+
     pub(crate) fn is_loading(
         &self,
         cx: &App,
@@ -61,6 +72,8 @@ impl Work {
 #[cfg(test)]
 mod tests {
     use gpui::{TestAppContext, VisualTestContext, px};
+
+    use sidebar::RowId;
 
     use crate::phone::route::Route;
     use crate::phone::shown::test_support::opened::open;
@@ -78,5 +91,17 @@ mod tests {
         assert!(is_loading(&mut opened.window));
         opened.load();
         assert!(!is_loading(&mut opened.window));
+    }
+
+    #[gpui::test]
+    fn a_thread_with_tabs_is_an_open_one(cx: &mut TestAppContext) {
+        let mut opened = open(cx, (Route::default(), px(402.0)));
+        let view = opened.ear.view.clone();
+        let rows =
+            |cx: &mut VisualTestContext| view.read_with(cx, |view, cx| (view.work.opened())(cx));
+        assert!(rows(&mut opened.window).is_empty());
+        opened.hear_outcome("chat");
+        opened.settle();
+        assert_eq!(rows(&mut opened.window), [RowId::from("chat")].into());
     }
 }
