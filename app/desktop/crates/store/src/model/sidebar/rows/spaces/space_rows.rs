@@ -300,22 +300,23 @@ mod tests {
         }
     }
 
+    fn to_the_branch(following: &[&str]) -> Value {
+        let mut to = json!({"folderId": "wt", "parentThreadId": "owner", "order": 2_147_483_647});
+        if !following.is_empty() {
+            to["following"] = json!(following);
+        }
+        to
+    }
+
     fn told_as_dropped([first, second, third]: [&str; 3]) -> Vec<Frame> {
-        let told = |thread: &str, following: Value| {
-            let mut to =
-                json!({"folderId": "wt", "parentThreadId": "owner", "order": 2_147_483_647});
-            if following != json!([]) {
-                to["following"] = following;
-            }
-            waiting(thread, &to)
-        };
+        let told = |thread: &str, following: &[&str]| waiting(thread, &to_the_branch(following));
         vec![
-            told(first, json!([])),
-            told(first, json!([second])),
-            told(second, json!([])),
-            told(first, json!([second, third])),
-            told(third, json!([])),
-            told(second, json!([third])),
+            told(first, &[]),
+            told(first, &[second]),
+            told(second, &[]),
+            told(first, &[second, third]),
+            told(third, &[]),
+            told(second, &[third]),
         ]
     }
 
