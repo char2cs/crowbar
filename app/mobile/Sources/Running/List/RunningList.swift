@@ -18,6 +18,10 @@ final class RunningList: UIScrollView {
 
   var text: RunningText { content?.text ?? .usual }
 
+  var head: CGFloat {
+    content?.heading == nil ? 0 : CardLabel.height(at: CGFloat(text.scale))
+  }
+
   init(
     symbols: SymbolShelf,
     say: @escaping Message.Say

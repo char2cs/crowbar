@@ -1,6 +1,7 @@
 struct RunningContent: Decodable, Equatable {
   let computer: String
   let space: String
+  let heading: String?
   let rows: [RunningRow]
   let more: String?
   let spaces: [RunningSpace]

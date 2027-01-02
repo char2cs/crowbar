@@ -5,8 +5,9 @@ use crate::look::face::fit::seat::Seat;
 const MOST: usize = 3;
 const ROW: f32 = 52.0;
 const EDGE: f32 = 10.0;
-const ABOVE: f32 = 14.0;
-const BELOW: f32 = 25.0;
+const ABOVE: f32 = 10.0;
+const HEADING: f32 = 28.0;
+const BELOW: f32 = 28.0;
 const CONTROL: f32 = 50.0;
 const CONTROL_MOST: f32 = 23.0 / 17.0;
 const SIDE: f32 = 20.0;
@@ -37,7 +38,8 @@ impl Closed {
         look: &Look,
     ) -> (f32, f32) {
         let control = CONTROL * look.scale.min(CONTROL_MOST);
-        let taken = EDGE + ABOVE + BELOW + control;
+        let heading = f32::from(look.points(HEADING));
+        let taken = EDGE + ABOVE + heading + BELOW + control;
         let more = f32::from(look.points(ROW));
         (self.height * OF_THE_PAGE - taken, more)
     }
@@ -58,7 +60,29 @@ fn fitting(
 
 #[cfg(test)]
 mod tests {
+    use std::time::Instant;
+
+    use gpui::TestAppContext;
+    use ui::{Motion, Rotation};
+
     use super::*;
+    use crate::look::turns::Turns;
+
+    #[gpui::test]
+    fn the_word_the_controls_and_the_edges_take_their_part_of_half_the_page(
+        cx: &mut TestAppContext
+    ) {
+        cx.update(|cx| ui::init(cx).expect("ui installs"));
+        let cx = cx.add_empty_window();
+        let now = Instant::now();
+        let turns = Turns::new(Rotation::new(now), now, Motion::default());
+        let look = cx.update(|window, cx| Look::of(window, cx, turns));
+        let closed = Closed {
+            width: 402.0,
+            height: 874.0,
+        };
+        assert_eq!(closed.room(&look), (874.0 * 0.5 - 126.0, 52.0));
+    }
 
     #[test]
     fn as_many_rows_as_fit_with_the_row_that_counts_the_rest_and_never_none() {

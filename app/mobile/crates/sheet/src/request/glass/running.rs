@@ -21,5 +21,6 @@ pub struct Running {
     pub empty: Option<String>,
     pub search: String,
     pub new_thread: String,
+    pub heading: Option<String>,
     pub text: RunningText,
 }

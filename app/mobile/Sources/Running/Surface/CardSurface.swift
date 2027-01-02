@@ -6,15 +6,18 @@ final class CardSurface: UIView {
   private static let lit: CGFloat = 0.18
   private static let half: CGFloat = 0.5
 
-  let shadow = UIImageView(image: CardShadow.picture())
+  let shadow = UIImageView()
   let glass = UIVisualEffectView(effect: UIGlassEffect())
   let bed = UIView()
   let edge = UIView()
   let ground = CardGround(frame: .zero)
+  var corner = CardShape.corner {
+    didSet { setNeedsLayout() }
+  }
+  private var rounded: CGFloat?
 
   override init(frame: CGRect) {
     super.init(frame: frame)
-    glass.cornerConfiguration = .capsule(maximumRadius: CardShape.corner)
     ground.backgroundColor = .systemGroupedBackground
     ground.alpha = Self.thinnest
     accessibilityContainerType = .semanticGroup
@@ -22,7 +25,6 @@ final class CardSurface: UIView {
     accessibilityIdentifier = "running"
     addSubview(shadow)
     addSubview(glass)
-    bed.cornerConfiguration = .capsule(maximumRadius: CardShape.corner - Self.rim)
     bed.clipsToBounds = true
     bed.isUserInteractionEnabled = false
     bed.addSubview(ground)
@@ -52,9 +54,19 @@ final class CardSurface: UIView {
     bed.frame = room
     bed.bounds.origin = room.origin
     edge.frame = bounds
-    edge.layer.cornerRadius = min(CardShape.corner, bounds.height * Self.half)
+    cut(to: min(corner, bounds.height * Self.half))
     let lit = traitCollection.userInterfaceStyle == .dark ? Self.lit : 0
     edge.layer.borderColor = UIColor.white.withAlphaComponent(lit).cgColor
+  }
+
+  private func cut(to radius: CGFloat) {
+    guard radius != rounded else { return }
+    rounded = radius
+    glass.cornerConfiguration = .uniformCorners(radius: .fixed(Double(radius)))
+    let within = max(0, radius - Self.rim)
+    bed.cornerConfiguration = .uniformCorners(radius: .fixed(Double(within)))
+    edge.layer.cornerRadius = radius
+    shadow.image = CardShadow.picture(corner: radius)
   }
 
   func fill(_ progress: CGFloat) {

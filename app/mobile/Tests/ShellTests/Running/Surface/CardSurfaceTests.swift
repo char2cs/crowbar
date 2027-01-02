@@ -86,6 +86,24 @@ final class CardSurfaceTests: XCTestCase {
   }
 
   @MainActor
+  func testEveryPartOfItHasTheOneCornerAndNoneMoreThanHalfItsHeight() throws {
+    let surface = CardSurface(frame: .zero)
+    surface.corner = 52
+    let cases: [(CGFloat, CGFloat)] = [(300, 52), (90, 45)]
+    for (height, round) in cases {
+      surface.frame = CGRect(x: 0, y: 0, width: 380, height: height)
+      surface.layoutIfNeeded()
+      surface.glass.layoutIfNeeded()
+      XCTAssertEqual(surface.edge.layer.cornerRadius, round, "\(height)")
+      XCTAssertEqual(surface.glass.effectiveRadius(corner: .topLeft), round, accuracy: 0.5)
+      XCTAssertEqual(surface.glass.effectiveRadius(corner: .bottomRight), round, accuracy: 0.5)
+      XCTAssertEqual(surface.bed.effectiveRadius(corner: .bottomLeft), round - 1, accuracy: 0.5)
+      let drawn = try XCTUnwrap(surface.shadow.image)
+      XCTAssertEqual(drawn.capInsets.top, CardShadow.reach + round, "\(height)")
+    }
+  }
+
+  @MainActor
   func testInTheDarkItsEdgeIsLit() {
     let surface = CardSurface(frame: CGRect(x: 0, y: 0, width: 380, height: 300))
     let stage = Stage.lit()

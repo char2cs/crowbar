@@ -20,8 +20,8 @@ enum CardShadow {
   private static let near = Cast(drop: 1, blur: nearBlur, spread: 0, share: nearShare)
   private static let sides: CGFloat = 2
 
-  static func picture() -> UIImage {
-    let held = reach + CardShape.corner
+  static func picture(corner: CGFloat) -> UIImage {
+    let held = reach + corner
     let side = held * sides + 1
     let size = CGSize(width: side, height: side)
     let box = CGRect(origin: .zero, size: size).insetBy(dx: reach, dy: reach)
@@ -29,9 +29,9 @@ enum CardShadow {
       .image { drawing in
         let context = drawing.cgContext
         context.addRect(CGRect(origin: .zero, size: size))
-        context.addPath(outline(box).cgPath)
+        context.addPath(outline(box, corner).cgPath)
         context.clip(using: .evenOdd)
-        for cast in [far, near] { paint(cast, around: box, in: context) }
+        for cast in [far, near] { paint(cast, around: box, corner, in: context) }
       }
     let caps = UIEdgeInsets(top: held, left: held, bottom: held, right: held)
     return picture.resizableImage(withCapInsets: caps, resizingMode: .stretch)
@@ -40,6 +40,7 @@ enum CardShadow {
   private static func paint(
     _ cast: Cast,
     around box: CGRect,
+    _ corner: CGFloat,
     in context: CGContext
   ) {
     context.saveGState()
@@ -49,11 +50,14 @@ enum CardShadow {
       color: UIColor.black.withAlphaComponent(cast.share).cgColor
     )
     UIColor.black.setFill()
-    outline(box.insetBy(dx: -cast.spread, dy: -cast.spread)).fill()
+    outline(box.insetBy(dx: -cast.spread, dy: -cast.spread), corner).fill()
     context.restoreGState()
   }
 
-  private static func outline(_ box: CGRect) -> UIBezierPath {
-    UIBezierPath(roundedRect: box, cornerRadius: CardShape.corner)
+  private static func outline(
+    _ box: CGRect,
+    _ corner: CGFloat
+  ) -> UIBezierPath {
+    UIBezierPath(roundedRect: box, cornerRadius: corner)
   }
 }

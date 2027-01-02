@@ -4,6 +4,7 @@ extension RunningContent {
   static let idle = RunningContent(
     computer: "studio",
     space: "home",
+    heading: nil,
     rows: [],
     more: nil,
     spaces: [],
@@ -38,6 +39,7 @@ extension RunningContent {
     RunningContent(
       computer: computer,
       space: space,
+      heading: heading,
       rows: rows,
       more: more,
       spaces: spaces,
@@ -54,6 +56,7 @@ extension RunningContent {
     RunningContent(
       computer: computer,
       space: space,
+      heading: heading,
       rows: rows.filter { $0.id != row },
       more: more,
       spaces: spaces.map { held in
