@@ -2,33 +2,26 @@ import UIKit
 
 @MainActor
 enum CardSpring {
-  private static let response: TimeInterval = 0.34
+  static let response: TimeInterval = 0.34
   private static let faded: TimeInterval = 0.25
 
-  static func run(
+  static func settle(_ change: @escaping () -> Void) {
+    UIView.animate(springDuration: response, bounce: 0, animations: change)
+  }
+
+  static func fade(
     on view: UIView,
-    push: CGFloat,
-    motion: RunningMotion = .chosen(),
-    _ change: @escaping () -> Void
-  ) -> UIViewPropertyAnimator? {
-    guard motion == .spring else {
-      UIView.transition(
-        with: view,
-        duration: faded,
-        options: .transitionCrossDissolve,
-        animations: { still(view, change) }
-      )
-      return nil
+    _ change: () -> Void
+  ) {
+    let old = view.window == nil ? nil : view.snapshotView(afterScreenUpdates: false)
+    still(view, change)
+    guard let old, let host = view.superview else { return }
+    old.isUserInteractionEnabled = false
+    old.layer.zPosition = view.layer.zPosition
+    host.insertSubview(old, aboveSubview: view)
+    UIView.animate(withDuration: faded, animations: { old.alpha = 0 }) { _ in
+      old.removeFromSuperview()
     }
-    let spring = UISpringTimingParameters(
-      duration: response,
-      bounce: 0,
-      initialVelocity: CGVector(dx: 0, dy: push)
-    )
-    let settling = UIViewPropertyAnimator(duration: response, timingParameters: spring)
-    settling.addAnimations(change)
-    settling.startAnimation()
-    return settling
   }
 
   private static func still(

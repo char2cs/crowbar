@@ -14,7 +14,7 @@ final class CardOrderTests: XCTestCase {
     order.raise(card)
     XCTAssertEqual(host.subviews, [header, card, notes])
     XCTAssertEqual(card.layer.zPosition, 1)
-    order.lower(card, after: nil)
+    order.lower(card)
     XCTAssertEqual(host.subviews, [card, header, notes])
     XCTAssertEqual(card.layer.zPosition, 0)
     CardOrder(header: nil).raise(card)
