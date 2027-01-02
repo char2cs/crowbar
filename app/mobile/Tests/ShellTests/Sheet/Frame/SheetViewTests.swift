@@ -6,7 +6,6 @@ import XCTest
 final class SheetViewTests: XCTestCase {
   private static let width: CGFloat = 400
   private static let heights: [CGFloat] = [480, 800]
-  private static let edge: CGFloat = 2
   private static let closeEnough: CGFloat = 0.02
 
   @MainActor
@@ -18,7 +17,7 @@ final class SheetViewTests: XCTestCase {
     let cases = kinds.flatMap { kind in Self.heights.map { (kind, $0) } }
     for (kind, height) in cases {
       let sheet = host(try Contract.read("sheets", kind), look: look, height: height)
-      assertSame(try ground(of: sheet), request.colors.surface, "\(kind) at \(height)")
+      assertSame(try Picture(of: sheet).ground, request.colors.surface, "\(kind) at \(height)")
     }
   }
 
@@ -47,19 +46,5 @@ final class SheetViewTests: XCTestCase {
     window.isHidden = false
     window.layoutIfNeeded()
     return window
-  }
-
-  @MainActor
-  private func ground(of window: UIWindow) throws -> [CGFloat] {
-    let format = UIGraphicsImageRendererFormat()
-    format.scale = 1
-    format.preferredRange = .standard
-    let pixel = CGRect(x: Self.edge, y: window.bounds.midY, width: 1, height: 1)
-    let picture = UIGraphicsImageRenderer(bounds: pixel, format: format)
-      .image { _ in window.drawHierarchy(in: window.bounds, afterScreenUpdates: true) }
-    let drawn = try XCTUnwrap(picture.cgImage)
-    let data = try XCTUnwrap(drawn.dataProvider?.data as Data?)
-    let parts = data.prefix(3).map { CGFloat($0) / CGFloat(UInt8.max) }
-    return drawn.bitmapInfo.contains(.byteOrder32Little) ? parts.reversed() : parts
   }
 }

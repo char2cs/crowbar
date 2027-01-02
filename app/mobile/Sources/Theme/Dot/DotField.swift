@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct DotField: View {
-  private static let shape: CGFloat = 1.12
+  static let shape: CGFloat = 1.12
   private static let corner: CGFloat = 22
   private static let steps: [ThemeStep] = [.addDot, .removeDot, .nextHarmony]
 
@@ -20,6 +20,7 @@ struct DotField: View {
         .onChange(of: isDown) { if !isDown { cancel() } }
     }
     .aspectRatio(Self.shape, contentMode: .fit)
+    .fixedSize(horizontal: false, vertical: true)
     .background(look.soft, in: .rect(cornerRadius: Self.corner))
     .clipShape(.rect(cornerRadius: Self.corner))
     .overlay(alignment: .bottom) { steps }

@@ -6,7 +6,6 @@ enum SheetStyle {
   private static let own = UISheetPresentationController.Detent.Identifier("own")
   private static let least = UISheetPresentationController.Detent.Identifier("least")
   private static let lowHeight: CGFloat = 560
-  private static let lastLine: CGFloat = 16
 
   @MainActor
   func dress(
@@ -31,18 +30,21 @@ enum SheetStyle {
     case .half: [.medium(), .large()]
     case .fitting: [own(fit, in: sheet), .large()]
     case .full: [.large()]
-    case .low: [.custom(identifier: Self.least, resolver: { lowest($0) }), .large()]
+    case .low: [least(fit, in: sheet), .large()]
     }
   }
 
   @MainActor
-  private func lowest(
-    _ context: any UISheetPresentationControllerDetentResolutionContext
-  ) -> CGFloat? {
-    let line = UIFontMetrics(forTextStyle: .caption1)
-      .scaledValue(for: Self.lastLine, compatibleWith: context.containerTraitCollection)
-    let grown = max(0, line - Self.lastLine).rounded(.up)
-    return min(context.maximumDetentValue, Self.lowHeight + grown)
+  private func least(
+    _ fit: SheetFit,
+    in sheet: UISheetPresentationController
+  ) -> UISheetPresentationController.Detent {
+    .custom(identifier: Self.least) { [weak sheet] context in
+      let width = sheet?.containerView?.bounds.width ?? context.maximumDetentValue
+      let textSize = context.containerTraitCollection.preferredContentSizeCategory
+      let needed = Self.lowHeight + fit.growth(within: width, at: textSize)
+      return min(context.maximumDetentValue, needed)
+    }
   }
 
   @MainActor
