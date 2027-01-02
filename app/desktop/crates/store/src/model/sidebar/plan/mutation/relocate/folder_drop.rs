@@ -308,6 +308,45 @@ mod tests {
         }
     }
 
+    fn inside(
+        (kind, id): (&str, &str),
+        at: (&str, &str, i64),
+    ) -> Frame {
+        let (folder, parent_thread, order) = at;
+        let data = json!({"id": id, "thread": id, "spaceId": "p", "parentId": folder,
+            "folderId": folder, "parentThreadId": parent_thread, "order": order,
+            "style": {"label": id}});
+        newer(kind, id, data)
+    }
+
+    #[test]
+    fn a_drop_among_both_kinds_below_a_worktree_row_ends_where_it_was_drawn() {
+        let (mut state, _) = space();
+        for frame in [
+            inside(("thread", "hung"), ("wt", "owner", 0)),
+            inside(("folder", "drawer"), ("wt", "", 1)),
+        ] {
+            state.apply("local", frame);
+        }
+        let before = lines(&state);
+        let plan = drop_row(&state, ("notes", "drawer"), DropMode::Before).unwrap();
+        let body = plan.calls[0].body.clone();
+        assert_eq!(body, Some(json!({"order": 1, "parentId": "owner"})));
+        let store = state.hosts[0].store.clone();
+        let ticket = state.intents.hold(("local", plan.intent.unwrap()), &store);
+        let dropped = lines(&state);
+        assert_ne!(dropped, before);
+        state.intents.answer(ticket);
+        for frame in [
+            inside(("folder", "drawer"), ("wt", "", 2)),
+            inside(("folder", "notes"), ("wt", "", 1)),
+        ] {
+            state.apply("local", frame);
+            assert_eq!(lines(&state), dropped);
+        }
+        assert_eq!(state.intents.placings("local").len(), 0);
+    }
+
     #[test]
     fn a_parent_thread_is_not_offered_a_drop_into_its_git_thread() {
         let (mut state, _) = space();

@@ -17,10 +17,7 @@ type Parents = HashMap<String, Option<String>>;
 
 pub(crate) fn build(items: &[Item]) -> Vec<Tree> {
     let by_id: HashMap<&str, &Item> = items.iter().map(|i| (i.id.as_str(), i)).collect();
-    let parents: Parents = items
-        .iter()
-        .map(|item| (item.id.clone(), parent_of(item, &by_id)))
-        .collect();
+    let parents = parents_of(items, &by_id);
     let children = items.iter().fold(
         BTreeMap::<String, Vec<&Item>>::new(),
         |mut children, item| {
@@ -36,36 +33,51 @@ pub(crate) fn build(items: &[Item]) -> Vec<Tree> {
     level("", &children)
 }
 
-fn parent_of(
-    item: &Item,
+fn parents_of(
+    items: &[Item],
     by_id: &HashMap<&str, &Item>,
-) -> Option<String> {
-    let exists = |id: &str| {
-        (!id.is_empty() && id != item.id && by_id.contains_key(id)).then(|| id.to_owned())
-    };
-    exists(&item.filed).or_else(|| exists(&item.ground))
+) -> Parents {
+    let filed: Parents = items
+        .iter()
+        .map(|item| {
+            let parent = known(item, &item.filed, by_id);
+            let parent = parent.or_else(|| known(item, &item.ground, by_id));
+            (item.id.clone(), parent)
+        })
+        .collect();
+    let circling = items
+        .iter()
+        .filter(|item| item.kind == ItemKind::Owned && !item.ground.is_empty())
+        .filter(|item| above(&item.id, &filed).contains(&item.id));
+    let grounded: Parents = circling
+        .map(|item| (item.id.clone(), known(item, &item.ground, by_id)))
+        .collect();
+    filed.into_iter().chain(grounded).collect()
 }
 
-fn ancestry(
+fn known(
+    item: &Item,
+    parent: &str,
+    by_id: &HashMap<&str, &Item>,
+) -> Option<String> {
+    (parent != item.id && by_id.contains_key(parent)).then(|| parent.to_owned())
+}
+
+fn above(
     id: &str,
     parents: &Parents,
-) -> (Vec<String>, bool) {
-    let mut chain = vec![id.to_owned()];
+) -> Vec<String> {
     let first = parents.get(id).cloned().flatten();
-    let above = std::iter::successors(first, |at| parents.get(at).cloned().flatten());
-    let repeated = above.into_iter().find(|at| {
-        let seen = chain.contains(at);
-        chain.push(at.clone());
-        seen
-    });
-    (chain, repeated.is_some())
+    std::iter::successors(first, |at| parents.get(at).cloned().flatten())
+        .take(parents.len())
+        .collect()
 }
 
 fn closes_cycle(
     id: &str,
     parents: &Parents,
 ) -> bool {
-    ancestry(id, parents).1
+    above(id, parents).len() == parents.len()
 }
 
 fn level(

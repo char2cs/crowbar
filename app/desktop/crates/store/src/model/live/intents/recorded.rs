@@ -1,4 +1,4 @@
-use std::collections::HashSet;
+use std::collections::HashMap;
 
 use crate::model::live::held::{
     Entities, FolderRecord, FolderStateKind, OperationRecord, OperationState, ThreadRecord,
@@ -77,7 +77,7 @@ fn thread_is_at(
     placing: &Placing,
 ) -> bool {
     let level = (thread.space_id.as_str(), parent_of(store, thread));
-    level.1 == placing.parent && rows_before(store, level, thread.order) == placing.index
+    is_at(store, (level, thread.order), placing)
 }
 
 fn folder_is_at(
@@ -86,7 +86,7 @@ fn folder_is_at(
     placing: &Placing,
 ) -> bool {
     let level = (folder.space_id.as_str(), folder.row_parent(store));
-    level.1 == placing.parent && rows_before(store, level, folder.order) == placing.index
+    is_at(store, (level, folder.order), placing)
 }
 
 fn parent_of<'a>(
@@ -99,31 +99,61 @@ fn parent_of<'a>(
     &thread.folder_id
 }
 
-fn rows_before(
+fn is_at(
     store: &Entities,
-    level: (&str, &str),
-    order: i64,
-) -> usize {
-    let folded: HashSet<&str> = store
+    (recorded, order): ((&str, &str), i64),
+    placing: &Placing,
+) -> bool {
+    let homes = homes_of(store);
+    let level = (recorded.0, row_of(&homes, recorded.1));
+    level.1 == row_of(&homes, &placing.parent)
+        && rows_before(store, (&homes, level), order) == placing.index
+}
+
+type Homes<'a> = HashMap<&'a str, &'a str>;
+
+fn homes_of(store: &Entities) -> Homes<'_> {
+    store
         .folders
         .values()
-        .filter(|folder| !folder.detached)
-        .map(|folder| folder.for_thread.as_str())
-        .collect();
+        .filter(|folder| !folder.detached && !folder.for_thread.is_empty())
+        .map(|folder| (folder.for_thread.as_str(), folder.id.as_str()))
+        .collect()
+}
+
+fn row_of<'a>(
+    homes: &Homes<'a>,
+    id: &'a str,
+) -> &'a str {
+    homes.get(id).copied().unwrap_or(id)
+}
+
+fn rows_before(
+    store: &Entities,
+    (homes, level): (&Homes<'_>, (&str, &str)),
+    order: i64,
+) -> usize {
     let threads = store
         .threads
         .values()
-        .filter(|thread| !folded.contains(thread.thread.as_str()))
-        .filter(|thread| (thread.space_id.as_str(), parent_of(store, thread)) == level)
-        .map(|thread| thread.order);
-    let folders = store
-        .folders
-        .values()
-        .filter(|folder| (folder.space_id.as_str(), folder.row_parent(store)) == level)
-        .map(|folder| folder.order);
+        .filter(|thread| !homes.contains_key(thread.thread.as_str()))
+        .map(|thread| {
+            (
+                (thread.space_id.as_str(), parent_of(store, thread)),
+                thread.order,
+            )
+        });
+    let folders = store.folders.values().map(|folder| {
+        (
+            (folder.space_id.as_str(), folder.row_parent(store)),
+            folder.order,
+        )
+    });
     threads
         .chain(folders)
-        .filter(|other| *other < order)
+        .filter(|((space, parent), other)| {
+            (*space, row_of(homes, parent)) == level && *other < order
+        })
         .count()
 }
 
@@ -266,6 +296,41 @@ mod tests {
                 r#"{"id":"v","parentId":"h","parentThreadId":"missing"}"#,
             ),
         ])
+    }
+
+    fn merged_row() -> Entities {
+        let git = r#"{"id":"wt","parentId":"r","forThread":"own"}"#;
+        store_of(&[
+            ("folder", "wt", git),
+            ("thread", "own", r#"{"thread":"own","folderId":"wt"}"#),
+            (
+                "thread",
+                "hung",
+                r#"{"thread":"hung","folderId":"wt","parentThreadId":"own","order":0}"#,
+            ),
+            ("folder", "g", r#"{"id":"g","parentId":"wt","order":1}"#),
+            (
+                "thread",
+                "filed",
+                r#"{"thread":"filed","folderId":"wt","order":2}"#,
+            ),
+            (
+                "folder",
+                "w",
+                r#"{"id":"w","parentId":"wt","parentThreadId":"own","forThread":"kid","order":3}"#,
+            ),
+        ])
+    }
+
+    #[test]
+    fn a_row_below_a_worktree_row_is_recorded_by_either_id_among_both_kinds() {
+        let store = merged_row();
+        for (at, row) in ["hung", "g", "filed", "w"].into_iter().enumerate() {
+            let recorded =
+                |(parent, index)| placed_intent((row, parent, index)).is_recorded(&store);
+            let found = [("own", at), ("wt", at), ("own", at + 1)].map(recorded);
+            assert_eq!(found, [true, true, false], "{row}");
+        }
     }
 
     fn placed_intent((id, parent, index): Placed) -> Intent {

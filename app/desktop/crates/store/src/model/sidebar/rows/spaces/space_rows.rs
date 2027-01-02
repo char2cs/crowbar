@@ -18,7 +18,7 @@ pub(crate) fn of(
 ) -> Vec<Row> {
     let space = decor.space();
     let owners = owners_of(store, space);
-    let items = items_of(store, space, pending);
+    let items = items_of(store, (space, &owners), pending);
     let folded = forest::fold_owners(forest::build(&items), &owners);
     let gone = gone_folders(store, space);
     let moved = placings.iter().fold(folded, |trees, placing| {
@@ -66,15 +66,19 @@ fn owners_of(
 
 fn items_of(
     store: &Entities,
-    space: &str,
+    (space, owners): (&str, &HashMap<String, String>),
     pending: &[PendingRow],
 ) -> Vec<Item> {
+    let homes: HashMap<&str, &str> = owners
+        .iter()
+        .map(|(folder, thread)| (thread.as_str(), folder.as_str()))
+        .collect();
     let folders = space_folders(store, space).map(folder_item);
     let chats = store
         .threads
         .values()
         .filter(|thread| thread.space_id == space)
-        .map(thread_item);
+        .map(|thread| thread_item(thread, &homes));
     let waiting = pending
         .iter()
         .filter(|row| row.project == space && store.threads.get(&row.id).is_none())
@@ -101,8 +105,14 @@ fn kind_of(folder: &FolderRecord) -> ItemKind {
     ItemKind::Owned
 }
 
-fn thread_item(thread: &ThreadRecord) -> Item {
-    let (filed, ground) = filed_under(&thread.parent_thread_id, &thread.folder_id);
+fn thread_item(
+    thread: &ThreadRecord,
+    homes: &HashMap<&str, &str>,
+) -> Item {
+    let (filed, ground) = homes.get(thread.thread.as_str()).map_or_else(
+        || filed_under(&thread.parent_thread_id, &thread.folder_id),
+        |home| filed_under("", home),
+    );
     Item {
         id: thread.thread.clone(),
         kind: ItemKind::Chat,
@@ -363,6 +373,20 @@ mod tests {
         plus(inner.into_iter().chain(branch))
     }
 
+    fn a_git_thread_that_holds_its_parent_frames() -> Vec<Frame> {
+        let above = thread_row(json!({"thread": "plain", "folderId": "sub", "title": "Plain"}));
+        let below = thread_row(json!({"thread": "note", "folderId": "sub",
+            "parentThreadId": "plain", "title": "note"}));
+        let git = git_folder(("sub", "kid"), ("plain", 1));
+        plus([above, below].into_iter().chain(git))
+    }
+
+    fn two_git_threads_under_each_other_frames() -> Vec<Frame> {
+        let one = git_folder(("one", "first"), ("second", 1));
+        let two = git_folder(("two", "second"), ("first", 2));
+        plus(one.into_iter().chain(two))
+    }
+
     type Scenario = (
         &'static str,
         fn() -> Vec<Frame>,
@@ -429,7 +453,39 @@ mod tests {
         ("loose", RowKind::Chat, 0, UNTITLED_CHAT),
     ];
 
-    const CASES: [Scenario; 9] = [
+    const A_LOOP: [Line<'static>; 8] = [
+        ("main", RowKind::Folder, 0, "crowbar"),
+        ("owner", RowKind::Chat, 1, "Fix it"),
+        ("talk", RowKind::Chat, 2, "Idea"),
+        ("kid", RowKind::Chat, 1, "kid"),
+        ("plain", RowKind::Chat, 2, "Plain"),
+        ("note", RowKind::Chat, 3, "note"),
+        ("notes", RowKind::Folder, 0, "Notes"),
+        ("loose", RowKind::Chat, 0, UNTITLED_CHAT),
+    ];
+    const TWO_LOOPED: [Line<'static>; 7] = [
+        ("main", RowKind::Folder, 0, "crowbar"),
+        ("owner", RowKind::Chat, 1, "Fix it"),
+        ("talk", RowKind::Chat, 2, "Idea"),
+        ("first", RowKind::Chat, 1, "first"),
+        ("second", RowKind::Chat, 1, "second"),
+        ("notes", RowKind::Folder, 0, "Notes"),
+        ("loose", RowKind::Chat, 0, UNTITLED_CHAT),
+    ];
+
+    const CASES: [Scenario; 11] = [
+        (
+            "a git thread that holds its own parent falls back to its folder",
+            a_git_thread_that_holds_its_parent_frames,
+            ("p", Vec::new),
+            &A_LOOP,
+        ),
+        (
+            "two git threads under each other fall back to their folders",
+            two_git_threads_under_each_other_frames,
+            ("p", Vec::new),
+            &TWO_LOOPED,
+        ),
         (
             "owned folders and their threads draw as one row",
             worktree_and_threads,
