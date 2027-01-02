@@ -117,6 +117,9 @@
 .new-thread .thread-bar[data-touch] {
   row-gap: 8px;
 }
+.new-thread .thread-fields {
+  display: contents;
+}
 .new-thread .thread-actions {
   display: flex;
   align-items: center;

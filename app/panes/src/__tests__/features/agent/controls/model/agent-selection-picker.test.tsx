@@ -290,6 +290,18 @@ describe('AgentSelectionPicker', () => {
     expect(screen.queryByRole('slider')).not.toBeInTheDocument()
   })
 
+  it.each([
+    { name: 'the agent while no model is known', props: {}, text: 'Claude' },
+    { name: 'the reported model', props: { reportedModel: 'Sonnet' }, text: 'Sonnet' },
+    { name: 'the picked model', props: { model: 'opus' }, text: 'opus · Default' },
+  ])('names on a phone $name', ({ props, text }) => {
+    setDevice('phone')
+    draw({ model: '', effort: '', unsetLabel: 'Default', modelUnsetLabel: 'Model', ...props })
+    expect(screen.getByTestId('agent-selection-picker')).toHaveTextContent(text)
+    expect(screen.getByTestId('agent-selection-picker')).not.toHaveTextContent('Model')
+    setDevice('computer')
+  })
+
   it('names the provider-reported model, not the unset label, when nothing is explicitly picked', () => {
     draw({ model: '', effort: '', reportedModel: 'Claude Sonnet 4.5' })
     const trigger = screen.getByRole('button', { name: /Agent:/ })
