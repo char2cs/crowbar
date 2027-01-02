@@ -15,22 +15,34 @@ func Thread(
 	thread domainthread.ID,
 	at folder.Placement,
 ) asynxModels.Command[ledger.Aggregate] {
-	return placing(space, thread, at, keepingParent)
+	return placing(space, thread, func(
+		tree domaintree.Tree,
+	) folder.Placement {
+		current, _ := tree.Placement(thread)
+		return at.KeepingParent(current)
+	})
 }
 
 func Exact(
 	space string,
 	thread domainthread.ID,
-	at folder.Placement,
+	drop folder.Drop,
 ) asynxModels.Command[ledger.Aggregate] {
-	return placing(space, thread, at, asAsked)
+	return placing(space, thread, func(
+		tree domaintree.Tree,
+	) folder.Placement {
+		if _, stands := tree.Placement(drop.At.ParentThread); !stands {
+			drop.At.ParentThread = ""
+		}
+		drop.At.Order = tree.DropIndex(thread.String(), drop)
+		return drop.At
+	})
 }
 
 func placing(
 	space string,
 	thread domainthread.ID,
-	at folder.Placement,
-	parented func(current, at folder.Placement) folder.Placement,
+	place func(tree domaintree.Tree) folder.Placement,
 ) asynxModels.Command[ledger.Aggregate] {
 	return treepkg.Edit{
 		Space: space,
@@ -41,31 +53,16 @@ func placing(
 			domaintree.Tree,
 			error,
 		) {
-			current, placed := tree.Placement(thread)
-			if !placed {
-				return tree.InsertThread(thread, at, at.Order)
+			wanted := place(tree)
+			if _, placed := tree.Placement(thread); !placed {
+				return tree.InsertThread(thread, wanted, wanted.Order)
 			}
-			wanted := parented(current, at)
 			if alreadyThere(tree, thread, wanted) {
 				return tree, nil
 			}
 			return tree.MoveThread(thread, wanted, wanted.Order)
 		},
 	}
-}
-
-func asAsked(
-	_ folder.Placement,
-	at folder.Placement,
-) folder.Placement {
-	return at
-}
-
-func keepingParent(
-	current folder.Placement,
-	at folder.Placement,
-) folder.Placement {
-	return at.KeepingParent(current)
 }
 
 func alreadyThere(

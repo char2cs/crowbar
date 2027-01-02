@@ -5,6 +5,7 @@ import (
 
 	"github.com/char2cs/crowbar/api/internal/app/flow/structure/internal/request"
 	"github.com/char2cs/crowbar/api/internal/domain/folder/tree"
+	ledgermove "github.com/char2cs/crowbar/api/internal/domain/ledger/move"
 )
 
 type Mover interface {
@@ -23,5 +24,10 @@ type Mover interface {
 		ctx context.Context,
 		id string,
 		reason string,
+	) error
+	CallBack(
+		ctx context.Context,
+		id string,
+		failed ledgermove.Move,
 	) error
 }

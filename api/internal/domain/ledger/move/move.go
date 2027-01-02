@@ -17,27 +17,29 @@ const (
 )
 
 type Move struct {
-	Phase         string `json:"phase"`
-	RequestID     string `json:"requestId"`
-	To            string `json:"to,omitempty"`
-	ToKey         string `json:"toKey,omitempty"`
-	ParentID      string `json:"parentId,omitempty"`
-	Order         *int   `json:"order,omitempty"`
-	Label         string `json:"label,omitempty"`
-	By            string `json:"by,omitempty"`
-	From          string `json:"from,omitempty"`
-	FromDir       string `json:"fromDir,omitempty"`
-	FromFolder    string `json:"fromFolder,omitempty"`
-	FromParentID  string `json:"fromParentId,omitempty"`
-	FromOrder     *int   `json:"fromOrder,omitempty"`
-	ToDir         string `json:"toDir,omitempty"`
-	Note          string `json:"note,omitempty"`
-	Prepare       string `json:"prepare,omitempty"`
-	PrepareOrigin string `json:"prepareOrigin,omitempty"`
-	PrepareValues string `json:"prepareValues,omitempty"`
-	Owner         string `json:"owner,omitempty"`
-	Parked        bool   `json:"parked,omitempty"`
-	Reason        string `json:"reason,omitempty"`
+	Phase         string   `json:"phase"`
+	RequestID     string   `json:"requestId"`
+	To            string   `json:"to,omitempty"`
+	ToKey         string   `json:"toKey,omitempty"`
+	ParentID      string   `json:"parentId,omitempty"`
+	Order         *int     `json:"order,omitempty"`
+	Following     []string `json:"following,omitempty"`
+	With          string   `json:"with,omitempty"`
+	Label         string   `json:"label,omitempty"`
+	By            string   `json:"by,omitempty"`
+	From          string   `json:"from,omitempty"`
+	FromDir       string   `json:"fromDir,omitempty"`
+	FromFolder    string   `json:"fromFolder,omitempty"`
+	FromParentID  string   `json:"fromParentId,omitempty"`
+	FromOrder     *int     `json:"fromOrder,omitempty"`
+	ToDir         string   `json:"toDir,omitempty"`
+	Note          string   `json:"note,omitempty"`
+	Prepare       string   `json:"prepare,omitempty"`
+	PrepareOrigin string   `json:"prepareOrigin,omitempty"`
+	PrepareValues string   `json:"prepareValues,omitempty"`
+	Owner         string   `json:"owner,omitempty"`
+	Parked        bool     `json:"parked,omitempty"`
+	Reason        string   `json:"reason,omitempty"`
 }
 
 func (m Move) Open() bool {
@@ -59,6 +61,10 @@ func (m Move) Placement() (
 		placement.Order = *m.Order
 	}
 	return placement
+}
+
+func (m Move) Drop() folder.Drop {
+	return folder.Drop{At: m.Placement(), Following: m.Following}
 }
 
 func knownPhase(phase string) bool {
