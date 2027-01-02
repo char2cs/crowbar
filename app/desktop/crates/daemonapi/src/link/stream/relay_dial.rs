@@ -4,7 +4,6 @@ use futures_util::stream::{SplitSink, SplitStream};
 use futures_util::{SinkExt, StreamExt};
 use protocol::{DaemonTransport, HostId, PaneId, PaneOrigin, RelayScope};
 use tokio::io::{AsyncRead, AsyncWrite};
-use tokio::net::TcpStream;
 use tokio::sync::{mpsc, oneshot};
 use tokio_tungstenite::tungstenite::Message;
 use tokio_tungstenite::tungstenite::client::IntoClientRequest;
@@ -15,6 +14,7 @@ use tokio_tungstenite::{WebSocketStream, client_async};
 use crate::error::{Error, Result};
 use crate::link::stream::connection::Connection;
 use crate::link::stream::dial::{Dial, Opening};
+use crate::link::stream::relay_socket;
 use crate::request::client::proxy_failure::stream_refusal;
 
 const RELAY_SUBPROTOCOL: &str = "crowbar.relay.v1";
@@ -62,7 +62,7 @@ impl RelayDial {
             .relay_endpoint(&scope)
             .map_err(stream_error)?;
         let address = endpoint.url().trim_start_matches("ws://").to_owned();
-        let tcp = TcpStream::connect(&address)
+        let tcp = relay_socket::connect(&address)
             .await
             .map_err(|source| Error::Stream(format!("connect {address}: {source}")))?;
         let url = format!("{}{STREAM_PATH}", endpoint.url());

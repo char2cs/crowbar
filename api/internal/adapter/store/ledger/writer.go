@@ -199,6 +199,29 @@ func (s *writer) Summary(
 	return cur.Summary(), err
 }
 
+func (s *writer) Summaries(
+	ctx context.Context,
+	chatIDs []string,
+) (
+	found map[string]ledger.Summary,
+	err error,
+) {
+	busy, err := s.reads.busy(ctx, chatIDs)
+	if err != nil {
+		return nil, err
+	}
+	found, err = s.reads.lastExchanges(ctx, chatIDs, busy)
+	if err != nil {
+		return nil, err
+	}
+	for id := range busy {
+		if found[id], err = s.Summary(ctx, id); err != nil {
+			return nil, err
+		}
+	}
+	return found, nil
+}
+
 func (s *writer) View(
 	ctx context.Context,
 	chatID string,

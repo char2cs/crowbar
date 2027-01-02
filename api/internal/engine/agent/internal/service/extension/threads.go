@@ -18,6 +18,13 @@ type Threads interface {
 		threadview.Info,
 		error,
 	)
+	InSpace(
+		ctx context.Context,
+		space string,
+	) (
+		infos []threadview.Info,
+		err error,
+	)
 	List(
 		ctx context.Context,
 		owner extension.ID,

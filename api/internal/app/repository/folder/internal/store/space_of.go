@@ -54,6 +54,25 @@ func (s Store) FolderOfThread(
 	return record.Folder, nil
 }
 
+func (s Store) FoldersOfThreads(
+	ctx context.Context,
+	space string,
+) (
+	found map[domainthread.ID]string,
+	err error,
+) {
+	var rows []recordpkg.PlacementRecord
+	err = s.db.WithContext(ctx).Select("thread", "folder").Where("space = ?", space).Find(&rows).Error
+	if err != nil {
+		return nil, fmt.Errorf("folder store: folders of the threads of %s: %w", space, err)
+	}
+	found = make(map[domainthread.ID]string, len(rows))
+	for _, row := range rows {
+		found[domainthread.ID(row.Thread)] = row.Folder
+	}
+	return found, nil
+}
+
 func (s Store) PlacementOf(
 	ctx context.Context,
 	space string,
