@@ -70,17 +70,17 @@ impl View {
         let rows = Outline::lines(&tree.rows, &spot.place, tray);
         let Place::Inside(id) = &spot.place else {
             let told = self.told(&spot.space, tree);
-            let is_bare = rows.is_empty() && told.is_empty();
-            return match (is_bare, tree.sync) {
-                (true, ScopeSync::Pending) => vec![Line::Loading; LOADING],
-                (true, ScopeSync::Ready) => vec![Line::Note(EMPTY_SPACE.to_owned())],
-                (false, _) => told.into_iter().chain(rows).collect(),
+            return match (tree.sync, told.is_empty(), rows.is_empty()) {
+                (ScopeSync::Pending, true, _) => vec![Line::Loading; LOADING],
+                (ScopeSync::Pending, false, _) => told,
+                (ScopeSync::Ready, true, true) => vec![Line::Note(EMPTY_SPACE.to_owned())],
+                (ScopeSync::Ready, ..) => told.into_iter().chain(rows).collect(),
             };
         };
-        let title = self.title(&spot.space, id, &tree.rows);
-        if title.is_none() && tree.sync == ScopeSync::Pending {
+        if tree.sync == ScopeSync::Pending {
             return vec![Line::Loading; LOADING];
         }
+        let title = self.title(&spot.space, id, &tree.rows);
         let empty = rows.is_empty().then(|| Line::Note(NO_THREADS.to_owned()));
         title.into_iter().chain(rows).chain(empty).collect()
     }
@@ -141,22 +141,40 @@ mod tests {
     use gpui::TestAppContext;
 
     use super::*;
-    use crate::test_support::rows::home;
+    use crate::test_support::rows::{home, thread};
     use crate::test_support::screen::Screen;
 
     #[gpui::test]
-    fn a_space_that_is_read_says_nothing_and_keeps_what_it_had(cx: &mut TestAppContext) {
+    fn a_list_is_shown_once_it_is_whole(cx: &mut TestAppContext) {
         let cases = [
             (ScopeSync::Pending, Vec::new(), vec![]),
-            (ScopeSync::Ready, Vec::new(), vec![EMPTY_SPACE]),
             (ScopeSync::Pending, home(), vec![]),
+            (ScopeSync::Ready, Vec::new(), vec![EMPTY_SPACE]),
+            (ScopeSync::Ready, home(), vec![]),
         ];
         let mut screen = Screen::at_home(cx);
         for (sync, rows, wanted) in cases {
             screen.shell.reads(sync, &rows);
             screen.refresh();
             assert_eq!(screen.notes(), wanted, "{sync:?}");
-            assert_eq!(screen.ids("row").is_empty(), rows.is_empty());
+            let is_listed = sync == ScopeSync::Ready && !rows.is_empty();
+            assert_eq!(!screen.ids("row").is_empty(), is_listed, "{sync:?}");
         }
+    }
+
+    #[gpui::test]
+    fn the_first_picture_builds_the_rows_in_view_however_many_there_are(cx: &mut TestAppContext) {
+        let crowd = |count: usize| -> Vec<Row> {
+            let ids = (0..count).map(|at| format!("t{at}"));
+            ids.map(|id| thread(&id, 0, &id)).collect()
+        };
+        let mut screen = Screen::at_home(cx);
+        let built = [100, 1000].map(|count| {
+            screen.shell.reads(ScopeSync::Ready, &crowd(count));
+            screen.refresh();
+            screen.ids("row").len()
+        });
+        assert_eq!(built[0], built[1]);
+        assert!((1..40).contains(&built[1]), "{built:?}");
     }
 }

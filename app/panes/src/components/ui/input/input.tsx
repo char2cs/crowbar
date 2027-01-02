@@ -10,6 +10,8 @@ const DEFAULT = 'default'
 
 const FIELD_CLASS =
   'h-8.5 w-full min-w-0 rounded-[inherit] px-[calc(--spacing(3)-1px)] leading-8.5 outline-none [transition:background-color_5000000s_ease-in-out_0s] placeholder:text-muted-foreground/72 sm:h-7.5 sm:leading-7.5'
+const GROWS_CLASS =
+  'pointer-coarse:h-auto pointer-coarse:min-h-8.5 pointer-coarse:leading-normal sm:pointer-coarse:min-h-7.5'
 const SEARCH_CLASS =
   '[&::-webkit-search-cancel-button]:appearance-none [&::-webkit-search-decoration]:appearance-none [&::-webkit-search-results-button]:appearance-none [&::-webkit-search-results-decoration]:appearance-none'
 const FILE_CLASS =
@@ -30,8 +32,11 @@ function fieldClassName(props: Pick<InputProps, 'leftIcon' | 'size' | 'type'>) {
 
   return cn(
     FIELD_CLASS,
-    size === SMALL && 'h-7.5 px-[calc(--spacing(2.5)-1px)] leading-7.5 sm:h-6.5 sm:leading-6.5',
-    size === 'lg' && 'h-9.5 leading-9.5 sm:h-8.5 sm:leading-8.5',
+    GROWS_CLASS,
+    size === SMALL &&
+      'h-7.5 px-[calc(--spacing(2.5)-1px)] leading-7.5 pointer-coarse:min-h-7.5 sm:h-6.5 sm:leading-6.5 sm:pointer-coarse:min-h-6.5',
+    size === 'lg' &&
+      'h-9.5 leading-9.5 pointer-coarse:min-h-9.5 sm:h-8.5 sm:leading-8.5 sm:pointer-coarse:min-h-8.5',
     leftIcon && (size === SMALL ? 'ps-7' : 'ps-8'),
     type === 'search' && SEARCH_CLASS,
     type === 'file' && FILE_CLASS,

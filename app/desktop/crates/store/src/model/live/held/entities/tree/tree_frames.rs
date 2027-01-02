@@ -1,3 +1,5 @@
+use daemonapi::Frame;
+
 use crate::model::live::held::entities::Entities;
 use crate::model::live::held::entities::entity_change::EntityChange;
 use crate::model::live::held::entities::entity_kind::EntityKind;
@@ -16,6 +18,16 @@ impl Entities {
             return self.trees.release(&change.scope, &key);
         }
         self.trees.hold(&change.scope, key);
+    }
+
+    pub(crate) fn awaits(
+        &self,
+        frame: &Frame,
+    ) -> bool {
+        let Frame::Entity { scope, .. } = frame else {
+            return false;
+        };
+        is_tree_scope(scope) && !self.trees.has_landed(scope)
     }
 
     pub(crate) fn mark_fresh(

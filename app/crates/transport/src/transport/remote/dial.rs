@@ -65,7 +65,7 @@ async fn dial(host: &Host) -> Result<TlsStream<TcpStream>, Error> {
 async fn connect_pinned(host: &Host) -> Result<TlsStream<TcpStream>, Error> {
     let unreachable = |why: String| Error::HostUnreachable(why);
     let tcp = host.endpoint.connect().await.map_err(unconnected)?;
-    enable_keepalive(&tcp)
+    prepare(&SockRef::from(&tcp))
         .map_err(|e| unreachable(format!("cannot reach {}: {e}", host.endpoint)))?;
     let name = ServerName::try_from(SERVER_NAME).map_err(|e| unreachable(e.to_string()))?;
     let config = pinned_client_config(host.pin.clone()).map_err(|e| unreachable(e.to_string()))?;
@@ -82,11 +82,12 @@ fn unconnected(error: Error) -> Error {
     }
 }
 
-fn enable_keepalive(tcp: &TcpStream) -> io::Result<()> {
+fn prepare(tcp: &SockRef<'_>) -> io::Result<()> {
     let keepalive = TcpKeepalive::new()
         .with_time(KEEPALIVE_IDLE)
         .with_interval(KEEPALIVE_INTERVAL);
-    SockRef::from(tcp).set_tcp_keepalive(&keepalive)
+    tcp.set_tcp_nodelay(true)?;
+    tcp.set_tcp_keepalive(&keepalive)
 }
 
 fn handshake_failure(
@@ -108,7 +109,29 @@ fn handshake_failure(
 
 #[cfg(test)]
 mod tests {
+    use socket2::{Domain, Socket, Type};
+
     use super::*;
+
+    type Trait = (&'static str, fn(&Socket) -> io::Result<bool>);
+
+    const CASES: [Trait; 2] = [
+        ("a small message waits for no answer", |socket| {
+            socket.tcp_nodelay()
+        }),
+        ("a host that went silent is noticed", |socket| {
+            socket.keepalive()
+        }),
+    ];
+
+    #[test]
+    fn a_connection_is_prepared_for_small_messages_and_long_silences() {
+        let socket = Socket::new(Domain::IPV4, Type::STREAM, None).unwrap();
+        prepare(&SockRef::from(&socket)).unwrap();
+        for (name, has) in CASES {
+            assert!(has(&socket).unwrap(), "{name}");
+        }
+    }
 
     #[test]
     fn a_closed_local_network_is_told_apart_from_an_outage() {
