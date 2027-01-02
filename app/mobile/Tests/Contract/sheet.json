@@ -351,13 +351,39 @@
       ],
       "empty": "Nothing is running.",
       "search": "Search working threads",
-      "newThread": "New thread"
+      "newThread": "New thread",
+      "text": {
+        "scale": 1.0,
+        "huge": false,
+        "name": 17.0,
+        "monoName": 15.5,
+        "nameLine": 22.0,
+        "detail": 13.5,
+        "monoDetail": 12.0,
+        "detailLine": 18.0,
+        "spinner": 17.0,
+        "gap": 12.0,
+        "partsGap": 5.0
+      }
     },
     {
       "kind": "placeRunning",
       "page": {"x": -40.0, "y": 0.0, "width": 402.0, "height": 874.0},
       "clip": {"x": 0.0, "y": 0.0, "width": 242.0, "height": 874.0},
-      "opacity": 0.5
+      "opacity": 0.5,
+      "come": 0.25,
+      "veil": {"red": 0.5, "green": 0.25, "blue": 0.75, "alpha": 0.5}
+    },
+    {
+      "kind": "runningGround",
+      "below": {
+        "fill": {"kind": "wash", "png": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg=="},
+        "grain": {"tile": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg==", "scale": 3.0, "opacity": 0.5}
+      },
+      "above": {
+        "fill": {"kind": "solid", "color": {"red": 0.25, "green": 0.5, "blue": 0.75, "alpha": 1.0}},
+        "grain": {"tile": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg==", "scale": 2.0, "opacity": 0.25}
+      }
     },
     {"kind": "hideRunning"},
     {

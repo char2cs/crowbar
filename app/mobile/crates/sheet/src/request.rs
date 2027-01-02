@@ -16,6 +16,7 @@ use crate::part::group::Group;
 use crate::part::keyboard::shortcut::Shortcut;
 use crate::request::alert::Alert;
 use crate::request::glass::capsule::Capsule;
+use crate::request::glass::ground::Ground;
 use crate::request::glass::note::Note;
 use crate::request::glass::running::Running;
 use crate::request::glass::running::running_place::RunningPlace;
@@ -89,6 +90,7 @@ pub enum Request {
     },
     Running(Running),
     PlaceRunning(RunningPlace),
+    RunningGround(Ground),
     HideRunning,
     HeaderButtons {
         buttons: Vec<GlassButton>,
