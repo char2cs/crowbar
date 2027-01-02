@@ -8,13 +8,19 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/ledger/tool"
 )
 
+type step struct {
+	seq int64
+	at  time.Time
+}
+
 type Run struct {
 	turnID   string
 	open     bool
+	border   int64
 	shown    map[string]struct{}
 	alone    map[string]struct{}
-	steps    map[string]time.Time
-	thoughts map[string]time.Time
+	steps    map[string]step
+	thoughts map[string]step
 }
 
 func RunBefore(
@@ -25,8 +31,8 @@ func RunBefore(
 	run = &Run{
 		shown:    map[string]struct{}{},
 		alone:    map[string]struct{}{},
-		steps:    map[string]time.Time{},
-		thoughts: map[string]time.Time{},
+		steps:    map[string]step{},
+		thoughts: map[string]step{},
 	}
 	for _, r := range page {
 		run.show(r)
@@ -44,27 +50,42 @@ func (run *Run) Open() bool { return run.open }
 func (run *Run) Earlier() (
 	earlier *Earlier,
 ) {
-	if len(run.steps) == 0 {
-		return nil
-	}
-	earlier = &Earlier{Steps: int64(len(run.steps))}
-	for _, at := range run.steps {
-		if earlier.Since.IsZero() || at.Before(earlier.Since) {
-			earlier.Since = at
+	counted := Earlier{}
+	for _, one := range run.steps {
+		if one.seq < run.border {
+			continue
+		}
+		counted.Steps++
+		if counted.Since.IsZero() || one.at.Before(counted.Since) {
+			counted.Since = one.at
 		}
 	}
-	return earlier
+	if counted.Steps == 0 {
+		return nil
+	}
+	return &counted
 }
 
 func (run *Run) Follow(
 	r row.Row,
 ) {
-	foreign := r.Scope != "" || r.TurnID != run.turnID
-	if !run.open || foreign {
+	if !run.open || r.Scope != "" {
+		return
+	}
+	if r.TurnID != run.turnID {
+		run.meet(r)
 		return
 	}
 	if follow, ok := followers()[r.Kind]; ok {
 		follow(run, r)
+	}
+}
+
+func (run *Run) meet(
+	r row.Row,
+) {
+	if run.border == 0 && parts(r) {
+		run.border = r.Seq
 	}
 }
 
@@ -76,7 +97,6 @@ func followers() map[row.Kind]func(*Run, row.Row) {
 		row.KindTurnStarted:   (*Run).reachStart,
 		row.KindAssistantText: (*Run).end,
 		row.KindUserMessage:   (*Run).end,
-		row.KindMarker:        (*Run).end,
 	}
 }
 
@@ -110,7 +130,7 @@ func (run *Run) startsWith(
 	}
 	called, ok := callOf(r)
 	if !ok {
-		return r.Kind == row.KindAssistantText || r.Kind == row.KindUserMessage
+		return r.Kind == row.KindAssistantText || r.Kind == row.KindTurnStarted || parts(r)
 	}
 	_, alone := run.alone[called.ToolID]
 	if called.hidden() && !alone {
@@ -139,7 +159,7 @@ func (run *Run) followCall(
 		return
 	}
 	if _, shown := run.shown[called.ToolID]; !shown {
-		run.steps[called.ToolID] = r.At
+		run.steps[called.ToolID] = step{r.Seq, r.At}
 	}
 }
 
@@ -148,15 +168,28 @@ func (run *Run) followThought(
 ) {
 	thought, err := row.DecodeBody[message.Reasoning](r)
 	if err == nil {
-		run.thoughts[thought.MessageID] = r.At
+		run.thoughts[thought.MessageID] = step{r.Seq, r.At}
 	}
 }
 
 func (run *Run) reachStart(_ row.Row) {
-	for id, at := range run.thoughts {
-		run.steps["thought "+id] = at
-	}
 	run.open = false
+	if run.workedBeforeBorder() {
+		return
+	}
+	for id, thought := range run.thoughts {
+		thought.seq = max(thought.seq, run.border)
+		run.steps["thought "+id] = thought
+	}
+}
+
+func (run *Run) workedBeforeBorder() bool {
+	for _, one := range run.steps {
+		if one.seq < run.border {
+			return true
+		}
+	}
+	return false
 }
 
 func (run *Run) end(_ row.Row) { run.open = false }

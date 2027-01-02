@@ -1,7 +1,9 @@
 package work_test
 
 import (
+	"cmp"
 	"encoding/json"
+	"strings"
 	"testing"
 	"time"
 
@@ -12,9 +14,41 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/ledger/work"
 )
 
+const (
+	ownTurn = "T1"
+	noTurn  = "none"
+)
+
 type told struct {
 	kind row.Kind
 	body map[string]any
+	turn string
+}
+
+func (one told) in(
+	turn string,
+) told {
+	one.turn = turn
+	return one
+}
+
+func prompted(
+	requestID string,
+) told {
+	return told{kind: row.KindUserMessage, body: map[string]any{"requestId": requestID}}.in("T2")
+}
+
+func settled(
+	consumed bool,
+	reason string,
+) told {
+	return told{kind: row.KindPromptSettled, body: map[string]any{"requestId": "r", "consumed": consumed, "reason": reason}}.in(noTurn)
+}
+
+func marked(
+	kind string,
+) told {
+	return told{kind: row.KindMarker, body: map[string]any{"kind": kind}}
 }
 
 func did(
@@ -28,12 +62,12 @@ func did(
 			body[key] = value
 		}
 	}
-	return told{row.KindToolCall, body}
+	return told{kind: row.KindToolCall, body: body}
 }
 
-func said() told { return told{row.KindAssistantText, map[string]any{"messageId": "m"}} }
+func said() told { return told{kind: row.KindAssistantText, body: map[string]any{"messageId": "m"}} }
 
-func started() told { return told{row.KindTurnStarted, map[string]any{}} }
+func started() told { return told{kind: row.KindTurnStarted, body: map[string]any{}} }
 
 func at(
 	seq int,
@@ -51,15 +85,17 @@ func rowsOf(
 	for i, one := range all {
 		body, err := json.Marshal(one.body)
 		require.NoError(t, err)
-		rows = append(rows, row.Row{Seq: int64(i + 1), Kind: one.kind, TurnID: "T1", At: at(i + 1), Body: body})
+		turn := strings.TrimPrefix(cmp.Or(one.turn, ownTurn), noTurn)
+		rows = append(rows, row.Row{Seq: int64(i + 1), Kind: one.kind, TurnID: turn, At: at(i + 1), Body: body})
 	}
 	return rows
 }
 
 func TestRun_CountsTheStepsThatStandBeforeAPage(t *testing.T) {
-	failed, asked := did("b", "fail"), told{row.KindAsk, map[string]any{"askId": "q"}}
-	askedFor := told{row.KindAsk, map[string]any{"askId": "q", "toolId": "b"}}
+	failed, asked := did("b", "fail"), told{kind: row.KindAsk, body: map[string]any{"askId": "q"}}
+	askedFor := told{kind: row.KindAsk, body: map[string]any{"askId": "q", "toolId": "b"}}
 	helper, own := map[string]any{"kind": "subagent"}, map[string]any{"name": "mcp__crw__rename"}
+	thought := told{kind: row.KindReasoning, body: map[string]any{"messageId": "r"}}
 	page := []told{did("z", "pre"), did("z", "post")}
 	cases := []struct {
 		name   string
@@ -76,9 +112,23 @@ func TestRun_CountsTheStepsThatStandBeforeAPage(t *testing.T) {
 		{"up to a helper that was started", []told{did("a", "post"), did("b", "pre", helper), did("b", "post"), did("c", "post")}, page, 1, 4},
 		{"not its own bookkeeping", []told{did("a", "post"), did("b", "pre", own), did("b", "post")}, page, 1, 1},
 		{"not a call the page shows", []told{did("a", "post"), did("z", "pre")}, []told{did("z", "post")}, 1, 1},
-		{"the thoughts of a turn that only worked", []told{started(), {row.KindReasoning, map[string]any{"messageId": "r"}}, did("a", "post")}, page, 2, 2},
+		{"the thoughts of a turn that only worked", []told{started(), thought, did("a", "post")}, page, 2, 2},
 		{"none when the page starts with words", []told{did("a", "post")}, []told{said(), did("z", "post")}, 0, 0},
 		{"none when the page starts with a failed call", []told{did("a", "post")}, []told{did("z", "pre"), did("z", "fail")}, 0, 0},
+		{"past a prompt that still waits", []told{started(), did("a", "post"), prompted("r"), did("b", "post")}, page, 2, 2},
+		{"up to where a waiting prompt was taken in", []told{started(), did("a", "post"), prompted("r"), did("b", "post"), settled(true, ""), did("c", "post")}, page, 1, 6},
+		{"up to where a prompt was refused", []told{started(), did("a", "post"), prompted("r"), settled(false, "refused"), did("c", "post")}, page, 1, 5},
+		{"past a prompt that was taken back", []told{started(), did("a", "post"), prompted("r"), settled(false, "retracted"), did("c", "post")}, page, 2, 2},
+		{"not a call that began before the prompt was taken in", []told{started(), did("a", "pre"), prompted("r"), settled(true, ""), did("a", "post"), did("c", "post")}, page, 1, 6},
+		{"the thoughts only without a prompt between", []told{started(), thought, did("a", "post"), prompted("r"), settled(true, ""), did("c", "post")}, page, 1, 6},
+		{"the thoughts when the prompt was taken in at the start", []told{prompted("r"), started(), settled(true, ""), thought, did("a", "post")}, page, 2, 4},
+		{"up to a prompt typed elsewhere", []told{did("a", "post"), prompted(""), did("b", "post")}, page, 1, 3},
+		{"up to a drawn line of no turn", []told{did("a", "post"), marked("model_changed").in(noTurn), did("b", "post")}, page, 1, 3},
+		{"past a line that is not drawn", []told{did("a", "post"), marked("compaction_started").in(noTurn), did("b", "post")}, page, 2, 1},
+		{"past a line of the turn itself", []told{did("a", "post"), marked("compaction_ended"), did("b", "post")}, page, 2, 1},
+		{"past a prompt that waits on the page", []told{did("a", "post")}, []told{prompted("r"), did("z", "post")}, 1, 1},
+		{"none when a prompt was taken in first on the page", []told{did("a", "post")}, []told{settled(true, ""), did("z", "post")}, 0, 0},
+		{"none when the page starts with its turn", []told{did("a", "post")}, []told{started(), did("z", "post")}, 0, 0},
 		{"none when the page starts the turn", nil, page, 0, 0},
 	}
 	for _, tc := range cases {
