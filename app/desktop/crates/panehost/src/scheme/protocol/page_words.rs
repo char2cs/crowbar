@@ -54,6 +54,12 @@ mod tests {
     use crate::test_support::pane_fixture::{ask, fixture_with, header_of, reply};
     use crate::test_support::recorded_extension_bundles;
 
+    const CASES: [(&str, bool, bool); 3] = [
+        ("display: grid", false, true),
+        ("place-content: center", false, true),
+        ("font:", true, false),
+    ];
+
     const GIT: &str = "crowbar://build-box/panes/ext/git/";
 
     fn shown(answer: &ProtocolResponse) -> String {
@@ -82,8 +88,10 @@ mod tests {
         let (everywhere, phone) = LAYOUT
             .split_once("@supports (-webkit-touch-callout: none)")
             .expect("the phone has rules of its own");
-        assert!(phone.contains("place-content: center"));
-        assert!(!everywhere.contains("place-content"));
+        for (rule, is_everywhere, is_of_the_phone) in CASES {
+            assert_eq!(everywhere.contains(rule), is_everywhere, "{rule}");
+            assert_eq!(phone.contains(rule), is_of_the_phone, "{rule}");
+        }
     }
 
     #[test]
