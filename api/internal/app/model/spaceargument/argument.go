@@ -1,8 +1,11 @@
 package spaceargument
 
 import (
+	"encoding/json"
 	"strings"
 )
+
+const maxThemeBytes = 4 << 10
 
 func RequireID(
 	id string,
@@ -24,4 +27,17 @@ func RequireName(
 		return "", ErrNameEmpty
 	}
 	return trimmed, nil
+}
+
+func RequireTheme(
+	theme string,
+) error {
+	if len(theme) > maxThemeBytes {
+		return ErrThemeTooLarge
+	}
+	var fields map[string]json.RawMessage
+	if err := json.Unmarshal([]byte(theme), &fields); err != nil || fields == nil {
+		return ErrThemeMalformed
+	}
+	return nil
 }

@@ -1,5 +1,6 @@
 use std::rc::Rc;
 
+use daemonapi::FakeDaemon;
 use gpui::{
     Bounds, Context, Hsla, Modifiers, MouseButton, Pixels, Point, TestAppContext, Window, point, px,
 };
@@ -10,8 +11,11 @@ use store::SettingsAdapter;
 use ui::{Surface, Theme, ThemeMode};
 
 use crate::shell::shell_view::ShellView;
-use crate::shell::shell_view::test_support::{Opened, open_started_shell};
+use crate::shell::shell_view::test_support::{Opened, open_shell_to, open_started_shell};
 use crate::system::test_support::RecordingHaptics;
+
+const REFUSAL: &str = r#"{"success":false,"error":"this theme is damaged and cannot be read"}"#;
+const PATIENCE: usize = 1000;
 
 pub(super) struct Rig {
     pub(super) opened: Opened,
@@ -35,6 +39,26 @@ pub(super) fn spaces(cx: &mut TestAppContext) -> Rig {
     });
     rig.opened.window.run_until_parked();
     rig
+}
+
+pub(super) fn refusing(cx: &mut TestAppContext) -> Rig {
+    let daemon = FakeDaemon::shared();
+    daemon.answer(("PATCH", "/v1/spaces/a"), 400, REFUSAL);
+    let (mut opened, _) = open_shell_to(cx, &daemon);
+    opened.shell.update(&mut opened.window, |shell, _| {
+        shell.data.list_projects(&["a"]);
+    });
+    opened.window.run_until_parked();
+    Rig {
+        opened,
+        haptics: Rc::default(),
+    }
+}
+
+pub(super) fn coloured() -> SpaceTheme {
+    let mut theme = SpaceTheme::default();
+    theme.field_mut().place(gradient::Point::new(300.0, 171.0));
+    theme
 }
 
 fn ask_to_edit(
@@ -61,6 +85,42 @@ pub(super) fn mode_written(
 }
 
 impl Rig {
+    pub(super) fn receive(
+        &mut self,
+        space: &str,
+        theme: &SpaceTheme,
+    ) {
+        let theme = store::theme_text(theme).expect("a text");
+        self.opened
+            .shell
+            .update(&mut self.opened.window, |shell, _| {
+                shell.data.paint_project(space, &theme);
+            });
+        self.opened.window.run_until_parked();
+    }
+
+    pub(super) fn is_dotted(&mut self) -> bool {
+        self.opened.window.debug_bounds("theme-primary").is_some()
+    }
+
+    pub(super) fn notices(&self) -> usize {
+        self.opened
+            .shell
+            .read_with(&self.opened.window, |shell, cx| {
+                shell.notices.read(cx).len()
+            })
+    }
+
+    pub(super) fn hear_the_refusal(&mut self) {
+        let said = self.notices();
+        let is_said = (0..PATIENCE).any(|_| {
+            self.opened.streams.block_on(tokio::task::yield_now());
+            self.opened.window.run_until_parked();
+            self.notices() > said
+        });
+        assert!(is_said, "nothing was said");
+    }
+
     pub(super) fn edit_theme(&mut self) {
         self.opened
             .shell
@@ -143,11 +203,11 @@ impl Rig {
         &mut self,
         space: &str,
     ) -> SpaceTheme {
-        let settings = self
-            .opened
+        self.opened
             .shell
-            .update(&mut self.opened.window, settings_of);
-        store::space_theme(&settings, space)
+            .read_with(&self.opened.window, |shell, _| {
+                shell.stored_theme(space).read()
+            })
     }
 
     pub(super) fn primary(&mut self) -> Hsla {

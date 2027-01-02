@@ -62,10 +62,7 @@ impl ShellView {
         if let Some(theme) = dragged {
             return theme;
         }
-        let stored = self
-            .settings_backend()
-            .and_then(|settings| store::stored_theme(&settings, Some(space)));
-        stored.map_or_else(SpaceTheme::default, |stored| stored.read())
+        self.stored_theme(space).read()
     }
 }
 
@@ -75,7 +72,7 @@ mod tests {
     use ui::{Appearance, SpaceLook, SpaceTint, Theme};
 
     use crate::shell::shell_view::pips::test_support::{float, tabs, with_two_tabs};
-    use crate::shell::shell_view::test_support::SPACE;
+    use crate::shell::shell_view::test_support::{OTHER, SPACE, switch_to};
 
     #[gpui::test]
     fn a_floating_window_wears_the_theme_of_its_tabs_space(cx: &mut TestAppContext) {
@@ -126,6 +123,31 @@ mod tests {
         });
         assert_ne!(dragged, saved, "previewed before the release");
         assert_eq!(dragged, main, "as the main window shows it");
+    }
+
+    #[gpui::test]
+    fn a_floating_window_follows_its_space_s_theme_while_the_main_one_shows_another(
+        cx: &mut TestAppContext
+    ) {
+        let mut opened = with_two_tabs(cx);
+        let tab = tabs(&opened)[0];
+        let mut pip = float(&mut opened, tab);
+        let id = pip.update(|window, _| window.window_handle().window_id());
+        let shell = opened.shell.clone();
+        shell.update(&mut opened.window, |shell, _| {
+            shell.data.list_projects(&[SPACE, OTHER]);
+        });
+        switch_to(&mut opened, OTHER);
+        let plain = opened.window.update(|_, cx| Theme::in_window(id, cx));
+        let mut theme = gradient::SpaceTheme::default();
+        theme.field_mut().place(gradient::Point::new(300.0, 171.0));
+        let text = store::theme_text(&theme).expect("a text");
+        shell.update(&mut opened.window, |shell, _| {
+            shell.data.paint_project(SPACE, &text);
+        });
+        opened.window.run_until_parked();
+        let worn = opened.window.update(|_, cx| Theme::in_window(id, cx));
+        assert_ne!(worn, plain, "coloured from elsewhere");
     }
 
     #[gpui::test]

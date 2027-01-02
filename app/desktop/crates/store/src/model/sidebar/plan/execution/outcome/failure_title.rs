@@ -13,7 +13,9 @@ pub(crate) fn failure_title(
         Command::CreateFolder(_) | Command::CreateNamedFolder { .. } => {
             "Failed to create folder".to_owned()
         },
-        Command::CreateSpace { name, .. } | Command::CreateSpaceWithIcon { name, .. } => {
+        Command::CreateSpace { name, .. }
+        | Command::CreateThemedSpace { name, .. }
+        | Command::CreateSpaceWithIcon { name, .. } => {
             format!("Add \u{201c}{name}\u{201d} failed")
         },
         Command::SetSpaceIcon { icon, .. } => icon_title(icon).to_owned(),
@@ -26,6 +28,7 @@ pub(crate) fn failure_title(
         Command::MoveTo { .. } | Command::Drop { .. } => "Move".to_owned(),
         Command::CancelMove(_) => "Cancel move".to_owned(),
         Command::RenameProject { .. } => "Failed to rename space".to_owned(),
+        Command::SetSpaceTheme { .. } => "Failed to change theme".to_owned(),
         Command::OwnerAction { action, values, .. } => owner_title(action, values),
         Command::RunRowAction { action, .. } | Command::RunHeldRowAction { action, .. } => {
             crate::model::sidebar::plan::execution::owner::owner_action::failure_title(action)
@@ -87,6 +90,13 @@ mod tests {
                     name: "x".into(),
                 },
                 Some("Failed to rename space"),
+            ),
+            (
+                Command::SetSpaceTheme {
+                    project: ProjectId::from("p"),
+                    theme: "{}".into(),
+                },
+                Some("Failed to change theme"),
             ),
             (Command::CreateFolder(None), Some("Failed to create folder")),
             (

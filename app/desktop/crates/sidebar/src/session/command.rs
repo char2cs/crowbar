@@ -161,6 +161,16 @@ pub enum Command {
         host: HostId,
         icon: SpaceIcon,
     },
+    CreateThemedSpace {
+        name: String,
+        folder: String,
+        host: HostId,
+        theme: String,
+    },
+    SetSpaceTheme {
+        project: ProjectId,
+        theme: String,
+    },
     SetSpaceIcon {
         project: ProjectId,
         icon: SpaceIcon,

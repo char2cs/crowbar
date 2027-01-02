@@ -91,7 +91,6 @@ impl PhoneView {
         let (transport, runtime) = self.ports.hosts.line();
         let spaces = ArrivedSpaces {
             places: Rc::clone(&self.ports.places),
-            hosts: Rc::clone(&self.ports.hosts),
         };
         let only_asks = matches!(start, Start::Link);
         let parts = Parts {

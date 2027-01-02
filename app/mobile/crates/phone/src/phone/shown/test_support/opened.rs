@@ -24,7 +24,7 @@ use crate::phone::panel::settings::test_support::{backend, source};
 use crate::phone::route::Route;
 use crate::phone::shown::phone_view::PhoneView;
 use crate::phone::shown::ports::Ports;
-use crate::phone::shown::test_support::desk::Desk;
+use crate::phone::shown::test_support::desk::{Desk, coloured};
 use crate::phone::shown::test_support::linked::{Linked, linked};
 use crate::phone::shown::test_support::shelf::Shelf;
 use crate::phone::shown::test_support::spoken::Spoken;
@@ -635,7 +635,8 @@ impl Opened {
         &mut self,
         space: &'static str,
     ) {
-        self.desk.painted.set(space);
+        let themes = &self.desk.themes;
+        themes.borrow_mut().insert(space.to_owned(), coloured());
         self.change();
     }
 

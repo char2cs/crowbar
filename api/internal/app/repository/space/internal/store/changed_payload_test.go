@@ -25,6 +25,7 @@ func TestAnnounce_PayloadCarriesTheWholeSpace(t *testing.T) {
 		Name:  "Work",
 		Root:  "/work",
 		Order: 2,
+		Theme: `{}`,
 		Icon:  space.Icon{Emoji: "R", HasImage: true, ImageVersion: 3},
 	}
 
@@ -38,5 +39,5 @@ func TestAnnounce_PayloadCarriesTheWholeSpace(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, entries, 1)
 	assert.Contains(t, string(entries[0].Fact),
-		`"payload":{"id":"s1","name":"Work","root":"/work","order":2,"emoji":"R","hasImage":true,"imageVersion":3}`)
+		`"payload":{"id":"s1","name":"Work","root":"/work","order":2,"emoji":"R","hasImage":true,"imageVersion":3,"theme":"{}"}`)
 }

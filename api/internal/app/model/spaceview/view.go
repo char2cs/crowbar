@@ -15,6 +15,7 @@ type View struct {
 	Order       int    `json:"order"`
 	AvatarURL   string `json:"avatarUrl,omitempty"`
 	AvatarEmoji string `json:"avatarEmoji,omitempty"`
+	Theme       string `json:"theme,omitempty"`
 }
 
 func ViewOf(
@@ -27,6 +28,7 @@ func ViewOf(
 		Order:       source.Order,
 		AvatarURL:   avatarURL(source),
 		AvatarEmoji: source.Icon.Emoji,
+		Theme:       source.Theme,
 	}
 }
 

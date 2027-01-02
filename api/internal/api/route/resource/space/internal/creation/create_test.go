@@ -17,6 +17,8 @@ func TestCreateAnswers(t *testing.T) {
 	}{
 		{name: "key becomes the id", body: `{"name":" Docs ","path":"/docs"}`, headers: map[string]string{"Idempotency-Key": "k-1"}, wantStatus: http.StatusCreated, wantBody: `"id":"k-1","name":"Docs","root":"/docs"`},
 		{name: "no key mints an id", body: `{"name":"Docs","path":"/docs"}`, wantStatus: http.StatusCreated, wantBody: `"name":"Docs"`},
+		{name: "a theme comes along", body: `{"name":"Docs","path":"/docs","theme":"{}"}`, wantStatus: http.StatusCreated, wantBody: `"theme":"{}"`},
+		{name: "a damaged theme is invalid", body: `{"name":"Docs","path":"/docs","theme":"{"}`, wantStatus: http.StatusBadRequest, wantBody: "this theme is damaged"},
 		{name: "blank name is invalid", body: `{"name":"  ","path":"/docs"}`, wantStatus: http.StatusBadRequest, wantBody: "space name is empty"},
 		{name: "relative path is invalid", body: `{"name":"Docs","path":"docs"}`, wantStatus: http.StatusBadRequest, wantBody: "absolute path"},
 		{name: "missing path is invalid", body: `{"name":"Docs"}`, wantStatus: http.StatusBadRequest, wantBody: "absolute path"},

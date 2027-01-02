@@ -105,7 +105,6 @@ impl View {
         if !self.addable() {
             return;
         }
-        self.requested.clone_from(&self.folder);
         cx.emit(Event::CreateSpace);
         cx.notify();
     }

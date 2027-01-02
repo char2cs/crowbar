@@ -18,8 +18,8 @@ import (
 )
 
 func TestSpacesDeltas_FactsBecomeFrames(t *testing.T) {
-	listed := fakeSpaces{listed: []space.Space{{ID: "a", Name: "Alpha"}}}
-	alpha := json.RawMessage(`{"id":"a","name":"Alpha","root":"","order":0}`)
+	listed := fakeSpaces{listed: []space.Space{{ID: "a", Name: "Alpha", Theme: `{}`}}}
+	alpha := json.RawMessage(`{"id":"a","name":"Alpha","root":"","order":0,"theme":"{}"}`)
 	changed := json.RawMessage(`{"id":"git","state":"enabled","version":"1.0.0"}`)
 	tests := []struct {
 		name string

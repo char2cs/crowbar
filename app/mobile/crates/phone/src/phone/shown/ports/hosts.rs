@@ -1,6 +1,5 @@
 use std::sync::Arc;
 
-use gradient::SpaceTheme;
 use keymap::Keymap;
 use protocol::HostId;
 use settings::LookChoice;
@@ -10,11 +9,6 @@ use transport::Transport;
 use crate::phone::link::error::Result;
 
 pub trait Hosts {
-    fn theme(
-        &self,
-        space: Option<&str>,
-    ) -> SpaceTheme;
-
     fn read(
         &self,
         thread: Option<&str>,

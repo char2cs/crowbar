@@ -18,13 +18,31 @@ impl ThemePicker {
         if !self.edit.change(touch, change) {
             return;
         }
+        self.show_edit(cx);
         let theme = self.edit.theme().clone();
-        self.field.follow(theme.field().dots(), clock(cx));
-        self.knob.follow(theme.texture(), clock(cx));
         cx.emit(match touch {
             Touch::Held => PickerEvent::Previewed(theme),
             Touch::LetGo => PickerEvent::Changed(theme),
         });
+    }
+
+    pub fn follow(
+        &mut self,
+        theme: SpaceTheme,
+        cx: &mut Context<'_, Self>,
+    ) {
+        if self.edit.follow(theme) {
+            self.show_edit(cx);
+        }
+    }
+
+    fn show_edit(
+        &mut self,
+        cx: &mut Context<'_, Self>,
+    ) {
+        let theme = self.edit.theme();
+        self.field.follow(theme.field().dots(), clock(cx));
+        self.knob.follow(theme.texture(), clock(cx));
         cx.notify();
     }
 
@@ -56,6 +74,18 @@ mod tests {
 
     use super::*;
     use crate::test_support::{Opened, dots, open};
+
+    #[gpui::test]
+    fn a_theme_from_elsewhere_shows_without_being_told_back(cx: &mut TestAppContext) {
+        let mut editor = open(cx, SpaceTheme::default());
+        editor.picker.update(editor.window, |picker, cx| {
+            picker.follow(dots(1), cx);
+        });
+        editor.settle();
+        assert_eq!(editor.theme(), dots(1));
+        assert!(editor.window.debug_bounds("theme-primary").is_some());
+        assert_eq!(editor.events(), []);
+    }
 
     fn is_change(event: &PickerEvent) -> bool {
         matches!(event, PickerEvent::Changed(_))

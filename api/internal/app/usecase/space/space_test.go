@@ -41,6 +41,7 @@ func (w *world) Create(
 	id string,
 	name string,
 	root string,
+	_ string,
 ) (
 	domainspace.Space,
 	error,
@@ -57,6 +58,28 @@ func (w *world) Rename(
 	error,
 ) {
 	return domainspace.Space{ID: id, Name: name}, nil
+}
+
+func (w *world) SetTheme(
+	_ context.Context,
+	id string,
+	theme string,
+) (
+	domainspace.Space,
+	error,
+) {
+	return domainspace.Space{ID: id, Theme: theme}, nil
+}
+
+func (w *world) OfferTheme(
+	_ context.Context,
+	id string,
+	theme string,
+) (
+	domainspace.Space,
+	error,
+) {
+	return domainspace.Space{ID: id, Theme: theme}, nil
 }
 
 func (w *world) Reorder(
@@ -134,7 +157,7 @@ func TestNewEveryRoleReachesItsPort(t *testing.T) {
 	ctx := context.Background()
 
 	_, getErr := cases.Reader.Get(ctx, "a")
-	created, createErr := cases.Creator.Create(ctx, "s1", "Work", "/work")
+	created, createErr := cases.Creator.Create(ctx, "s1", "Work", "/work", "")
 	renamed, renameErr := cases.Editor.Rename(ctx, "a", "New")
 	_, iconErr := cases.Icons.SetEmoji(ctx, "a", "x")
 	removeErr := cases.Remover.Delete(ctx, "a")

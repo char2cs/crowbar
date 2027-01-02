@@ -75,7 +75,7 @@ mod tests {
 
     use crate::event::Event;
     use crate::view::screen::Screen;
-    use crate::view::tests::{acme, choose, events, open, open_adding, press};
+    use crate::view::tests::{choose, events, open, open_adding, press};
 
     #[gpui::test]
     fn nothing_is_created_before_start_building(cx: &mut TestAppContext) {
@@ -84,10 +84,8 @@ mod tests {
         choose(&view, cx);
         press(cx, "oobe-continue");
         assert_eq!(seen.borrow().as_slice(), []);
-        view.read_with(cx, |view, _| assert_eq!(view.requested(), None));
         press(cx, "oobe-start");
         assert_eq!(seen.borrow().as_slice(), [Event::CreateSpace]);
-        view.read_with(cx, |view, _| assert_eq!(view.requested(), Some(&acme())));
     }
 
     #[gpui::test]

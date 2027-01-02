@@ -68,6 +68,7 @@ impl ShellView {
         self.follow_thread_slots();
         self.state.adopt_unowned();
         self.rearrange_loaded(cx);
+        self.follow_received_theme(cx);
         self.show_active_space(cx);
         self.notify_dialogs(cx);
     }

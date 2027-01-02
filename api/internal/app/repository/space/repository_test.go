@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"path/filepath"
+	"strings"
+	"sync"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -20,6 +22,11 @@ import (
 )
 
 var _ structure.SpaceRecords = repo.Remover(nil)
+
+const (
+	plainTheme = `{}`
+	blueTheme  = `{"opacity":0.5}`
+)
 
 type handle struct {
 	repo.Remover
@@ -50,14 +57,61 @@ func TestRepository_SurvivesReopen(t *testing.T) {
 	ctx := context.Background()
 	path := filepath.Join(t.TempDir(), "space.db")
 	first := open(t, path)
-	_, err := first.Create(ctx, "s1", "Work", "/work")
+	_, err := first.Create(ctx, "s1", "Work", "/work", blueTheme)
+	require.NoError(t, err)
+	_, err = first.Create(ctx, "s2", "Plain", "/plain", "")
+	require.NoError(t, err)
+	_, err = first.SetTheme(ctx, "s2", plainTheme)
 	require.NoError(t, err)
 
 	reopened := open(t, path)
 
 	got, err := reopened.Get(ctx, "s1")
 	require.NoError(t, err)
+	assert.Equal(t, space.Space{ID: "s1", Name: "Work", Root: "/work", Theme: blueTheme}, got)
+	plain, err := reopened.Get(ctx, "s2")
+	require.NoError(t, err)
+	assert.Equal(t, plainTheme, plain.Theme)
+}
+
+func TestRepository_ASpaceFromBeforeThemesHasNone(t *testing.T) {
+	ctx := context.Background()
+	path := filepath.Join(t.TempDir(), "space.db")
+	_, err := open(t, path).Create(ctx, "s1", "Work", "/work", "")
+	require.NoError(t, err)
+	db, err := sqlite.OpenDB(path)
+	require.NoError(t, err)
+	require.NoError(t, db.Exec("ALTER TABLE spaces DROP COLUMN theme").Error)
+
+	got, err := open(t, path).Get(ctx, "s1")
+
+	require.NoError(t, err)
 	assert.Equal(t, space.Space{ID: "s1", Name: "Work", Root: "/work"}, got)
+}
+
+func TestRepository_OfComputersOfferingAtOnceTheFirstIsTaken(t *testing.T) {
+	ctx := context.Background()
+	h := open(t, filepath.Join(t.TempDir(), "space.db"))
+	_, err := h.Create(ctx, "s1", "Work", "/work", "")
+	require.NoError(t, err)
+	answers := make([]string, 8)
+	errs := make([]error, len(answers))
+	var offering sync.WaitGroup
+	for at := range answers {
+		offering.Go(func() {
+			answer, err := h.OfferTheme(ctx, "s1", fmt.Sprintf(`{"opacity":%d}`, at))
+			answers[at], errs[at] = answer.Theme, err
+		})
+	}
+	offering.Wait()
+
+	kept, err := h.Get(ctx, "s1")
+
+	require.NoError(t, err)
+	for at := range answers {
+		require.NoError(t, errs[at])
+		assert.Equal(t, kept.Theme, answers[at])
+	}
 }
 
 func TestRepository_Delete(t *testing.T) {
@@ -73,7 +127,7 @@ func TestRepository_Delete(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			ctx := context.Background()
 			h := open(t, filepath.Join(t.TempDir(), "space.db"))
-			_, err := h.Create(ctx, "s1", "Work", "/work")
+			_, err := h.Create(ctx, "s1", "Work", "/work", "")
 			require.NoError(t, err)
 
 			err = h.Delete(ctx, tc.id)
@@ -98,9 +152,9 @@ func TestRepository_CommandsPersist(t *testing.T) {
 	ctx := context.Background()
 	r := open(t, filepath.Join(t.TempDir(), "space.db"))
 
-	created, err := r.Create(ctx, "s1", "Work", "/work")
+	created, err := r.Create(ctx, "s1", "Work", "/work", "")
 	require.NoError(t, err)
-	again, err := r.Create(ctx, "s1", "Other", "/other")
+	again, err := r.Create(ctx, "s1", "Other", "/other", "")
 	require.NoError(t, err)
 	renamed, err := r.Rename(ctx, "s1", " Home ")
 	require.NoError(t, err)
@@ -125,7 +179,7 @@ func TestRepository_ReorderKeepsOrderGapFree(t *testing.T) {
 	ctx := context.Background()
 	r := open(t, filepath.Join(t.TempDir(), "space.db"))
 	for _, id := range []string{"a", "b", "c"} {
-		_, err := r.Create(ctx, id, id, "/"+id)
+		_, err := r.Create(ctx, id, id, "/"+id, "")
 		require.NoError(t, err)
 	}
 
@@ -164,6 +218,7 @@ type announced struct {
 		Name  string `json:"name"`
 		Order int    `json:"order"`
 		Emoji string `json:"emoji"`
+		Theme string `json:"theme"`
 	} `json:"payload"`
 }
 
@@ -197,8 +252,9 @@ func described(
 	out []string,
 ) {
 	for _, fact := range facts {
-		out = append(out, fmt.Sprintf("%s %s %q %d %q",
-			fact.Name, fact.Target, fact.Payload.Name, fact.Payload.Order, fact.Payload.Emoji))
+		told := fmt.Sprintf("%s %s %q %d %q %s",
+			fact.Name, fact.Target, fact.Payload.Name, fact.Payload.Order, fact.Payload.Emoji, fact.Payload.Theme)
+		out = append(out, strings.TrimSpace(told))
 	}
 	return out
 }
@@ -212,7 +268,7 @@ func createThird(
 	ctx context.Context,
 	h handle,
 ) error {
-	_, err := h.Create(ctx, "s3", "Third", "/third")
+	_, err := h.Create(ctx, "s3", "Third", "/third", "")
 	return err
 }
 
@@ -220,7 +276,7 @@ func createKnown(
 	ctx context.Context,
 	h handle,
 ) error {
-	_, err := h.Create(ctx, "s1", "Other", "/other")
+	_, err := h.Create(ctx, "s1", "Other", "/other", "")
 	return err
 }
 
@@ -279,6 +335,31 @@ func deleteSpace(
 	}
 }
 
+func themed(
+	theme string,
+) change {
+	return func(
+		ctx context.Context,
+		h handle,
+	) error {
+		_, err := h.SetTheme(ctx, "s2", theme)
+		return err
+	}
+}
+
+func offered(
+	id string,
+	theme string,
+) change {
+	return func(
+		ctx context.Context,
+		h handle,
+	) error {
+		_, err := h.OfferTheme(ctx, id, theme)
+		return err
+	}
+}
+
 type factCase struct {
 	name   string
 	act    change
@@ -292,11 +373,16 @@ func TestRepository_EveryChangeWritesItsFact(t *testing.T) {
 		{"create of a known space", createKnown, "", nil},
 		{"rename", renameTo("Home"), "", []string{`space.changed s1 "Home" 0 ""`}},
 		{"rename to the same name", renameTo("First"), "", nil},
-		{"reorder", reorderSecondFirst, "", []string{`space.changed s2 "Second" 0 ""`, `space.changed s1 "First" 1 ""`}},
+		{"reorder", reorderSecondFirst, "", []string{`space.changed s2 "Second" 0 "" ` + blueTheme, `space.changed s1 "First" 1 ""`}},
 		{"emoji icon", setEmoji, "", []string{`space.changed s1 "First" 0 "R"`}},
 		{"image icon", setImage, "", []string{`space.changed s1 "First" 0 ""`}},
 		{"cleared icon that was never set", clearIcon, "", nil},
-		{"delete", deleteSpace("s2"), "", []string{`space.deleted s2 "Second" 1 ""`}},
+		{"theme", themed(plainTheme), "", []string{`space.changed s2 "Second" 1 "" {}`}},
+		{"the theme it already has", themed(blueTheme), "", nil},
+		{"a theme offered to a space without one", offered("s1", plainTheme), "", []string{`space.changed s1 "First" 0 "" {}`}},
+		{"a theme offered to a space that has one", offered("s2", plainTheme), "", nil},
+		{"a theme offered to an unknown space", offered("ghost", plainTheme), problem.NotFound, nil},
+		{"delete", deleteSpace("s2"), "", []string{`space.deleted s2 "Second" 1 "" ` + blueTheme}},
 		{"delete of an unknown space", deleteSpace("ghost"), problem.NotFound, nil},
 	}
 	for _, tc := range tests {
@@ -308,9 +394,9 @@ func (c factCase) check(t *testing.T) {
 	ctx := context.Background()
 	path := filepath.Join(t.TempDir(), "space.db")
 	h := open(t, path)
-	_, err := h.Create(ctx, "s1", "First", "/first")
+	_, err := h.Create(ctx, "s1", "First", "/first", "")
 	require.NoError(t, err)
-	_, err = h.Create(ctx, "s2", "Second", "/second")
+	_, err = h.Create(ctx, "s2", "Second", "/second", blueTheme)
 	require.NoError(t, err)
 	box := openBox(t, path)
 	_, seen := factsAfter(t, box, 0)

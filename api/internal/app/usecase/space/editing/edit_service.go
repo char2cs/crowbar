@@ -53,6 +53,52 @@ func (s *editService) Reorder(
 	return moved, nil
 }
 
+func (s *editService) SetTheme(
+	ctx context.Context,
+	id string,
+	theme string,
+) (
+	space.Space,
+	error,
+) {
+	if err := requireThemed(id, theme); err != nil {
+		return space.Space{}, err
+	}
+	themed, err := s.editor.SetTheme(ctx, id, theme)
+	if err != nil {
+		return space.Space{}, fmt.Errorf("usecase/space: set theme %s: %w", id, err)
+	}
+	return themed, nil
+}
+
+func (s *editService) OfferTheme(
+	ctx context.Context,
+	id string,
+	theme string,
+) (
+	space.Space,
+	error,
+) {
+	if err := requireThemed(id, theme); err != nil {
+		return space.Space{}, err
+	}
+	themed, err := s.editor.OfferTheme(ctx, id, theme)
+	if err != nil {
+		return space.Space{}, fmt.Errorf("usecase/space: offer theme %s: %w", id, err)
+	}
+	return themed, nil
+}
+
+func requireThemed(
+	id string,
+	theme string,
+) error {
+	if err := spaceargument.RequireID(id); err != nil {
+		return err
+	}
+	return spaceargument.RequireTheme(theme)
+}
+
 func New(
 	editor repospace.Editor,
 ) Editor {
