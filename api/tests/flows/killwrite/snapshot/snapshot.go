@@ -79,7 +79,9 @@ func (s Snapshot) OwnedFolder(
 	Folder,
 	bool,
 ) {
-	return find(s.Folders, func(candidate Folder) bool { return candidate.Owner == owner && !candidate.Detached })
+	return find(s.Folders, func(candidate Folder) bool {
+		return candidate.Parent == "" && candidate.Owner == owner && !candidate.Detached
+	})
 }
 
 func find[T any](
