@@ -6,7 +6,7 @@ use gpui::{
 };
 use ideshell::FileGlyph;
 use ideshell::tone_color;
-use sidebar::{Expansion, FileKind, FileRow, FileTreeView};
+use sidebar::{Expansion, FileDrop, FileKind, FileRow, FileTreeView};
 use slotview::Badges;
 use ui::{
     ClickTarget as _, Icon, IconName, MaterialTable, Palette, PartState, ReadPart, Readable as _,
@@ -25,6 +25,7 @@ const PICTURE: f32 = 20.0;
 const TURN: f32 = 12.0;
 const GAP: f32 = 8.0;
 const EDGE: f32 = 12.0;
+const LIFTED: f32 = 0.4;
 const UNREADABLE: &str = "Can't be read";
 const FOLDER: &str = "Folder";
 const LETTERS: &str = "file letters";
@@ -33,6 +34,8 @@ pub(super) struct Drawing {
     pub(super) workspace: Entity<Workspace>,
     pub(super) view: FileTreeView,
     pub(super) frames: Frames,
+    pub(super) carried: Option<String>,
+    pub(super) target: Option<FileDrop>,
 }
 
 impl Drawing {
@@ -49,6 +52,8 @@ impl Drawing {
         let glyph = FileGlyph::of((self.view.icons, row.kind), &row.name, icons);
         let badges = Badges::new(&row.badges);
         let press = self.press(row);
+        let target = self.target.as_ref();
+        let is_target = target.is_some_and(|target| target.marks(&row.path));
         div()
             .id(id.clone())
             .relative()
@@ -62,6 +67,10 @@ impl Drawing {
             .text_size(text_size::of(ROW_TEXT))
             .text_color(palette.foreground())
             .opacity(badges.opacity())
+            .when(self.carried.as_deref() == Some(&row.path), |it| {
+                it.opacity(LIFTED)
+            })
+            .when(is_target, |it| it.bg(palette.sidebar_drop_nest()))
             .click_target()
             .child(touch_wash(palette.accent(), px(0.0)))
             .child(framing((&row.path, row.kind), &self.frames))

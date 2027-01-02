@@ -65,8 +65,9 @@ impl PhoneView {
         &self,
         cx: &gpui::App,
     ) -> bool {
-        let code = self.work.beside.code.read(cx);
-        self.threads.read(cx).is_carrying() || code.is_carrying()
+        let beside = &self.work.beside;
+        let is_page = beside.code.read(cx).is_carrying() || beside.files.read(cx).is_carrying();
+        is_page || self.threads.read(cx).is_carrying()
     }
 
     pub(crate) fn carry(
@@ -81,7 +82,10 @@ impl PhoneView {
             .update(cx, |threads, cx| threads.carry(row, told, cx));
         let code = self.work.beside.code.clone();
         let tabbed = || code.update(cx, |code, cx| code.carry(row, told, cx));
-        listed.or_else(tabbed).unwrap_or(Request::Drop {
+        let taken = listed.or_else(tabbed);
+        let files = self.work.beside.files.clone();
+        let filed = || files.update(cx, |files, cx| files.carry(row, told, cx));
+        taken.or_else(filed).unwrap_or(Request::Drop {
             operation: DropOperation::Cancel,
             frame: None,
         })
@@ -244,6 +248,38 @@ mod tests {
         assert!(!has_menu(&opened), "a second finger's touch opens no menu");
         opened.press_part("row inv folder");
         assert_eq!(opened.standing().1, 2, "the tap opens the folder");
+    }
+
+    #[gpui::test]
+    fn a_file_is_taken_by_the_finger_on_the_files_page(cx: &mut TestAppContext) {
+        let mut route = Route::default();
+        route.enter_host("local");
+        route.open_thread(("inv", "chat"));
+        let mut opened = open(cx, (route, PHONE));
+        for button in ["open-code-thread", "open-files-code"] {
+            opened.press(button);
+            opened.settle();
+        }
+        let rows = opened.ids_of("file ");
+        let (row, other) = (&rows[0], &rows[1]);
+        let at = opened.part(row).center();
+        let at = format!(
+            r#""at":{{"x":{},"y":{}}}"#,
+            f32::from(at.x),
+            f32::from(at.y)
+        );
+        let find = format!(r#"{{"kind":"findRow",{at}}}"#);
+        let Some(Request::Row { row: Some(held) }) = opened.ear.asked(&find) else {
+            panic!("no row at {at}");
+        };
+        assert_eq!((&held.id, held.movable), (row, true));
+        for (phase, is_free) in [("began", false), ("cancelled", true)] {
+            let told = format!(r#"{{"kind":"carry","row":"{other}",{at},"phase":"{phase}"}}"#);
+            assert!(opened.ear.asked(&told).is_some());
+            let found = opened.ear.asked(&find);
+            let is_found = matches!(found, Some(Request::Row { row: Some(_) }));
+            assert_eq!(is_found, is_free, "{phase}");
+        }
     }
 
     #[gpui::test]
