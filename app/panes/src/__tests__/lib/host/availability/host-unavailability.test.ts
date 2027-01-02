@@ -1,9 +1,14 @@
 import { knowThread, resetKnownThreads } from '@/__tests__/__fixtures__/workspace/known-threads'
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { reconnectStream } from '@/__tests__/__fixtures__/daemon/stream-daemon'
 import { hostUnavailability } from '@/lib/host/host-resolve'
 import { useHostUnavailable } from '@/lib/host/availability/host-unavailability'
-import { resetEntities, seedProjects } from '@/__tests__/__fixtures__/entities/sidebar-entities'
+import {
+  markProjectsSynced,
+  resetEntities,
+  seedProjects,
+} from '@/__tests__/__fixtures__/entities/sidebar-entities'
 import { useHostConfigStore } from '@/features/hosts/host-config-store'
 import { destroyHostRuntime, getOrCreateHostRuntime } from '@/features/hosts/host-runtime-registry'
 import type { HostStatus } from '@/features/hosts/types/runtime/host-status'
@@ -93,6 +98,21 @@ describe('a host that will not resolve', () => {
     const { result } = renderHook(() => useHostUnavailable({ wsId: 'ws-1' }))
     expect(result.current).toBe('host-unavailable')
     act(() => setStatus('host-1', 'up'))
+    expect(result.current).toBeNull()
+  })
+
+  it('ends the wait on a host that answers but whose lists never get across', () => {
+    configureHosts('host-1')
+    setStatus('host-1', 'up')
+    const { result } = renderHook(() => useHostUnavailable({ wsId: 'ws-1' }))
+
+    act(() => reconnectStream('host-1'))
+    expect(result.current).toBeNull()
+    act(() => reconnectStream('host-1'))
+    expect(result.current).toBe('host-unavailable')
+
+    act(() => loadProjects(project('p-remote', 'host-1')))
+    act(() => markProjectsSynced('host-1'))
     expect(result.current).toBeNull()
   })
 })
