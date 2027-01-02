@@ -5,13 +5,20 @@ type Claim = Exclude<ReturnType<ClaimOpen>, false>
 
 export function useOpensItself(claimOpen: ClaimOpen | undefined, openNow: (claim: Claim) => void) {
   const asked = claimOpen !== undefined
+  const unanswered = useRef<Claim>(null)
   const openOnce = useEffectEvent(() => {
     const claim = claimOpen?.()
-    if (claim) openNow(claim)
+    if (!claim) return
+    unanswered.current = claim
+    openNow(claim)
   })
   useEffect(() => {
     if (asked) openOnce()
   }, [asked])
+  useEffect(() => () => unanswered.current?.giveBack(), [])
+  return useCallback(() => {
+    unanswered.current = null
+  }, [])
 }
 
 export function useFocusOnShow() {

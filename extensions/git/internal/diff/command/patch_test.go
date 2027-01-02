@@ -27,3 +27,10 @@ func TestAPatchIsAskedFromAFileOnOrForSomeFiles(t *testing.T) {
 		t.Fatalf("some = %q, want %q", some, want)
 	}
 }
+
+func TestTheLinesOfNewFilesAreCountedWithoutTheirSubmodules(t *testing.T) {
+	asked := strings.Join(command.LinesOfNew([]string{":(top,literal)f"}), " ")
+	if !strings.Contains(asked, "--no-recurse-submodules") || !strings.HasSuffix(asked, "-- :(top,literal)f") {
+		t.Fatalf("asked = %q", asked)
+	}
+}

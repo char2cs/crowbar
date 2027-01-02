@@ -1,5 +1,5 @@
 use sheet::{RunningFont, RunningPart, RunningRow, RunningText, RunningTone};
-use sidebar::{Attention, Font, Titling};
+use sidebar::{Font, Titling};
 use slotview::Badges;
 
 use crate::look::Look;
@@ -40,7 +40,7 @@ impl Face<'_> {
             name: self.told_name(),
             detail: self.told_detail(turns),
             badges: self.told_badges(),
-            dots: self.is_busy().then(|| self.dots().to_owned()),
+            dots: self.turns().then(|| self.dots().to_owned()),
             words: self.words(),
         }
     }
@@ -64,9 +64,7 @@ impl Face<'_> {
         turns: &Turns,
     ) -> Vec<RunningPart> {
         if let Some(text) = self.sentence() {
-            let waits = self.attention == Attention::Needed && self.failure().is_none();
-            let waits = waits.then_some(RunningTone::Waiting);
-            return vec![said(text, waits.unwrap_or(RunningTone::Muted))];
+            return vec![said(text, RunningTone::Muted)];
         }
         let line = self.row.subtitle.line(turns.line_of(&self.row.subtitle));
         let parts = line.unwrap_or_default().iter();
@@ -127,12 +125,18 @@ mod tests {
     }
 
     #[test]
-    fn a_thread_that_waits_says_so_in_its_own_tone() {
-        let row = waiting(vec![thread("a", 0, "Sync")], &["a"]).remove(0);
-        let told = row_told(&row);
-        assert_eq!(told.detail.len(), 1);
-        assert_eq!(told.detail[0].text, "Waiting for you");
-        assert_eq!(told.detail[0].tone, RunningTone::Waiting);
-        assert_eq!(told.dots, None);
+    fn a_thread_that_waits_says_so_quietly_and_does_not_turn() {
+        let idle = || vec![thread("a", 0, "Sync")];
+        let cases = [
+            waiting(idle(), &["a"]),
+            waiting(working(idle(), &["a"]), &["a"]),
+        ];
+        for rows in cases {
+            let told = row_told(&rows[0]);
+            assert_eq!(told.detail.len(), 1);
+            assert_eq!(told.detail[0].text, "Waiting for you");
+            assert_eq!(told.detail[0].tone, RunningTone::Muted);
+            assert_eq!(told.dots, None, "{:?}", rows[0].activity);
+        }
     }
 }

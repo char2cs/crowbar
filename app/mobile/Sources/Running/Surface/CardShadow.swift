@@ -27,9 +27,11 @@ enum CardShadow {
     let box = CGRect(origin: .zero, size: size).insetBy(dx: reach, dy: reach)
     let picture = UIGraphicsImageRenderer(size: size)
       .image { drawing in
-        for cast in [far, near] { paint(cast, around: box, in: drawing.cgContext) }
-        drawing.cgContext.setBlendMode(.clear)
-        outline(box).fill()
+        let context = drawing.cgContext
+        context.addRect(CGRect(origin: .zero, size: size))
+        context.addPath(outline(box).cgPath)
+        context.clip(using: .evenOdd)
+        for cast in [far, near] { paint(cast, around: box, in: context) }
       }
     let caps = UIEdgeInsets(top: held, left: held, bottom: held, right: held)
     return picture.resizableImage(withCapInsets: caps, resizingMode: .stretch)

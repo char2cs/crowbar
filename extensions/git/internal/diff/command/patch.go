@@ -10,6 +10,15 @@ const (
 	emptySide       = "/dev/null"
 	startAtFlag     = "--skip-to="
 	patchFlagsCount = 12
+
+	grepOp           = "grep"
+	newFilesFlag     = "--untracked"
+	noSubmodulesFlag = "--no-recurse-submodules"
+	fromHereFlag     = "--no-full-name"
+	textOnlyFlag     = "-I"
+	countFlag        = "-c"
+	patternFlag      = "-e"
+	everyLine        = ""
 )
 
 func Patch(
@@ -30,6 +39,13 @@ func PatchOfNew(path string) []string {
 		DiffOp, NoIndexFlag, ContextFlag, noColorFlag, noExternalFlag, oldSideFlag, newSideFlag,
 		PathsFollow, emptySide, path,
 	}
+}
+
+func LinesOfNew(specs []string) []string {
+	return append([]string{
+		grepOp, newFilesFlag, noSubmodulesFlag, fromHereFlag, noColorFlag, textOnlyFlag, countFlag, NulFlag,
+		patternFlag, everyLine, PathsFollow,
+	}, specs...)
 }
 
 func PatchFrom(

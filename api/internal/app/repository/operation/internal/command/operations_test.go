@@ -35,7 +35,7 @@ var (
 	_ reconcile.ThreadCancel    = operation.Settler(nil)
 	_ reconcile.BootOpSettler   = operation.Settler(nil)
 	_ structure.SpaceStarter    = operation.Starter(nil)
-	_ structure.SpaceSettler    = operation.Settler(nil)
+	_ structure.SpaceSettler    = operation.Concluder(nil)
 )
 
 type emitted struct {

@@ -25,7 +25,7 @@ func New(
 	removals := NewStoredRemovals(
 		deps.Unfinished,
 		deps.Attempts,
-		deps.Settler,
+		deps.Concluder,
 		deps.LapseFolders,
 		deps.Threads,
 		deps.Remover,

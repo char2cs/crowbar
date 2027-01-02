@@ -16,7 +16,7 @@ enum CardSpring {
         with: view,
         duration: faded,
         options: .transitionCrossDissolve,
-        animations: { UIView.performWithoutAnimation(change) }
+        animations: { still(view, change) }
       )
       return nil
     }
@@ -29,5 +29,18 @@ enum CardSpring {
     settling.addAnimations(change)
     settling.startAnimation()
     return settling
+  }
+
+  private static func still(
+    _ view: UIView,
+    _ change: () -> Void
+  ) {
+    UIView.performWithoutAnimation {
+      CATransaction.begin()
+      CATransaction.setDisableActions(true)
+      change()
+      view.layoutIfNeeded()
+      CATransaction.commit()
+    }
   }
 }

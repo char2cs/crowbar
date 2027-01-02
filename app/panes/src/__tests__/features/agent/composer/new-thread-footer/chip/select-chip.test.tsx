@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { ClaimOpen } from '@/features/agent/composer/new-thread-footer/chip/claim-open'
 import { SelectChip } from '@/features/agent/composer/new-thread-footer/chip/select-chip'
 import type { FieldValue } from '@/features/agent/composer/new-thread-footer/chip/field-value'
 import type { SlotChoice } from '@/sdk/slot/slot-choice'
@@ -30,7 +31,7 @@ function draw(
     source?: SlotOptionsSource
     selection?: 'single' | 'multiple'
     value?: FieldValue
-    claimOpen?: () => false | { typed: boolean }
+    claimOpen?: ClaimOpen
     onDone?: (value: FieldValue) => void
   } = {},
 ) {
@@ -193,7 +194,7 @@ describe('SelectChip', () => {
     render(<textarea aria-label="Message" />)
     draw({
       source: { kind: 'fromAction', value: 'git.remote-branches' },
-      claimOpen: () => ({ typed: false }),
+      claimOpen: () => ({ typed: false, giveBack: vi.fn() }),
     })
     const message = screen.getByRole('textbox', { name: 'Message' })
     message.focus()

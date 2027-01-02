@@ -1,5 +1,5 @@
 use gpui::{App, Context, Window};
-use pagefeed::{draft_of, draft_params};
+use pagefeed::{chosen_params, draft_of};
 use protocol::{PaneId, ShellFrame};
 use store::DraftThread;
 use store::footer::{Contributor, relay};
@@ -30,7 +30,7 @@ impl PhoneView {
         draft: &DraftThread,
         cx: &mut Context<'_, Self>,
     ) {
-        let params = match draft_params(draft) {
+        let params = match chosen_params(draft) {
             Ok(params) => params,
             Err(error) => return self.ports.fail(&error.to_string()),
         };
@@ -125,6 +125,8 @@ mod tests {
     use crate::phone::route::Route;
     use crate::phone::shown::test_support::opened::{Opened, open};
 
+    const ASKED: &str = r#""asked":""#;
+
     fn draft(folder: &str) -> DraftThread {
         DraftThread {
             id: "draft-1".to_owned(),
@@ -164,6 +166,32 @@ mod tests {
         assert!(opened.web.heard(r#""waiting":["git"]"#));
         opened.page_says(r#"{"sdk":1,"kind":"slot.new-thread.footer.retry"}"#);
         assert_eq!(opened.web.asked_again.get(), 1);
+    }
+
+    #[gpui::test]
+    fn an_import_that_is_chosen_again_says_so_to_its_page(cx: &mut TestAppContext) {
+        let mut opened = open(cx, (Route::default(), px(402.0)));
+        let importing = DraftThread {
+            mode: Mode::Import,
+            ..draft("demo")
+        };
+        let heard = [(); 3].map(|()| {
+            opened.send(Outcome::OpenDraft(importing.clone()));
+            opened.settle();
+            let page = opened.web.shown().expect("a page");
+            let told = opened.web.told(page);
+            let last = told
+                .iter()
+                .rev()
+                .find_map(|script| script.split_once(ASKED));
+            let wish = last.and_then(|(_, rest)| rest.split_once('"'));
+            opened.page_says(r#"{"sdk":1,"kind":"command.run","command":"newThread.dismiss"}"#);
+            opened.settle();
+            (page, wish.expect("a wish").0.to_owned())
+        });
+        let [first, second, third] = &heard;
+        assert!(heard.iter().all(|(page, _)| *page == first.0), "one draft");
+        assert!(first.1 != second.1 && second.1 != third.1, "{heard:?}");
     }
 
     #[gpui::test]

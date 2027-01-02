@@ -7,6 +7,7 @@ use crate::shape::frame::Frame;
 pub struct RunningPlace {
     pub page: Frame,
     pub clip: Frame,
+    pub round: (f32, f32),
     pub opacity: f32,
     pub come: f32,
     pub veil: Color,

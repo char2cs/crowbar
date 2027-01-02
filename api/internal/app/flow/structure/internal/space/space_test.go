@@ -86,7 +86,7 @@ func (o spaceOperations) Finish(
 	return domainoperation.Operation{}, o.world.finishErr
 }
 
-func (o spaceOperations) Fail(
+func (o spaceOperations) Refuse(
 	_ context.Context,
 	_ string,
 	cause error,

@@ -30,9 +30,27 @@ final class RunningPlanTests: XCTestCase {
       ),
     ]
     for item in cases {
-      let seen = plan.lines(at: item.progress).filter { $0.height > 0 }
+      let seen = plan.lines(at: item.progress).filter { $0.opacity > 0 }
       XCTAssertEqual(seen.map(\.item), item.items, "\(item.progress)")
       XCTAssertEqual(seen.map(\.top), item.tops, "\(item.progress)")
+    }
+  }
+
+  func testOnTheWayNoRowIsSmallerOrOverAnotherThatIsSeen() throws {
+    let content: RunningContent = try Contract.read("requests", "running")
+    let plan = RunningPlan(content: content, row: 52, heading: 34)
+    let cases: [CGFloat] = [0, 0.1, 0.4, 0.5, 0.6, 0.9, 1]
+    for progress in cases { requireApart(plan.lines(at: progress), "\(progress)") }
+  }
+
+  private func requireApart(
+    _ lines: [RunningPlan.Line],
+    _ when: String
+  ) {
+    XCTAssertTrue(lines.allSatisfy { $0.height >= 34 }, when)
+    let seen = lines.filter { $0.opacity > 0 }.sorted { $0.top < $1.top }
+    for (above, below) in zip(seen, seen.dropFirst()) {
+      XCTAssertGreaterThanOrEqual(below.top, above.top + above.height - 0.001, when)
     }
   }
 
@@ -51,7 +69,7 @@ final class RunningPlanTests: XCTestCase {
     let plan = RunningPlan(content: content, row: 52, heading: 34)
     XCTAssertEqual(plan.closedHeight, 52)
     XCTAssertEqual(plan.lines(at: 0).map(\.item), [.more])
-    XCTAssertEqual(plan.lines(at: 1).map(\.height), [0])
+    XCTAssertEqual(plan.lines(at: 1).map(\.opacity), [0])
   }
 
   func testARowThatNeedsMoreRoomHasIt() throws {
