@@ -49,11 +49,11 @@ func reply(
 	if err != nil {
 		return answer.ActionResult{}, arg.GuestError(err)
 	}
-	encoded, err := codec.EncodeJSON(value)
+	encoded, err := codec.EncodeJSONText(value)
 	if err != nil {
 		return answer.ActionResult{}, problem.Failed(err.Error())
 	}
-	return answer.ActionResult{Value: string(encoded)}, nil
+	return answer.ActionResult{Value: encoded}, nil
 }
 
 func (a *actions) diff(

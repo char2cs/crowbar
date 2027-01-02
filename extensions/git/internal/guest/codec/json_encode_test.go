@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -138,5 +139,21 @@ func TestEncodeJSONSizesTheAnswerOnceForALongText(t *testing.T) {
 	}
 	if spare := cap(encoded) - len(encoded); spare > len(text)/16 {
 		t.Fatalf("the answer holds %d unused bytes", spare)
+	}
+}
+
+func TestRegression_EncodeJSONTextHoldsALargeAnswerOnce(t *testing.T) {
+	large := strings.Repeat("a", 2<<20)
+	var before, after runtime.MemStats
+	runtime.ReadMemStats(&before)
+
+	text, err := codec.EncodeJSONText(large)
+
+	runtime.ReadMemStats(&after)
+	if err != nil || text != `"`+large+`"` {
+		t.Fatalf("the text has %d bytes: %v", len(text), err)
+	}
+	if spent := after.TotalAlloc - before.TotalAlloc; spent > 3<<20 {
+		t.Fatalf("an answer of 2 MB took %d bytes", spent)
 	}
 }

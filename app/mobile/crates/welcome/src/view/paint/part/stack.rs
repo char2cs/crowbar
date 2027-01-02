@@ -207,6 +207,8 @@ mod tests {
             meet(&mut opened, trouble);
             reads_whole_everywhere(&mut opened, (0.0, last));
         }
+        opened.change(|view, _| view.filming.refuse());
+        reads_whole_everywhere(&mut opened, (0.0, "type"));
     }
 
     #[gpui::test]

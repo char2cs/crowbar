@@ -88,7 +88,7 @@ func newRig(
 	reg := lifecycle.NewRegistry()
 	home := t.TempDir()
 	persister := persist.New(store, home, time.Now)
-	return &rig{reg: reg, reaps: reaps, store: store, persist: persister, home: home, life: lifecycle.New(reg, persister, reaps, time.Now)}
+	return &rig{reg: reg, reaps: reaps, store: store, persist: persister, home: home, life: lifecycle.New(reg, persister, reaps)}
 }
 
 func (r *rig) ceiling(
@@ -251,6 +251,41 @@ func TestCeiling_SweepEnforcesTheSessionCeiling(t *testing.T) {
 			assert.Equal(t, tt.wantNewest, stateOf(newest))
 		})
 	}
+}
+
+func TestRegression_Ceiling_ForgetsTheLongestUnusedNotTheFirstParked(t *testing.T) {
+	r := newRig(t)
+	base := time.Now().Add(-time.Hour)
+	owner := domainterminal.Owner{SpaceID: "sp", ThreadID: "t"}
+	oldest := r.spawnShell(t, "old", owner, base)
+	newest := r.spawnShell(t, "new", owner, base.Add(time.Minute))
+	r.life.Suspend(context.Background(), "new")
+	r.life.Suspend(context.Background(), "old")
+	limits := DefaultLimits()
+	limits.MaxSessions = 1
+
+	r.ceiling(limits).Sweep(context.Background())
+
+	assert.Equal(t, entry.Removed, stateOf(oldest))
+	assert.Equal(t, entry.Suspended, stateOf(newest))
+}
+
+func TestSortOldestFirst_DecidesEqualTimesByID(t *testing.T) {
+	at := time.Now()
+	cs := []candidate{
+		{ent: &entry.Entry{ID: "c"}, lastActive: at},
+		{ent: &entry.Entry{ID: "a"}, lastActive: at},
+		{ent: &entry.Entry{ID: "d"}, lastActive: at.Add(-time.Second)},
+		{ent: &entry.Entry{ID: "b"}, lastActive: at},
+	}
+
+	sortOldestFirst(cs)
+
+	ids := make([]string, 0, len(cs))
+	for _, cand := range cs {
+		ids = append(ids, cand.ent.ID)
+	}
+	assert.Equal(t, []string{"d", "a", "b", "c"}, ids)
 }
 
 func TestCeiling_SweepEvictsSuspendedSessionsOverTheModelBudget(t *testing.T) {
