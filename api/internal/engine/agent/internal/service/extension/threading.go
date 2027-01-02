@@ -27,6 +27,7 @@ import (
 type threading struct {
 	reader interface {
 		Get(ctx context.Context, id string) (record.Record, error)
+		List(ctx context.Context, spaceID string) ([]record.Record, error)
 		IsWorking(id domainthread.ID) bool
 	}
 	writer interface {
@@ -43,6 +44,7 @@ type threading struct {
 	}
 	ledger interface {
 		Summary(ctx context.Context, chatID string) (modelledger.Summary, error)
+		Summaries(ctx context.Context, chatIDs []string) (map[string]modelledger.Summary, error)
 	}
 	folders placement.Threads
 	owned   placement.Owned
@@ -60,6 +62,40 @@ func (e threading) Get(
 		return threadview.Info{}, fmt.Errorf("agent: extension threads: get %s: %w", id, err)
 	}
 	return e.info(ctx, found)
+}
+
+func (e threading) InSpace(
+	ctx context.Context,
+	space string,
+) (
+	infos []threadview.Info,
+	err error,
+) {
+	found, err := e.reader.List(ctx, space)
+	if err != nil {
+		return nil, fmt.Errorf("agent: extension threads: in space %s: %w", space, err)
+	}
+	folders, err := e.folders.FoldersIn(ctx, space)
+	if err != nil {
+		return nil, fmt.Errorf("agent: extension threads: in space %s: folders: %w", space, err)
+	}
+	ids := make([]string, 0, len(found))
+	for _, one := range found {
+		ids = append(ids, one.ID)
+	}
+	held, err := e.ledger.Summaries(ctx, ids)
+	if err != nil {
+		return nil, fmt.Errorf("agent: extension threads: in space %s: ledger: %w", space, err)
+	}
+	infos = make([]threadview.Info, 0, len(found))
+	for _, one := range found {
+		info, err := e.told(ctx, one, folders[domainthread.ID(one.ID)], held[one.ID])
+		if err != nil {
+			return nil, err
+		}
+		infos = append(infos, info)
+	}
+	return infos, nil
 }
 
 func (e threading) List(
@@ -211,6 +247,18 @@ func (e threading) info(
 	if err != nil {
 		return threadview.Info{}, fmt.Errorf("agent: extension threads: ledger of %s: %w", found.ID, err)
 	}
+	return e.told(ctx, found, folderID, held)
+}
+
+func (e threading) told(
+	ctx context.Context,
+	found record.Record,
+	folderID string,
+	held modelledger.Summary,
+) (
+	threadview.Info,
+	error,
+) {
 	pending, err := e.pendingKey(ctx, held.PendingMove)
 	if err != nil {
 		return threadview.Info{}, fmt.Errorf("agent: extension threads: pending move of %s: %w", found.ID, err)

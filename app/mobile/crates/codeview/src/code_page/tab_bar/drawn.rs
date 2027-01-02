@@ -1,21 +1,28 @@
+mod cross;
+mod portion;
+
+use std::time::Instant;
+
 use gpui::prelude::FluentBuilder as _;
 use gpui::{
     AnyElement, App, Context, Div, FontWeight, Hsla, InteractiveElement as _, IntoElement as _,
-    ParentElement as _, Pixels, ScrollHandle, SharedString, StatefulInteractiveElement as _,
-    Styled as _, Window, canvas, div, px,
+    ParentElement as _, Pixels, ScrollHandle, SharedString, Stateful,
+    StatefulInteractiveElement as _, Styled as _, Window, canvas, div, px,
 };
 use ideshell::TabLook;
 use ui::{
-    ClickTarget as _, Icon, IconName, Palette, PartRole, PartState, Pose, ReadPart, Readable as _,
-    Surface, Theme, text_size, touch_wash,
+    ClickTarget as _, Palette, PartRole, PartState, Pose, ReadPart, Readable as _, Surface, Theme,
+    text_size, touch_wash,
 };
 
 use crate::code_page::CodePage;
 use crate::code_page::bar::Frames;
+use crate::code_page::bar::standing::Standing;
+use crate::code_page::tab_bar::drawn::cross::{cross, cross_look};
+use crate::code_page::tab_bar::drawn::portion::Portion;
 use crate::code_page::tab_bar::rounding::{CORNERS, seen_in};
 use crate::look::glyph::of_tab;
 use crate::look::line::tall_enough;
-use crate::workspace::tab::bar_tab::BarTab;
 use crate::workspace::tab::shown::Shown;
 
 const HEIGHT: f32 = 44.0;
@@ -23,38 +30,62 @@ const PADDING: f32 = 14.0;
 const GAP: f32 = 8.0;
 const TEXT: f32 = 15.0;
 const PICTURE: f32 = 17.0;
-const CROSS: f32 = 14.0;
-const CROSS_REACH: f32 = 28.0;
 const MARK: f32 = 7.0;
 const UNSAVED: &str = "not saved";
 
-pub(super) struct Drawn {
-    pub(super) of: BarTab,
-    pub(super) pose: Pose,
+pub(super) struct Drawn<'held> {
+    pub(super) held: &'held Standing,
+    pub(super) now: Instant,
     pub(super) frames: Frames,
     pub(super) scroll: ScrollHandle,
 }
 
-impl Drawn {
+impl Drawn<'_> {
     pub(super) fn draw(
         self,
         window: &Window,
         cx: &Context<'_, CodePage>,
     ) -> AnyElement {
-        let palette = Theme::of(window, cx).palette(Surface::Window);
-        let Self {
-            of,
-            pose,
-            frames,
-            scroll,
-        } = self;
-        let ink = ink_of(pose, &palette);
-        let is_shown = pose == Pose::On;
+        let (held, now) = (self.held, self.now);
+        let whole = self.whole(window, cx);
+        if !held.is_changing(now) {
+            return whole.into_any_element();
+        }
+        let share = held.share(now);
+        let whole = whole.w_full().into_any_element();
+        Portion { share, whole }.into_any_element()
+    }
+
+    fn whole(
+        self,
+        window: &Window,
+        cx: &Context<'_, CodePage>,
+    ) -> Stateful<Div> {
+        let of = self.held.tab.clone();
+        let is_shown = self.held.pose == Pose::On;
+        let face = self.face(window, cx);
+        if self.held.is_leaving() {
+            return face.children(is_shown.then(cross_look));
+        }
         let part = ReadPart::new(id_of("tab", &of.what), words_of(&of.look), PartRole::Tab);
         let chosen = is_shown.then_some(PartState::Selected);
-        let look = of.look.clone();
+        face.click_target()
+            .children(is_shown.then(|| cross((id_of("close", &of.what), &of), window, cx)))
+            .child(framing(&of.what, self.frames))
+            .readable(part.in_state(chosen))
+            .on_click(cx.listener(move |page, _, _, cx| show(page, &of.what, cx)))
+    }
+
+    fn face(
+        &self,
+        window: &Window,
+        cx: &App,
+    ) -> Stateful<Div> {
+        let palette = Theme::of(window, cx).palette(Surface::Window);
+        let (pose, tab) = (self.held.pose, &self.held.tab);
+        let ink = ink_of(pose, &palette);
         div()
-            .id(part.id.clone())
+            .id(id_of("tab", &tab.what))
             .relative()
             .flex()
             .flex_grow(1.0)
@@ -67,16 +98,10 @@ impl Drawn {
             .text_size(text_size::of(TEXT))
             .font_weight(FontWeight::MEDIUM)
             .text_color(ink)
-            .click_target()
-            .child(pill((pose, &palette), scroll))
-            .child(of_tab(&look, px(PICTURE), ink))
-            .child(div().whitespace_nowrap().child(look.label))
-            .children(look.dirty.then(|| mark(ink)))
-            .children(is_shown.then(|| cross(&of, window, cx)))
-            .child(framing(&of.what, frames))
-            .readable(part.in_state(chosen))
-            .on_click(cx.listener(move |page, _, _, cx| show(page, &of.what, cx)))
-            .into_any_element()
+            .child(pill((pose, &palette), self.scroll.clone()))
+            .child(of_tab(&tab.look, px(PICTURE), ink))
+            .child(div().whitespace_nowrap().child(tab.look.label.clone()))
+            .children(tab.look.dirty.then(|| mark(ink)))
     }
 }
 
@@ -127,36 +152,6 @@ fn mark(ink: Hsla) -> Div {
     div().flex_none().size(px(MARK)).rounded_full().bg(ink)
 }
 
-fn cross(
-    tab: &BarTab,
-    window: &Window,
-    cx: &Context<'_, CodePage>,
-) -> AnyElement {
-    let palette = Theme::of(window, cx).palette(Surface::Window);
-    let id = id_of("close", &tab.what);
-    let words = format!("Close {}", tab.look.label);
-    let what = tab.what.clone();
-    div()
-        .id(id.clone())
-        .relative()
-        .flex()
-        .flex_none()
-        .items_center()
-        .justify_center()
-        .size(px(CROSS_REACH))
-        .mr(px((CROSS - CROSS_REACH) / 2.0))
-        .rounded_full()
-        .click_target()
-        .child(touch_wash(palette.accent(), px(CROSS_REACH / 2.0)))
-        .child(Icon::new(IconName::X).size(px(CROSS)))
-        .readable(ReadPart::new(id, words, PartRole::Button))
-        .on_click(cx.listener(move |page, _, _, cx| {
-            cx.stop_propagation();
-            close(page, &what, cx);
-        }))
-        .into_any_element()
-}
-
 fn show(
     page: &CodePage,
     what: &Shown,
@@ -165,17 +160,6 @@ fn show(
     if let Shown::Tab(pane) = what {
         page.tell(cx, |workspace, cx| workspace.select(pane, cx));
     }
-}
-
-fn close(
-    page: &CodePage,
-    what: &Shown,
-    cx: &mut Context<'_, CodePage>,
-) {
-    page.tell(cx, |workspace, cx| match what {
-        Shown::Tab(pane) => workspace.close(pane, cx),
-        Shown::NewTab => workspace.close_new_tab(cx),
-    });
 }
 
 fn words_of(look: &TabLook) -> SharedString {
@@ -218,13 +202,9 @@ mod tests {
     use crate::test_support::screen::Screen;
 
     #[gpui::test]
-    fn only_the_shown_tab_has_a_cross_and_a_change_is_said(cx: &mut TestAppContext) {
+    fn a_change_is_said(cx: &mut TestAppContext) {
         let mut screen = Screen::open(cx);
-        for name in ["a.rs", "b.rs"] {
-            screen.open_file(name);
-        }
-        assert!(screen.is_seen("close b.rs"));
-        assert!(!screen.is_seen("close a.rs"));
+        screen.open_file("b.rs");
         screen.type_into_file("x");
         assert_eq!(screen.words_of("tab b.rs"), "b.rs, not saved");
     }

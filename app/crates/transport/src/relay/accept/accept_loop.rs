@@ -3,7 +3,6 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use tokio::io::{AsyncRead, AsyncWrite, AsyncWriteExt};
-use tokio::net::{TcpListener, TcpStream};
 use tokio::sync::Semaphore;
 use tokio_util::sync::CancellationToken;
 
@@ -24,19 +23,6 @@ pub(crate) async fn accept_loop<A: Acceptor>(
     let handshakes = Arc::new(Semaphore::new(state.config.max_handshakes));
     while let Some(accepted) = stop.run_until_cancelled(acceptor.accept()).await {
         greet(&state, &handshakes, accepted).await;
-    }
-}
-
-impl Acceptor for TcpListener {
-    type Stream = TcpStream;
-
-    fn local_port(&self) -> io::Result<u16> {
-        Ok(self.local_addr()?.port())
-    }
-
-    async fn accept(&mut self) -> io::Result<TcpStream> {
-        let (stream, _peer) = TcpListener::accept(self).await?;
-        Ok(stream)
     }
 }
 

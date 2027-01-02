@@ -34,6 +34,20 @@ func (f *fakeThreadInfos) Get(
 	return held, f.err
 }
 
+func (f *fakeThreadInfos) InSpace(
+	ctx context.Context,
+	_ string,
+) (
+	[]threadview.Info,
+	error,
+) {
+	info, err := f.Get(ctx, "t1")
+	if problem.CodeOf(err) == problem.NotFound {
+		return nil, nil
+	}
+	return []threadview.Info{info}, err
+}
+
 func TestSpaceDeltas_AThreadWhoseInfoCannotBeReadFails(t *testing.T) {
 	boom := errors.New("boom")
 	tree := &fakeSpaceTree{snapshot: spaceTree()}
@@ -51,6 +65,25 @@ func TestSourceSpace_ReadCarriesEachThreadsInfo(t *testing.T) {
 
 	require.NoError(t, err)
 	assert.JSONEq(t, `{"thread":"t1","spaceId":"s1","folderId":"f1","order":0,"title":"count to ten","state":"running","createdAt":"0001-01-01T00:00:00Z"}`, string(snap.Frames[2].Data))
+}
+
+type wholeSpaceOnly struct{ fakeThreadInfos }
+
+func (w *wholeSpaceOnly) Get(
+	context.Context,
+	domainthread.ID,
+) (
+	threadview.Info,
+	error,
+) {
+	return threadview.Info{}, errors.New("a thread was read on its own")
+}
+
+func TestSourceSpace_ReadAsksForAllThreadsAtOnce(t *testing.T) {
+	snap, err := space.NewSource(&fakeSpaceTree{snapshot: spaceTree()}, &wholeSpaceOnly{}).Read(t.Context(), "s1")
+
+	require.NoError(t, err)
+	assert.Equal(t, []string{"entity:f1", "entity:f2", "entity:t1"}, wantedIDs(snap.Frames))
 }
 
 func TestSpaceDeltas_AThreadThatIsGoneIsRemoved(t *testing.T) {

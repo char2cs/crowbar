@@ -4,6 +4,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 use daemonapi::Frame;
 use tokio::sync::watch;
 
+use crate::model::live::held::EntityError;
 use crate::model::live::state::State;
 use crate::model::live::state::change_signal::ChangeSignal;
 
@@ -59,9 +60,27 @@ impl Hub {
         host: &str,
         frame: Frame,
     ) {
-        for error in self.edit(|state| state.apply(host, frame)) {
+        for error in self.take(host, frame) {
             tracing::warn!(scope = error.scope(), kind = error.kind(), %error, "an entity was not held");
         }
+    }
+
+    fn take(
+        &self,
+        host: &str,
+        frame: Frame,
+    ) -> Vec<EntityError> {
+        let is_awaited = self.read(|state| {
+            let mut hosts = state.hosts.iter();
+            hosts.any(|slot| slot.spec.id == host && slot.store.awaits(&frame))
+        });
+        if !is_awaited {
+            return self.edit(|state| state.apply(host, frame));
+        }
+        let errors = self.quietly(|state| state.apply(host, frame));
+        self.revision.fetch_add(1, Ordering::SeqCst);
+        self.edits.send_replace(());
+        errors
     }
 
     pub(crate) fn edit_view<R>(
@@ -151,5 +170,33 @@ mod tests {
             hub.read(|state| state.engine_host.clone()).as_deref(),
             Some("x")
         );
+    }
+
+    const ROW: &str = r#"{"t":"entity","scope":"space:n","kind":"thread","id":"t","v":1,"data":{"thread":"t","spaceId":"n"}}"#;
+    const LANDED: &str = r#"{"t":"synced","scope":"space:n"}"#;
+    const LISTED: &str =
+        r#"{"t":"entity","scope":"spaces","kind":"space","id":"n","v":1,"data":{"id":"n"}}"#;
+
+    #[test]
+    fn a_tree_that_arrives_is_told_once_it_is_whole_and_row_by_row_after_that() {
+        const CASES: [(&str, &str, usize); 5] = [
+            ("a space", LISTED, 1),
+            ("a row of a tree that is not whole", ROW, 1),
+            ("another", ROW, 1),
+            ("the tree is whole", LANDED, 2),
+            ("a row that changes later", ROW, 3),
+        ];
+        let signals = Arc::new(AtomicUsize::new(0));
+        let counter = Arc::clone(&signals);
+        let signal = move || {
+            counter.fetch_add(1, Ordering::SeqCst);
+        };
+        let (state, _daemon) = crate::test_support::state();
+        let hub = Hub::new(state, Arc::new(signal));
+        for (name, frame, wanted) in CASES {
+            hub.apply("local", Frame::decode(frame).unwrap());
+            assert_eq!(signals.load(Ordering::SeqCst), wanted, "{name}");
+        }
+        assert!(hub.read(|state| state.hosts[0].store.threads.get("t").is_some()));
     }
 }
