@@ -17,6 +17,7 @@ import folders from './walk/folders.mjs'
 import hold from './walk/hold.mjs'
 import search from './walk/search.mjs'
 import slidesOnWeb from './walk/slides-on-web.mjs'
+import statusBar from './walk/status-bar.mjs'
 import twoFingers from './walk/two-fingers.mjs'
 import answerAgent from './write/answer-agent.mjs'
 import newThread from './write/new-thread.mjs'
@@ -30,6 +31,7 @@ export const FLOWS = [
   readThread,
   folders,
   slidesOnWeb,
+  statusBar,
   hold,
   twoFingers,
   search,
