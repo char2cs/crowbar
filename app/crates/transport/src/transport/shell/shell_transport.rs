@@ -2,6 +2,7 @@ use std::sync::Arc;
 
 use protocol::{
     DaemonRequest, DaemonResponse, DaemonTransport, HostId, RelayEndpoint, RelayScope, Responder,
+    is_hello,
 };
 use tokio::runtime::Handle;
 
@@ -57,6 +58,9 @@ async fn answer(
     limits: &HostLimits,
     request: DaemonRequest,
 ) -> DaemonResponse {
+    if is_hello(request.target().as_str()) {
+        return handled(transport, request).await;
+    }
     let host: HostId = request.host().clone();
     let queued = tokio::time::timeout(PROXY_TIMEOUT, limits.acquire(&host)).await;
     let Ok(Some(_slot)) = queued else {
@@ -65,6 +69,13 @@ async fn answer(
             "too many requests are waiting for this host",
         ));
     };
+    handled(transport, request).await
+}
+
+async fn handled(
+    transport: &Transport,
+    request: DaemonRequest,
+) -> DaemonResponse {
     match to_http(request) {
         Ok((origin, http_request)) => from_http(transport.handle(&origin, http_request).await),
         Err(e) => refusal(&e),
@@ -106,12 +117,18 @@ impl DaemonTransport for ShellTransport {
 #[cfg(test)]
 mod tests {
     use std::sync::Mutex;
+    use std::time::Duration;
 
     use protocol::{DaemonResponse, ExtensionId, HttpMethod, PaneId, PaneOrigin, RequestTarget};
+
+    use tokio::time::timeout;
 
     use super::*;
     use crate::host::hosts::HostRegistry;
     use crate::transport::remote::MemoryTokenStore;
+    use crate::transport::shell::host_limits::REQUESTS_PER_HOST;
+
+    const SOON: Duration = Duration::from_secs(1);
 
     #[derive(Default)]
     struct RecordingAccess {
@@ -193,6 +210,20 @@ mod tests {
         let acme = PaneOrigin::Extension(ExtensionId::new("acme").unwrap());
         let answer = answer_of(&shell, request("/v1/projects", acme)).await;
         assert_eq!(answer.status(), 403);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_hello_does_not_wait_behind_the_requests_of_a_busy_host() {
+        let (shell, _) = shell();
+        let host = HostId::new("local").unwrap();
+        let mut held = Vec::new();
+        for _ in 0..REQUESTS_PER_HOST {
+            held.push(shell.limits.acquire(&host).await);
+        }
+        let hello = answer_of(&shell, request("/v1/hello", PaneOrigin::Core));
+        assert!(timeout(SOON, hello).await.is_ok());
+        let other = answer_of(&shell, request("/v1/projects", PaneOrigin::Core));
+        assert!(timeout(SOON, other).await.is_err());
     }
 
     fn forward_to(
