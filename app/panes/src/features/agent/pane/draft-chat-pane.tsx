@@ -168,7 +168,10 @@ function useDraftSurface(props: DraftChatPaneProps) {
 
 function footerOf(props: DraftChatPaneProps, editorRef: EditorRef) {
   const { paneId, chatId, isVisible, onPlace } = props
-  const onSettled = () => editorRef.current?.focus()
+  const onSettled = () => {
+    const editor = editorRef.current
+    if (!isPhone() || editor?.holdsFocus()) editor?.focus()
+  }
   return (
     <div className="thread-fields">
       {isPhone() && <PlaceChip paneId={paneId} onPlace={onPlace} onSettled={onSettled} />}
