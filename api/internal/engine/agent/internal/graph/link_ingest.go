@@ -7,7 +7,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/graph/internal/stream"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/graph/internal/watch"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/lookup"
-	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/relay"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/relay/wake"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/port"
 )
 
@@ -29,7 +29,7 @@ func linkIngest(
 	)
 	built.Watching.Bind(built.Ingest.Watching)
 	built.Termwait = watch.NewTermwait(
-		built.Live.Table, ports.Ledger, ports.TerminalScreen, built.Lookup.Get, relay.NewWaitPublisher(&built.Changes),
+		built.Live.Table, ports.Ledger, ports.TerminalScreen, built.Lookup.Get, wake.NewWaitPublisher(&built.Changes, &built.Queued),
 		built.Live.Locks, built.Ingest.Watching,
 	)
 }

@@ -56,3 +56,5 @@ func MoveKey(
 ) Key {
 	return Key("move:" + requestID)
 }
+
+func QueueKey() Key { return Key("queue") }

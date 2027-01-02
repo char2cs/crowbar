@@ -44,3 +44,19 @@ func TestPrompt_MentionsOnlyWhatAPersonSaidToTheAgent(t *testing.T) {
 		assert.Equal(t, c.mentioned, c.prompt.Mentions("t2"), name)
 	}
 }
+
+func TestPrompt_FailedOnlyWhenTheAgentNeverGotIt(t *testing.T) {
+	cases := map[string]struct {
+		prompt prompt.Prompt
+		failed bool
+	}{
+		"on its way":        {prompt.Prompt{Status: prompt.StatusPending}, false},
+		"never started":     {prompt.Prompt{Status: prompt.StatusSettled, Reason: prompt.ReasonNotStarted}, true},
+		"taken into a turn": {prompt.Prompt{Status: prompt.StatusSettled, Reason: prompt.ReasonJoinedTurn, Consumed: true}, false},
+		"taken back":        {prompt.Prompt{Status: prompt.StatusSettled, Reason: prompt.ReasonRetracted}, false},
+		"stopped":           {prompt.Prompt{Status: prompt.StatusSettled, Reason: "stopped"}, false},
+	}
+	for name, c := range cases {
+		assert.Equal(t, c.failed, c.prompt.Failed(), name)
+	}
+}
