@@ -27,6 +27,7 @@ impl PhoneView {
                 self.make_room(answer, window, cx);
                 self.tell_threads(answer, cx);
             },
+            Answer::KeyboardPutAway => self.take_the_keyboard_from_the_pages(cx),
             Answer::Surroundings { .. } => self.follow_the_device(answer, window, cx),
             Answer::NewThread | Answer::Picture { .. } => self.tell_threads(answer, cx),
             Answer::ScrollToTop => self.scroll_to_the_top(window, cx),
