@@ -16,7 +16,7 @@ func TestRetractorRetract_TakesBackAPromptThatNoProviderHolds(t *testing.T) {
 	w := newWorld()
 	w.queued(t, prompt.DeliveryRestart)
 
-	got, err := w.retractor.Retract(t.Context(), threadID, requestID)
+	got, err := w.retractor.Retract(t.Context(), threadID, requestID, "tb1")
 
 	require.NoError(t, err)
 	assert.Equal(t, retractor.Result{State: retractor.OutcomeRetracted, Text: "rename it"}, got)
@@ -44,7 +44,7 @@ func TestRetractorRetract_RefusesAPromptTheProviderAlreadyHolds(t *testing.T) {
 			w.connected = tc.connected
 			w.queued(t, tc.delivery)
 
-			_, err := w.retractor.Retract(t.Context(), threadID, requestID)
+			_, err := w.retractor.Retract(t.Context(), threadID, requestID, "tb1")
 
 			require.ErrorIs(t, err, submission.ErrWithProvider)
 			pending, ok := w.state(t).Receipt(requestID)

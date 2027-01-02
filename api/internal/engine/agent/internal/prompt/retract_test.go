@@ -9,7 +9,7 @@ import (
 )
 
 func TestPromptRetract_OfAnUnknownPromptIsNotFound(t *testing.T) {
-	_, err := newPrompt(nil).Retract(t.Context(), "gone", requestID)
+	_, err := newPrompt(nil).Retract(t.Context(), "gone", requestID, "")
 
 	require.ErrorIs(t, err, problem.ErrNotFound)
 }

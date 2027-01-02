@@ -17,6 +17,7 @@ import (
 	threadprompt "github.com/char2cs/crowbar/api/internal/app/usecase/thread/message"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/reply"
 	"github.com/char2cs/crowbar/api/internal/app/usecase/thread/session"
+	ledgerprompt "github.com/char2cs/crowbar/api/internal/domain/ledger/prompt"
 	"github.com/char2cs/crowbar/api/internal/domain/problem"
 )
 
@@ -130,6 +131,7 @@ func (f *fakeRuns) Retract(
 	_ context.Context,
 	id string,
 	requestID string,
+	_ string,
 ) (
 	result promptview.RetractView,
 	err error,
@@ -142,12 +144,24 @@ func (f *fakeRuns) Unqueue(
 	_ context.Context,
 	id string,
 	requestID string,
+	_ string,
 ) (
 	result promptview.RetractView,
 	err error,
 ) {
 	f.retracted = [2]string{id, requestID}
 	return promptview.RetractView{State: "retracted", Text: "draft"}, f.err
+}
+
+func (f *fakeRuns) Outcomes(
+	_ context.Context,
+	_ string,
+	_ []string,
+) (
+	outcomes map[string]ledgerprompt.Outcome,
+	err error,
+) {
+	return nil, f.err
 }
 
 func (f *fakeRuns) Answer(

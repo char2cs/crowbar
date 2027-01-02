@@ -3,6 +3,7 @@ package message
 import (
 	"context"
 
+	"github.com/char2cs/crowbar/api/internal/domain/ledger/prompt"
 	"github.com/char2cs/crowbar/api/internal/engine/agent"
 )
 
@@ -26,6 +27,7 @@ type Prompter interface {
 		ctx context.Context,
 		threadID string,
 		requestID string,
+		takeBack string,
 	) (
 		agent.RetractResult,
 		error,
@@ -34,8 +36,17 @@ type Prompter interface {
 		ctx context.Context,
 		threadID string,
 		requestID string,
+		takeBack string,
 	) (
 		agent.RetractResult,
+		error,
+	)
+	Outcomes(
+		ctx context.Context,
+		threadID string,
+		requestIDs []string,
+	) (
+		map[string]prompt.Outcome,
 		error,
 	)
 }

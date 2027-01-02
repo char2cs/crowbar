@@ -308,6 +308,22 @@ func startLongTurn(
 	})
 }
 
+func queueBehindTurn(
+	ctx context.Context,
+	env link.Env,
+	world scene.World,
+) (
+	scene.World,
+	error,
+) {
+	world, err := startLongTurn(ctx, env, world)
+	if err != nil {
+		return scene.World{}, err
+	}
+	_, err = callOK(ctx, env, "home.thread.prompt", promptRequest(world, fresh("unqueue")))
+	return world, err
+}
+
 func waitOnTrust(
 	ctx context.Context,
 	env link.Env,

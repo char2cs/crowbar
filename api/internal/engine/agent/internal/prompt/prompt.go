@@ -5,6 +5,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/delivery"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/entry"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/guard"
+	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/inquiry"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/launch"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/lead"
 	"github.com/char2cs/crowbar/api/internal/engine/agent/internal/prompt/queue"
@@ -27,6 +28,8 @@ type Prompt struct {
 	settler   settler.Settler
 	reviver   reviver.Reviver
 	queue     queue.Queue
+	flights   *inquiry.Flights
+	inquirer  inquiry.Inquirer
 }
 
 func New(
@@ -117,6 +120,7 @@ func New(
 	selector := newSelector(deps, pending)
 	reviving := newReviver(deps, pending, resolver, carrying, leading)
 	switching := newSwitcher(deps, selector, sending, reviving)
+	flights := inquiry.NewFlights()
 	return &Prompt{
 		sender:    sending,
 		switcher:  switching,
@@ -125,6 +129,8 @@ func New(
 		settler:   settling,
 		reviver:   reviving,
 		queue:     newQueue(deps, pending, switching),
+		flights:   flights,
+		inquirer:  inquiry.New(flights, deps.Ledger),
 	}
 }
 

@@ -398,6 +398,19 @@ func SettleConsumed(
 	return settleWith(st, match, prompt.Settled{Consumed: true, Reason: reason})
 }
 
+func TakeBack(
+	st State,
+	requestID string,
+	takeBack string,
+) (
+	[]ledgerrow.Row,
+	error,
+) {
+	return settleWith(st, func(pending prompt.Prompt) bool {
+		return pending.RequestID == requestID
+	}, prompt.Settled{Reason: prompt.ReasonRetracted, TakeBack: takeBack})
+}
+
 func settleWith(
 	st State,
 	match func(prompt.Prompt) bool,

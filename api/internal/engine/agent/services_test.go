@@ -362,7 +362,7 @@ func TestRunsRetract_RefusesAPromptThatWasNeverSent(t *testing.T) {
 	w := newWorld(t)
 	w.create(t, "t1")
 
-	_, err := w.agent.Runs.Retract(t.Context(), "t1", "r1")
+	_, err := w.agent.Runs.Retract(t.Context(), "t1", "r1", "")
 
 	require.Error(t, err)
 }
@@ -490,7 +490,7 @@ func TestRunsSend_ATurnInProgressTakesTheNextPromptOnTheRunningCLI(t *testing.T)
 	require.NoError(t, err)
 	assert.Equal(t, "r1", submission.RunnerID)
 	assert.Contains(t, w.terminal.wrote("s1"), "then say hi")
-	_, retractErr := w.agent.Runs.Retract(t.Context(), "t1", requestID)
+	_, retractErr := w.agent.Runs.Retract(t.Context(), "t1", requestID, "")
 	var refusal *problem.Error
 	require.ErrorAs(t, retractErr, &refusal)
 	assert.Equal(t, problem.PromptWithProvider, refusal.Code)
@@ -891,7 +891,7 @@ func TestRunsRetract_TakesBackAPromptBeforeTheCLIReceivesIt(t *testing.T) {
 	_, err := w.agent.Runs.Send(t.Context(), "t1", "one", requestID, "", nil)
 	require.NoError(t, err)
 
-	got, err := w.agent.Runs.Retract(t.Context(), "t1", requestID)
+	got, err := w.agent.Runs.Retract(t.Context(), "t1", requestID, "")
 
 	require.NoError(t, err)
 	assert.Equal(t, agent.RetractResult{State: "retracted", Text: "one"}, got)
@@ -2345,7 +2345,7 @@ func TestRegression_OnlyAMentionAPersonSentOpensAThread(t *testing.T) {
 			t.Helper()
 			sent, err := w.sendAsPerson(t, mentionOfOther)
 			require.NoError(t, err)
-			_, err = w.agent.Runs.Retract(t.Context(), "t1", sent)
+			_, err = w.agent.Runs.Retract(t.Context(), "t1", sent, "")
 			require.NoError(t, err)
 		}},
 		{name: "code in a person's message", say: func(
@@ -2654,7 +2654,7 @@ func TestQueue_AMessageTakenOutIsNeverSent(t *testing.T) {
 	first := w.enqueue(t, "first")
 	w.enqueue(t, "second")
 
-	got, err := w.agent.Runs.Retract(t.Context(), "t1", first)
+	got, err := w.agent.Runs.Retract(t.Context(), "t1", first, "")
 
 	require.NoError(t, err)
 	assert.Equal(t, agent.RetractResult{State: "retracted", Text: "first"}, got)
@@ -2768,7 +2768,7 @@ func TestQueue_AMentionThatIsGoneStopsTheQueueAndSaysWhy(t *testing.T) {
 	assert.Equal(t, gone, hold.RequestID)
 	assert.Contains(t, hold.Detail, "was removed")
 	assert.Zero(t, w.launches())
-	_, err = w.agent.Runs.Retract(t.Context(), "t1", gone)
+	_, err = w.agent.Runs.Retract(t.Context(), "t1", gone, "")
 	require.NoError(t, err)
 	w.awaitLaunch(t, 1, "second")
 }
@@ -2818,7 +2818,7 @@ func TestQueue_EveryDeviceReadsTheSameQueue(t *testing.T) {
 	}
 
 	requestID := w.enqueue(t, "first")
-	_, err := w.agent.Runs.Retract(t.Context(), "t1", requestID)
+	_, err := w.agent.Runs.Retract(t.Context(), "t1", requestID, "")
 	require.NoError(t, err)
 
 	for _, frames := range devices {

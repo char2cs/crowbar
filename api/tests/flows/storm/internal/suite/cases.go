@@ -121,6 +121,7 @@ func threadCases() map[string]scene.Args {
 		"home.thread.switch-to-terminal":   func(w scene.World) map[string]any { return thread(w, nil) },
 		"home.thread.selection":            func(w scene.World) map[string]any { return thread(w, map[string]any{"model": "opus"}) },
 		"home.thread.retract":              func(w scene.World) map[string]any { return thread(w, map[string]any{"requestId": fresh("retract")}) },
+		"home.thread.unqueue":              func(w scene.World) map[string]any { return thread(w, map[string]any{"requestId": fresh("unqueue")}) },
 		"home.thread.shell-stop":           func(w scene.World) map[string]any { return thread(w, map[string]any{"shellId": "dev-server"}) },
 		"home.thread.terminal-wait-answer": func(w scene.World) map[string]any { return thread(w, map[string]any{"answerId": w.AnswerID}) },
 		"home.thread.choice-answer": func(w scene.World) map[string]any {

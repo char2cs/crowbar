@@ -108,7 +108,7 @@ func behind(
 	queue := st.Queue()
 	_, held := queue.Held()
 	_, queued := queue.Of(requestID)
-	repeated := queued || queue.Withdrawn(requestID)
+	repeated := queued || queue.IsWithdrawn(requestID)
 	return repeated || (len(queue.Waiting()) > 0 && !held)
 }
 
@@ -125,7 +125,7 @@ func added(
 	}
 	_, sent := st.Receipt(message.RequestID)
 	used := queued || sent
-	if used || st.Queue().Withdrawn(message.RequestID) {
+	if used || st.Queue().IsWithdrawn(message.RequestID) {
 		return nil, submission.ErrRequestIDConflict
 	}
 	return ledgerqueue.Add(message)

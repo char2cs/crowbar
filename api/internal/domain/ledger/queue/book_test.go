@@ -68,10 +68,10 @@ func TestBook_KeepsTheOrderAndTakesARequestOnce(t *testing.T) {
 		{name: "the same request twice", run: func(book *queue.Book) { book.Add(queued(t, "a")) }, want: []string{"a", "b", "c"}},
 		{name: "one that goes back to the head", run: func(book *queue.Book) { book.Add(first) }, want: []string{"again", "a", "b", "c"}},
 		{name: "one that was sent", run: func(book *queue.Book) { book.Close("a") }, want: []string{"b", "c"}},
-		{name: "one that was taken out", run: func(book *queue.Book) { book.Withdraw("b") }, want: []string{"a", "c"}},
+		{name: "one that was taken out", run: func(book *queue.Book) { book.Withdraw("b", "") }, want: []string{"a", "c"}},
 		{
 			name: "one that was taken out and comes again",
-			run:  func(book *queue.Book) { book.Withdraw("b"); book.Add(queued(t, "b")) },
+			run:  func(book *queue.Book) { book.Withdraw("b", ""); book.Add(queued(t, "b")) },
 			want: []string{"a", "c"},
 		},
 	}
@@ -95,8 +95,8 @@ func TestBook_AHoldEndsWithWhatItIsAbout(t *testing.T) {
 	}{
 		{name: "nothing happened", run: func(*queue.Book) {}, want: true},
 		{name: "it was released", run: func(book *queue.Book) { book.Hold(rowOf(t, row.KindQueue, queue.Hold{Phase: queue.Released})) }},
-		{name: "the message it is about left", hold: "a", run: func(book *queue.Book) { book.Withdraw("a") }},
-		{name: "another message left", hold: "a", run: func(book *queue.Book) { book.Withdraw("b") }, want: true},
+		{name: "the message it is about left", hold: "a", run: func(book *queue.Book) { book.Withdraw("a", "") }},
+		{name: "another message left", hold: "a", run: func(book *queue.Book) { book.Withdraw("b", "") }, want: true},
 		{name: "one of two left a hold of the whole queue", run: func(book *queue.Book) { book.Close("a") }, want: true},
 		{name: "the last one left", run: func(book *queue.Book) { book.Close("a"); book.Close("b") }},
 	}
@@ -126,11 +126,11 @@ func TestBook_CloneIsIndependentOfTheOriginal(t *testing.T) {
 	book := bookOf(t, "a", "b")
 
 	clone := book.Clone()
-	clone.Withdraw("a")
+	clone.Withdraw("a", "")
 
 	assert.Equal(t, []string{"a", "b"}, idsOf(book))
-	assert.False(t, book.Withdrawn("a"))
-	assert.True(t, clone.Withdrawn("a"))
+	assert.False(t, book.IsWithdrawn("a"))
+	assert.True(t, clone.IsWithdrawn("a"))
 }
 
 func TestBook_AFailedMessageStopsWhatWaitsBehindItUntilItIsSentAgain(t *testing.T) {

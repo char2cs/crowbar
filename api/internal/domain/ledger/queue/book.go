@@ -9,7 +9,7 @@ import (
 
 type Book struct {
 	waiting   []Message
-	withdrawn map[string]struct{}
+	withdrawn map[string]Withdrawal
 	hold      *Hold
 }
 
@@ -21,7 +21,7 @@ func (b Book) Clone() Book {
 
 func (b *Book) Add(r row.Row) {
 	body, err := row.DecodeBody[Message](r)
-	if err != nil || b.Withdrawn(body.RequestID) {
+	if err != nil || b.IsWithdrawn(body.RequestID) {
 		return
 	}
 	if _, waits := b.Of(body.RequestID); waits {
@@ -70,15 +70,19 @@ func (b *Book) Fail(
 	}
 }
 
-func (b *Book) Withdraw(requestID string) {
-	if _, waits := b.Of(requestID); !waits {
+func (b *Book) Withdraw(
+	requestID string,
+	takeBack string,
+) {
+	message, waits := b.Of(requestID)
+	if !waits {
 		return
 	}
 	b.Close(requestID)
 	if b.withdrawn == nil {
-		b.withdrawn = map[string]struct{}{}
+		b.withdrawn = map[string]Withdrawal{}
 	}
-	b.withdrawn[requestID] = struct{}{}
+	b.withdrawn[requestID] = Withdrawal{Message: message, TakeBack: takeBack}
 }
 
 func (b Book) Waiting() []Message { return slices.Clone(b.waiting) }
@@ -94,7 +98,15 @@ func (b Book) Of(requestID string) (
 	return b.waiting[at], true
 }
 
-func (b Book) Withdrawn(requestID string) bool {
+func (b Book) Withdrawn(requestID string) (
+	Withdrawal,
+	bool,
+) {
+	taken, withdrawn := b.withdrawn[requestID]
+	return taken, withdrawn
+}
+
+func (b Book) IsWithdrawn(requestID string) bool {
 	_, withdrawn := b.withdrawn[requestID]
 	return withdrawn
 }

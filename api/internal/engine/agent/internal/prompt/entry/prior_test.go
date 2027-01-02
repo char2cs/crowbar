@@ -37,7 +37,7 @@ func takenOut(
 	t.Helper()
 	queued, err := queue.Add(queue.Message{RequestID: "queued", Text: "hello"})
 	require.NoError(t, err)
-	withdrawn, err := queue.Withdraw("queued")
+	withdrawn, err := queue.Withdraw("queued", "")
 	require.NoError(t, err)
 	_, _, err = l.Append(t.Context(), threadID, append(queued, withdrawn...)...)
 	require.NoError(t, err)
