@@ -311,6 +311,7 @@ mod tests {
             under: "notes".into(),
             parent: "notes".into(),
             index: 0,
+            following: Vec::new(),
         };
         let (slots, icons) = (SlotStore::default(), IconCache::default());
         let decor = Decor::new(("p", &slots, &icons), BTreeSet::new());
@@ -534,6 +535,7 @@ mod tests {
             under: "repo".into(),
             parent: "repo".into(),
             index: 1,
+            following: Vec::new(),
         };
 
         let rows = under_repo_placing(

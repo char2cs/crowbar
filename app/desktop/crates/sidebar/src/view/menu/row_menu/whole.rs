@@ -141,7 +141,7 @@ mod tests {
             user_chat,
             &[
                 "Rename",
-                "New folder",
+                "New Folder",
                 "New thread",
                 "Remove",
                 "Lock",
@@ -154,7 +154,7 @@ mod tests {
             worktree,
             &[
                 "Rename",
-                "New folder",
+                "New Folder",
                 "New thread",
                 "Lock",
                 "Import",
@@ -166,7 +166,7 @@ mod tests {
             repository,
             &[
                 "Rename",
-                "New folder",
+                "New Folder",
                 "New thread",
                 "Lock",
                 "Import",
@@ -178,7 +178,7 @@ mod tests {
             importing,
             &[
                 "Rename",
-                "New folder",
+                "New Folder",
                 "New thread",
                 "Import branches",
                 "Delete Repo",
@@ -187,7 +187,7 @@ mod tests {
         (
             "nothing hovers over a greyed row",
             greyed,
-            &["Rename", "New folder", "Lock"],
+            &["Rename", "New Folder", "Lock"],
         ),
         (
             "a row whose work can be stopped only stops",
@@ -197,17 +197,17 @@ mod tests {
         (
             "nothing hovers over a row that is being worked on",
             || working(None, OperationPhase::Running),
-            &["Rename", "New folder", "New thread", "Lock"],
+            &["Rename", "New Folder", "New thread", "Lock"],
         ),
         (
             "a failed row: its owner's buttons and Crowbar's x",
             undiscardable,
-            &["Rename", "New folder", "Dismiss", "Lock", "Import"],
+            &["Rename", "New Folder", "Dismiss", "Lock", "Import"],
         ),
         (
             "a failed operation is run again or dismissed",
             || working(Some("op"), refused()),
-            &["Rename", "New folder", "Retry", "Dismiss", "Lock"],
+            &["Rename", "New Folder", "Retry", "Dismiss", "Lock"],
         ),
         (
             "a failed thread its owner discards",

@@ -10,7 +10,9 @@ pub(super) fn of(
     let owns = |thread: &ThreadRecord| owners.values().any(|owner| owner == &thread.thread);
     let threads = store.threads.values();
     let here = threads.filter(|thread| thread.space_id == space && !owns(thread));
-    let mut waiting: Vec<Placing> = here.filter_map(ThreadRecord::destination).collect();
+    let has_thread = |id: &str| store.threads.get(id).is_some();
+    let waits = here.filter_map(|thread| thread.destination(&has_thread));
+    let mut waiting: Vec<Placing> = waits.collect();
     waiting.sort_by_key(|placing| placing.index);
     waiting
 }

@@ -67,6 +67,9 @@ impl PhoneView {
             Outcome::RowKept(row) => self
                 .threads
                 .update(cx, |threads, cx| threads.row_kept(&row, cx)),
+            Outcome::MoveUnanswered(row) => self
+                .threads
+                .update(cx, |threads, cx| threads.unanswered(&row, cx)),
             Outcome::AlsoRemoved { titles } => self
                 .threads
                 .update(cx, |threads, cx| threads.also_removed(&titles, cx)),
@@ -261,6 +264,17 @@ mod tests {
         });
         let said = ("Delete".to_owned(), "It has changes".to_owned());
         assert_eq!(opened.problem(), Some(said));
+    }
+
+    #[gpui::test]
+    fn what_was_lost_on_the_way_is_not_said(cx: &mut TestAppContext) {
+        let mut opened = open(cx, (Route::default(), px(402.0)));
+        let row = || RowId::from("t");
+        for outcome in [Outcome::RowKept(row()), Outcome::MoveUnanswered(row())] {
+            opened.send(outcome);
+            opened.settle();
+            assert_eq!(opened.problem(), None);
+        }
     }
 
     #[gpui::test]

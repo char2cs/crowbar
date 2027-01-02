@@ -22,6 +22,27 @@ impl View {
             both.for_each(|(title, reason)| cx.emit(Event::Problem { title, reason }));
             return true;
         }
+        self.send_back(Some((title, reason)), cx)
+    }
+
+    pub fn unanswered(
+        &mut self,
+        row: &RowId,
+        cx: &mut Context<'_, Self>,
+    ) {
+        self.refresh(cx);
+        let mut waits = self.dropped.iter();
+        if waits.any(|dropped| &dropped.row == row && !dropped.returns) {
+            self.send_back(None, cx);
+        }
+        self.accepted(row);
+    }
+
+    fn send_back(
+        &mut self,
+        problem: Option<(String, String)>,
+        cx: &mut Context<'_, Self>,
+    ) -> bool {
         let Some(mut dropped) = self.dropped.take() else {
             return false;
         };
@@ -29,7 +50,7 @@ impl View {
         let is_back = standing(&tree.rows, &dropped.row) == dropped.from;
         if is_back {
             dropped.returns = true;
-            dropped.problem = Some((title, reason));
+            dropped.problem = problem;
         }
         self.dropped = Some(dropped);
         if is_back && self.landing.is_none() {
@@ -298,6 +319,46 @@ mod tests {
         says_both(&mut screen, &[]);
         drop_again(&mut screen);
         says_both(&mut screen, &[Answer::Landed]);
+    }
+
+    fn leave_unanswered(
+        screen: &mut Screen<'_>,
+        row: &str,
+    ) {
+        let row = RowId::from(row);
+        screen
+            .view
+            .update(screen.cx, |view, cx| view.unanswered(&row, cx));
+    }
+
+    #[gpui::test]
+    fn a_drop_whose_answer_was_lost_goes_back_with_no_word(cx: &mut TestAppContext) {
+        let mut screen = dropped_above_ideas(cx);
+        screen.shell.put("home", &moved());
+        screen.refresh();
+        screen.answer(&Answer::Landed);
+        screen.shell.put("home", &home());
+        leave_unanswered(&mut screen, "locks");
+        screen.wait(Duration::from_millis(60));
+        let leaving = screen.element("row home locks").frame.size.height;
+        assert!(leaving < px(50.0), "{leaving:?}");
+        screen.wait(SETTLE);
+        screen.wait(SETTLE);
+        assert_eq!(told(&screen), 0);
+        assert_eq!(screen.ids("row").len(), 3);
+        assert!(!refuse(&mut screen), "the drop is over");
+    }
+
+    #[gpui::test]
+    fn a_drop_that_was_done_after_all_stays_and_is_forgotten(cx: &mut TestAppContext) {
+        let mut screen = dropped_above_ideas(cx);
+        screen.answer(&Answer::Landed);
+        screen.shell.put("home", &moved());
+        leave_unanswered(&mut screen, "ideas");
+        leave_unanswered(&mut screen, "locks");
+        screen.shell.put("home", &home());
+        assert!(!refuse(&mut screen), "a later refusal is not about it");
+        assert_eq!(told(&screen), 0);
     }
 
     fn is_the_drops_after_taking(

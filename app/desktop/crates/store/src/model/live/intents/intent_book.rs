@@ -30,10 +30,12 @@ impl IntentBook {
     pub(crate) fn refuse(
         &mut self,
         ticket: u64,
-        reason: &str,
+        reason: Option<&str>,
     ) -> bool {
         let sent = self.held.iter_mut().find(|held| held.ticket == ticket);
-        let stays = sent.is_some_and(|held| held.refused_stays(reason));
+        let stays = sent
+            .zip(reason)
+            .is_some_and(|(held, reason)| held.refused_stays(reason));
         if !stays {
             self.held.retain(|held| held.ticket != ticket);
         }
@@ -161,7 +163,7 @@ mod tests {
         (
             "a refused one is gone",
             |book, (_, last)| {
-                book.refuse(last, "no");
+                book.refuse(last, Some("no"));
             },
             "One",
         ),
@@ -379,6 +381,7 @@ mod tests {
             under: folder.into(),
             parent: folder.into(),
             index: 0,
+            following: Vec::new(),
         };
         Intent::ThreadPlaced {
             thread: "t".into(),
@@ -443,7 +446,7 @@ mod tests {
             &mut self,
             edit: usize,
         ) {
-            self.book.refuse(self.tickets[edit], "no");
+            self.book.refuse(self.tickets[edit], Some("no"));
         }
 
         fn tell(
@@ -495,6 +498,7 @@ mod tests {
             under: "f".into(),
             parent: "f".into(),
             index: 0,
+            following: Vec::new(),
         };
         let placed = Intent::ThreadPlaced {
             thread: "t".into(),

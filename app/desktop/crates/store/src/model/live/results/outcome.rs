@@ -47,6 +47,7 @@ pub enum Outcome {
         message: String,
     },
     RowKept(RowId),
+    MoveUnanswered(RowId),
     Footer {
         pane: String,
         space: String,

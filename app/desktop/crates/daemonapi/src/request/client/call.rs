@@ -2,6 +2,8 @@ use serde_json::Value;
 
 use crate::request::client::multipart::file_field;
 
+const OPERATION_HEADER: &str = "idempotency-key";
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct Call {
     pub method: &'static str,
@@ -86,8 +88,15 @@ impl Call {
         mut self,
         key: &str,
     ) -> Self {
-        self.headers.push(("idempotency-key".into(), key.into()));
+        self.headers.push((OPERATION_HEADER.into(), key.into()));
         self
+    }
+
+    #[must_use]
+    pub fn operation(&self) -> Option<&str> {
+        let mut headers = self.headers.iter();
+        let (_, operation) = headers.find(|(name, _)| name == OPERATION_HEADER)?;
+        Some(operation)
     }
 }
 
@@ -104,6 +113,8 @@ mod tests {
         assert_eq!(call.path, "/v1/x");
         assert_eq!(call.body, Some(json!({"a": 1})));
         assert_eq!(call.headers.len(), 1);
+        assert_eq!(call.operation(), Some("k"));
+        assert_eq!(Call::get("/").operation(), None);
         for (call, method) in [
             (Call::get("/"), "GET"),
             (Call::post("/"), "POST"),

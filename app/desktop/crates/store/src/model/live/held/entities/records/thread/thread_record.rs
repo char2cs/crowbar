@@ -38,13 +38,18 @@ impl ThreadRecord {
         &self.parent_thread_id
     }
 
-    pub(crate) fn destination(&self) -> Option<Placing> {
+    pub(crate) fn destination(
+        &self,
+        has_thread: &dyn Fn(&str) -> bool,
+    ) -> Option<Placing> {
         let to = self.moving_to.as_ref()?;
+        let parent = to.parent(has_thread);
         Some(Placing {
             row: self.thread.clone(),
-            under: to.parent().to_owned(),
-            parent: to.parent().to_owned(),
+            under: parent.to_owned(),
+            parent: parent.to_owned(),
             index: to.order,
+            following: to.following.clone(),
         })
     }
 

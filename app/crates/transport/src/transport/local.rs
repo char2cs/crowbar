@@ -18,7 +18,7 @@ use tokio::net::UnixStream;
 use crate::error::Error;
 use crate::proxy::journal_sink::emit;
 use crate::proxy::response::{
-    DAEMON_UNAVAILABLE, Forwarded, error_response, marked_response, proxy_answer,
+    ANSWER_LOST, DAEMON_UNAVAILABLE, Forwarded, error_response, marked_response, proxy_answer,
 };
 use crate::transport::channel::http_conn::{exchange, is_idempotent_read};
 use crate::transport::local::local_event::LocalEvent;
@@ -129,8 +129,9 @@ where
         )),
         Err(error) => {
             emit(&LocalEvent::ExchangeFailed { error: &error });
-            proxy_answer(error_response(
+            proxy_answer(marked_response(
                 StatusCode::BAD_GATEWAY,
+                ANSWER_LOST,
                 "crowbar proxy error",
             ))
         },

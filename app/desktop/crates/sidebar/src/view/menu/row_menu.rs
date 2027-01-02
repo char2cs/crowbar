@@ -210,7 +210,7 @@ mod tests {
             extension_items,
             &[
                 "Rename",
-                "New folder",
+                "New Folder",
                 "New thread",
                 "---",
                 "Kill agent",
@@ -223,19 +223,19 @@ mod tests {
         (
             "a row with a lead badge offers no rename",
             lead_badged_chat,
-            &["New folder", "New thread", "Remove"],
+            &["New Folder", "New thread", "Remove"],
         ),
         (
             "chats offer move in order",
             chat,
-            &["Rename", "New folder", "New thread", "Move to…", "Remove"],
+            &["Rename", "New Folder", "New thread", "Move to…", "Remove"],
         ),
         (
             "a running agent can be killed",
             running_chat,
             &[
                 "Rename",
-                "New folder",
+                "New Folder",
                 "New thread",
                 "---",
                 "Kill agent",
@@ -247,7 +247,7 @@ mod tests {
             running_moving_chat,
             &[
                 "Rename",
-                "New folder",
+                "New Folder",
                 "New thread",
                 "Cancel move",
                 "---",
@@ -260,7 +260,7 @@ mod tests {
             moving_chat,
             &[
                 "Rename",
-                "New folder",
+                "New Folder",
                 "New thread",
                 "Cancel move",
                 "Remove",
@@ -269,7 +269,7 @@ mod tests {
         (
             "a lead badge removes rename",
             lead_badged,
-            &["New folder", "New thread", "Remove"],
+            &["New Folder", "New thread", "Remove"],
         ),
         (
             "an off extension's folder offers no new folder",
@@ -289,7 +289,7 @@ mod tests {
         (
             "core never offers delete on an owned folder",
             owned_folder,
-            &["Rename", "New folder"],
+            &["Rename", "New Folder"],
         ),
     ];
 

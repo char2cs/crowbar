@@ -65,7 +65,7 @@ fn has_lead_badge(row: &Row) -> bool {
 
 fn folder_entry(row: &Row) -> Option<MenuEntry> {
     let folder = Command::CreateFolder(Some(row.id.clone()));
-    let entry = MenuEntry::action("New folder", Intent::Send(folder)).with_icon(NEW_FOLDER_ICON);
+    let entry = MenuEntry::action("New Folder", Intent::Send(folder)).with_icon(NEW_FOLDER_ICON);
     row.owner_off.is_none().then_some(entry)
 }
 

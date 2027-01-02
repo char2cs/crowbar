@@ -92,6 +92,7 @@ mod tests {
         let mut body = call.body.clone().unwrap_or_default();
         if let Some(sent) = body.as_object_mut() {
             sent.remove("requestId");
+            sent.remove("following");
         }
         (call.path.clone(), body)
     }
