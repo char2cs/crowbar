@@ -15,4 +15,20 @@ final class CardSpringTests: XCTestCase {
     XCTAssertEqual(motion?.state, .active)
     motion?.stopAnimation(true)
   }
+
+  @MainActor
+  func testWithReducedMotionTheChangeFadesInAndNothingMoves() {
+    let stage = Stage.lit()
+    stage.window.isHidden = false
+    let view = UIView()
+    let part = UIView()
+    view.addSubview(part)
+    stage.view.addSubview(view)
+    let motion = CardSpring.run(on: view, push: 0, isStill: true) {
+      part.frame = CGRect(x: 0, y: 30, width: 10, height: 10)
+    }
+    XCTAssertNil(motion)
+    XCTAssertEqual(part.frame.minY, 30)
+    XCTAssertFalse(part.layer.animationKeys()?.contains("position") ?? false)
+  }
 }

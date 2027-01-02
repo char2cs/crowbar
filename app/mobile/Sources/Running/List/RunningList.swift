@@ -116,7 +116,7 @@ final class RunningList: UIScrollView {
   private func fade(_ gone: [UIView]) {
     let crossing = UIView.AnimationOptions.transitionCrossDissolve
     UIView.transition(with: self, duration: Self.moves, options: crossing) { [weak self] in
-      self?.drop(gone)
+      UIView.performWithoutAnimation { self?.drop(gone) }
     }
   }
 
