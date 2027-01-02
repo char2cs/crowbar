@@ -170,6 +170,14 @@ impl Opened {
         self.window.debug_bounds(selector).expect(selector)
     }
 
+    pub(crate) fn host_at(
+        &mut self,
+        at: Point<Pixels>,
+    ) -> Option<(HostId, Bounds<Pixels>)> {
+        self.view
+            .read_with(&self.window, |view, _| view.host_at(at))
+    }
+
     pub(crate) fn press(
         &mut self,
         selector: &'static str,

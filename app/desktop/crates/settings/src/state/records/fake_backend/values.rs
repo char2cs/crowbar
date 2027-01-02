@@ -1,6 +1,7 @@
 use std::rc::Rc;
 
 use crate::state::records::FakeBackend;
+use crate::state::records::fake_backend::REFUSAL_REASON;
 use crate::values::Change;
 use crate::values::Error;
 use crate::values::Key;
@@ -10,8 +11,6 @@ use crate::values::Subscription;
 use crate::values::Value;
 use crate::values::Write;
 use crate::values::{Follow, Listener};
-
-const REFUSAL_REASON: &str = "the fake backend is refusing writes";
 
 fn refusal(key: &Key) -> Error {
     Error::Rejected {

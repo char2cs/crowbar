@@ -52,12 +52,12 @@ mod tests {
             shortcuts: shortcuts.iter().map(|&id| id.to_owned()).collect(),
         };
         let cases = [
-            (Client::Desktop, [true, true, true, true], true),
-            (touch(&[]), [false, false, false, false], false),
-            (touch(&["tabs.new"]), [false, true, false, false], true),
+            (Client::Desktop, [true, true, true], true),
+            (touch(&[]), [false, false, false], false),
+            (touch(&["tabs.new"]), [false, true, false], true),
         ];
         for (client, wanted, carried) in cases {
-            let needs = [Need::Window, Need::Keyboard, Need::Files, Need::Daemon];
+            let needs = [Need::Window, Need::Keyboard, Need::Files];
             assert_eq!(needs.map(|need| client.has(need)), wanted, "{client:?}");
             assert_eq!(client.carries_out("tabs.new"), carried, "{client:?}");
             assert!(client.meets(None), "{client:?}");

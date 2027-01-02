@@ -9,7 +9,7 @@ pub(in crate::phone::panel::settings) enum Deed {
     Go(Place),
     Back,
     Leave(SettingsEvent),
-    Mode,
+    EngineHost,
     Row(Box<Row>),
     Reset(Box<Row>),
     ClearChord(String),
@@ -17,7 +17,6 @@ pub(in crate::phone::panel::settings) enum Deed {
     Flag(RecordName, String),
     Carry(RecordName),
     Run(RecordName, Box<RecordAction>),
-    Rename(RecordName, String),
     Retry(String),
     Accept(String, Box<Review>),
 }
