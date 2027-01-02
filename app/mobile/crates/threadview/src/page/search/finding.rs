@@ -1,6 +1,7 @@
 use std::cmp::Reverse;
+use std::collections::HashSet;
 
-use sidebar::{HostId, ProjectId, Row, RowKind, SearchHit, SearchIndex, SearchSpace};
+use sidebar::{HostId, ProjectId, Row, RowId, RowKind, SearchHit, SearchIndex, SearchSpace};
 
 use crate::page::search::found::Found;
 
@@ -9,6 +10,7 @@ const PER_SPACE: usize = 4;
 pub(crate) fn recent(
     spaces: &[SearchSpace],
     (host, active): (&HostId, Option<&ProjectId>),
+    opened: &HashSet<RowId>,
 ) -> Vec<Found> {
     let at = spaces
         .iter()
@@ -16,7 +18,9 @@ pub(crate) fn recent(
         .unwrap_or(0);
     let (before, from) = spaces.split_at(at);
     let ordered = from.iter().chain(before);
-    ordered.flat_map(|space| newest(space, host)).collect()
+    ordered
+        .flat_map(|space| first_ones(space, (host, opened)))
+        .collect()
 }
 
 pub(crate) fn matching(
@@ -29,16 +33,16 @@ pub(crate) fn matching(
     found.collect()
 }
 
-fn newest(
+fn first_ones(
     space: &SearchSpace,
-    shown: &HostId,
+    (shown, opened): (&HostId, &HashSet<RowId>),
 ) -> Vec<Found> {
     let mut threads: Vec<&Row> = space
         .rows
         .iter()
         .filter(|row| row.kind == RowKind::Chat && row.operation.is_none())
         .collect();
-    threads.sort_by_key(|row| Reverse(row.made.as_str()));
+    threads.sort_by_key(|row| Reverse((opened.contains(&row.id), row.made.as_str())));
     let heading = Found::Space {
         project: space.project.clone(),
         host: (&space.host.id != shown).then(|| space.host.name.clone()),
@@ -142,7 +146,8 @@ mod tests {
     #[test]
     fn without_words_the_newest_of_each_space_are_there_and_this_space_first() {
         let active = ProjectId::from("work");
-        let shown = recent(&spaces(), (&HostId::from("box"), Some(&active)));
+        let none = HashSet::new();
+        let shown = recent(&spaces(), (&HostId::from("box"), Some(&active)), &none);
         assert_eq!(
             told(&shown),
             [
@@ -155,6 +160,35 @@ mod tests {
                 "Release notes -",
             ]
         );
+    }
+
+    #[test]
+    fn open_threads_stand_before_newer_ones_and_only_four_are_shown() {
+        type Case = (&'static [&'static str], [&'static str; 4]);
+        const CASES: [Case; 3] = [
+            (
+                &["notes"],
+                ["Release notes", "Lock files", "A map", "A game"],
+            ),
+            (&["dark"], ["Dark mode", "Lock files", "A map", "A game"]),
+            (
+                &["dark", "map", "notes"],
+                ["A map", "Release notes", "Dark mode", "Lock files"],
+            ),
+        ];
+        for (opened, wanted) in CASES {
+            let opened = opened.iter().copied().map(RowId::from).collect();
+            let found = recent(&spaces(), (&HostId::from("here"), None), &opened);
+            let labels: Vec<_> = found.iter().filter_map(at_home).collect();
+            assert_eq!(labels, wanted, "{opened:?}");
+        }
+    }
+
+    fn at_home(found: &Found) -> Option<&str> {
+        let Found::Thread { row, space, .. } = found else {
+            return None;
+        };
+        (space.as_str() == "home").then_some(row.label.as_str())
     }
 
     #[test]

@@ -21,7 +21,7 @@ use crate::view::stand::Stand;
 
 pub(crate) const WIDTH: f32 = 402.0;
 pub(crate) const SETTLE: Duration = slip::SPAN;
-const HEIGHT: f32 = 874.0;
+pub(crate) const HEIGHT: f32 = 874.0;
 
 pub(crate) struct Screen<'a> {
     pub(crate) shell: Rc<Shell>,
@@ -41,7 +41,9 @@ impl<'a> Screen<'a> {
         let (shell, disk) = (Rc::new(shell), Rc::new(Disk::default()));
         let toasts = cx.new(|_| ToastQueue::new(ToastPlacement::default()));
         let executor = cx.executor();
+        let at_hand = Rc::clone(&shell);
         let parts = Parts {
+            opened: Rc::new(move |_| at_hand.opened.borrow().clone()),
             data: Rc::clone(&shell) as _,
             commands: Rc::clone(&shell) as _,
             extensions: Rc::clone(&shell) as _,

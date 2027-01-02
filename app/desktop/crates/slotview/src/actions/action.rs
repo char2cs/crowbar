@@ -33,6 +33,8 @@ pub struct Action {
     pub confirm: Option<Confirm>,
     #[serde(default)]
     pub hold: bool,
+    #[serde(default)]
+    pub opens: Option<Value>,
     #[serde(skip, default = "enabled_by_default")]
     pub enabled: bool,
     #[serde(skip)]
@@ -97,6 +99,13 @@ impl Action {
     pub fn is_destructive(&self) -> bool {
         let warns = self.confirm.as_ref();
         self.hold || warns.is_some_and(|confirm| confirm.destructive)
+    }
+
+    pub fn opens_the_same_as(
+        &self,
+        other: &Self,
+    ) -> bool {
+        self.opens.is_some() && (&self.extension, &self.opens) == (&other.extension, &other.opens)
     }
 
     fn is_shown(
@@ -235,6 +244,29 @@ mod tests {
             let listed = action.in_menu();
             assert_eq!((listed.placement, listed.order), (Placement::Menu, None));
         }
+    }
+
+    #[test]
+    fn two_actions_open_the_same_only_if_one_extension_says_so() {
+        let action = |opens: &str, extension: &str| {
+            let json = format!(r#"[{{"id":"a","placement":"menu","on":"always"{opens}}}]"#);
+            let all = Action::read_all(&json).unwrap_or_default();
+            let one = all.into_iter().next().expect("it is read");
+            one.of_extension(extension, "")
+        };
+        let import = r#","opens":{"newThread":{"mode":"import"}}"#;
+        let cases = [
+            ((import, "git"), true),
+            ((import, "other"), false),
+            ((r#","opens":{"modal":"discard"}"#, "git"), false),
+            (("", "git"), false),
+        ];
+        for ((opens, extension), same) in cases {
+            let other = action(opens, extension);
+            let found = action(import, "git").opens_the_same_as(&other);
+            assert_eq!(found, same, "{extension} {opens}");
+        }
+        assert!(!action("", "git").opens_the_same_as(&action("", "git")));
     }
 
     #[test]

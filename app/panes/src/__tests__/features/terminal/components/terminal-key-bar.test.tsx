@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { TerminalKeyBar } from '@/features/terminal/components/terminal-key-bar'
 
 function mount() {
@@ -34,6 +35,13 @@ describe('TerminalKeyBar', () => {
     fireEvent.submit(field)
     expect(onSend).toHaveBeenCalledExactlyOnceWith(bytes)
     expect(field).toHaveValue('')
+  })
+
+  it('opens the field for a tap just beside it', async () => {
+    mount()
+    const field = screen.getByRole('textbox', { name: /terminal input/i })
+    await userEvent.click(field.closest('label') ?? document.body)
+    expect(field).toHaveFocus()
   })
 
   it('turns the next character into its Ctrl chord, once', () => {

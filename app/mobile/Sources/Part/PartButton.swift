@@ -18,11 +18,27 @@ struct PartButton: View {
   }
 
   @ViewBuilder private var shaped: some View {
+    switch PartGround(at: textSize) {
+    case .glass: glass
+    case .flat: flat
+    }
+  }
+
+  @ViewBuilder private var glass: some View {
     switch button.role {
     case .main:
       pressable.buttonStyle(.glassProminent).tint(look.accent)
     case .plain, .cancel, .dangerous:
       pressable.buttonStyle(.glass)
+    }
+  }
+
+  @ViewBuilder private var flat: some View {
+    switch button.role {
+    case .main:
+      pressable.buttonStyle(.borderedProminent).tint(look.accent)
+    case .plain, .cancel, .dangerous:
+      pressable.buttonStyle(.bordered).tint(look.text)
     }
   }
 

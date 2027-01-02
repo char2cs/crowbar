@@ -1,7 +1,8 @@
+use std::collections::HashSet;
 use std::rc::Rc;
 
-use gpui::Entity;
-use sidebar::Sink;
+use gpui::{App, Entity};
+use sidebar::{RowId, Sink};
 use ui::ToastQueue;
 
 use crate::catalog::clock::Clock;
@@ -9,11 +10,14 @@ use crate::catalog::extensions::Extensions;
 use crate::catalog::folders::Folders;
 use crate::catalog::source::Source;
 
+pub type Opened = Rc<dyn Fn(&App) -> HashSet<RowId>>;
+
 pub struct Parts {
     pub data: Rc<dyn Source>,
     pub commands: Rc<dyn Sink>,
     pub extensions: Rc<dyn Extensions>,
     pub folders: Rc<dyn Folders>,
+    pub opened: Opened,
     pub clock: Rc<dyn Clock>,
     pub toasts: Entity<ToastQueue>,
 }
@@ -44,6 +48,7 @@ mod tests {
             commands: Rc::clone(&shell) as _,
             extensions: shell,
             folders: Rc::new(Disk::default()),
+            opened: Rc::new(|_| HashSet::new()),
             clock: Rc::new(move || executor.now()),
             toasts: gpui::AppContext::new(cx, |_| ToastQueue::new(ui::ToastPlacement::default())),
         };

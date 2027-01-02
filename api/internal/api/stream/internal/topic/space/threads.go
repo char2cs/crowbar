@@ -15,4 +15,11 @@ type Threads interface {
 		info threadview.Info,
 		err error,
 	)
+	InSpace(
+		ctx context.Context,
+		space string,
+	) (
+		infos []threadview.Info,
+		err error,
+	)
 }

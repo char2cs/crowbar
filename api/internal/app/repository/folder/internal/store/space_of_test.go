@@ -90,3 +90,23 @@ func TestStore_FolderOfThread(t *testing.T) {
 		})
 	}
 }
+
+func TestStore_FoldersOfThreads(t *testing.T) {
+	f := placedFixture(t)
+	tests := []struct {
+		name  string
+		space string
+		want  map[domainthread.ID]string
+	}{
+		{"every thread of the space", TestSpace, map[domainthread.ID]string{"t1": "holder"}},
+		{"another space", "elsewhere", map[domainthread.ID]string{}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := store.NewLookup(f.Store).FoldersOfThreads(t.Context(), tc.space)
+
+			require.NoError(t, err)
+			assert.Equal(t, tc.want, got)
+		})
+	}
+}

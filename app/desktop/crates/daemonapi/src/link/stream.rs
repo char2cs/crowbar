@@ -3,6 +3,7 @@ mod core_origin;
 mod dial;
 mod frame;
 mod relay_dial;
+mod relay_socket;
 
 pub use connection::Connection;
 pub use core_origin::CORE_ORIGIN;

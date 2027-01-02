@@ -82,6 +82,16 @@ func (m madeBy) Get(
 	return record.Record{ID: id, CreatedBy: string(m)}, nil
 }
 
+func (m madeBy) List(
+	_ context.Context,
+	space string,
+) (
+	[]record.Record,
+	error,
+) {
+	return []record.Record{{ID: "t1", SpaceID: space, CreatedBy: string(m)}, {ID: "t2", SpaceID: space}}, nil
+}
+
 type unmoved struct{}
 
 func (unmoved) Summary(
@@ -94,7 +104,27 @@ func (unmoved) Summary(
 	return modelledger.Summary{}, nil
 }
 
+func (unmoved) Summaries(
+	context.Context,
+	[]string,
+) (
+	map[string]modelledger.Summary,
+	error,
+) {
+	return map[string]modelledger.Summary{}, nil
+}
+
 type rootFolder struct{}
+
+func (rootFolder) FoldersIn(
+	context.Context,
+	string,
+) (
+	map[domainthread.ID]string,
+	error,
+) {
+	return map[domainthread.ID]string{"t2": "f2"}, nil
+}
 
 func (rootFolder) OwnerOf(
 	context.Context,
@@ -206,6 +236,16 @@ func (asking) Summary(
 	return modelledger.Summary{Asking: true}, nil
 }
 
+func (asking) Summaries(
+	context.Context,
+	[]string,
+) (
+	map[string]modelledger.Summary,
+	error,
+) {
+	return map[string]modelledger.Summary{"t2": {Asking: true}}, nil
+}
+
 func TestThreadingGet_ReportsAThreadThatAsks(t *testing.T) {
 	built := extension.New(extension.Deps{Reader: madeBy(""), Folders: rootFolder{}, Ledger: asking{}})
 
@@ -224,7 +264,30 @@ func (m movingTo) Summary(
 	modelledger.Summary,
 	error,
 ) {
-	return modelledger.Summary{PendingMove: &runner.Move{Phase: runner.MoveRequested, RequestID: "m1", To: string(m)}}, nil
+	return m.each([]string{"t1"})["t1"], nil
+}
+
+func (m movingTo) Summaries(
+	_ context.Context,
+	chatIDs []string,
+) (
+	map[string]modelledger.Summary,
+	error,
+) {
+	return m.each(chatIDs), nil
+}
+
+func (m movingTo) each(
+	chatIDs []string,
+) (
+	moving map[string]modelledger.Summary,
+) {
+	move := &runner.Move{Phase: runner.MoveRequested, RequestID: "m1", To: string(m)}
+	moving = map[string]modelledger.Summary{}
+	for _, id := range chatIDs {
+		moving[id] = modelledger.Summary{PendingMove: move}
+	}
+	return moving
 }
 
 type unkeyed struct {
@@ -271,4 +334,55 @@ func TestThreadingGet_AThreadMovingWhereNoKeyNamesIsStillThere(t *testing.T) {
 			assert.Equal(t, tc.moves, got.MovingTo)
 		})
 	}
+}
+
+type oneByOne struct {
+	madeBy
+	asking
+}
+
+func (oneByOne) Get(
+	context.Context,
+	string,
+) (
+	record.Record,
+	error,
+) {
+	return record.Record{}, errors.New("a thread of its own was read")
+}
+
+func (oneByOne) Summary(
+	context.Context,
+	string,
+) (
+	modelledger.Summary,
+	error,
+) {
+	return modelledger.Summary{}, errors.New("a ledger of its own was read")
+}
+
+func TestThreadingInSpace_ReadsAllThreadsAtOnce(t *testing.T) {
+	reads := oneByOne{madeBy: "git"}
+	built := extension.New(extension.Deps{Reader: reads, Folders: rootFolder{}, Ledger: reads})
+
+	got, err := built.InSpace(t.Context(), "s1")
+
+	require.NoError(t, err)
+	require.Len(t, got, 2)
+	assert.Equal(t, threadview.Info{ID: "t1", SpaceID: "s1", CreatedBy: "git", State: got[0].State}, got[0])
+	assert.Equal(t, threadview.Info{ID: "t2", SpaceID: "s1", FolderID: "f2", Asking: true, State: got[1].State}, got[1])
+}
+
+func TestThreadingInSpace_ATargetThatCannotBeReadFailsTheWhole(t *testing.T) {
+	broken := errors.New("disk")
+	built := extension.New(extension.Deps{
+		Reader:  madeBy("git"),
+		Folders: rootFolder{},
+		Ledger:  movingTo("f1"),
+		Owned:   unkeyed{err: broken},
+	})
+
+	_, err := built.InSpace(t.Context(), "s1")
+
+	require.ErrorIs(t, err, broken)
 }

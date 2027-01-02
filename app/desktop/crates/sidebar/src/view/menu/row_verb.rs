@@ -67,6 +67,16 @@ impl RowVerb {
         (!(row.greyed || is_failed(row) || is_pathless(row))).then_some(Self::Thread)
     }
 
+    pub(super) fn icon(self) -> &'static str {
+        match self {
+            Self::RepoMenu => "dots-three",
+            Self::Remove => "trash",
+            Self::Thread => "chats-circle",
+            Self::Retry => "arrow-clockwise",
+            Self::Dismiss => "x",
+        }
+    }
+
     pub fn intent(
         self,
         row: &Row,

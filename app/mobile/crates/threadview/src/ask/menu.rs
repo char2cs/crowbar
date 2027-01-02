@@ -23,8 +23,13 @@ pub(crate) fn picked(
     (id_of(path, label) == id).then(|| intent.clone())
 }
 
-fn mark_of(checked: Option<Check>) -> Option<Icon> {
-    (checked == Some(Check::On)).then(|| Icon::of(IconName::Check))
+fn icon_of(
+    entry: &MenuEntry,
+    checked: Option<Check>,
+) -> Option<Icon> {
+    let mark = (checked == Some(Check::On)).then_some(IconName::Check);
+    let own = || entry.icon().and_then(IconName::named);
+    mark.or_else(own).map(Icon::of)
 }
 
 fn grouped(
@@ -64,14 +69,14 @@ fn shown(
         id: id_of(path, label),
         title: label.to_owned(),
         detail: None,
-        icon: None,
+        icon: icon_of(entry, None),
         role: Role::Plain,
         enabled: true,
         groups: Vec::new(),
     };
     match entry {
         MenuEntry::Action { label, checked, .. } => Some(Entry {
-            icon: mark_of(*checked),
+            icon: icon_of(entry, *checked),
             role,
             ..base(label)
         }),
@@ -81,7 +86,7 @@ fn shown(
             enabled: false,
             ..base(label)
         }),
-        MenuEntry::Submenu { label, entries } => Some(Entry {
+        MenuEntry::Submenu { label, entries, .. } => Some(Entry {
             groups: grouped(entries, &format!("{path}.")),
             ..base(label)
         }),
@@ -135,23 +140,67 @@ mod tests {
     }
 
     #[test]
-    fn a_ticked_entry_shows_its_tick() {
-        let ticked = |checked| MenuEntry::Action {
+    fn every_entry_of_a_row_has_its_icon() {
+        const ICONS: [(&str, IconName); 9] = [
+            ("Rename", IconName::PencilSimple),
+            ("New folder", IconName::FolderPlus),
+            ("New thread", IconName::ChatsCircle),
+            ("Move to…", IconName::FolderOpen),
+            ("Ideas", IconName::Folder),
+            ("Notes", IconName::ChatsCircle),
+            ("Cancel move", IconName::XCircle),
+            ("Kill agent", IconName::Skull),
+            ("Remove", IconName::Trash),
+        ];
+        let target = |label: &str, kind| MoveTarget {
+            id: RowId::from(label),
+            label: label.to_owned(),
+            kind,
+        };
+        let context = MenuContext {
+            targets: vec![
+                target("Ideas", RowKind::Folder),
+                target("Notes", RowKind::Chat),
+            ],
+            running: Some("Sync".to_owned()),
+        };
+        let mut row = thread("a", 0, "Sync");
+        row.pending_move = Some("Ideas".to_owned());
+        let listed = groups(&row_menu(&row, &context));
+        let entries: Vec<_> = listed.iter().flat_map(|group| &group.entries).collect();
+        let inner = entries.iter().flat_map(|entry| &entry.groups);
+        let inner = inner.flat_map(|group| &group.entries);
+        let all: Vec<_> = entries.iter().copied().chain(inner).collect();
+        assert_eq!(all.len(), ICONS.len());
+        for (title, icon) in ICONS {
+            let found = all.iter().find(|entry| entry.title == title);
+            let found = found.and_then(|entry| entry.icon.clone());
+            assert_eq!(found, Some(Icon::of(icon)), "{title}");
+        }
+    }
+
+    #[test]
+    fn a_ticked_entry_shows_its_tick_and_any_other_its_own_icon() {
+        let ticked = |(icon, checked): (Option<&str>, _)| MenuEntry::Action {
             label: "Git".to_owned(),
+            icon: icon.map(str::to_owned),
             intent: Intent::StartCreateSpace,
             checked,
             tooltip: None,
             destructive: false,
         };
         let cases = [
-            (None, None),
-            (Some(Check::Off), None),
-            (Some(Check::On), Some(Icon::of(IconName::Check))),
+            ((None, None), None),
+            ((Some("lock"), None), Some(IconName::Lock)),
+            ((Some("no-such-icon"), None), None),
+            ((Some("lock"), Some(Check::Off)), Some(IconName::Lock)),
+            ((Some("lock"), Some(Check::On)), Some(IconName::Check)),
         ];
-        for (checked, icon) in cases {
-            let groups = groups(&[ticked(checked)]);
+        for (entry, icon) in cases {
+            let icon = icon.map(Icon::of);
+            let groups = groups(&[ticked(entry)]);
             let shown = groups.first().and_then(|group| group.entries.first());
-            assert_eq!(shown.map(|entry| &entry.icon), Some(&icon), "{checked:?}");
+            assert_eq!(shown.map(|entry| &entry.icon), Some(&icon), "{entry:?}");
         }
     }
 

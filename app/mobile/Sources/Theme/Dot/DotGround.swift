@@ -3,13 +3,13 @@ import SwiftUI
 struct DotGround: View {
   private static let gap: CGFloat = 9
   private static let size: CGFloat = 2.8
-  private static let ink = 0.35
+  private static let ink = 0.12
 
   @Environment(Look.self) private var look
 
   var body: some View {
     Canvas { context, size in
-      context.fill(ground(size), with: .color(look.quiet.opacity(Self.ink)))
+      context.fill(ground(size), with: .color(look.text.opacity(Self.ink)))
     }
     .accessibilityHidden(true)
   }

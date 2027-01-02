@@ -39,6 +39,20 @@ func TestThreadFolders_FolderOf(t *testing.T) {
 	}
 }
 
+func TestThreadFolders_FoldersInSayWhatFolderOfSaysOfEachThread(t *testing.T) {
+	folders := Seeded(t, Roots{}).Agent.Folders
+
+	got, err := folders.FoldersIn(t.Context(), Space)
+
+	require.NoError(t, err)
+	assert.Contains(t, got, domainthread.ID("t3"))
+	for id, held := range got {
+		want, err := folders.FolderOf(t.Context(), id)
+		require.NoError(t, err)
+		assert.Equal(t, want, held, id)
+	}
+}
+
 func TestThreadFolders_OwnerOf(t *testing.T) {
 	tests := []struct {
 		name   string

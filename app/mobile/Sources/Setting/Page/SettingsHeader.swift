@@ -11,6 +11,7 @@ struct SettingsHeader: View {
       Spacer(minLength: 0)
       if !textSize.isAccessibilitySize { columns }
     }
+    .padding(.trailing, section.hasGrips ? RowMetrics.grip : 0)
     .accessibilityElement(children: .combine)
   }
 

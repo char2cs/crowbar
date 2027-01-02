@@ -61,6 +61,8 @@ impl ActionDecl {
 
     fn item(&self) -> Map<String, Value> {
         let mut item = Map::new();
+        item.insert("hold".to_owned(), json!(self.hold));
+        item.insert("opens".to_owned(), json!(self.opens));
         let texts = [
             ("id", &self.id),
             ("placement", &self.placement),
@@ -94,13 +96,15 @@ mod tests {
         let item = decl(json!({
             "id": "git.add-repo", "surface": "space", "placement": "menu", "on": "always",
             "label": "Import a Repo…", "order": "before:new-folder",
-            "input": {"directory": {"title": "Add repository", "submit": "Add"}}
+            "input": {"directory": {"title": "Add repository", "submit": "Add"}},
+            "hold": true
         }))
         .space_item(("git", "Git"))
         .unwrap();
         assert_eq!(item.directory_prompt(), Some(("Add repository", "Add")));
         assert_eq!(item.action.order.as_deref(), Some("before:new-folder"));
         assert_eq!(item.action.extension_name, "Git");
+        assert!(item.action.is_destructive());
     }
 
     #[test]

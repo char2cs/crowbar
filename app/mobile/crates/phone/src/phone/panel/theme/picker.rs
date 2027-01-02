@@ -1,4 +1,6 @@
-use gradient::{Backing, ColorStep, PageTurn, Point, SpaceTheme, Texture, ThemeEdit, Touch, pages};
+use gradient::{
+    Backing, ColorStep, Harmony, PageTurn, Point, SpaceTheme, Texture, ThemeEdit, Touch, pages,
+};
 use sheet::{Answer, Phase, ThemeStep};
 
 use crate::phone::panel::theme::texture_name::texture_named;
@@ -41,6 +43,7 @@ impl Picker {
             Answer::MoveDot { dot, at, phase } => {
                 let spot = Point::at_share([f64::from(at.x), f64::from(at.y)]);
                 let dot = usize::try_from(*dot).ok()?;
+                let dot = self.taken_by(dot);
                 self.led(*phase, |theme| theme.field_mut().drag(dot, spot))
             },
             Answer::SetStrength { strength, phase } => {
@@ -60,6 +63,17 @@ impl Picker {
             Answer::Closed { .. } => self.edit.settle().cloned(),
             _ => None,
         }
+    }
+
+    fn taken_by(
+        &self,
+        dot: usize,
+    ) -> usize {
+        let harmony = self.edit.theme().field().harmony();
+        if harmony == Harmony::Free {
+            return dot;
+        }
+        0
     }
 
     fn led(
@@ -127,6 +141,47 @@ fn nearest_step(depth: f32) -> u8 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    const THREE: [ThemeStep; 3] = [ThemeStep::AddDot; 3];
+    const FREED: [ThemeStep; 3] = [ThemeStep::NextHarmony; 3];
+
+    fn moved_by(
+        steps: &[ThemeStep],
+        dot: u32,
+    ) -> Vec<usize> {
+        let mut picker = Picker::new(SpaceTheme::default(), Backing::Opaque);
+        for step in steps {
+            picker.step(*step);
+        }
+        let places = |picker: &Picker| -> Vec<Point> {
+            let dots = picker.edit.theme().field().dots();
+            dots.iter().map(|dot| dot.at()).collect()
+        };
+        let before = places(&picker);
+        let at = sheet::Point { x: 0.3, y: 0.35 };
+        let phase = Phase::Moved;
+        picker.hear(&Answer::MoveDot { dot, at, phase });
+        let pairs = before.iter().zip(places(&picker)).enumerate();
+        let moved = pairs.filter(|(_, (old, new))| *old != new);
+        moved.map(|(place, _)| place).collect()
+    }
+
+    type Case<'a> = (&'a [ThemeStep], u32, &'a [usize]);
+
+    #[test]
+    fn a_free_dot_moves_alone_and_a_held_one_lets_the_field_be_pressed() {
+        let freed = [THREE, FREED].concat();
+        let cases: [Case<'_>; 5] = [
+            (&THREE, 0, &[0, 1, 2]),
+            (&THREE, 1, &[0, 1, 2]),
+            (&THREE, 2, &[0, 1, 2]),
+            (&freed, 1, &[1]),
+            (&freed, 2, &[2]),
+        ];
+        for (steps, dot, moved) in cases {
+            assert_eq!(moved_by(steps, dot), moved, "{dot} after {steps:?}");
+        }
+    }
 
     #[test]
     fn a_depth_lands_on_a_step_of_the_knob() {
