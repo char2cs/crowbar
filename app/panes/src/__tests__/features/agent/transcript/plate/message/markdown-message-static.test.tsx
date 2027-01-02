@@ -246,7 +246,7 @@ describe('a settled message in a transcript', () => {
     chatStore.setState({ feeds: {}, sending: {}, refused: {}, expanded: {} })
     const l = ledger()
     seedFeed('chat-1', [l.prompt('r1', 'say it again'), l.prompt('r2', 'say it again')])
-    const parse = vi.spyOn(serialization, 'chatMarkdownToValue')
+    const parse = vi.spyOn(serialization, 'chatMarkdownToReading')
     const restoreLayout = measureRows({ row: 100, viewport: 800 })
 
     drawTranscript()

@@ -3,6 +3,7 @@ import type { TranscriptItem } from '@/features/agent/stores/item/transcript-ite
 import { FirstTurnDivider } from '@/features/agent/transcript/first-turn-divider'
 import { OlderNotice } from '@/features/agent/transcript/older-notice'
 import type { DisplayRow } from '@/features/agent/transcript/lib/layout/display-row'
+import type { MessagePart } from '@/features/agent/transcript/lib/message/message-part'
 import { compact } from '@/features/agent/transcript/lib/layout/row-places'
 import { ROW_GAP } from '@/features/agent/transcript/lib/layout/row-reach'
 import type { RowVirtualizer } from '@/features/agent/transcript/lib/layout/row-virtualizer'
@@ -20,6 +21,7 @@ interface RowModel {
   itemOf: (id: string) => TranscriptItem | undefined
   places: Map<string, RowPlace>
   groups: Map<string, DisplayRow>
+  parts: Map<string, MessagePart>
 }
 
 interface RowNotices {
@@ -42,9 +44,11 @@ interface RowGapQuery {
   next: string | undefined
   itemOf: (id: string) => TranscriptItem | undefined
   firstTurn: boolean
+  part: MessagePart | undefined
 }
 
-function gapBelow({ id, next, itemOf, firstTurn }: RowGapQuery): number {
+function gapBelow({ id, next, itemOf, firstTurn, part }: RowGapQuery): number {
+  if (part && !part.last) return 0
   const flush = !next || (compact(id, itemOf(id)) && compact(next, itemOf(next)))
   if (flush || firstTurn) return 0
   const noticeRun = !!next && isNotice(itemOf(id)) && isNotice(itemOf(next))
@@ -74,12 +78,13 @@ function RowNoticeList({
 }
 
 function VirtualRow(props: TranscriptRowsProps & { index: number; start: number }) {
-  const { rows, itemOf, places, groups } = props.model
+  const { rows, itemOf, places, groups, parts } = props.model
   const id = rows[props.index]
   if (!id) return null
   const place = places.get(id)
   const firstTurn = place?.firstTurn === true
-  const gap = gapBelow({ id, next: rows[props.index + 1], itemOf, firstTurn })
+  const part = parts.get(id)
+  const gap = gapBelow({ id, next: rows[props.index + 1], itemOf, firstTurn, part })
   return (
     <div
       ref={props.virtualizer.measureElement}
@@ -95,6 +100,7 @@ function VirtualRow(props: TranscriptRowsProps & { index: number; start: number 
         place={place}
         actions={props.actions}
         group={groups.get(id)}
+        part={part}
         onHandedOver={id === props.handover.id ? props.handover.settle : undefined}
       />
       {firstTurn && <FirstTurnDivider />}

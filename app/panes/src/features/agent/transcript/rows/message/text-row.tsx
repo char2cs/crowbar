@@ -8,6 +8,7 @@ import { turnTimestampLabel, turnTimeTitle } from '@/features/agent/lib/turn-tim
 import { CopyIcon } from '@/features/agent/agent-icons'
 import { fuller } from '@/features/agent/stores/fold/fold-live'
 import type { TextItem } from '@/features/agent/stores/item/dialogue/text-item'
+import type { MessagePart } from '@/features/agent/transcript/lib/message/message-part'
 import { MarkdownMessage } from '@/features/agent/transcript/plate/message/markdown-message'
 import { MarkdownMessageStatic } from '@/features/agent/transcript/plate/message/markdown-message-static'
 import { MessageBoundary } from '@/features/agent/transcript/rows/message-boundary'
@@ -94,6 +95,7 @@ function TextRowBody({
   model,
   firstReply,
   turnbar,
+  part,
 }: {
   chatId: string
   item: TextItem
@@ -101,9 +103,11 @@ function TextRowBody({
   model?: string
   firstReply: boolean
   turnbar: boolean
+  part?: MessagePart
 }) {
   const [live] = useState(() => !item.settled)
   const { areActionsShown, onTap } = useTapForActions()
+  const text = part?.text ?? item.text
   const hasActions = item.settled && turnbar
   return (
     <article
@@ -111,6 +115,7 @@ function TextRowBody({
       data-row-id={item.id}
       data-role="assistant"
       data-phase={item.phase || undefined}
+      data-seam={part?.seam}
       data-first-reply={firstReply ? 'true' : undefined}
     >
       <div
@@ -118,16 +123,18 @@ function TextRowBody({
         className={cn('assistant', firstReply && 'frozen')}
         onClick={hasActions ? onTap : undefined}
       >
-        <MessageBoundary text={item.text}>
-          {live ? (
+        <MessageBoundary text={text}>
+          {live && !part ? (
             <LiveText chatId={chatId} item={item} />
           ) : (
             <MarkdownMessageStatic diagrams variant="chat" className="break-words">
-              {item.text}
+              {text}
             </MarkdownMessageStatic>
           )}
         </MessageBoundary>
-        <ShowFull chatId={chatId} id={item.id} fullSeq={item.fullSeq} what="message" />
+        {(!part || part.last) && (
+          <ShowFull chatId={chatId} id={item.id} fullSeq={item.fullSeq} what="message" />
+        )}
         {hasActions && areActionsShown && <TurnBar item={item} effort={effort} model={model} />}
       </div>
     </article>

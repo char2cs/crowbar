@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import type { Range } from '@tanstack/react-virtual'
 import type { TranscriptItem } from '@/features/agent/stores/item/transcript-item'
-import { estimateRowHeight, reachRange } from '@/features/agent/transcript/lib/layout/row-reach'
+import {
+  estimateRowHeight,
+  reachRange,
+  rowHeightsMemo,
+} from '@/features/agent/transcript/lib/layout/row-reach'
 
 const item = (fields: object) => fields as TranscriptItem
 
@@ -29,6 +33,23 @@ describe('estimateRowHeight', () => {
     ],
   ])('sizes %s', (_, id, row, box, height) => {
     expect(estimateRowHeight(id, row, box)).toBe(height)
+  })
+})
+
+describe('rowHeightsMemo', () => {
+  it('reads the text of a row once for each width', () => {
+    let reads = 0
+    const long = item({
+      kind: 'text',
+      get text() {
+        reads++
+        return 'a'.repeat(100)
+      },
+    })
+    const heightOf = rowHeightsMemo()
+    expect([heightOf('m:1', long, 200), heightOf('m:1', long, 200)]).toEqual([140, 140])
+    expect(reads).toBe(1)
+    expect(heightOf('m:1', long)).toBe(68)
   })
 })
 

@@ -45,6 +45,17 @@ export function estimateRowHeight(
   return UNKNOWN_ROW_HEIGHT
 }
 
+export function rowHeightsMemo() {
+  const known = new WeakMap<TranscriptItem, { box?: number; height: number }>()
+  return (id: string, item: TranscriptItem | undefined, box?: number): number => {
+    const kept = item && known.get(item)
+    if (kept && kept.box === box) return kept.height
+    const height = estimateRowHeight(id, item, box)
+    if (item) known.set(item, { box, height })
+    return height
+  }
+}
+
 function reachedFrom(
   sizeOf: (index: number) => number,
   last: number,

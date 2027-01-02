@@ -1,9 +1,9 @@
-import { useCallback, useLayoutEffect } from 'react'
+import { useCallback, useLayoutEffect, useState } from 'react'
 import { elementScroll, useVirtualizer } from '@tanstack/react-virtual'
 import type { TranscriptItem } from '@/features/agent/stores/item/transcript-item'
 import type { useTranscriptScroll } from '@/features/agent/transcript/hooks/pin/use-transcript-scroll'
 import type { RowVirtualizer } from '@/features/agent/transcript/lib/layout/row-virtualizer'
-import { estimateRowHeight, reachRange } from '@/features/agent/transcript/lib/layout/row-reach'
+import { reachRange, rowHeightsMemo } from '@/features/agent/transcript/lib/layout/row-reach'
 import { keepsRowsStill, measureRow } from '@/features/agent/transcript/lib/layout/scroll-observers'
 
 const OVERSCAN = 12
@@ -23,11 +23,12 @@ interface VirtualizerQuery {
 
 export function useTranscriptVirtualizer({ rows, itemOf, scroll }: VirtualizerQuery) {
   const { anchor, observeElementRect, observeOffset } = scroll
+  const [heightOf] = useState(rowHeightsMemo)
   const getItemKey = useCallback((index: number) => rows[index] ?? index, [rows])
   const sizeOf = (index: number): number => {
     const id = rows[index] ?? ''
     const known = virtualizer.itemSizeCache.get(id)
-    return known ?? estimateRowHeight(id, itemOf(id), virtualizer.scrollRect?.width)
+    return known ?? heightOf(id, itemOf(id), virtualizer.scrollRect?.width)
   }
   const virtualizer: RowVirtualizer = useVirtualizer<HTMLDivElement, HTMLDivElement>({
     count: rows.length,
