@@ -4,7 +4,7 @@ import { ledger, seedFeed } from '@/__tests__/__fixtures__/transcript/ledger-row
 import { chatStore } from '@/features/agent/stores/chat-store'
 import { usePinRelease, usePinState } from '@/features/agent/transcript/hooks/pin/use-pin-state'
 
-beforeEach(() => chatStore.setState({ feeds: {}, outbox: {}, expanded: {} }))
+beforeEach(() => chatStore.setState({ feeds: {}, sending: {}, refused: {}, expanded: {} }))
 
 describe('usePinState', () => {
   it('knows the pinned turn is over once its prompt left pending and nothing works', () => {

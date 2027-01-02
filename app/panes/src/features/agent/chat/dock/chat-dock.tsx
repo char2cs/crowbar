@@ -2,6 +2,7 @@ import type { ComponentProps, ReactNode, Ref } from 'react'
 import type { AgentProvider } from '@/features/agent/api/provider/agent-provider'
 import type { PlanItem } from '@/features/agent/api/row/plan-item'
 import type { FailureActions } from '@/features/agent/transcript/lib/failure/failure-actions'
+import type { QueuedMessage } from '@/features/agent/stores/prompt/queue/queued-message'
 import { BottomTray } from '@/features/agent/trays/bottom-tray'
 import { TopTray } from '@/features/agent/trays/top-tray'
 import { useModelHot } from '@/features/agent/trays/queue/use-model-hot'
@@ -18,7 +19,7 @@ interface ChatDockProps {
   providers: AgentProvider[]
   failureActions: FailureActions
   onStopShell?: (shellId: string) => void
-  onEditPrompt: (text: string) => void
+  onEditQueued: (message: QueuedMessage) => void
   pickers: ReactNode
   note?: string
   waiting?: ReactNode
@@ -54,7 +55,7 @@ export function ChatDock({
   providers,
   failureActions,
   onStopShell,
-  onEditPrompt,
+  onEditQueued,
   pickers,
   note,
   waiting,
@@ -70,11 +71,12 @@ export function ChatDock({
       topTray={
         !blank && (
           <TopTray
+            wsId={wsId}
             chatId={chatId}
             plan={plan}
             providers={providers}
             actions={failureActions}
-            onEdit={onEditPrompt}
+            onEdit={onEditQueued}
             offline={composer.offline}
           />
         )

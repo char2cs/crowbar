@@ -2,8 +2,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { PromptStash } from '@/features/agent/composer/draft/stash/prompt-stash'
 import { StashRegistry } from '@/features/agent/composer/draft/stash/stash-registry'
 import {
-  addPromptStash,
-  createPromptStash,
   loadPromptStashes,
   promptStashesSnapshot,
   savePromptStashes,
@@ -45,20 +43,18 @@ beforeEach(() => {
   registry = new StashRegistry()
 })
 
-describe('createPromptStash', () => {
-  it('trims the draft and stamps it', () => {
-    expect(createPromptStash('  hello  ', { id: 'a', now: NOW })).toEqual({
-      id: 'a',
-      markdown: 'hello',
-      createdAt: NOW.toISOString(),
-    })
-  })
+const stashedFrom = (markdown: string) => {
+  stashPrompt(registry, 'w1', 'c1', markdown)
+  return loadPromptStashes('w1', 'c1').map((item) => item.markdown)
+}
 
+describe('what a stash keeps of a draft', () => {
   it.each([
-    ['an empty draft', ' \n '],
-    ['a draft over 64 KB', 'x'.repeat(64 * 1024 + 1)],
-  ])('keeps nothing of %s', (_, markdown) => {
-    expect(createPromptStash(markdown)).toBeNull()
+    ['its trimmed words', '  hello  ', ['hello']],
+    ['nothing when it is empty', ' \n ', []],
+    ['nothing over 64 KB', 'x'.repeat(64 * 1024 + 1), []],
+  ])('is %s', (_, markdown, kept) => {
+    expect(stashedFrom(markdown)).toEqual(kept)
   })
 
   it.each([
@@ -83,7 +79,7 @@ describe('createPromptStash', () => {
       '> Attachment “a.png” had an invalid Crowbar reference when this draft was stashed. Attach it again before sending.',
     ],
   ])('replaces %s with a notice', (_, markdown, notice) => {
-    expect(createPromptStash(markdown)?.markdown).toBe(notice)
+    expect(stashedFrom(markdown)).toEqual([notice])
   })
 
   it.each([
@@ -91,32 +87,23 @@ describe('createPromptStash', () => {
     ['an uploaded attachment', '![a](threads/c1/attachments/x-a.png)'],
     ['an ordinary link', '[docs](https://example.com)'],
   ])('keeps %s as it is', (_, markdown) => {
-    expect(createPromptStash(markdown)?.markdown).toBe(markdown)
-  })
-})
-
-describe('addPromptStash', () => {
-  it('puts the newest first and replaces a stash with the same id', () => {
-    const items = addPromptStash([stash('a'), stash('b')], stash('b', 'newer'))
-
-    expect(items.map((item) => [item.id, item.markdown])).toEqual([
-      ['b', 'newer'],
-      ['a', 'draft a'],
-    ])
-  })
-
-  it('keeps the newest twenty', () => {
-    const many = Array.from({ length: 20 }, (_, index) => stash(`s${index}`))
-
-    const items = addPromptStash(many, stash('new'))
-
-    expect(items).toHaveLength(20)
-    expect(items[0].id).toBe('new')
-    expect(items.map((item) => item.id)).not.toContain('s19')
+    expect(stashedFrom(markdown)).toEqual([markdown])
   })
 })
 
 describe('stashPrompt and loadPromptStashes', () => {
+  it('keeps the newest twenty', () => {
+    const many = Array.from({ length: 20 }, (_, index) => stash(`s${index}`))
+    savePromptStashes(registry, 'w1', 'c1', many)
+
+    stashPrompt(registry, 'w1', 'c1', 'new')
+
+    const items = loadPromptStashes('w1', 'c1')
+    expect(items).toHaveLength(20)
+    expect(items[0].markdown).toBe('new')
+    expect(items.map((item) => item.id)).not.toContain('s19')
+  })
+
   it('stores a draft for one chat and reads it back, newest first', () => {
     expect(stashPrompt(registry, 'w1', 'c1', 'first')).toBe(true)
     expect(stashPrompt(registry, 'w1', 'c1', 'second')).toBe(true)
@@ -158,10 +145,10 @@ describe('stashPrompt and loadPromptStashes', () => {
 
 describe('savePromptStashes', () => {
   it('round-trips rich markdown in a key scoped by encoded workspace and chat', () => {
-    const item = createPromptStash(
+    const item = stash(
+      'rich',
       'Review this:\n\n![screen](chats/c1/attachments/screen.png)\n\n```ts\nconst ok = true\n```',
-      { id: 'rich', now: NOW },
-    )!
+    )
 
     expect(savePromptStashes(registry, 'workspace/one', 'chat:one', [item])).toBe(true)
     expect(localStorage.key(0)).toContain('workspace%2Fone:chat%3Aone')

@@ -68,7 +68,7 @@ beforeEach(() => {
 const pane = () => windowPaneStore.getState().panes.p1
 const sentId = () => String(JSON.parse(calls.apiFetch.mock.calls[0]?.[1].body as string).id)
 const sentTexts = (chatId: string) =>
-  (chatStore.getState().outbox[chatId] ?? []).map((item) => item.text)
+  (chatStore.getState().sending[chatId] ?? []).map((item) => item.text)
 
 describe('startDraftThread', () => {
   it('posts the folder, parent, prompt and footer values to the space and hands over the new id', async () => {

@@ -48,8 +48,8 @@ impl PhoneView {
             | Answer::PressButton { .. }
             | Answer::PickPlace { .. }
             | Answer::Closed { .. }
-            | Answer::Carry { .. }
             | Answer::Landed => self.tell_both(answer, window, cx),
+            Answer::Carry { row, at, phase } => drop(self.carry(row, (*at, *phase), cx)),
             Answer::MenuClosed { .. }
             | Answer::Press { .. }
             | Answer::AddFiles { .. }

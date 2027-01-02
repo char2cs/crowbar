@@ -71,5 +71,8 @@ func (o *setting) SetSurface(
 	if _, err := o.deps.Records.Apply(ctx, command.SetSurface{ThreadID: id, Surface: surface}); err != nil {
 		return fmt.Errorf("thread: set surface %s: %w", id, err)
 	}
+	if surface != model.SurfaceTerminal {
+		o.deps.InChat(ctx, id)
+	}
 	return nil
 }

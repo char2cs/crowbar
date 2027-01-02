@@ -1,5 +1,5 @@
 use gpui::{Bounds, Context, Pixels, WindowId};
-use panehost::{LayoutSnapshot, PaneWindow, SidebarPanel, VisiblePane};
+use panehost::{Ground, LayoutSnapshot, PaneWindow, SidebarPanel, VisiblePane};
 use sidebar::PanelEntry;
 use stage::Page;
 use stageview::WebPlace;
@@ -117,10 +117,11 @@ impl Workspace {
         let is_page = !self.editors.draws(&pane) && !self.terminals.is_terminal(&pane);
         let is_told = self.is_out_of_reach(&pane) || self.failure_of(&pane).is_some();
         let place = self.pages.code.filter(|_| is_page && !is_told)?;
-        Some(placed(
-            VisiblePane::whole(pane, within(Bounds::default()), Corners::default()),
-            place,
-        ))
+        let nowhere = VisiblePane {
+            ground: Ground::Tabs,
+            ..VisiblePane::whole(pane, within(Bounds::default()), Corners::default())
+        };
+        Some(placed(nowhere, place))
     }
 
     pub(super) fn panel_place(&self) -> Option<VisiblePane> {

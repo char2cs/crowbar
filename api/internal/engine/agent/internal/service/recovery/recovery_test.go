@@ -41,6 +41,13 @@ func (b *booting) Resume(
 	return nil
 }
 
+func (b *booting) HoldQueueOnBoot(
+	context.Context,
+) error {
+	b.ran = append(b.ran, "queues")
+	return nil
+}
+
 func (b *booting) SettleOnBoot(
 	context.Context,
 ) error {
@@ -90,7 +97,7 @@ func TestNew_RunExecutesEveryBootStepEvenWhenOneFails(t *testing.T) {
 	err := newRecovery(steps).Run(t.Context())
 
 	require.ErrorIs(t, err, failure)
-	assert.Equal(t, []string{"threads", "reconcile", "moves", "prompts"}, steps.ran)
+	assert.Equal(t, []string{"queues", "threads", "reconcile", "moves", "prompts"}, steps.ran)
 }
 
 func TestNew_RunClearsOnlyTheParkedReportsThereAre(t *testing.T) {

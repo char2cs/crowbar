@@ -7,7 +7,7 @@ use sidebar::{
 };
 
 use crate::workspace::Workspace;
-use crate::workspace::file::menu::{groups, picked, share_group};
+use crate::workspace::file::menu::{groups, picked, share};
 use crate::workspace::part::folder::Folder;
 
 const ROW: &str = "file ";
@@ -28,9 +28,11 @@ impl Workspace {
         &self,
         row: (&str, FileKind),
     ) -> Vec<Group<Entry>> {
-        let share = (row.1 == FileKind::File).then(share_group);
+        let shared = (row.1 == FileKind::File).then(share);
         let mut groups = groups(&self.file_entries(row));
-        groups.extend(share);
+        if let Some(first) = groups.first_mut() {
+            first.entries.extend(shared);
+        }
         groups
     }
 
@@ -61,9 +63,11 @@ impl Workspace {
     ) -> Vec<Option<FileEntry>> {
         let scope = self.menu_scope();
         let paste = self.paste_into(row, &scope);
-        let rule = paste.as_ref().map(|_| None);
-        let entries = file_items(row, &scope).into_iter();
-        entries.chain(rule).chain(paste.map(Some)).collect()
+        let mut entries = file_items(row, &scope);
+        let staged = entries.iter().rposition(|entry| is_staging(entry.as_ref()));
+        let below = staged.map_or(entries.len(), |at| at + 1);
+        entries.splice(below..below, paste.map(Some));
+        entries
     }
 
     fn paste_into(
@@ -92,6 +96,11 @@ impl Workspace {
     }
 }
 
+fn is_staging(entry: Option<&FileEntry>) -> bool {
+    let action = entry.map(|(_, action)| action);
+    matches!(action, Some(FileAction::Do(Intent::StageFile { .. })))
+}
+
 fn writes_of(folder: &dyn Folder) -> FolderWrites {
     if folder.files_locked() {
         return FolderWrites::Locked;
@@ -103,6 +112,8 @@ fn writes_of(folder: &dyn Folder) -> FolderWrites {
 mod tests {
     use gpui::TestAppContext;
 
+    use super::*;
+    use crate::test_support::folder::file;
     use crate::test_support::screen::Screen;
 
     #[gpui::test]
@@ -129,13 +140,36 @@ mod tests {
         screen.turn_to_files();
         assert_eq!(screen.offered_on("file src"), folder);
         screen.pick_on("file README.md", "Copy");
-        let with_paste = [&folder[..], &["|", "Paste"]].concat();
+        let cut = folder.iter().position(|entry| *entry == "Cut").unwrap();
+        let (above, below) = folder.split_at(cut + 1);
+        let with_paste = [above, &["Paste"], below].concat();
         assert_eq!(screen.offered_on("file src"), with_paste);
         assert!(
             !screen
                 .offered_on("file README.md")
                 .contains(&"Paste".to_owned())
         );
+    }
+
+    #[gpui::test]
+    fn every_entry_has_its_icon_and_deleting_stands_alone_at_the_end(cx: &mut TestAppContext) {
+        let files = vec![file("src", ROOT.1), file(".env", FileKind::File)];
+        let mut screen = Screen::with_files(cx, files);
+        screen.turn_to_files();
+        screen.pick_on("file .env", "Copy");
+        for row in ["file .env", "file src", "files heading"] {
+            let groups = screen.held_in_files(row).unwrap().groups;
+            let mut entries = groups.iter().flat_map(|group| &group.entries);
+            assert!(
+                entries.all(|entry| entry.icon.is_some()),
+                "{row}: {groups:?}"
+            );
+        }
+        for row in ["file .env", "file src"] {
+            let last = screen.held_in_files(row).unwrap().groups.pop().unwrap();
+            let last: Vec<_> = last.entries.iter().map(|it| it.title.as_str()).collect();
+            assert_eq!(last, ["Delete"], "{row}");
+        }
     }
 
     #[gpui::test]

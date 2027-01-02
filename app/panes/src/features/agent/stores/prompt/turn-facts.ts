@@ -1,4 +1,6 @@
 import type { PromptFact } from '@/features/agent/stores/prompt/prompt-fact'
+import type { QueuedMessage } from '@/features/agent/stores/prompt/queue/queued-message'
+import type { QueueHold } from '@/features/agent/stores/prompt/queue/queue-hold'
 import type { PlanItem } from '@/features/agent/api/row/plan-item'
 import type { CallRound } from '@/features/agent/stores/fold/call-round'
 
@@ -23,4 +25,6 @@ export interface TurnFacts {
   model: string
   models: Record<string, string>
   calls: Record<string, CallRound>
+  queue: QueuedMessage[]
+  hold: QueueHold | null
 }

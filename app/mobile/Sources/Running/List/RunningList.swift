@@ -10,7 +10,6 @@ final class RunningList: UIScrollView {
   var isStill: () -> Bool = { UIAccessibility.isReduceMotionEnabled }
   private(set) var rows: [RunningPlan.Item: UIView] = [:]
   private let symbols: SymbolShelf
-  private let strip: DotStrip?
   private let say: Message.Say
   private var content: RunningContent?
   private var colors: Palette?
@@ -23,7 +22,6 @@ final class RunningList: UIScrollView {
     say: @escaping Message.Say
   ) {
     self.symbols = symbols
-    strip = DotStrip(in: .main)
     self.say = say
     super.init(frame: .zero)
     contentInsetAdjustmentBehavior = .never
@@ -149,7 +147,7 @@ final class RunningList: UIScrollView {
   }
 
   private func made(for row: String?) -> RunningRowView {
-    let view = RunningRowView(strip: strip)
+    let view = RunningRowView(frame: .zero)
     let tapped = UIAction { [weak self] _ in
       guard let row else { return self?.pull() ?? () }
       self?.say(.openRunning(row: row))

@@ -205,7 +205,7 @@ mod tests {
         let space = crate::solved(theme, conditions);
         let phone = installed(conditions).with_vibrancy(Vibrancy::Veiled);
         let phone = phone.with_tint(space);
-        let page = phone.palette(Surface::Window);
+        let page = phone.palette(Surface::Ground);
         let veiled = |ground| over(page.pane_chrome_bg(), ground);
         let pages = seen(theme, conditions, PHONE[0]).into_iter().map(veiled);
         let pages: Vec<Rgb> = pages.collect();

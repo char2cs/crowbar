@@ -16,7 +16,7 @@ import { loadPromptStashes } from '@/features/agent/composer/draft/stash/prompt-
 import { chatStore } from '@/features/agent/stores/chat-store'
 
 beforeEach(() => {
-  chatStore.setState({ feeds: {}, outbox: {} })
+  chatStore.setState({ feeds: {}, sending: {}, refused: {} })
   localStorage.clear()
   vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{}'))
   vi.spyOn(reads, 'getSlashCatalog').mockResolvedValue(slashCatalog())
@@ -53,6 +53,34 @@ describe('usePromptTakeBack in the chat view', () => {
 
     expect(retract).toHaveBeenCalledWith('w1', 'c1', requestId)
     await waitFor(() => expect(markdown()).toBe('never mind'))
+  })
+
+  it('Edit on a queued message takes it out and puts it in the composer', async () => {
+    const retract = vi
+      .spyOn(commands, 'retractPrompt')
+      .mockResolvedValue({ state: 'retracted', text: 'see [notes](chats/c1/a.md)' })
+    const l = ledger('c1', 4)
+    const queued = l.queue('q1', 'see [notes](chats/c1/a.md)')
+    seedFeed('c1', [...spokenIn('c1'), queued])
+    draw('c1')
+
+    await act(async () =>
+      fireEvent.click(screen.getByRole('button', { name: 'Edit queued message' })),
+    )
+
+    expect(retract).toHaveBeenCalledWith('w1', 'c1', 'q1')
+    expect(markdown()).toBe('see [notes](chats/c1/a.md)')
+  })
+
+  it('puts a message the phone could not hand over back in the composer, and says why', async () => {
+    vi.spyOn(commands, 'submitAgentPrompt').mockRejectedValue(new TypeError('Failed to fetch'))
+    seedFeed('c1', spokenIn('c1'))
+    draw('c1')
+    await type('do not lose me')
+    await press('Enter')
+
+    await waitFor(() => expect(markdown()).toBe('do not lose me'))
+    expect(screen.getByTestId('agent-send-failure')).toHaveTextContent('Your message was not sent')
   })
 
   const caret = { path: [0, 0], offset: 4 }

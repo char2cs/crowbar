@@ -46,8 +46,16 @@ impl Screen<'_> {
         &mut self,
         page: &PaneId,
     ) -> bool {
+        self.wears(page, ideshell::ground_tokens_of)
+    }
+
+    pub(crate) fn wears(
+        &mut self,
+        page: &PaneId,
+        colors: fn(Theme) -> protocol::Result<protocol::ThemeTokens>,
+    ) -> bool {
         let theme = self.cx.update(|window, cx| Theme::of(window, cx));
-        let tokens = ideshell::tokens_of(theme.settled()).expect("the colors");
+        let tokens = colors(theme.settled()).expect("the colors");
         let words = serde_json::to_string(&tokens).expect("the colors");
         let sent = serde_json::Value::from(words).to_string();
         self.told(page).contains(sent.trim_matches('"'))

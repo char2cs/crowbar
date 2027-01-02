@@ -1,4 +1,4 @@
-use settings::RecordAction;
+use settings::{Confirm, RecordAction};
 use sheet::{Button, Entry, Icon, Role, Row, Section, Tone};
 use ui::IconName;
 
@@ -43,8 +43,13 @@ pub(super) fn action(
         icon: action.icon().and_then(glyph),
         role: role_of(action),
         enabled: action.disabled_reason().is_none(),
-        ..entry((id, action.name()))
+        ..entry((id, word_of(action)))
     }
+}
+
+pub(super) fn word_of(action: &RecordAction) -> &str {
+    let asked = action.confirmation().map(Confirm::action);
+    action.label().or(asked).unwrap_or_else(|| action.name())
 }
 
 pub(super) fn role_of(action: &RecordAction) -> Role {

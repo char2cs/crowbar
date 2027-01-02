@@ -15,7 +15,9 @@ const TO_THE_LEFT: f32 = 270.0;
 
 pub(super) fn color_of(theme: &Theme) -> Hsla {
     let palette = theme.palette(Surface::Window);
-    theme.page_color().blend(palette.sidebar_element_idle())
+    palette
+        .pane_background()
+        .blend(palette.sidebar_element_idle())
 }
 
 pub(super) fn fades(
