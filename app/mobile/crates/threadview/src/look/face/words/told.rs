@@ -1,12 +1,33 @@
-use sheet::{RunningFont, RunningPart, RunningRow, RunningTone};
+use sheet::{RunningFont, RunningPart, RunningRow, RunningText, RunningTone};
 use sidebar::{Attention, Font, Titling};
 use slotview::Badges;
 
-use crate::look::face::Face;
+use crate::look::Look;
 use crate::look::face::words::parts::{said, small, tile};
+use crate::look::face::{
+    DETAIL, DETAIL_LINE, Face, GAP, MONO_DETAIL, MONO_NAME, NAME, NAME_LINE, SPINNER,
+};
 use crate::look::turns::Turns;
+use crate::view::draw::rowset::tall::GAP as ROW_GAP;
 
 impl Face<'_> {
+    pub(crate) fn told_sizes(look: &Look) -> RunningText {
+        let grown = |size: f32| size * look.scale;
+        RunningText {
+            scale: look.scale,
+            huge: look.is_huge(),
+            name: grown(NAME),
+            mono_name: grown(MONO_NAME),
+            name_line: grown(NAME_LINE),
+            detail: grown(DETAIL),
+            mono_detail: grown(MONO_DETAIL),
+            detail_line: grown(DETAIL_LINE),
+            spinner: f32::from(look.picture(SPINNER)),
+            gap: ROW_GAP,
+            parts_gap: grown(GAP),
+        }
+    }
+
     pub(crate) fn told(
         &self,
         id: String,

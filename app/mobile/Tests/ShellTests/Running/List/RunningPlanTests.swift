@@ -35,12 +35,20 @@ final class RunningPlanTests: XCTestCase {
       spaces: [],
       empty: nil,
       search: "",
-      newThread: "New thread"
+      newThread: "New thread",
+      text: .usual
     )
     let plan = RunningPlan(content: content, row: 52, heading: 34)
     XCTAssertEqual(plan.closedHeight, 52)
     XCTAssertEqual(plan.lines(at: 0).map(\.item), [.more])
     XCTAssertEqual(plan.lines(at: 1).map(\.height), [0])
+  }
+
+  func testARowThatNeedsMoreRoomHasIt() throws {
+    let content: RunningContent = try Contract.read("requests", "running")
+    let plan = RunningPlan(content: content, row: 52, heading: 34, tall: ["row home drafts": 120])
+    XCTAssertEqual(plan.closedHeight, 224)
+    XCTAssertEqual(plan.lines(at: 0).first { $0.item == .row("row home tide") }?.top, 120)
   }
 
   func testWithNothingToShowItIsEmpty() {

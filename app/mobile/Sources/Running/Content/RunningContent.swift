@@ -7,4 +7,5 @@ struct RunningContent: Decodable, Equatable {
   let empty: String?
   let search: String
   let newThread: String
+  let text: RunningText
 }
