@@ -11,6 +11,13 @@ final class KeyboardTests: XCTestCase {
     let isTouched: Bool
   }
 
+  private struct Pull {
+    let covered: CGFloat
+    let state: UIGestureRecognizer.State
+    let speed: CGPoint
+    let isSaid: Bool
+  }
+
   private static let floating = CGRect(x: 60, y: 400, width: 320, height: 260)
   private static let docked = CGRect(x: 0, y: 464, width: 400, height: 336)
 
@@ -85,6 +92,27 @@ final class KeyboardTests: XCTestCase {
     let keyboard = Keyboard(under: stage.view, from: hand.guide, say: { _ in })
     XCTAssertFalse(keyboard.pull.cancelsTouchesInView, "the page hears it too")
     XCTAssertFalse(keyboard.pull.delaysTouchesEnded, "and as soon")
+  }
+
+  @MainActor
+  func testOnlyAPullThatPutsTheKeyboardAwayIsSaid() {
+    let stage = Stage.lit()
+    let (rust, hand) = (Rust(), HandGuide(in: stage.view))
+    let keyboard = Keyboard(under: stage.view, from: hand.guide, say: rust.say)
+    let (down, across) = (CGPoint(x: 40, y: 600), CGPoint(x: 600, y: 40))
+    let cases = [
+      Pull(covered: 336, state: .began, speed: across, isSaid: false),
+      Pull(covered: 336, state: .changed, speed: down, isSaid: false),
+      Pull(covered: 336, state: .began, speed: down, isSaid: true),
+      Pull(covered: 0, state: .began, speed: down, isSaid: false),
+    ]
+    for pull in cases {
+      announce(Self.docked)
+      hand.cover(pull.covered)
+      let before = rust.told.count
+      keyboard.pulled(SlideTests.HeldPan(pull.state, speed: pull.speed))
+      XCTAssertEqual(Array(rust.told.dropFirst(before)), pull.isSaid ? [.keyboardPutAway] : [])
+    }
   }
 
   @MainActor

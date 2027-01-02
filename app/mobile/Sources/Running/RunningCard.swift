@@ -4,7 +4,9 @@ final class RunningCard: GlassLayer {
   private static let dimmed: CGFloat = 0.22
   private static let searchTop: CGFloat = 6
   private static let searchSide: CGFloat = 14
-  private static let listTop: CGFloat = 60
+  private static let underSearch: CGFloat = 4
+  private static let searched: CGFloat = 50
+  private static let carded: CGFloat = 20
 
   let surface = CardSurface(frame: .zero)
   let controls: CardControls
@@ -34,8 +36,8 @@ final class RunningCard: GlassLayer {
   private var shape: CardShape {
     CardShape(
       screen: page.size,
-      control: CardControls.height(for: traitCollection),
-      rows: list.plan.closedHeight
+      control: CardControls.height(at: CGFloat(list.text.scale)),
+      rows: list.plan(across: page.width - Self.carded).closedHeight
     )
   }
 
@@ -52,7 +54,6 @@ final class RunningCard: GlassLayer {
     layer.zPosition = 0
     host.insertSubview(self, at: 0)
     isHidden = true
-    maximumContentSizeCategory = .extraExtraExtraLarge
     dim.backgroundColor = .black
     dim.alpha = 0
     dim.isUserInteractionEnabled = false
@@ -70,7 +71,6 @@ final class RunningCard: GlassLayer {
     for part in [list, search] { surface.glass.contentView.addSubview(part) }
     surface.addSubview(controls)
     drag = CardDrag(on: self)
-    registerForTraitChanges(GlassText.traits, action: #selector(setNeedsLayout))
   }
 
   @available(*, unavailable)
@@ -87,8 +87,9 @@ final class RunningCard: GlassLayer {
     let isElsewhere = computer.map { $0 != content.computer } ?? false
     computer = content.computer
     let isStanding = !isHidden
-    controls.show(content.newThread)
-    search.show(content.search)
+    let scale = CGFloat(content.text.scale)
+    controls.show(content.newThread, at: scale)
+    search.show(content.search, at: scale)
     list.show(content)
     isHidden = false
     setNeedsLayout()
@@ -103,6 +104,7 @@ final class RunningCard: GlassLayer {
     cut.backgroundColor = UIColor.black.cgColor
     cut.frame = next.clip.rect
     layer.mask = next.clip == next.page ? nil : cut
+    surface.ground.weigh(come: next.come, veil: next.veil)
     setNeedsLayout()
     layoutIfNeeded()
   }
@@ -167,9 +169,14 @@ final class RunningCard: GlassLayer {
     let shape = shape
     surface.frame = shape.frame(at: value).offsetBy(dx: page.minX, dy: page.minY)
     surface.layoutIfNeeded()
+    let full = spot?.page.rect ?? bounds
+    surface.ground.frame = full.offsetBy(dx: -surface.frame.minX, dy: -surface.frame.minY)
+    surface.ground.layoutIfNeeded()
     let raised = min(max(value, 0), 1)
     let (width, height) = (surface.bounds.width, surface.bounds.height)
-    let top = CardShape.above + (Self.listTop - CardShape.above) * raised
+    let tall = Self.searched * CGFloat(list.text.scale)
+    let under = Self.searchTop + tall + Self.underSearch
+    let top = CardShape.above + (under - CardShape.above) * raised
     let bottom = height - (isTyping ? CardShape.edge : shape.control + CardShape.below)
     controls.isHidden = isTyping
     list.frame = CGRect(x: 0, y: top, width: width, height: max(0, bottom - top))
@@ -178,7 +185,7 @@ final class RunningCard: GlassLayer {
       x: Self.searchSide,
       y: Self.searchTop,
       width: width - Self.searchSide - Self.searchSide,
-      height: shape.control
+      height: tall
     )
     search.alpha = raised
     controls.frame = CGRect(

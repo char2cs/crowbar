@@ -1,19 +1,21 @@
 mod busy;
 pub(crate) mod card;
+mod closed;
 
 use std::rc::Rc;
 
 use sheet::{Running, RunningRow, RunningSpace};
 use sidebar::{ProjectId, Row};
 
+use crate::look::Look;
 use crate::look::face::Face;
 use crate::look::thing::Thing;
 use crate::look::tile::told;
 use crate::look::turns::Turns;
 use crate::view::View;
 use crate::view::draw::running::busy::{Busy, elsewhere};
+use crate::view::draw::running::closed::Closed;
 
-const MOST: usize = 3;
 const SEARCH: &str = "Search working threads";
 const NEW_THREAD: &str = "New thread";
 const NOTHING: &str = "Nothing is running.";
@@ -42,10 +44,12 @@ impl View {
 
     pub(crate) fn keep_the_card(
         &mut self,
-        turns: &Turns,
+        look: &Look,
+        height: f32,
     ) {
-        if !self.card.is_drawn_in(turns.turn()) {
-            self.draw_the_card(turns);
+        let turns = &look.turns;
+        if !self.card.is_drawn_in(turns.turn(), look.scale) {
+            self.draw_the_card(look, height);
         }
         if self.card.turns() {
             turns.keep_turning();
@@ -54,8 +58,10 @@ impl View {
 
     fn draw_the_card(
         &mut self,
-        turns: &Turns,
+        look: &Look,
+        height: f32,
     ) {
+        let turns = &look.turns;
         let host = self.shelf.computer().host().map(|host| host.id.clone());
         let shown = self.shelf.active().map(|space| space.id.clone());
         let Some((host, shown)) = host.zip(shown) else {
@@ -63,14 +69,20 @@ impl View {
         };
         let (here, others) = self.busy(&shown);
         let count = here.threads.len();
-        let over = count.checked_sub(MOST).filter(|over| *over > 0);
+        let faces = here.threads.iter().map(|(row, _)| Face::of(row));
+        let closed = Closed {
+            width: self.width(),
+            height,
+        };
+        let most = closed.shown(&faces.collect::<Vec<_>>(), look);
+        let over = count.checked_sub(most).filter(|over| *over > 0);
         let over = over.map(|over| format!("{over} more running"));
         let others: Vec<_> = others.iter().collect();
         let quiet = || (count == 0).then(|| elsewhere(&others)).flatten();
         let all = std::iter::once(&here).chain(others.iter().copied());
         let spaces = all.clone().map(|busy| self.listed(busy, turns));
         let spaces: Vec<_> = spaces.filter(|space| !space.rows.is_empty()).collect();
-        let rows = here.threads.iter().take(MOST);
+        let rows = here.threads.iter().take(most);
         let rows = rows.map(|(row, _)| row_told((&shown, row), turns));
         let running = Running {
             computer: host.as_str().to_owned(),
@@ -81,11 +93,12 @@ impl View {
             spaces,
             search: SEARCH.to_owned(),
             new_thread: NEW_THREAD.to_owned(),
+            text: Face::told_sizes(look),
         };
         let threads = all.flat_map(|busy| &busy.threads);
         let turning = threads.filter(|(row, _)| row.subtitle.is_rotating());
         let turn = turning.map(|_| turns.turn()).next();
-        self.card.draw(turn, running);
+        self.card.draw((turn, look.scale), running);
     }
 
     fn busy(
@@ -332,5 +345,53 @@ mod tests {
         assert!((room(&screen) - 94.0).abs() < f32::EPSILON);
         screen.swipe(Gesture::Search, point(px(0.0), px(180.0)));
         assert!(room(&screen) <= 0.0);
+    }
+
+    fn set_text(
+        screen: &mut Screen<'_>,
+        scale: f32,
+    ) {
+        screen
+            .cx
+            .update(|window, _| window.set_rem_size(px(16.0 * scale)));
+        screen.refresh();
+    }
+
+    #[gpui::test]
+    fn the_card_says_the_sizes_the_tree_draws_with(cx: &mut TestAppContext) {
+        let mut screen = with_spaces(cx);
+        let usual = told(&screen).text;
+        let sizes = [usual.name, usual.mono_name, usual.name_line, usual.detail];
+        assert_eq!(sizes, [17.0, 15.5, 22.0, 13.5]);
+        let sizes = [
+            usual.mono_detail,
+            usual.detail_line,
+            usual.spinner,
+            usual.gap,
+        ];
+        assert_eq!(sizes, [12.0, 18.0, 17.0, 12.0]);
+        assert_eq!(
+            (usual.scale, usual.parts_gap, usual.huge),
+            (1.0, 5.0, false)
+        );
+        set_text(&mut screen, 3.0);
+        let large = told(&screen).text;
+        assert_eq!((large.scale, large.name, large.huge), (3.0, 51.0, true));
+        assert_eq!(large.spinner, 25.5, "a picture grows only so far");
+    }
+
+    #[gpui::test]
+    fn at_large_text_the_closed_card_has_fewer_rows(cx: &mut TestAppContext) {
+        let mut screen = with_spaces(cx);
+        let rows = working(home(), &["drafts", "stops", "dark", "map"]);
+        screen.shell.put("home", &rows);
+        screen.refresh();
+        for (scale, shown) in [(1.0, 3), (3.1, 1), (1.0, 3)] {
+            set_text(&mut screen, scale);
+            let running = told(&screen);
+            assert_eq!(running.rows.len(), shown, "{scale}");
+            let more = format!("{} more running", 4 - shown);
+            assert_eq!(running.more, Some(more), "{scale}");
+        }
     }
 }

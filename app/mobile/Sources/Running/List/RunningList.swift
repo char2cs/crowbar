@@ -7,6 +7,7 @@ final class RunningList: UIScrollView {
   let nothing = UILabel()
   let edge = CAGradientLayer()
   var pull: () -> Void = {}
+  var isStill: () -> Bool = { UIAccessibility.isReduceMotionEnabled }
   private(set) var rows: [RunningPlan.Item: UIView] = [:]
   private let symbols: SymbolShelf
   private let strip: DotStrip?
@@ -15,14 +16,7 @@ final class RunningList: UIScrollView {
   private var colors: Palette?
   private var progress: CGFloat = 0
 
-  var plan: RunningPlan {
-    let metrics = UIFontMetrics(forTextStyle: .body)
-    return RunningPlan(
-      content: content,
-      row: metrics.scaledValue(for: RunningPlan.usualRow, compatibleWith: traitCollection),
-      heading: metrics.scaledValue(for: RunningPlan.usualHeading, compatibleWith: traitCollection)
-    )
-  }
+  var text: RunningText { content?.text ?? .usual }
 
   init(
     symbols: SymbolShelf,
@@ -39,9 +33,6 @@ final class RunningList: UIScrollView {
     addSubview(nothing)
     edge.colors = [UIColor.black.cgColor, UIColor.black.cgColor, UIColor.clear.cgColor]
     layer.mask = edge
-    registerForTraitChanges(GlassText.traits) { (list: RunningList, _) in
-      list.redraw()
-    }
   }
 
   @available(*, unavailable)
@@ -66,16 +57,28 @@ final class RunningList: UIScrollView {
     return nil
   }
 
+  func plan(across width: CGFloat) -> RunningPlan {
+    let text = text
+    let listed = text.huge ? content?.spaces.flatMap(\.rows) ?? [] : []
+    let tall = listed.map { ($0.id, RunningRowView.height(of: $0, across: width, in: text)) }
+    return RunningPlan(
+      content: content,
+      row: RunningPlan.usualRow * CGFloat(text.scale),
+      heading: RunningPlan.usualHeading * CGFloat(text.scale),
+      tall: Dictionary(tall) { first, _ in first }
+    )
+  }
+
   func show(_ next: RunningContent) {
     let isSameSpace = content?.space == next.space
     content = next
-    let kept = Set(plan.lines(at: progress).map(\.item))
-    let left = rows.filter { !kept.contains($0.key) }
-    for item in left.keys { rows[item] = nil }
-    for view in left.values where isSameSpace { slip(view) }
-    for view in left.values where !isSameSpace { view.removeFromSuperview() }
+    let kept = Set(plan(across: bounds.width).lines(at: progress).map(\.item))
+    let gone = rows.filter { !kept.contains($0.key) }
+    for item in gone.keys { rows[item] = nil }
     draw(next)
-    guard isSameSpace else { return lay(at: progress) }
+    guard isSameSpace else { return drop(gone.map(\.value)) }
+    guard !isStill() else { return fade(gone.map(\.value)) }
+    for view in gone.values { slip(view) }
     UIView.animate(withDuration: Self.moves) { [weak self] in
       guard let self else { return }
       lay(at: progress)
@@ -84,13 +87,15 @@ final class RunningList: UIScrollView {
 
   func follow(_ next: Palette) {
     colors = next
-    redraw()
+    content.map(draw)
+    lay(at: progress)
   }
 
   func lay(at value: CGFloat) {
     progress = value
     isScrollEnabled = value >= 1
     if value < 1 { contentOffset = .zero }
+    let plan = plan(across: bounds.width)
     let lines = plan.lines(at: value)
     for line in lines {
       guard let view = rows[line.item] else { continue }
@@ -105,30 +110,40 @@ final class RunningList: UIScrollView {
     setNeedsLayout()
   }
 
-  private func redraw() {
-    content.map(draw)
+  private func drop(_ gone: [UIView]) {
+    for view in gone { view.removeFromSuperview() }
     lay(at: progress)
   }
 
+  private func fade(_ gone: [UIView]) {
+    UIView.transition(with: self, duration: Self.moves, options: .transitionCrossDissolve) {
+      [weak self] in self?.drop(gone)
+    }
+  }
+
   private func draw(_ content: RunningContent) {
+    let style = RunningStyle(colors: colors, text: content.text)
     for space in content.spaces {
       let heading = rows[.heading(space.id)] as? RunningHeading ?? RunningHeading(frame: .zero)
-      heading.show(space, colors: colors, symbols: symbols)
+      heading.show(space, in: style, symbols: symbols)
       hold(heading, as: .heading(space.id))
-      for row in space.rows { drawRow(row) }
+      for row in space.rows { drawRow(row, in: style) }
     }
     if let more = content.more {
       let view = rows[.more] as? RunningRowView ?? made(for: nil)
-      view.words(more, colors: colors)
+      view.words(more, in: style)
       hold(view, as: .more)
     }
     nothing.text = content.empty
     nothing.textColor = RunningRowView.ink(.muted, in: colors)
   }
 
-  private func drawRow(_ row: RunningRow) {
+  private func drawRow(
+    _ row: RunningRow,
+    in style: RunningStyle
+  ) {
     let view = rows[.row(row.id)] as? RunningRowView ?? made(for: row.id)
-    view.show(row, colors: colors, symbols: symbols)
+    view.show(row, in: style, symbols: symbols)
     hold(view, as: .row(row.id))
   }
 

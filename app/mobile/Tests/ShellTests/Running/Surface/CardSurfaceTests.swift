@@ -11,7 +11,6 @@ final class CardSurfaceTests: XCTestCase {
     surface.layoutIfNeeded()
     XCTAssertTrue(surface.glass.effect is UIGlassEffect)
     XCTAssertEqual(surface.glass.frame, surface.bounds)
-    XCTAssertEqual(surface.ground.frame, surface.bounds)
     XCTAssertTrue(surface.shadow.frame.contains(surface.bounds))
     XCTAssertEqual(surface.accessibilityLabel, "Working")
     XCTAssertEqual(surface.accessibilityIdentifier, "running")

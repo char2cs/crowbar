@@ -23,7 +23,7 @@ final class CardControlsTests: XCTestCase {
     let rust = Rust()
     let controls = CardControls(symbols: SymbolShelf(.main), say: rust.say)
     stage.view.addSubview(controls)
-    controls.show("New thread")
+    controls.show("New thread", at: 1)
     controls.frame = CGRect(x: 0, y: 0, width: 346, height: 50)
     controls.layoutIfNeeded()
     XCTAssertEqual(controls.chevron.center, CGPoint(x: 25, y: 25))
@@ -87,11 +87,13 @@ final class CardControlsTests: XCTestCase {
   }
 
   @MainActor
-  func testItsHeightFollowsTheText() {
-    let heights = [UIContentSizeCategory.small, .large, .extraExtraExtraLarge]
-      .map { CardControls.height(for: UITraitCollection(preferredContentSizeCategory: $0)) }
-    XCTAssertEqual(heights[0], 50)
-    XCTAssertEqual(heights[1], 50)
-    XCTAssertGreaterThan(heights[2], 50)
+  func testItsHeightAndWordsFollowTheTextAsFarAsBarButtonsDo() {
+    let cases: [(CGFloat, CGFloat)] = [(0.8, 50), (1, 50), (1.2, 60), (3, 50 * 23 / 17)]
+    for (scale, height) in cases {
+      XCTAssertEqual(CardControls.height(at: scale), height, accuracy: 0.001, "\(scale)")
+    }
+    let controls = CardControls(symbols: SymbolShelf(.main), say: { _ in })
+    controls.show("New thread", at: 3)
+    XCTAssertEqual(controls.words.font.pointSize, 15 * 23 / 17, accuracy: 0.001)
   }
 }

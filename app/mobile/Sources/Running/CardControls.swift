@@ -3,6 +3,7 @@ import UIKit
 final class CardControls: UIView {
   private static let name = "new-thread"
   private static let usual: CGFloat = 50
+  private static let most: CGFloat = 23.0 / 17.0
   private static let icon: CGFloat = 16
   private static let gap: CGFloat = 6
   private static let side: CGFloat = 26
@@ -32,7 +33,7 @@ final class CardControls: UIView {
     plus.image = symbols.image(.own(.plus), side: Self.icon)
     plus.tintColor = .white
     words.textColor = .white
-    Self.letter(words)
+    words.adjustsFontSizeToFitWidth = true
     plus.isUserInteractionEnabled = false
     words.isUserInteractionEnabled = false
     words.isAccessibilityElement = false
@@ -41,18 +42,14 @@ final class CardControls: UIView {
     offer.addSubview(words)
     addSubview(chevron)
     addSubview(offer)
-    registerForTraitChanges(GlassText.traits) { (controls: CardControls, _) in
-      Self.letter(controls.words)
-      controls.setNeedsLayout()
-    }
+    letter(at: 1)
   }
 
   @available(*, unavailable)
   required init?(coder: NSCoder) { nil }
 
-  static func height(for traits: UITraitCollection) -> CGFloat {
-    let metrics = UIFontMetrics(forTextStyle: .body)
-    return max(usual, metrics.scaledValue(for: usual, compatibleWith: traits))
+  static func height(at scale: CGFloat) -> CGFloat {
+    max(usual, usual * min(scale, most))
   }
 
   static func span(
@@ -83,8 +80,12 @@ final class CardControls: UIView {
     words.frame = CGRect(x: lead, y: 0, width: width - lead - Self.side, height: side)
   }
 
-  func show(_ title: String) {
+  func show(
+    _ title: String,
+    at scale: CGFloat
+  ) {
     words.text = title
+    letter(at: scale)
     start.accessibilityLabel = title
     setNeedsLayout()
   }
@@ -122,9 +123,8 @@ final class CardControls: UIView {
     }
   }
 
-  private static func letter(_ label: UILabel) {
-    let plain = CrowbarFont.uiFont(size: size, weight: .semibold)
-    label.font = UIFontMetrics(forTextStyle: .body)
-      .scaledFont(for: plain, compatibleWith: label.traitCollection)
+  private func letter(at scale: CGFloat) {
+    let size = Self.size * min(scale, Self.most)
+    words.font = CrowbarFont.uiFont(size: size, weight: .semibold)
   }
 }

@@ -162,6 +162,7 @@ pub enum Answer {
         curve: u8,
         holder: KeyboardHolder,
     },
+    KeyboardPutAway,
     Surroundings {
         safe_area: Insets,
         dark: bool,

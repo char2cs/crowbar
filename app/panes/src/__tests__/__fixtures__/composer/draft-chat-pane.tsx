@@ -1,3 +1,4 @@
+import { useFooterFeed } from '@/features/agent/composer/new-thread-footer/feed/footer-feed'
 import { act, fireEvent, screen } from '@testing-library/react'
 import { PlateController, useEditorRef, type PlateEditor } from 'platejs/react'
 import { DraftChatPane } from '@/features/agent/pane/draft-chat-pane'
@@ -50,6 +51,17 @@ export function pane({
       <GrabEditor />
     </PlateController>
   )
+}
+
+export function offerTrees() {
+  const value = [{ value: 'tree', label: 'this worktree', enabled: true }]
+  const field = {
+    id: 'where',
+    label: 'Where',
+    kind: { kind: 'select' as const, value: { kind: 'fixed' as const, value } },
+    required: false,
+  }
+  useFooterFeed.setState({ footers: [{ extensionId: 'git', fields: [field], submit: 'git.go' }] })
 }
 
 export const box = () =>

@@ -23,6 +23,7 @@ editor.workspace = true
 editorview.workspace = true
 gpui.workspace = true
 gradient.workspace = true
+image = { workspace = true, features = ["png"] }
 keymap.workspace = true
 layout.workspace = true
 pagefeed.workspace = true

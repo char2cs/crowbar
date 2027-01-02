@@ -5,7 +5,7 @@ use serde_json::Value;
 use sheet::Frame;
 use stage::Page;
 use stageview::WebPlace;
-use webview::{Call, Id, MenuEntry, Visibility};
+use webview::{Call, Id, MenuEntry, PageEvent, Visibility};
 
 use crate::test_support::screen::Screen;
 use crate::workspace::part::event::Event;
@@ -173,6 +173,60 @@ impl Screen<'_> {
             workspace.pages_did(vec![event], cx);
         });
         self.settle();
+    }
+
+    pub(crate) fn go_to(
+        &mut self,
+        address: &str,
+    ) {
+        self.press("browser-address");
+        self.keys("secondary-a");
+        self.type_text(address);
+        self.keys("enter");
+    }
+
+    pub(crate) fn is_on_its_way(&mut self) -> bool {
+        self.part("browser-reload").value.as_deref() == Some("Loading")
+    }
+
+    pub(crate) fn web_says(
+        &mut self,
+        pane: &PaneId,
+        event: PageEvent,
+    ) {
+        let view = self.view_of(pane).expect("the page is there");
+        let told = self.doubles.mock.simulate_page(view, event);
+        told.expect("the page is alive");
+        self.settle();
+    }
+
+    pub(crate) fn sent_to(
+        &self,
+        pane: &PaneId,
+    ) -> String {
+        self.addresses_of(pane)
+            .pop()
+            .expect("it was sent somewhere")
+    }
+
+    pub(crate) fn loads_of(
+        &self,
+        pane: &PaneId,
+    ) -> usize {
+        self.addresses_of(pane).len()
+    }
+
+    fn addresses_of(
+        &self,
+        pane: &PaneId,
+    ) -> Vec<String> {
+        let view = self.view_of(pane).expect("the page is there");
+        let calls = self.doubles.mock.calls().into_iter();
+        let sent = calls.filter_map(|call| match call {
+            Call::Navigate { id, url } if id == view => Some(url),
+            _ => None,
+        });
+        sent.collect()
     }
 
     pub(crate) fn page_menu(

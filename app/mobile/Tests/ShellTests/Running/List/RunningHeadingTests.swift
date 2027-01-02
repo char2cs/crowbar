@@ -8,7 +8,8 @@ final class RunningHeadingTests: XCTestCase {
   func testItNamesItsSpaceBesideATileOfTwentyPoints() throws {
     let content: RunningContent = try Contract.read("requests", "running")
     let heading = RunningHeading(frame: CGRect(x: 0, y: 0, width: 380, height: 34))
-    heading.show(content.spaces[0], colors: nil, symbols: SymbolShelf(.main))
+    let style = RunningStyle(colors: nil, text: .usual)
+    heading.show(content.spaces[0], in: style, symbols: SymbolShelf(.main))
     heading.layoutIfNeeded()
     XCTAssertEqual(heading.name.text, "Home")
     XCTAssertEqual(heading.accessibilityLabel, "Home")
