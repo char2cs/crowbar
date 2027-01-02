@@ -10,6 +10,7 @@ import type { ChatFeed } from '@/features/agent/stores/prompt/chat-feed'
 import { JumpToLatest } from '@/features/agent/transcript/jump-to-latest'
 import { useTranscriptFeed } from '@/features/agent/transcript/hooks/use-transcript-feed'
 import { useTranscriptLayout } from '@/features/agent/transcript/hooks/use-transcript-layout'
+import { ReadOnContext } from '@/features/agent/transcript/hooks/pin/read-on-context'
 import { useRowNotices } from '@/features/agent/transcript/hooks/use-row-notices'
 import { ScrollFrame } from '@/features/agent/transcript/scroll-frame'
 import type { RowActions } from '@/features/agent/transcript/rows/row-actions'
@@ -54,17 +55,19 @@ export function AgentTranscript(props: AgentTranscriptProps) {
         onOpenTerminal={props.onOpenTerminal}
       />
       <ParsedMessagesContext.Provider value={parsedMessages}>
-        {!layout.empty && (
-          <TranscriptRows
-            chatId={chatId}
-            model={model}
-            virtualizer={layout.virtualizer}
-            providers={props.providers}
-            actions={props.promptActions}
-            handover={feed.handover}
-            notices={notices}
-          />
-        )}
+        <ReadOnContext.Provider value={scroll.anchor.letGo}>
+          {!layout.empty && (
+            <TranscriptRows
+              chatId={chatId}
+              model={model}
+              virtualizer={layout.virtualizer}
+              providers={props.providers}
+              actions={props.promptActions}
+              handover={feed.handover}
+              notices={notices}
+            />
+          )}
+        </ReadOnContext.Provider>
       </ParsedMessagesContext.Provider>
       {props.tail}
       {feed.away && !layout.empty && props.visible !== false && (

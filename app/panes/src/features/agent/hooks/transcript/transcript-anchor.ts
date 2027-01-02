@@ -9,6 +9,7 @@ export interface TranscriptAnchor {
   notifyReflow(): void
   noteScrollWrite(): void
   stick(): void
+  letGo(): void
   keepPlace(): void
   holdsBottom(): boolean
   awayFromEnd(): boolean
