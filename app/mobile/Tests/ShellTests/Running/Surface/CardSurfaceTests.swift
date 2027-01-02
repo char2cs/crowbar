@@ -89,8 +89,8 @@ final class CardSurfaceTests: XCTestCase {
   func testEveryPartOfItHasTheOneCornerAndNoneMoreThanHalfItsHeight() throws {
     let surface = CardSurface(frame: .zero)
     surface.corner = 52
-    let cases: [(CGFloat, CGFloat)] = [(300, 52), (90, 45)]
-    for (height, round) in cases {
+    let cases: [(CGFloat, CGFloat, CGFloat)] = [(300, 52, 80), (90, 45, 45)]
+    for (height, round, curve) in cases {
       surface.frame = CGRect(x: 0, y: 0, width: 380, height: height)
       surface.layoutIfNeeded()
       surface.glass.layoutIfNeeded()
@@ -99,7 +99,7 @@ final class CardSurfaceTests: XCTestCase {
       XCTAssertEqual(surface.glass.effectiveRadius(corner: .bottomRight), round, accuracy: 0.5)
       XCTAssertEqual(surface.bed.effectiveRadius(corner: .bottomLeft), round - 1, accuracy: 0.5)
       let drawn = try XCTUnwrap(surface.shadow.image)
-      XCTAssertEqual(drawn.capInsets.top, CardShadow.reach + round, "\(height)")
+      XCTAssertEqual(drawn.capInsets.top, CardShadow.reach + curve, "\(height)")
     }
   }
 

@@ -15,6 +15,7 @@ final class CardSurface: UIView {
     didSet { setNeedsLayout() }
   }
   private var rounded: CGFloat?
+  private var curved: CGFloat?
 
   override init(frame: CGRect) {
     super.init(frame: frame)
@@ -54,7 +55,9 @@ final class CardSurface: UIView {
     bed.frame = room
     bed.bounds.origin = room.origin
     edge.frame = bounds
-    cut(to: min(corner, bounds.height * Self.half))
+    let radius = min(corner, bounds.height * Self.half)
+    cut(to: radius)
+    cast(radius, CardShadow.extent(of: radius, within: bounds.height))
     let lit = traitCollection.userInterfaceStyle == .dark ? Self.lit : 0
     edge.layer.borderColor = UIColor.white.withAlphaComponent(lit).cgColor
   }
@@ -66,7 +69,16 @@ final class CardSurface: UIView {
     let within = max(0, radius - Self.rim)
     bed.cornerConfiguration = .uniformCorners(radius: .fixed(Double(within)))
     edge.layer.cornerRadius = radius
-    shadow.image = CardShadow.picture(corner: radius)
+    curved = nil
+  }
+
+  private func cast(
+    _ radius: CGFloat,
+    _ extent: CGFloat
+  ) {
+    guard extent != curved else { return }
+    curved = extent
+    shadow.image = CardShadow.picture(corner: radius, extent: extent)
   }
 
   func fill(_ progress: CGFloat) {
