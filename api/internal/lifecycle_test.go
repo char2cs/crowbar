@@ -730,7 +730,7 @@ func TestRegression_Boot_ClosesACreateThatCanNoLongerBeCarriedOut(t *testing.T) 
 		{name: "an agent removed since", intent: `{"provider":"ghost"}`, reason: "removed"},
 		{name: "a descriptor blocked since", intent: `{"provider":"broken"}`, reason: "descriptor"},
 		{name: "a folder that is gone", folder: missingID, intent: `{"provider":"mine","folder":"` + missingID + `"}`, reason: "no such folder"},
-		{name: "a parent thread that is gone", intent: `{"provider":"mine","parentThreadId":"` + missingID + `"}`, reason: "no such row"},
+		{name: "a parent thread that is gone", intent: `{"provider":"mine","parentThreadId":"` + missingID + `"}`, reason: "That is no longer there."},
 		{name: "a space that is gone", space: missingID, intent: `{"provider":"mine"}`, reason: "not found"},
 		{name: "an unreadable intent", intent: `{"provider":7}`, reason: "intent"},
 		{name: "no intent", reason: "intent"},

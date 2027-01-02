@@ -9,6 +9,8 @@ const SHARED: readonly string[] = [
   'primary-foreground',
   'secondary-foreground',
   'pane-background',
+  'surface',
+  'raised',
   'editor-selection',
   'brand',
 ]

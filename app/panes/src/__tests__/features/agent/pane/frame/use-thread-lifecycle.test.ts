@@ -13,11 +13,7 @@ import { useLocalOperationsStore } from '@/lib/store/local-operations'
 import { entityStore } from '@/core/entities/entity/entity-store'
 import * as fetchApi from '@/lib/api/fetch'
 import { toastManager } from '@/lib/interaction/toast-manager'
-import {
-  markProjectsSynced,
-  putEntities,
-  resetEntities,
-} from '@/__tests__/__fixtures__/entities/sidebar-entities'
+import { putEntities, resetEntities } from '@/__tests__/__fixtures__/entities/sidebar-entities'
 import { threadRecord } from '@/__tests__/__fixtures__/entities/space-entities'
 import { deferred } from '@/__tests__/__fixtures__/deferred'
 import type { Thread } from '@/core/entities/wire/thread'
@@ -111,11 +107,13 @@ describe('useThreadLifecycle', () => {
     expect(lifecycle().current?.state).toBe(shown)
   })
 
-  it('does not take a thread for unborn whose host has not listed its threads yet', () => {
-    putEntities('operation', [{ ...localCreate, local: undefined, state: 'succeeded' }])
-    expect(lifecycle().current).toBeUndefined()
-    act(() => markProjectsSynced('local'))
-    expect(lifecycle().current?.state).toBe('pending')
+  it.each([
+    { state: 'running' as const, shown: 'pending' },
+    { state: 'succeeded' as const, shown: undefined },
+  ])('reads a create told as $state while the host is being read as $shown', ({ state, shown }) => {
+    const { local: _, ...told } = localCreate
+    putEntities('operation', [{ ...told, state, snapshot: true }])
+    expect(lifecycle().current?.state).toBe(shown)
   })
 
   it('reads the reason from the newest failed thread.create of this thread', () => {

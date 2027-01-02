@@ -211,12 +211,14 @@ mod tests {
         let pages: Vec<Rgb> = pages.collect();
         let edge = seen(theme, conditions, STRIP);
         let accent = [rgb_of_hsla(page.primary())];
+        let card = [rgb_of_hsla(page.card())];
         let on = |ink: Hsla, grounds: &[Rgb]| least(grounds, |ground| ratio(ink, ground));
         let best = on(gpui::black(), &edge).max(on(gpui::white(), &edge));
         let strip = phone.palette(Surface::Chrome).foreground();
         let found = [
             ("body", on(page.foreground(), &pages), 7.0),
             ("quiet", on(page.muted_foreground(), &pages), 4.5),
+            ("on a card", on(page.muted_foreground(), &card), 4.5),
             ("on the accent", on(page.primary_foreground(), &accent), 4.5),
             ("accent", on(page.pane_accent(), &pages), 3.0),
             ("strip", on(strip, &edge), best.min(4.5) - 0.2),

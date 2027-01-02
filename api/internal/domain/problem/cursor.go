@@ -1,8 +1,12 @@
 package problem
 
 import (
+	"cmp"
 	"errors"
+	"slices"
 	"strings"
+
+	asynxmodels "github.com/char2cs/asynx/models"
 )
 
 type cursor struct {
@@ -21,6 +25,9 @@ func answered(
 func messageOf(
 	err error,
 ) string {
+	if said, passed := throughMachinery(err); passed {
+		return said
+	}
 	at := cursor{node: err}
 	for !at.done {
 		at = at.advance(err)
@@ -185,4 +192,90 @@ func orInternal(
 		return internalMessage
 	}
 	return message
+}
+
+func machinery() []struct {
+	err   error
+	words string
+} {
+	return []struct {
+		err   error
+		words string
+	}{
+		{asynxmodels.ErrPipelineFailed, "That did not go through. Try again."},
+		{asynxmodels.ErrValidation, "That is not possible here."},
+		{asynxmodels.ErrNotFound, "That is no longer there."},
+		{asynxmodels.ErrQueueFull, "Crowbar is busy. Try again."},
+		{asynxmodels.ErrShuttingDown, "Crowbar is shutting down."},
+		{asynxmodels.ErrDeliveryParked, "Crowbar is still catching up. Try again."},
+		{asynxmodels.ErrForgetInProgress, "That is already being deleted."},
+	}
+}
+
+func throughMachinery(
+	err error,
+) (
+	said string,
+	passed bool,
+) {
+	words, passed := marked(err)
+	if !passed {
+		return "", false
+	}
+	if coded, ok := asCoded(err); ok && coded.Message != "" {
+		return coded.Message, true
+	}
+	if cause, found := spokenCause(err); found {
+		return messageOf(cause), true
+	}
+	return deepest(err, words), true
+}
+
+func spokenCause(
+	err error,
+) (
+	cause error,
+	found bool,
+) {
+	causes := children(err)
+	at := slices.IndexFunc(causes, func(child error) bool {
+		_, inside := marked(child)
+		return !inside && named(child)
+	})
+	if at < 0 {
+		return nil, false
+	}
+	return causes[at], true
+}
+
+func deepest(
+	err error,
+	words string,
+) string {
+	for _, cause := range children(err) {
+		deeper, _ := throughMachinery(cause)
+		words = cmp.Or(deeper, words)
+	}
+	return words
+}
+
+func marked(
+	err error,
+) (
+	words string,
+	found bool,
+) {
+	for _, part := range machinery() {
+		if holds(err, part.err) {
+			return part.words, true
+		}
+	}
+	return "", false
+}
+
+func holds(
+	err error,
+	target error,
+) bool {
+	return visit(err, func(node error) bool { return sameNode(node, target) })
 }

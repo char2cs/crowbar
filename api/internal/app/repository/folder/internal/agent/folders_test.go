@@ -91,8 +91,8 @@ func TestThreadFolders_ThreadsIn(t *testing.T) {
 			ctx := context.Background()
 			repo := Seeded(t, Roots{})
 			Upsert(t, repo, "empty")
-			require.NoError(t, repo.Place(ctx, Space, "t8", domainfolder.Placement{Folder: "repo", Order: 1}, Idle{}))
-			require.NoError(t, repo.Place(ctx, Space, "t7", domainfolder.Placement{Folder: "repo"}, Idle{}))
+			require.NoError(t, repo.Place(ctx, Space, "t8", domainfolder.Placement{Folder: "repo", Order: 1}))
+			require.NoError(t, repo.Place(ctx, Space, "t7", domainfolder.Placement{Folder: "repo"}))
 
 			got, err := repo.Agent.Folders.ThreadsIn(ctx, tc.owner, Space, tc.key)
 
@@ -107,7 +107,7 @@ func BenchmarkFolderOfInABusySpace(b *testing.B) {
 	repo := Seeded(b, Roots{Space: SpaceRoot})
 	for index := range 500 {
 		id := domainthread.ID(fmt.Sprintf("busy-%d", index))
-		require.NoError(b, repo.Place(ctx, Space, id, domainfolder.Placement{Folder: Loose}, Idle{}))
+		require.NoError(b, repo.Place(ctx, Space, id, domainfolder.Placement{Folder: Loose}))
 	}
 	b.ReportAllocs()
 	for b.Loop() {

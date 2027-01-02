@@ -6,7 +6,6 @@ import {
   operationsState,
   subscribeOperations,
 } from '@/core/entities/operation/list/operations'
-import { isHostSynced } from '@/core/entities/sidebar/host-synced'
 import type { Operation } from '@/core/entities/operation/operation'
 import { holdRowRemoval } from '@/lib/store/local-operations'
 import { entityKey } from '@/core/stream/scope/host-scope'
@@ -20,7 +19,6 @@ const THREAD = 'thread'
 const CREATE = 'thread.create'
 const FAILED = 'failed'
 const PENDING = 'pending'
-const SUCCEEDED = 'succeeded'
 const STILL_OPEN: readonly string[] = ['accepted', 'running']
 const ENDED_BADLY: readonly string[] = [FAILED, 'lapsed']
 
@@ -51,20 +49,22 @@ function createFailureOf(threadId: string): Problem | undefined {
   return failed.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0]?.error
 }
 
-const isUnderWay = (op: Operation) =>
-  op.local === true ? !ENDED_BADLY.includes(op.state) : STILL_OPEN.includes(op.state)
+function isToAppear(op: Operation): boolean {
+  if (op.snapshot) return STILL_OPEN.includes(op.state)
+  return !ENDED_BADLY.includes(op.state)
+}
 
-function hasCreate(threadId: string, matches: (op: Operation) => boolean): boolean {
+function isStarting(threadId: string): boolean {
   return Object.values(operationsState().ops).some(
-    (op) => op.kind === CREATE && op.threadId === threadId && matches(op),
+    (op) => op.kind === CREATE && op.threadId === threadId && isToAppear(op),
   )
 }
 
-const isStarting = (threadId: string) => hasCreate(threadId, isUnderWay)
-
-const hasStarted = (threadId: string) => hasCreate(threadId, (op) => op.state === SUCCEEDED)
-
-const isOpening = (threadId: string) => hasCreate(threadId, (op) => STILL_OPEN.includes(op.state))
+function isOpening(threadId: string): boolean {
+  return Object.values(operationsState().ops).some(
+    (op) => op.kind === CREATE && op.threadId === threadId && STILL_OPEN.includes(op.state),
+  )
+}
 
 export function useThreadDeleting(threadId: string): boolean {
   return useSyncExternalStore(subscribeOperations, () =>
@@ -86,9 +86,7 @@ export function useThreadLifecycle(
   const spaceId = useStore(entityStore, (s) => entityOf(s, THREAD, hostId, threadId)?.spaceId)
   const error = useSyncExternalStore(subscribeOperations, () => createFailureOf(threadId))
   const starting = useSyncExternalStore(subscribeOperations, () => isStarting(threadId))
-  const started = useSyncExternalStore(subscribeOperations, () => hasStarted(threadId))
-  const isRead = useStore(entityStore, (s) => isHostSynced(s, hostId))
-  const unlisted = !state && (starting || (started && isRead))
+  const unlisted = !state && starting
   if (state === PENDING || unlisted) return { state: PENDING }
   if (state !== FAILED || !spaceId) return undefined
   const space = { id: spaceId, hostId }

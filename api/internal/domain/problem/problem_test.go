@@ -46,13 +46,13 @@ func TestOf_ABareCategoryIsToldByTheWrapThatDeclaredIt(t *testing.T) {
 	assert.Equal(t, "agent: chat deleted: not found", problem.Of(fmt.Errorf("send: load: %w", declared)).Message)
 }
 
-func TestOf_ABareForeignSentinelIsToldByTheWrapThatDeclaredIt(t *testing.T) {
+func TestOf_ABareForeignSentinelIsNotReadOut(t *testing.T) {
 	declared := fmt.Errorf("delete review message: cannot delete root comment: %w", asynxmodels.ErrValidation)
 
 	got := problem.Of(fmt.Errorf("review thread: %w", declared))
 
 	assert.Equal(t, problem.Unprocessable, got.Code)
-	assert.Equal(t, declared.Error(), got.Message)
+	assert.Equal(t, "That is not possible here.", got.Message)
 }
 
 func TestOf_ACodedErrorSaysItsMessageThenWhatItsCauseSays(t *testing.T) {

@@ -115,6 +115,7 @@ mod tests {
         let staged = json!({
             "id": "f1", "name": "a.txt", "state": { "kind": "uploading", "percent": 40 }
         });
+        let waiting = json!({ "id": "f2", "name": "b.txt", "state": { "kind": "waiting" } });
         [
             json!({
                 "kind": "models", "title": "Model", "provider": "p", "model": "a",
@@ -124,7 +125,7 @@ mod tests {
             json!({
                 "kind": "add", "title": "Add files", "hint": "10 MB at most",
                 "sources": [{ "id": "photos", "title": "Photos", "opens": "photos" }],
-                "files": [staged], "attach": entry("attach", "main")
+                "files": [staged, waiting], "attach": entry("attach", "main")
             }),
             json!({ "kind": "places", "title": "Where", "places": [choice], "chosen": "a" }),
         ]

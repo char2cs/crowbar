@@ -68,7 +68,7 @@ func TestMoveThread_TranslatesTheDrawnIndex(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			moved, err := goneLevel().MoveThread(tc.moved, folder.Placement{}, tc.index, workingSet{})
+			moved, err := goneLevel().MoveThread(tc.moved, folder.Placement{}, tc.index)
 
 			require.NoError(t, err)
 			assert.Equal(t, tc.want, ids(moved.Drawn(noParent)))
