@@ -52,6 +52,7 @@ final class StatusBarTests: XCTestCase {
       let (stage, rust) = (Stage.lit(), Rust())
       let card = card(over: stage.view)
       card.settle(to: item.stands)
+      card.track.finish()
       card.list.contentOffset.y = item.scrolled
       card.isHidden = item.hides
       let bar = StatusBar(over: stage.view, card: card, say: rust.say)

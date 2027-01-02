@@ -130,8 +130,7 @@ final class RunningCardTests: XCTestCase {
     XCTAssertEqual(stage.view.subviews.last, card)
     XCTAssertEqual(card.layer.zPosition, header.layer.zPosition)
     card.settle(to: .closed)
-    card.motion?.stopAnimation(false)
-    card.motion?.finishAnimation(at: .end)
+    card.track.finish()
     XCTAssertEqual(stage.view.subviews.first, card)
     XCTAssertEqual(card.layer.zPosition, 0)
   }
@@ -162,6 +161,7 @@ final class RunningCardTests: XCTestCase {
     card.show(.idle)
     card.move(try Contract.read("requests", "placeRunning"))
     card.settle(to: .raised)
+    card.track.finish()
     XCTAssertTrue(card.search.field.becomeFirstResponder())
     card.withdraw()
     XCTAssertFalse(card.search.field.isFirstResponder)
@@ -199,12 +199,58 @@ final class RunningCardTests: XCTestCase {
   }
 
   @MainActor
+  func testFlungEveryPartOfItStandsWhereOneProgressPutsIt() throws {
+    let stage = Stage.lit()
+    stage.window.isHidden = false
+    let card = RunningCard(over: stage.view, symbols: SymbolShelf(.main), say: { _ in })
+    card.show(try Contract.read("requests", "running"))
+    card.settle(to: .raised, push: 3)
+    XCTAssertTrue(card.track.isMoving)
+    requireStill(card.surface.layer, "under a spring")
+    for progress: CGFloat in [0.2, 0.55, 0.9, 1] {
+      card.track.step(progress)
+      let bounds = card.surface.bounds
+      XCTAssertEqual(card.surface.frame.height, 272 + (732 - 272) * progress, accuracy: 0.5)
+      XCTAssertEqual(card.surface.frame.maxY, 790, accuracy: 0.5)
+      XCTAssertEqual(card.surface.glass.frame, bounds, "\(progress)")
+      XCTAssertEqual(card.surface.edge.frame, bounds, "\(progress)")
+      XCTAssertEqual(card.surface.bed.frame, bounds.insetBy(dx: 1, dy: 1), "\(progress)")
+      XCTAssertEqual(card.surface.shadow.frame, bounds.insetBy(dx: -48, dy: -48), "\(progress)")
+      XCTAssertEqual(card.controls.frame.maxY, bounds.height - 20, accuracy: 0.5)
+    }
+  }
+
+  @MainActor
+  func testOnItsWayNothingOfItLiesOnTheSearch() throws {
+    let stage = Stage.lit()
+    stage.window.isHidden = false
+    let card = RunningCard(over: stage.view, symbols: SymbolShelf(.main), say: { _ in })
+    card.show(try Contract.read("requests", "running"))
+    for progress in stride(from: CGFloat(1), through: 0, by: -0.05) {
+      card.stand(at: progress)
+      guard card.search.alpha > 0 else { continue }
+      requireUnderTheSearch(card, "\(progress)")
+    }
+  }
+
+  @MainActor
+  private func requireUnderTheSearch(
+    _ card: RunningCard,
+    _ when: String
+  ) {
+    for view in card.list.rows.values where view.alpha > 0 {
+      let top = card.list.frame.minY + max(0, view.frame.minY)
+      XCTAssertGreaterThanOrEqual(top, card.search.frame.maxY, when)
+    }
+  }
+
+  @MainActor
   func testClosedItsSearchIsNeitherSeenNorFound() {
     let stage = Stage.lit()
     stage.window.isHidden = false
     let card = RunningCard(over: stage.view, symbols: SymbolShelf(.main), say: { _ in })
     card.show(.idle)
-    let cases: [(CGFloat, CGFloat)] = [(0, 0), (0.5, 0), (0.75, 0.5), (1, 1), (0, 0)]
+    let cases: [(CGFloat, CGFloat)] = [(0, 0), (0.5, 0), (0.8, 0.5), (1, 1), (0, 0)]
     for (progress, alpha) in cases {
       card.stand(at: progress)
       XCTAssertEqual(card.search.alpha, alpha, accuracy: 0.001, "\(progress)")
@@ -248,6 +294,7 @@ final class RunningCardTests: XCTestCase {
     card.show(.idle)
     XCTAssertFalse(card.accessibilityPerformEscape())
     card.controls.chevron.sendActions(for: .primaryActionTriggered)
+    card.track.finish()
     XCTAssertEqual(card.rest, .raised)
     XCTAssertEqual(card.surface.frame, CGRect(x: 10, y: 58, width: 380, height: 732))
     XCTAssertTrue(card.accessibilityViewIsModal)
