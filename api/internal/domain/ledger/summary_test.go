@@ -49,27 +49,31 @@ func TestSummary_AWorkingChatNamesItsRunnerAndTheMoveThatWaits(t *testing.T) {
 	assert.Empty(t, summary.Reply)
 }
 
+type moverCase struct {
+	name string
+	rows []move.Move
+	want string
+}
+
+func (tc moverCase) run(t *testing.T) {
+	rows := make([]ledgerrow.Row, 0, len(tc.rows))
+	for _, asked := range tc.rows {
+		rows = append(rows, row(t, ledgerrow.KindMove, "", asked))
+	}
+
+	assert.Equal(t, tc.want, ledger.Fold("c1", sequenced(t, rows...)).Summary().MovedBy)
+}
+
 func TestSummary_NamesWhoAskedForTheLastMoveUntilSomeoneElseDoes(t *testing.T) {
 	requested := move.Move{Phase: move.Requested, RequestID: "m1", ToKey: "k1", Owner: "git"}
-	tests := []struct {
-		name string
-		rows []move.Move
-		want string
-	}{
+	tests := []moverCase{
 		{name: "while it waits", rows: []move.Move{requested}, want: "git"},
 		{name: "after it was cancelled", rows: []move.Move{requested, {Phase: move.Cancelled, RequestID: "m1"}}, want: "git"},
 		{name: "after it failed", rows: []move.Move{requested, {Phase: move.Failed, RequestID: "m1", Reason: "no room"}}, want: "git"},
 		{name: "after the user asked for another", rows: []move.Move{requested, {Phase: move.Requested, RequestID: "m2", To: "f1"}}},
 	}
 	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			rows := make([]ledgerrow.Row, 0, len(tc.rows))
-			for _, asked := range tc.rows {
-				rows = append(rows, row(t, ledgerrow.KindMove, "", asked))
-			}
-
-			assert.Equal(t, tc.want, ledger.Fold("c1", sequenced(t, rows...)).Summary().MovedBy)
-		})
+		t.Run(tc.name, tc.run)
 	}
 }
 
