@@ -108,9 +108,7 @@ function PaneChatSurface(model: ChatSurfaceProps) {
       }
       style={surfaceStyle(state)}
     >
-      {state.opened && (
-        <AgentChatView key={`${model.props.wsId}:${state.shownChatId}`} {...chatViewProps(model)} />
-      )}
+      {state.opened && <AgentChatView key={state.shownChatId} {...chatViewProps(model)} />}
     </div>
   )
 }
