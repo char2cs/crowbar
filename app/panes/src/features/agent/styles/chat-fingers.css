@@ -343,3 +343,14 @@
 .agent-chat .underbar[data-touch] .viewswitch [role='tab']::before {
   inset-block: -10px;
 }
+:root[data-platform='ios'] .agent-chat :is(.composer-note, .offline-reason) {
+  width: fit-content;
+  max-width: 100%;
+  margin: 4px auto 8px;
+  padding: 6px 14px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+}
+:root[data-platform='ios'] .agent-chat .offline-reason {
+  border-color: var(--warn-edge);
+}

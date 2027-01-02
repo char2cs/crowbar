@@ -255,18 +255,12 @@
   --touch-radius: calc(var(--touch-edge) + var(--touch-circle) / 2);
   --touch-pad-y: calc(var(--touch-text-edge) - 1px);
   --touch-pad-x: calc(var(--touch-text-edge) - 1px);
-  --touch-raised: color-mix(in oklab, var(--background), white var(--touch-lift));
-  --touch-lift: 70%;
   --touch-text: calc(16px * var(--text-scale, 1));
 }
 .agent-chat .pill[data-touch],
 .agent-chat .pill[data-touch][data-multi] {
   border-radius: var(--touch-radius);
-  background: var(--touch-raised);
   box-shadow: 0 10px 26px -20px #000000a0;
-}
-.dark .agent-chat {
-  --touch-lift: 6%;
 }
 .agent-chat .pill[data-touch] {
   --pill-line: var(--touch-line);
