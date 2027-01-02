@@ -49,6 +49,9 @@ export function measuredIn(trails) {
   })
 }
 
+export const isMeasuredBy = (trails, least) =>
+  measuredIn(trails).every((count, part) => count >= least[part])
+
 export const lostIn = (trails) => trails.filter((trail) => !isMeasured(trail))
 
 export const wrongIn = (trails, most) => trails.filter((trail) => trail.apart > most)
