@@ -39,6 +39,51 @@ describe('the tree of a Space', () => {
       [threadRecord({ thread: 't', folderId: 'nowhere' })],
       ['chat:t<', 'folder:x<', 'folder:y<'],
     ],
+    [
+      'files a git thread below its parent thread, with its own threads below it',
+      [
+        folderRecord({ id: 'dev' }),
+        folderRecord({ id: 'wt', parentId: 'dev', parentThreadId: 'p', forThread: 'k' }),
+      ],
+      [
+        threadRecord({ thread: 'p', folderId: 'dev' }),
+        threadRecord({ thread: 'k', folderId: 'wt', parentThreadId: 'p' }),
+        threadRecord({ thread: 'n', folderId: 'wt', parentThreadId: 'k' }),
+      ],
+      ['chat:k<p', 'chat:n<k', 'chat:p<dev', 'folder:dev<'],
+    ],
+    [
+      'files a git thread with an unknown parent thread in its folder',
+      [
+        folderRecord({ id: 'dev' }),
+        folderRecord({ id: 'wt', parentId: 'dev', parentThreadId: 'gone', forThread: 'k' }),
+      ],
+      [threadRecord({ thread: 'k', folderId: 'wt', parentThreadId: 'gone' })],
+      ['chat:k<dev', 'folder:dev<'],
+    ],
+    [
+      'files git threads below a worktree thread and below a branch row’s thread',
+      [
+        folderRecord({ id: 'dev', forThread: 'lead', style: { label: 'Dev', titleFrom: 'label' } }),
+        folderRecord({ id: 'g', parentId: 'dev', forThread: 'peer' }),
+        folderRecord({ id: 'wt', parentId: 'dev', parentThreadId: 'peer', forThread: 'k' }),
+        folderRecord({ id: 'notes', parentId: 'dev' }),
+        folderRecord({ id: 'side', parentId: 'notes', parentThreadId: 'lead', forThread: 'f' }),
+      ],
+      [
+        threadRecord({ thread: 'lead', folderId: 'dev' }),
+        threadRecord({ thread: 'peer', folderId: 'g' }),
+        threadRecord({ thread: 'k', folderId: 'wt', parentThreadId: 'peer' }),
+        threadRecord({ thread: 'f', folderId: 'side', parentThreadId: 'lead' }),
+      ],
+      ['chat:f<lead', 'chat:k<peer', 'chat:peer<lead', 'folder:lead<', 'folder:notes<lead'],
+    ],
+    [
+      'files a folder from a daemon that names no parent thread in its folder',
+      [folderRecord({ id: 'dev' }), folderRecord({ id: 'wt', parentId: 'dev', forThread: 'k' })],
+      [threadRecord({ thread: 'k', folderId: 'wt' })],
+      ['chat:k<dev', 'folder:dev<'],
+    ],
   ])('%s', (_, folders, threads, expected) => {
     expect(outline(spaceTree(folders, threads, [])).sort()).toEqual(expected)
   })
