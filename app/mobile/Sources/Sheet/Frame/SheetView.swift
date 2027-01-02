@@ -9,6 +9,7 @@ struct SheetView: View {
       .environment(art.look)
       .environment(art.symbols)
       .environment(model.pen)
+      .progressViewStyle(BusyStyle(ink: art.look.text))
       .tint(art.look.accent)
       .foregroundStyle(art.look.text)
   }

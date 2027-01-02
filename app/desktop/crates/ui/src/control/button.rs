@@ -172,14 +172,9 @@ impl Button {
             .map(|name| Icon::new(name).size(size).color(color))
     }
 
-    fn spinner(
-        &self,
-        colors: &Colors,
-    ) -> Option<Div> {
+    fn spinner(&self) -> Option<Div> {
         self.loading.then(|| {
-            let spinner = Spinner::new((self.id.clone(), "loading"))
-                .size(self.size.icon())
-                .color(colors.foreground);
+            let spinner = Spinner::new((self.id.clone(), "loading")).size(self.size.icon());
             div()
                 .absolute()
                 .inset_0()
@@ -208,7 +203,7 @@ impl RenderOnce for Button {
         let background = colors.fill(&hover, (window, cx));
         let (height, text, icon_size) = self.size.sized(ControlScale::of(window));
         let icon = self.icon_element(&colors, icon_size);
-        let spinner = self.spinner(&colors);
+        let spinner = self.spinner();
         self.frame(&colors, background, (height, text))
             .font_family(theme.ui_family())
             .relative()
