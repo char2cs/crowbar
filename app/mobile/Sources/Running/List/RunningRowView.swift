@@ -83,7 +83,7 @@ final class RunningRowView: UIControl {
     tile = row.tile.map { RunningTileView($0, colors: style.colors, symbols: symbols) }
     tile.map(addSubview)
     spinner.isHidden = !row.spins
-    spinner.tintColor = Self.ink(.neutral, in: style.colors)
+    spinner.ink = Self.ink(.neutral, in: style.colors)
     row.spins ? spinner.turn() : spinner.rest()
     accessibilityLabel = row.name.text
     accessibilityValue = row.words

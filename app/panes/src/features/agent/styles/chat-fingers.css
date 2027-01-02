@@ -85,22 +85,22 @@
   align-items: center;
   gap: 11px;
   min-width: 0;
+  color: var(--foreground);
   font-family: var(--font-heading);
   font-size: calc(21px * var(--app-ui-scale));
   line-height: calc(26px * var(--app-ui-scale));
 }
 .agent-chat .activity .phone-line .live-spinner {
-  --foreground: var(--primary);
   width: calc(20px * var(--app-ui-scale));
   height: calc(20px * var(--app-ui-scale));
 }
-.dark .agent-chat .activity .phone-line .live-spinner {
-  --foreground: color-mix(in srgb, var(--primary) 55%, white);
-}
 .agent-chat .activity .phone-line .verb {
   background: none;
-  color: var(--foreground);
+  color: inherit;
   animation: none;
+}
+.agent-chat .activity .phone-line :is(code, .timer) {
+  color: var(--muted-foreground);
 }
 .agent-chat .activity .phone-line .verb:has(+ code) {
   flex-shrink: 0;

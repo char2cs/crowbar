@@ -44,7 +44,8 @@ fn spinner(
         .flex_none()
         .mx(px(SPINNER_MARGIN))
         .debug_selector(|| "tab-spinner".into())
-        .child(FlickerSpinner::new(id).size(px(SPINNER)).color(ink))
+        .text_color(ink)
+        .child(FlickerSpinner::new(id).size(px(SPINNER)))
 }
 
 fn mark_tile(

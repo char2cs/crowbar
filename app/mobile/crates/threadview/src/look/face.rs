@@ -83,7 +83,6 @@ impl<'a> Face<'a> {
         self.is_busy().then(|| {
             FlickerSpinner::new(format!("spin-{}", self.row.id.as_str()))
                 .size(look.picture(SPINNER))
-                .color(look.ink())
                 .into_any_element()
         })
     }

@@ -115,9 +115,9 @@ function AttachmentNotice(props: AgentTerminalSurfaceProps) {
   }
   if (attachment.state === 'reviving') {
     return (
-      <div className={CENTERED}>
-        <FlickerSpinner className="size-6 text-foreground" />
-        <p className="text-muted-foreground text-center text-sm">{attachment.message}</p>
+      <div className={cn(CENTERED, 'text-muted-foreground')}>
+        <FlickerSpinner className="size-6" />
+        <p className="text-center text-sm">{attachment.message}</p>
       </div>
     )
   }

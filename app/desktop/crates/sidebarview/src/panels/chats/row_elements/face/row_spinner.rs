@@ -16,10 +16,11 @@ pub(crate) fn spinner_of(
     palette: &Palette,
 ) -> Div {
     let id = SharedString::from(format!("spin-{}", row.as_str()));
-    let spinner = FlickerSpinner::new(id)
-        .size(px(SPINNER))
-        .color(palette.foreground());
-    let frame = div().flex_none().debug_selector(|| "row-spinner".into());
+    let spinner = FlickerSpinner::new(id).size(px(SPINNER));
+    let frame = div()
+        .flex_none()
+        .text_color(palette.foreground())
+        .debug_selector(|| "row-spinner".into());
     frame.child(spinner)
 }
 

@@ -8,15 +8,14 @@ pub(super) fn stage_spinner(
     id: &'static str,
     (size, ink): (Pixels, Hsla),
 ) -> Div {
-    let spinner = Spinner::new((ElementId::from(id), "loading"))
-        .size(size)
-        .color(ink);
+    let spinner = Spinner::new((ElementId::from(id), "loading")).size(size);
     div()
         .absolute()
         .inset_0()
         .flex()
         .items_center()
         .justify_center()
+        .text_color(ink)
         .debug_selector(|| "stage-action-spinner".into())
         .child(spinner)
 }

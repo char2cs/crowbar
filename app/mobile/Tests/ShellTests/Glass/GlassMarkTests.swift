@@ -17,4 +17,12 @@ final class GlassMarkTests: XCTestCase {
     mark.turn()
     XCTAssertEqual([mark.spinner.alpha, mark.dot.alpha], [1, 0])
   }
+
+  @MainActor
+  func testTheSpinnerHasTheColorOfTheWordsBesideIt() {
+    let mark = GlassMark(DotStrip(in: .main))
+    let words = GlassText.word()
+    for view: UIView in [mark, words] { view.tintColor = .systemBrown }
+    XCTAssertEqual(mark.spinner.ink, words.textColor)
+  }
 }

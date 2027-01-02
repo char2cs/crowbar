@@ -10,7 +10,7 @@ const SPINNERS = Object.values(
 const KEYFRAMES =
   '@keyframes flicker-strip{from{transform:translateX(0)}to{transform:translateX(-100%)}}'
 
-const INK = { color: 'var(--foreground)' }
+const INK = { color: 'inherit' }
 
 class StripCache {
   private readonly strips = new Map<number, ReturnType<typeof buildFlickerStrip>>()
