@@ -12,7 +12,8 @@ use crate::view::carry::parting::Parting;
 use crate::view::carry::room::Room;
 use crate::view::carry::slot::Slot;
 use crate::view::carry::spread::{Spread, has_room, held, is_old_place};
-use crate::view::draw::rowset::rows::{BAR, SIDE};
+use crate::view::draw::rowset::rows::BAR;
+use crate::view::draw::rowset::tall::SIDE;
 use crate::view::spot::Spot;
 
 impl View {

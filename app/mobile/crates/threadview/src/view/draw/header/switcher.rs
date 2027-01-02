@@ -1,32 +1,34 @@
+use std::rc::Rc;
+
 use gpui::{
-    AnyElement, Context, Div, InteractiveElement, IntoElement, ParentElement, Pixels, SharedString,
+    AnyElement, Context, InteractiveElement, IntoElement, ParentElement, Pixels, SharedString,
     StatefulInteractiveElement, Styled, TextRun, Window, div, font, px,
 };
 use ui::PartState;
-use ui::shadow;
 
 use crate::look::Look;
-use crate::look::along::along;
-use crate::look::face::GLYPH;
 use crate::look::sight::Sight;
 use crate::look::thing::Thing;
-use crate::look::tile::tile;
 use crate::view::View;
+use crate::view::draw::fade::Fade;
+use crate::view::draw::fade::edge::Edge;
+use crate::view::draw::fade::faded::Faded;
 use crate::view::draw::header::SWITCHER;
-use crate::view::draw::header::chip::Chip;
+use crate::view::draw::header::chip::{CHIP, Chip, NAME, NAME_ROOM, in_a_row, picture, pill};
 use crate::view::draw::{HEADER, grown};
 
 const END: f32 = 8.0;
-const CHIP: f32 = 44.0;
-const GAP: f32 = 4.0;
-const EDGE: f32 = 4.0;
-pub(super) const PILL: f32 = 40.0;
-const PILL_TOP: f32 = 2.0;
-const PILL_CORNER: f32 = 14.0;
-const PILL_SHADE: f32 = 0.15;
-const NAME: f32 = 23.0;
 const NAME_WIDEST: f32 = 190.0;
-const NAME_END: f32 = 15.0;
+const FADES: &[Fade] = &[
+    Fade {
+        edge: Edge::Left,
+        deep: 26.0,
+    },
+    Fade {
+        edge: Edge::Right,
+        deep: 40.0,
+    },
+];
 
 impl View {
     pub(super) fn switcher(
@@ -36,96 +38,48 @@ impl View {
         cx: &Context<'_, Self>,
     ) -> AnyElement {
         let position = self.spaces.position(self.clock.now());
-        let near = |at: usize| (1.0 - (along(at) - position).abs()).clamp(0.0, 1.0);
-        let spaces = self.shelf.spaces().iter().enumerate();
-        let chips: Vec<Chip<'_>> = spaces
-            .map(|(at, space)| Chip {
-                space,
-                width: named(&space.name, look, window).mul_add(near(at), CHIP),
-                near: near(at),
-            })
-            .collect();
-        let whole: f32 = chips.iter().map(|chip| chip.width + GAP).sum();
-        let room = self.width() - SWITCHER - END;
-        let listed = chips.iter().enumerate();
-        let passed: f32 = listed
-            .map(|(at, chip)| (chip.width + GAP) * (position - along(at)).clamp(0.0, 1.0))
-            .sum();
-        let shift = passed.min((whole - GAP - room).max(0.0));
-        let row = div().absolute().left(px(EDGE - shift)).flex().gap(px(GAP));
+        let spaces = self.shelf.spaces().iter();
+        let named = spaces.map(|space| (space.clone(), named(&space.name, look, window)));
+        let middle = self.width() / 2.0 - SWITCHER;
+        let chips = Rc::new(in_a_row(named.collect(), (position, middle)));
+        let row = div()
+            .relative()
+            .size_full()
+            .overflow_x_hidden()
+            .child(pill(&chips, look))
+            .children(chips.iter().map(|chip| self.chip(chip, look, cx)));
+        let pictured = look.clone();
+        let faded = Faded::new(row, FADES, move |along| {
+            picture(&chips, &along, &pictured).into_any_element()
+        });
         div()
             .absolute()
-            .left(px(SWITCHER - EDGE))
+            .left(px(SWITCHER))
             .right(px(END))
             .top(px(grown(HEADER - CHIP, look) / 2.0))
             .h(px(grown(CHIP, look)))
-            .overflow_x_hidden()
             .opacity((1.0 - self.stand.depth() * 2.0).max(0.0))
-            .child(
-                row.child(pill(&chips, look))
-                    .children(chips.iter().map(|chip| self.chip(chip, look, cx))),
-            )
+            .child(faded)
             .into_any_element()
     }
 
     fn chip(
         &self,
-        chip: &Chip<'_>,
+        chip: &Chip,
         look: &Look,
         cx: &Context<'_, Self>,
     ) -> AnyElement {
-        let Chip { space, width, near } = *chip;
+        let space = &chip.space;
         let id = space.id.clone();
         let is_chosen = self.shelf.active().is_some_and(|one| one.id == space.id);
-        let icon = div()
-            .flex()
-            .flex_none()
-            .items_center()
-            .justify_center()
-            .w(px(CHIP))
-            .h(px(grown(CHIP, look)))
-            .child(tile(&space.mark, px(GLYPH), look));
-        let name = div()
-            .min_w_0()
-            .truncate()
-            .font_family(look.heading)
-            .text_size(Look::size(NAME))
-            .line_height(px(grown(CHIP, look)))
-            .opacity(near)
-            .child(space.name.clone());
-        let chip = div()
+        let drawn = chip
+            .drawn(look)
             .id(SharedString::from(space.id.as_str().to_owned()))
-            .relative()
-            .flex()
-            .flex_none()
-            .w(px(width))
-            .h(px(grown(CHIP, look)))
-            .on_click(cx.listener(move |view, _, _, cx| view.open_space(&id, cx)))
-            .child(icon)
-            .child(name);
+            .on_click(cx.listener(move |view, _, _, cx| view.open_space(&id, cx)));
         let sight = Sight::button(space.name.clone(), Thing::Space(space.id.clone()))
             .in_state(is_chosen.then_some(PartState::Selected));
-        self.sights.note(chip, sight).into_any_element()
+        self.sights.note(drawn, sight).into_any_element()
     }
-}
-
-fn pill(
-    chips: &[Chip<'_>],
-    look: &Look,
-) -> Div {
-    let width: f32 = chips.iter().map(|chip| chip.width * chip.near).sum();
-    let before = |at: usize| -> f32 { chips.iter().take(at).map(|one| one.width + GAP).sum() };
-    let placed = chips.iter().enumerate();
-    let left: f32 = placed.map(|(at, chip)| before(at) * chip.near).sum();
-    div()
-        .absolute()
-        .left(px(left))
-        .w(px(width))
-        .top(px(grown(PILL_TOP, look)))
-        .h(px(grown(PILL, look)))
-        .rounded(px(PILL_CORNER))
-        .bg(look.raised())
-        .shadow(shadow::sm(PILL_SHADE))
 }
 
 fn named(
@@ -144,7 +98,7 @@ fn named(
     let size: Pixels = Look::size(NAME).to_pixels(window.rem_size());
     let text = SharedString::from(name.to_owned());
     let line = window.text_system().shape_line(text, size, &[run], None);
-    (f32::from(line.width) + NAME_END).ceil().min(NAME_WIDEST)
+    (f32::from(line.width) + NAME_ROOM).ceil().min(NAME_WIDEST)
 }
 
 #[cfg(test)]
@@ -155,9 +109,10 @@ mod tests {
     use ui::{Theme, ThemeMode};
 
     use super::*;
-    use crate::test_support::screen::Screen;
+    use crate::test_support::screen::{Screen, WIDTH};
     use crate::test_support::shell::{Shell, project};
-    use crate::view::draw::finder::FIELD;
+    use crate::view::draw::finder::field::FIELD;
+    use crate::view::draw::header::chip::PILL;
 
     #[gpui::test]
     fn in_the_dark_the_chosen_space_and_the_search_are_raised_off_the_page(
@@ -193,5 +148,38 @@ mod tests {
         assert_eq!(wide(&mut screen), [true, true, false]);
         let states = screen.element("space home").states;
         assert_eq!(states, [PartState::Selected]);
+    }
+
+    fn on_the_way(
+        screen: &mut Screen<'_>,
+        share: f32,
+    ) {
+        screen.view.update(screen.cx, |view, cx| {
+            view.begin(Gesture::NextSpace, cx);
+            view.follow(gpui::point(px(-WIDTH * share), px(0.0)), cx);
+        });
+        screen.draw();
+    }
+
+    #[gpui::test]
+    fn the_chosen_space_stands_in_the_middle_and_the_row_slides_under_it(cx: &mut TestAppContext) {
+        let spaces = ["home", "work", "play"].map(|name| (project("here", name), Vec::new()));
+        let mut screen = Screen::open(cx, Shell::new(spaces.to_vec()));
+        let frames = |screen: &mut Screen<'_>| {
+            ["home", "work", "play"].map(|id| screen.element(&format!("space {id}")).frame)
+        };
+        let [home, work, play] = frames(&mut screen);
+        assert!((f32::from(home.center().x) - WIDTH / 2.0).abs() < 0.1);
+        assert_eq!(work.left() - home.right(), px(4.0));
+        assert_eq!(play.left() - work.left(), px(CHIP + 4.0));
+        for share in [0.2, 0.4, 0.6] {
+            on_the_way(&mut screen, share);
+            let position = screen
+                .view
+                .read_with(screen.cx, |view, _| view.spaces.position(view.clock.now()));
+            let [home, work, _] = frames(&mut screen).map(|frame| f32::from(frame.center().x));
+            let middle = home * (1.0 - position) + work * position;
+            assert!((middle - WIDTH / 2.0).abs() < 1.0, "{share}: {middle}");
+        }
     }
 }

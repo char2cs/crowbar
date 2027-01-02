@@ -15,6 +15,10 @@ use crate::page::Page;
 use crate::page::place::Place;
 use crate::view::View;
 use crate::view::carry::spread::Spread;
+use crate::view::draw::fade;
+use crate::view::draw::fade::faded::Faded;
+use crate::view::draw::fade::rows::rows_within;
+use crate::view::draw::fade::seen::Seen;
 use crate::view::draw::rowset::Rowset;
 use crate::view::draw::rowset::marks::Marks;
 use crate::view::draw::{HEADER, grown};
@@ -68,8 +72,9 @@ impl View {
         let content = match spot {
             None => self.home(look, cx),
             Some(spot) => {
-                let list = self.leaf((&spot, at), look, cx);
-                list.child(self.tail(&spot)).into_any_element()
+                let (list, seen) = self.leaf((&spot, at), look, cx);
+                let list = list.child(self.tail(&spot));
+                self.faded((list, seen), look)
             },
         };
         let Insets { left, right, .. } = self.stand.insets;
@@ -135,14 +140,39 @@ impl View {
         spot: &Spot,
         look: &Look,
         cx: &Context<'_, Self>,
-    ) -> (Stateful<Div>, Option<AnyElement>) {
-        let list = self.leaf((spot, 0), look, cx);
+    ) -> (AnyElement, Option<AnyElement>) {
+        let (list, seen) = self.leaf((spot, 0), look, cx);
         if self.ends_the_list(&spot.space, look) {
             let section = self.working_at_the_end(&spot.space, look, cx);
-            return (list.children(section), None);
+            let list = self.below_the_header(look).child(list.children(section));
+            return (list.into_any_element(), None);
         }
         let list = list.child(self.tail(spot));
+        let list = self.faded((list, seen), look);
         (list, self.working(&spot.space, look, cx))
+    }
+
+    fn below_the_header(
+        &self,
+        look: &Look,
+    ) -> Div {
+        let top = self.stand.insets.top + grown(HEADER, look);
+        let place = div().absolute().left_0().right_0().bottom_0();
+        place.top(px(top))
+    }
+
+    fn faded(
+        &self,
+        (list, seen): (Stateful<Div>, Seen),
+        look: &Look,
+    ) -> AnyElement {
+        let faded = Faded::new(list, fade::LIST, move |along| {
+            let scrolled = f32::from(seen.scroll.offset().y);
+            let within = (&seen.extents, scrolled);
+            let rows = rows_within(along, within, |range| seen.rows.built(range));
+            rows.into_any_element()
+        });
+        self.below_the_header(look).child(faded).into_any_element()
     }
 
     fn tail(
@@ -162,7 +192,7 @@ impl View {
         (spot, at): (&Spot, usize),
         look: &Look,
         cx: &Context<'_, Self>,
-    ) -> Stateful<Div> {
+    ) -> (Stateful<Div>, Seen) {
         let page = self.page(spot, self.width(), look);
         let spread = self.spread_on((spot, &page), cx);
         let extents = spread
@@ -173,18 +203,20 @@ impl View {
         let marks = self.marks(at);
         let rows = Rowset::new((spot.clone(), page), look, &self.sights, cx.weak_entity());
         let rows = rows.marked(marks).spread(spread);
-        div()
+        let seen = Seen {
+            extents: extents.clone(),
+            scroll: scroll.clone(),
+            rows: rows.pictured(),
+        };
+        let list = div()
             .id(("list", at))
-            .absolute()
-            .left_0()
-            .right_0()
-            .bottom_0()
-            .top(px(self.stand.insets.top + grown(HEADER, look)))
+            .size_full()
             .overflow_y_scroll()
             .track_scroll(&scroll)
             .child(VirtualRows::new(extents, move |range, _, _| {
                 rows.built(range)
-            }))
+            }));
+        (list, seen)
     }
 
     fn spread_on(
@@ -230,9 +262,13 @@ impl View {
 
 #[cfg(test)]
 mod tests {
-    use gpui::{TestAppContext, px};
+    use gpui::{Modifiers, TestAppContext, point, px};
+    use sidebar::{ProjectId, RowId};
 
-    use crate::test_support::screen::Screen;
+    use crate::test_support::rows::thread;
+    use crate::test_support::screen::{HEIGHT, Screen};
+    use crate::test_support::shell::{Shell, project};
+    use crate::view::event::Event;
 
     #[gpui::test]
     fn both_pages_are_drawn_while_one_slides_over_the_other(cx: &mut TestAppContext) {
@@ -253,5 +289,45 @@ mod tests {
         let under = screen.element("row home crowbar").frame;
         assert!(under.right() <= px(200.0), "{under:?}");
         assert!(screen.element("row home game").frame.left() >= px(200.0));
+    }
+
+    fn washes(
+        screen: &mut Screen<'_>,
+        height: gpui::Pixels,
+    ) -> Vec<(f32, f32)> {
+        let scale = screen.cx.update(|window, _| window.scale_factor());
+        let quads = screen.cx.update(|window, _| window.painted_quads());
+        let washes = quads.into_iter();
+        let washes = washes.filter(|quad| quad.bounds.size.height == height.scale(scale));
+        let shown = washes.map(|quad| {
+            let end = quad.content_mask.bounds.bottom().as_f32() / scale;
+            (end, quad.background.as_solid().map_or(0.0, |fill| fill.a))
+        });
+        shown.collect()
+    }
+
+    #[gpui::test]
+    fn the_last_row_fades_out_and_is_still_pressed_once(cx: &mut TestAppContext) {
+        let rows = (0..40).map(|at| thread(&format!("t{at}"), 0, "Sync"));
+        let shell = Shell::new(vec![(project("here", "home"), rows.collect())]);
+        shell.current.replace(Some(RowId::from("t14")));
+        let mut screen = Screen::open(cx, shell);
+        let row = screen.element("row home t14").frame;
+        let drawn = washes(&mut screen, row.size.height);
+        let whole = drawn.iter().map(|(_, ink)| *ink).fold(0.0, f32::max);
+        let (solid, faint): (Vec<_>, Vec<_>) = drawn.iter().partition(|(_, ink)| *ink >= whole);
+        let end = solid.iter().map(|(end, _)| *end).fold(0.0, f32::max);
+        assert!((end - (HEIGHT - 26.0)).abs() < 0.5, "{end}");
+        let faintest = faint.iter().map(|(_, ink)| *ink).fold(whole, f32::min);
+        assert!(faintest < whole / 2.0, "{faint:?}");
+        assert!(faint.iter().all(|(end, _)| *end > HEIGHT - 26.0));
+        let told = screen.told.borrow().len();
+        let at = point(px(200.0), px(HEIGHT - 13.0));
+        screen.cx.simulate_click(at, Modifiers::default());
+        let opened = Event::OpenThread {
+            space: ProjectId::from("home"),
+            row: RowId::from("t14"),
+        };
+        assert_eq!(screen.told.borrow()[told..], [opened]);
     }
 }

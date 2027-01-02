@@ -12,5 +12,5 @@ pub use catalog::folders::Folders;
 pub use catalog::source::Source;
 pub use view::View;
 pub use view::event::Event;
-pub use view::parts::Parts;
+pub use view::parts::{Opened, Parts};
 pub use view::stand::Stand;

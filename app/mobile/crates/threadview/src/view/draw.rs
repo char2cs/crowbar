@@ -1,3 +1,4 @@
+pub(crate) mod fade;
 pub(crate) mod finder;
 pub(crate) mod header;
 pub(crate) mod levels;

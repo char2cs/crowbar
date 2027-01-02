@@ -59,6 +59,8 @@ impl Finder {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::HashSet;
+
     use gpui::{AppContext as _, TestAppContext};
 
     use super::*;
@@ -76,7 +78,11 @@ mod tests {
         assert!(finder.extents(1.0).height() <= 0.0);
         let shell = Shell::new(vec![(project("here", "home"), home())]);
         let here = HostId::from("here");
-        finder.found = Rc::new(recent(&shell.search_spaces(), (&here, None)));
+        finder.found = Rc::new(recent(
+            &shell.search_spaces(),
+            (&here, None),
+            &HashSet::new(),
+        ));
         assert_eq!(finder.found.len(), 5);
         assert!((finder.extents(2.0).height() - 5.0 * LINE * 2.0).abs() < 0.1);
     }
