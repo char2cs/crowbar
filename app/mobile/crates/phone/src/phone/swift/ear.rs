@@ -313,7 +313,14 @@ mod tests {
         opened
     }
 
-    const FILES: [&str; 3] = ["files heading", "filter", "files message"];
+    const FILES: [&str; 6] = [
+        "files heading",
+        "filter",
+        "file src",
+        "file src/main.rs",
+        "file src/lib.rs",
+        "file README.md",
+    ];
     const THREAD: [&str; 3] = ["back-thread", "title-thread", "open-code-thread"];
     const FILE: [&str; 5] = [
         "title-code",

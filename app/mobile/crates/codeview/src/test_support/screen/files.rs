@@ -1,13 +1,14 @@
 use std::time::Duration;
 
 use gpui::{Hsla, Pixels, Point, point, px};
-use sheet::{Answer, HeldRow};
+use sheet::{Answer, HeldRow, Phase, Request};
 use stage::Page;
-use ui::Motion;
+use ui::{Motion, Surface, Theme};
 
 use crate::test_support::screen::Screen;
 
 const TICK: Duration = Duration::from_millis(1);
+const ROOT_WASH: f32 = 0.04;
 
 impl Screen<'_> {
     pub(crate) fn let_pass(
@@ -94,6 +95,39 @@ impl Screen<'_> {
     ) -> Option<HeldRow> {
         let at = self.middle_of(id);
         self.row_in_files(at)
+    }
+
+    pub(crate) fn carry_file(
+        &mut self,
+        id: &str,
+        onto: &str,
+        phase: Phase,
+    ) -> Option<Request> {
+        let at = self.middle_of(onto);
+        let files = self
+            .stand
+            .read_with(self.cx, |stand, _| stand.files.clone());
+        let reply = files.update(self.cx, |files, cx| files.carry(id, (at, phase), cx));
+        self.settle();
+        reply
+    }
+
+    pub(crate) fn carries_a_file(&self) -> bool {
+        let stand = self.stand.clone();
+        let files = stand.read_with(self.cx, |stand, _| stand.files.clone());
+        files.read_with(self.cx, |files, _| files.is_carrying())
+    }
+
+    pub(crate) fn washes(&mut self) -> (usize, usize) {
+        let (nest, root, quads) = self.cx.update(|window, cx| {
+            let palette = Theme::of(window, cx).palette(Surface::Ground);
+            let root = palette.pane_accent().opacity(ROOT_WASH);
+            (palette.sidebar_drop_nest(), root, window.painted_quads())
+        });
+        let worn = quads.iter().filter_map(|quad| quad.background.as_solid());
+        let worn: Vec<Hsla> = worn.collect();
+        let count = |ink: Hsla| worn.iter().filter(|worn| **worn == ink).count();
+        (count(nest), count(root))
     }
 
     pub(crate) fn offered_on(

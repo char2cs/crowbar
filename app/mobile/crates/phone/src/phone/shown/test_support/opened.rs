@@ -2,6 +2,7 @@ use std::cell::Cell;
 use std::rc::Rc;
 use std::time::Duration;
 
+use codeview::Parts;
 use gpui::{
     AppContext as _, Bounds, Context, Edges, Modifiers, Pixels, Point, TestAppContext, TouchEvent,
     TouchId, TouchPhase, VisualTestContext, Window, WindowBounds, WindowHandle, WindowOptions,
@@ -105,6 +106,8 @@ fn begun_on_the_shelf(
     ports.safe_area = safe_area(&sides);
     let toasts = cx.new(|_| ToastQueue::new(ToastPlacement::default()));
     let parts = link.parts((web.host(), ParentWindow::X11(1)), toasts);
+    let folder = Rc::new(DemoShell::rich());
+    let parts = Parts { folder, ..parts };
     let inbox = Inbox::default();
     let ends = inbox.clone();
     let window = window(cx, width, |window, cx| {

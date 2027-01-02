@@ -143,6 +143,9 @@ impl EditorPanes {
         pane: &PaneId,
         read: Result<store::DocumentText, editor::OpenFailure>,
     ) -> Landing {
+        if self.is_comparing(pane) && !self.is_unread(pane) {
+            return Landing::Quiet;
+        }
         let mut panes = self.panes.borrow_mut();
         let Some(followed) = panes.get_mut(pane) else {
             return Landing::Quiet;

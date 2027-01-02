@@ -68,9 +68,10 @@ impl Doubles {
 }
 
 fn reads(documents: &Rc<FakeDocuments>) -> ChatReads {
+    let known = Rc::clone(documents);
     ChatReads {
         locks: Rc::new(|_| None),
-        workspaces: Rc::new(|_| Some("w1".to_owned())),
+        workspaces: Rc::new(move |chat| known.knows(chat).then(|| chat.to_owned())),
         listed: Rc::new(|_| true),
         servers: documents.servers().servers(),
     }

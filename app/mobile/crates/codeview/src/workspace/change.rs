@@ -21,7 +21,7 @@ impl Workspace {
     ) {
         self.editors.data_changed(cx);
         self.terminals.data_changed();
-        self.save_waiting();
+        self.save_waiting(cx);
         self.refresh(cx);
     }
 
@@ -71,6 +71,7 @@ impl Workspace {
         self.ids.follow(layout);
         self.terminals.release();
         self.editors.follow(layout, None);
+        self.show_kept_words();
         self.titles.retain(|pane| layout.pane(pane).is_some());
         self.dirty.retain(|pane| layout.pane(pane).is_some());
         self.pages

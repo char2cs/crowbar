@@ -158,7 +158,9 @@ impl Screen<'_> {
     }
 
     pub(crate) fn come_back(&mut self) {
-        self.doubles.offline.take();
+        for thread in self.doubles.offline.take() {
+            self.documents.loading(&thread);
+        }
         self.change();
     }
 

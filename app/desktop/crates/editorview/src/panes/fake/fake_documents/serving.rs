@@ -45,7 +45,7 @@ impl DocumentSource for FakeDocuments {
         file: &DocumentPath,
         done: FileDone<DocumentText>,
     ) -> Result<(), store::Error> {
-        if !self.chats.borrow().iter().any(|known| known == chat) {
+        if !self.knows(chat) {
             return Err(store::Error::Stream(format!("chat {chat} is not loaded")));
         }
         self.reads.borrow_mut().push(file.as_str().to_owned());

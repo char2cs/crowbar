@@ -29,26 +29,34 @@ impl Workspace {
         self.show_toast(&format!("save:{pane}"), said, cx);
     }
 
-    pub(crate) fn save_waiting(&mut self) {
+    pub(crate) fn save_waiting(
+        &mut self,
+        cx: &Context<'_, Self>,
+    ) {
         let panes = self.layout().pane_ids();
         let waiting: Vec<PaneId> = panes.filter(|pane| self.waits(pane)).collect();
         self.tried.retain(|pane| waiting.contains(pane));
         for pane in waiting {
-            self.try_waiting(&pane);
+            self.try_waiting(&pane, cx);
         }
     }
 
     fn try_waiting(
         &mut self,
         pane: &PaneId,
+        cx: &Context<'_, Self>,
     ) {
         if !self.reaches(pane) {
             self.tried.remove(pane);
             return;
         }
-        if self.dirty.contains(pane) && self.tried.insert(pane.clone()) {
-            self.editors.ask_to_save(pane);
+        if !self.dirty.contains(pane) || !self.tried.insert(pane.clone()) {
+            return;
         }
+        if self.editors.is_comparing(pane) {
+            return self.editors.compare(pane, cx);
+        }
+        self.editors.ask_to_save(pane);
     }
 
     pub(crate) fn reaches(

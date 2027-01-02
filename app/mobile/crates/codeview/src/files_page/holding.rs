@@ -3,7 +3,7 @@ use sheet::HeldRow;
 
 use crate::files_page::FilesPage;
 use crate::look::frame::frame_of;
-use crate::workspace::file::offering::row_id;
+use crate::workspace::file::offering::{ROOT, row_id};
 
 const CORNER: f32 = 10.0;
 
@@ -17,12 +17,13 @@ impl FilesPage {
         let frames = self.frames.borrow();
         let mut under = frames.iter().filter(|(_, _, frame)| frame.contains(&at));
         let (path, kind, frame) = under.next()?;
+        let workspace = self.workspace.read(cx);
         Some(HeldRow {
             id: row_id(path),
             frame: frame_of(*frame),
             corner: CORNER,
-            groups: self.workspace.read(cx).file_groups((path, *kind)),
-            movable: false,
+            groups: workspace.file_groups((path, *kind)),
+            movable: path != ROOT.0 && !workspace.folder.files_locked(),
         })
     }
 }
@@ -42,12 +43,29 @@ mod tests {
         let first = screen.files()[2].clone();
         let id = format!("file {first}");
         let held = screen.held_in_files(&id).expect("a row can be held");
-        assert_eq!((held.id.as_str(), held.movable), (id.as_str(), false));
+        assert_eq!((held.id.as_str(), held.movable), (id.as_str(), true));
         assert_eq!(held.frame, screen.frame_of(&id));
         assert!(
             screen.held_in_files("filter").is_none(),
             "the field stays a field"
         );
+    }
+
+    #[gpui::test]
+    fn the_folder_itself_and_files_that_cannot_be_written_are_not_moved(cx: &mut TestAppContext) {
+        let mut screen = Screen::open(cx);
+        screen.turn_to_files();
+        let root = screen
+            .held_in_files("files heading")
+            .expect("it has a menu");
+        assert!(!root.movable);
+        drop(screen);
+        let mut screen = Screen::with_locked_files(cx);
+        screen.turn_to_files();
+        let held = screen
+            .held_in_files("file README.md")
+            .expect("it has a menu");
+        assert!(!held.movable);
     }
 
     #[gpui::test]
