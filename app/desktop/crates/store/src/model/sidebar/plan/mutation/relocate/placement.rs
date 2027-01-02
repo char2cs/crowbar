@@ -24,8 +24,9 @@ pub(crate) fn slot_for(
         DropMode::After => beside.map_or(level.len(), |at| at + 1),
     };
     let there = level_of(rows.recorded, parent, moved);
-    let index = index_between(level.split_at(cut), &there);
-    slot(rows.recorded, (moved, parent), index)
+    let halves = level.split_at(cut);
+    let index = index_between(halves, &there);
+    slot(rows.recorded, (moved, parent), (index, halves.1))
 }
 
 pub(crate) fn slot_at_the_top(
@@ -37,20 +38,21 @@ pub(crate) fn slot_at_the_top(
     slot(
         rows.recorded,
         (moved, ""),
-        index_between((&level, &[]), &there),
+        (index_between((&level, &[]), &there), &[]),
     )
 }
 
 fn slot(
     recorded: &[Row],
     (moved, parent): (&str, &str),
-    index: usize,
+    (index, below): (usize, &[&str]),
 ) -> Option<Slot> {
     let from = RowTree::new(recorded).parent(at(recorded, moved)?);
     Some(Slot {
         parent: parent.to_owned(),
         from: from.map_or_default(|index| id(recorded, index).to_owned()),
         index,
+        following: below.iter().map(|row| (*row).to_owned()).collect(),
     })
 }
 
@@ -93,6 +95,27 @@ mod tests {
         );
         assert_eq!(slotted(("r", "a"), DropMode::After), top(1));
         assert_eq!(slotted(("a", "g"), DropMode::After), Some(("f".into(), 1)));
+    }
+
+    #[test]
+    fn a_slot_names_the_rows_that_follow_it() {
+        let rows = rows();
+        let levels = Levels {
+            drawn: &rows,
+            recorded: &rows,
+        };
+        const CASES: [((&str, &str), DropMode, &[&str]); 4] = [
+            (("g", "a"), DropMode::Before, &["a", "f", "r"]),
+            (("g", "f"), DropMode::After, &["r"]),
+            (("f", "a"), DropMode::After, &["r"]),
+            (("a", "f"), DropMode::Into, &[]),
+        ];
+        for (pair, mode, following) in CASES {
+            let slot = slot_for(levels, pair, mode).unwrap();
+            assert_eq!(slot.following, following, "{mode:?} {pair:?}");
+        }
+        let top = slot_at_the_top(levels, "a").unwrap();
+        assert_eq!(top.following, [""; 0]);
     }
 
     #[test]

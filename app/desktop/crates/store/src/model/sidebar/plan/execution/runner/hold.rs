@@ -102,6 +102,7 @@ mod tests {
             under: parent.into(),
             parent: parent.into(),
             index: 0,
+            following: Vec::new(),
         };
         Plan::of("local", Vec::new()).intending(crate::model::live::Intent::ThreadPlaced {
             thread: "t".into(),

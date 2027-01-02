@@ -19,12 +19,40 @@ pub(crate) fn standing(
         next_row(&trees, (owners, gone), placing, &staying)
     };
     let nexts: Vec<Option<String>> = going.iter().map(next).collect();
-    going
-        .into_iter()
-        .zip(nexts)
-        .fold(trees, |trees, (placing, next)| {
-            before(trees, owners, placing, next.as_deref())
-        })
+    let mut trees = trees;
+    for (at, (placing, next)) in going.iter().zip(nexts).enumerate() {
+        let unplaced = going.get(at..).unwrap_or_default();
+        let next = follower(&trees, owners, (unplaced, next));
+        trees = before(trees, owners, placing, next.as_deref());
+    }
+    trees
+}
+
+fn follower(
+    trees: &[Tree],
+    owners: &Owners,
+    (unplaced, by_index): (&[&Placing], Option<String>),
+) -> Option<String> {
+    let placing = unplaced.first()?;
+    if placing.following.is_empty() {
+        return by_index;
+    }
+    let parent = seek(trees, &|tree| is_row(tree, owners, &placing.under));
+    let level = parent.map_or(trees, |parent| &parent.children);
+    let leaves = |tree: &Tree| {
+        unplaced
+            .iter()
+            .any(|going| is_row(tree, owners, &going.row))
+    };
+    let there = |row: &String| {
+        let mut level = level.iter();
+        level.find(|tree| is_row(tree, owners, row) && !leaves(tree))
+    };
+    placing
+        .following
+        .iter()
+        .find_map(there)
+        .map(|tree| tree.id.clone())
 }
 
 fn next_row(
@@ -140,6 +168,56 @@ mod tests {
             under: under.into(),
             parent: under.into(),
             index,
+            following: Vec::new(),
+        }
+    }
+
+    type Follows = &'static [(&'static str, &'static str, &'static [&'static str])];
+
+    const FOLLOWED: [(&str, Follows, &str); 7] = [
+        ("above its row", &[("a", "g", &["y"])], "f(b c )g(x a y )"),
+        (
+            "dropped above one that waits, listed after it",
+            &[("a", "g", &["x", "y"]), ("b", "g", &["a", "x", "y"])],
+            "f(c )g(b a x y )",
+        ),
+        (
+            "dropped above one that waits, listed before it",
+            &[("b", "g", &["a", "x", "y"]), ("a", "g", &["x", "y"])],
+            "f(c )g(b a x y )",
+        ),
+        (
+            "dropped below one that waits, listed before it",
+            &[("b", "g", &["x", "y"]), ("a", "g", &["b", "x", "y"])],
+            "f(c )g(a b x y )",
+        ),
+        (
+            "dropped at the end one after the other, listed the other way round",
+            &[("b", "g", &[]), ("a", "g", &["b"])],
+            "f(c )g(x y a b )",
+        ),
+        (
+            "a row that left is passed over",
+            &[("a", "g", &["gone", "y"])],
+            "f(b c )g(x a y )",
+        ),
+        (
+            "a row that leaves too is passed over",
+            &[("a", "g", &["x"]), ("x", "f", &["b"])],
+            "f(x b c )g(y a )",
+        ),
+    ];
+
+    #[test]
+    fn what_waits_stands_above_the_first_row_it_was_dropped_above() {
+        for (name, waits, expected) in FOLLOWED {
+            let waits = waits.iter().map(|(row, under, rows)| Placing {
+                following: rows.iter().map(ToString::to_string).collect(),
+                ..placing((row, under, usize::MAX))
+            });
+            let waits: Vec<Placing> = waits.collect();
+            let stands = standing(trees(), (&Owners::new(), &HashSet::new()), &waits);
+            assert_eq!(drawn(&stands), expected, "{name}");
         }
     }
 

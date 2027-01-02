@@ -1,11 +1,11 @@
 use daemonapi::{Call, Route};
 use serde_json::json;
 
-use crate::model::live::{Intent, Placing, PlanError, State};
+use crate::model::live::{Entities, Intent, Placing, PlanError, State};
 use crate::model::sidebar::plan::Plan;
 use crate::model::sidebar::plan::mutation::relocate::slot::Slot;
 use crate::model::sidebar::reads::host_of;
-use crate::model::sidebar::reads::owner_of::lacks_checkout;
+use crate::model::sidebar::reads::owner_of::{folder_of, lacks_checkout};
 use crate::model::sidebar::rows::spaces::target::Target;
 
 pub(super) fn plan(
@@ -14,35 +14,39 @@ pub(super) fn plan(
     slot: &Slot,
 ) -> Result<Plan, PlanError> {
     let held = host_of(state, &moved.project).ok_or(PlanError::SpaceNotLoaded)?;
+    let thread = moved.chat()?;
+    let view = state.intents.view(held);
+    let placing = placing(&view, thread, slot);
     let body = json!({
         "parentId": slot.parent,
         "index": slot.index,
+        "following": placing.following,
         "requestId": daemonapi::Uuid::random().to_string(),
     });
-    let thread = moved.chat()?;
-    let view = state.intents.view(held);
     let enters = slot.parent != slot.from;
     if enters && lacks_checkout(&view, &slot.parent) {
         return Err(PlanError::ForkNotCheckedOut);
     }
     let path = format!("{}/placement", Route::thread(&moved.project, thread));
-    let intent = placed(thread, slot);
+    let intent = Intent::ThreadPlaced {
+        thread: thread.to_owned(),
+        placing,
+    };
     Ok(Plan::of(&held.spec.id, vec![Call::patch(path).json(body)]).intending(intent))
 }
 
-fn placed(
+fn placing(
+    view: &Entities,
     thread: &str,
     slot: &Slot,
-) -> Intent {
-    let placing = Placing {
+) -> Placing {
+    let kept = |row: &String| folder_of(view, row).map_or_else(|| row.clone(), |at| at.id.clone());
+    Placing {
         row: thread.to_owned(),
         under: slot.parent.clone(),
         parent: slot.parent.clone(),
         index: slot.index,
-    };
-    Intent::ThreadPlaced {
-        thread: thread.to_owned(),
-        placing,
+        following: slot.following.iter().map(kept).collect(),
     }
 }
 
@@ -112,6 +116,7 @@ mod tests {
             parent: parent.into(),
             from: "bo".into(),
             index: 0,
+            following: Vec::new(),
         };
         plan(state, moved, &slot).map_err(|error| error.to_string())
     }
@@ -133,12 +138,14 @@ mod tests {
 
     #[test]
     fn a_thread_drop_patches_its_placement_in_its_space() {
-        let (state, _) = state();
+        let (mut state, _) = state();
+        with_branches(&mut state);
         let moved = resolve(&state, "t").unwrap();
         let slot = Slot {
             parent: "f".into(),
             from: String::new(),
             index: 2,
+            following: vec!["bo".into(), "draft".into()],
         };
         let plan = plan(&state, &moved, &slot).unwrap();
         let call = &plan.calls[0];
@@ -148,6 +155,8 @@ mod tests {
             (&body["parentId"], &body["index"]),
             (&json!("f"), &json!(2))
         );
+        let following = json!(["b", "held"]);
+        assert_eq!(body["following"], following, "a branch is its folder");
         assert!(body["requestId"].as_str().is_some_and(|id| !id.is_empty()));
     }
 }

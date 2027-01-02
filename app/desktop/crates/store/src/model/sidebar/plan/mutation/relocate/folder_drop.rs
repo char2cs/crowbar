@@ -31,6 +31,7 @@ pub(super) fn plan(
         under: slot.parent.clone(),
         parent,
         index: slot.index,
+        following: Vec::new(),
     };
     let intent = Intent::FolderPlaced {
         folder: folder.id.clone(),
