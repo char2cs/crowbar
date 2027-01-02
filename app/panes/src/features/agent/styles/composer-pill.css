@@ -274,19 +274,12 @@
   --pill-pad-x: var(--touch-pad-x);
 }
 .agent-chat .pill[data-touch] .field {
+  width: 100%;
   min-height: var(--touch-line);
   line-height: var(--touch-line);
   font-size: var(--touch-text);
   padding-right: calc(
     var(--touch-inset) + 2 * var(--touch-circle) + var(--touch-gap) - var(--touch-pad-x) + 9px
-  );
-}
-.agent-chat .pill[data-touch][data-multi] .field {
-  --reach: calc(var(--touch-pad-x) - var(--touch-inset));
-  width: calc(100% - var(--reach));
-  padding-right: calc(
-    var(--touch-inset) + 2 * var(--touch-circle) + var(--touch-gap) - var(--touch-pad-x) + 9px -
-      var(--reach)
   );
 }
 .agent-chat .pill[data-touch] .handle {
@@ -313,18 +306,15 @@
   width: 19px;
   height: 19px;
 }
-.agent-chat .pill[data-touch][data-multi] {
-  min-height: calc(2 * var(--touch-circle) + var(--touch-gap) + 2 * var(--touch-inset) + 2px);
-}
 .agent-chat .pill[data-touch][data-multi] .handle {
   top: auto;
   bottom: var(--touch-inset);
   height: var(--touch-circle);
 }
-.agent-chat .pill[data-touch][data-multi] .plusbtn {
-  position: absolute;
-  right: 0;
-  bottom: calc(100% + var(--touch-gap));
+.agent-chat .pill[data-touch] .plusbtn {
+  position: relative;
+  right: auto;
+  bottom: auto;
 }
 .agent-chat .dock:has(.pill[data-touch]) {
   padding-bottom: calc(7px + var(--pane-foot, 0px));
