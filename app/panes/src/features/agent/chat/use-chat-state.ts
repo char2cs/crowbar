@@ -41,8 +41,9 @@ function useUnsentFiles(chatId: string, status: ReturnType<typeof useFeedStatus>
   return useDraftFiles(chatId)
 }
 
-function unfollowedReason(empty: boolean, feedError: string | undefined): string {
-  if (empty && isPhone()) return 'This chat isn’t loaded yet.'
+function unfollowedReason(facts: ComposerFacts, feedError: string | undefined) {
+  if (facts.status !== 'error') return undefined
+  if (facts.empty && isPhone()) return 'This chat isn’t loaded yet.'
   return feedError || 'Couldn’t reach this chat. Crowbar keeps trying.'
 }
 
@@ -55,7 +56,7 @@ function useChatFeedState({ chatId, offline = false }: AgentChatViewProps) {
   const [initialScrollPosition] = useState(() => getScrollPosition(chatId))
   useChatOpenMark(facts.status)
   const unsentFiles = useUnsentFiles(chatId, offline ? 'offline' : facts.status)
-  const unfollowed = facts.status === 'error' ? unfollowedReason(facts.empty, feedError) : undefined
+  const unfollowed = unfollowedReason(facts, feedError)
   return { facts, unfollowed, handingOver, unsentFiles, telemetry, initialScrollPosition }
 }
 
@@ -158,4 +159,5 @@ export function useChatState(props: AgentChatViewProps) {
 }
 
 type ChatFeedState = ReturnType<typeof useChatFeedState>
+type ComposerFacts = ReturnType<typeof useComposerFacts>
 type ProviderView = ReturnType<typeof useProviderView>

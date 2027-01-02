@@ -43,7 +43,7 @@ function rowsMemo() {
     const key = { order, grouping, openTurn, before }
     const same = held && KEYS.every((part) => held?.[part] === key[part])
     if (held && same) return held.rows
-    const rows = workRows(order, items, openTurn, held?.rows ?? NO_ROWS, before)
+    const rows = workRows(order, items, { openTurn, before }, held?.rows ?? NO_ROWS)
     held = { ...key, rows }
     return rows
   }

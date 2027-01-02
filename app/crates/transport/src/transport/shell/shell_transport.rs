@@ -117,18 +117,15 @@ impl DaemonTransport for ShellTransport {
 #[cfg(test)]
 mod tests {
     use std::sync::Mutex;
-    use std::time::Duration;
 
     use protocol::{DaemonResponse, ExtensionId, HttpMethod, PaneId, PaneOrigin, RequestTarget};
 
-    use tokio::time::timeout;
+    use tokio::sync::OwnedSemaphorePermit;
 
     use super::*;
     use crate::host::hosts::HostRegistry;
     use crate::transport::remote::MemoryTokenStore;
     use crate::transport::shell::host_limits::REQUESTS_PER_HOST;
-
-    const SOON: Duration = Duration::from_secs(1);
 
     #[derive(Default)]
     struct RecordingAccess {
@@ -212,18 +209,31 @@ mod tests {
         assert_eq!(answer.status(), 403);
     }
 
+    async fn fill_up(
+        limits: &HostLimits,
+        host: &HostId,
+    ) -> Vec<Option<OwnedSemaphorePermit>> {
+        let mut held = Vec::new();
+        for _ in 0..REQUESTS_PER_HOST {
+            held.push(limits.acquire(host).await);
+        }
+        held
+    }
+
     #[tokio::test(start_paused = true)]
     async fn a_hello_does_not_wait_behind_the_requests_of_a_busy_host() {
         let (shell, _) = shell();
-        let host = HostId::new("local").unwrap();
-        let mut held = Vec::new();
-        for _ in 0..REQUESTS_PER_HOST {
-            held.push(shell.limits.acquire(&host).await);
-        }
-        let hello = answer_of(&shell, request("/v1/hello", PaneOrigin::Core));
-        assert!(timeout(SOON, hello).await.is_ok());
-        let other = answer_of(&shell, request("/v1/projects", PaneOrigin::Core));
-        assert!(timeout(SOON, other).await.is_err());
+        let _held = fill_up(&shell.limits, &HostId::new("local").unwrap()).await;
+        assert!(was_queued(&shell, "/v1/projects").await);
+        assert!(!was_queued(&shell, "/v1/hello").await);
+    }
+
+    async fn was_queued(
+        shell: &ShellTransport,
+        path: &str,
+    ) -> bool {
+        let answer = answer_of(shell, request(path, PaneOrigin::Core)).await;
+        String::from_utf8_lossy(answer.body()).contains("requests are waiting")
     }
 
     fn forward_to(

@@ -70,7 +70,7 @@ const at = (s: number) => new Date(Date.UTC(2026, 9, 1, 12, 0, s)).toISOString()
 const ids = (list: TranscriptItem[]) => list.map((item) => item.id)
 
 const rowsOf = (list: TranscriptItem[], openTurn: string | null = null) =>
-  workRows(ids(list), ItemMap.of(list), openTurn)
+  workRows(ids(list), ItemMap.of(list), { openTurn })
 
 describe('workRows', () => {
   it('groups every finished call and thought of one turn under its first call’s id', () => {
@@ -132,9 +132,10 @@ describe('workRows', () => {
   it('keeps unchanged rows identical when a later row lands', () => {
     const list = [tool({ kind: 'read' }), text('m:1'), tool({ kind: 'search' })]
     const items = ItemMap.of(list)
-    const before = workRows(ids(list), items, 'turn-1')
-    expect(workRows(ids(list), items, 'turn-1', before)).toBe(before)
-    const after = workRows([...ids(list), 'later'], items, 'turn-1', before)
+    const edges = { openTurn: 'turn-1' }
+    const before = workRows(ids(list), items, edges)
+    expect(workRows(ids(list), items, edges, before)).toBe(before)
+    const after = workRows([...ids(list), 'later'], items, edges, before)
     expect(after[0]).toBe(before[0])
     expect(after[1]).toBe(before[1])
     expect(after[2]).not.toBe(before[2])
@@ -183,7 +184,7 @@ describe('the work before the first loaded row', () => {
   const items = ItemMap.of(list)
 
   it('belongs to the first block alone', () => {
-    const rows = workRows(all, items, null, undefined, before)
+    const rows = workRows(all, items, { openTurn: null, before })
     expect(rows.map((row) => row.before)).toEqual([before, undefined, undefined])
   })
 

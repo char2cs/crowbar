@@ -104,12 +104,16 @@ function groupRows(shown: string[], items: ItemMap): [DisplayRow[], OpenGroup | 
   return [rows, group]
 }
 
+interface WorkEdges {
+  openTurn: string | null
+  before?: EarlierWork
+}
+
 export function workRows(
   order: string[],
   items: ItemMap,
-  openTurn: string | null,
+  { openTurn, before }: WorkEdges,
   prev?: DisplayRow[],
-  before?: EarlierWork,
 ): DisplayRow[] {
   const shown = order.filter((id) => !hidden(items.get(id)))
   const [rows, group] = groupRows(shown, items)
@@ -127,7 +131,7 @@ export function workAhead(
   before?: EarlierWork,
 ): EarlierWork | undefined {
   const kept = new Set(order.slice(cut))
-  const first = workRows(order, items, null, undefined, before).find((row) =>
+  const first = workRows(order, items, { openTurn: null, before }).find((row) =>
     (row.members ?? [row.id]).some((id) => kept.has(id)),
   )
   const ahead = first?.members?.filter((id) => !kept.has(id)) ?? []
