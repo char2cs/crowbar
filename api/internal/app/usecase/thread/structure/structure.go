@@ -16,7 +16,7 @@ type Structure interface {
 	) error
 	Delete(
 		ctx context.Context,
-		id string,
+		req DeleteRequest,
 	) (
 		taken []string,
 		err error,

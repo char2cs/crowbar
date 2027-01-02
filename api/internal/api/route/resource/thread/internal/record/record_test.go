@@ -9,6 +9,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"github.com/char2cs/crowbar/api/internal/api/middleware/idempotency"
 	"github.com/char2cs/crowbar/api/internal/api/route/resource/thread/internal/record"
 	"github.com/char2cs/crowbar/api/internal/app/model/threadview"
 	usecase "github.com/char2cs/crowbar/api/internal/app/usecase/thread"
@@ -21,6 +22,7 @@ const (
 	surfaceChat     = "chat"
 	spaceID         = "space-1"
 	threadID        = "4f1c2c0e-6b1f-4a8e-9d5f-0c1f7a1b2c3d"
+	operationID     = "3b241101-e2bb-4255-8caf-4136c566a962"
 )
 
 var errEngine = errors.New("engine failed")
@@ -33,7 +35,7 @@ type fakeThreads struct {
 	snapshots map[string]threadview.View
 	moved     structure.MoveRequest
 	cancelled [2]string
-	deleted   string
+	deleted   structure.DeleteRequest
 	retried   string
 	retryErr  error
 	taken     []string
@@ -139,12 +141,12 @@ func (f *fakeThreads) CancelMove(
 
 func (f *fakeThreads) Delete(
 	_ context.Context,
-	id string,
+	req structure.DeleteRequest,
 ) (
 	taken []string,
 	err error,
 ) {
-	f.deleted = id
+	f.deleted = req
 	return f.taken, f.mutateErr
 }
 
@@ -169,6 +171,7 @@ func serve(
 	t.Helper()
 	req := httptest.NewRequestWithContext(t.Context(), method, "/v1/spaces/"+spaceID+"/threads"+path, strings.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set(idempotency.Header, operationID)
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, req)
 	return rec

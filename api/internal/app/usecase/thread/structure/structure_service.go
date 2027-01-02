@@ -46,17 +46,17 @@ func (s *structureService) CancelMove(
 
 func (s *structureService) Delete(
 	ctx context.Context,
-	id string,
+	req DeleteRequest,
 ) (
 	taken []string,
 	err error,
 ) {
-	if err = threadargument.RequireThread(id); err != nil {
+	if err = threadargument.RequireThread(req.ID); err != nil {
 		return nil, fmt.Errorf("thread: delete: %w", err)
 	}
-	taken, err = s.deleter.Thread(ctx, id)
+	taken, err = s.deleter.Thread(ctx, structure.DeleteRequest(req))
 	if err != nil {
-		return nil, fmt.Errorf("thread: delete %s: %w", id, err)
+		return nil, fmt.Errorf("thread: delete %s: %w", req.ID, err)
 	}
 	return taken, nil
 }

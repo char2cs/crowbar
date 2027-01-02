@@ -1,5 +1,3 @@
-use std::collections::BTreeSet;
-
 use daemonapi::Frame;
 
 use crate::model::live::held::entities::Entities;
@@ -56,14 +54,6 @@ impl Entities {
         space: &str,
     ) -> bool {
         self.trees.has_landed(&tree_scope(space))
-    }
-
-    pub(crate) fn is_whole(
-        &self,
-        scopes: &BTreeSet<String>,
-    ) -> bool {
-        let mut trees = scopes.iter().filter(|scope| is_tree_scope(scope));
-        self.fresh.is_none() && trees.all(|scope| self.trees.is_whole(scope))
     }
 
     pub(crate) fn tree_closed(

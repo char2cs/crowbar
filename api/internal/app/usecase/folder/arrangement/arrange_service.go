@@ -37,14 +37,13 @@ func (s *arrangeService) Move(
 
 func (s *arrangeService) Delete(
 	ctx context.Context,
-	space string,
-	id string,
+	in DeleteInput,
 ) error {
-	if err := folderargument.RequireSpaceAndID(space, id); err != nil {
+	if err := folderargument.RequireSpaceAndID(in.Space, in.ID); err != nil {
 		return err
 	}
-	if err := s.deletes.Folder(ctx, space, id); err != nil {
-		return fmt.Errorf("folder: delete %s: %w", id, err)
+	if err := s.deletes.Folder(ctx, structure.DeleteRequest(in)); err != nil {
+		return fmt.Errorf("folder: delete %s: %w", in.ID, err)
 	}
 	return nil
 }

@@ -70,7 +70,8 @@ pub(crate) fn remove(
         ),
         Kind::Chat => chat_delete(state, &target)?,
     };
-    Ok(Plan::of(&host, vec![call])
+    let named = call.idempotent(&daemonapi::Uuid::random().to_string());
+    Ok(Plan::of(&host, vec![named])
         .removing(removal.clone())
         .then(after))
 }
@@ -187,7 +188,7 @@ mod tests {
     }
 
     #[test]
-    fn a_removal_deletes_the_folder_or_thread_under_its_owner_route() {
+    fn a_removal_deletes_the_folder_or_thread_under_its_owner_route_and_its_own_record() {
         let (state, _) = state();
         let cases = [
             ("f", "/v1/spaces/p/folders/f"),
@@ -197,9 +198,8 @@ mod tests {
         for (row, path) in cases {
             let plan = remove(&state, &RowId::from(row)).unwrap();
             assert_eq!(sent(&plan), ("DELETE", path), "{row}");
+            assert!(plan.calls[0].operation().is_some(), "{row} is recorded");
         }
-        let folder = remove(&state, &RowId::from("f")).unwrap();
-        assert_eq!(folder.calls[0].headers.len(), 0);
     }
 
     #[test]
