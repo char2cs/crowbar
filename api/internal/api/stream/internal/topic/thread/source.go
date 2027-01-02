@@ -59,7 +59,7 @@ func (s *source) Attach(
 		case f.Live != nil:
 			emitLiveEntity(ctx, *f.Live, emit)
 		case f.Row != nil:
-			emit(wire.Frame{T: wire.FrameRow, Row: f.Row, From: f.From})
+			emit(wire.Frame{T: wire.FrameRow, Row: f.Row, From: f.From, Earlier: f.Earlier})
 		case f.Delta != nil:
 			emit(wire.Frame{T: wire.FrameDelta, Delta: f.Delta})
 		case f.Type == threadFeedReady:

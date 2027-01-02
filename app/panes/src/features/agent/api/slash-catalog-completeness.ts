@@ -1,1 +1,1 @@
-export type SlashCatalogCompleteness = 'complete' | 'model_visible' | 'plugin_only'
+export type SlashCatalogCompleteness = 'complete' | 'declared' | 'model_visible' | 'plugin_only'

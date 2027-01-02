@@ -56,6 +56,14 @@ type Provider interface {
 		slash.Catalog,
 		error,
 	)
+	PlaceSlashCatalog(
+		ctx context.Context,
+		providerID string,
+		root string,
+	) (
+		slash.Catalog,
+		error,
+	)
 }
 
 func New(

@@ -1,3 +1,4 @@
+import { slashCatalogForWorkspace } from '@/lib/workspace/capability-url'
 import { apiFetch, apiFetchRaw } from '@/lib/api/fetch'
 import { isNotFoundError } from '@/lib/errors/problem/api-error'
 import { chatBaseOn, threadsBaseForWorkspace } from '@/lib/workspace/capability-url'
@@ -24,15 +25,25 @@ export async function readBlob(
   }
 }
 
+async function slashCatalogAt(url: string, signal?: AbortSignal): Promise<SlashCatalog> {
+  const once = { attempts: 1, baseDelayMs: 0, maxDelayMs: 0 }
+  const raw = await apiFetch<SlashCatalog>(url, { signal }, once)
+  return { ...raw, items: raw?.items ?? [], warnings: raw?.warnings ?? [] }
+}
+
 export async function getSlashCatalog(
   wsId: string,
   id: string,
   signal?: AbortSignal,
 ): Promise<SlashCatalog> {
-  const raw = await apiFetch<SlashCatalog>(
-    `${chatBase(wsId)}/${encodeURIComponent(id)}/slash-catalog`,
-    { signal },
-    { attempts: 1, baseDelayMs: 0, maxDelayMs: 0 },
-  )
-  return { ...raw, items: raw?.items ?? [], warnings: raw?.warnings ?? [] }
+  return slashCatalogAt(`${chatBase(wsId)}/${encodeURIComponent(id)}/slash-catalog`, signal)
+}
+
+export async function getPlaceSlashCatalog(
+  placeId: string,
+  providerId: string,
+  signal?: AbortSignal,
+): Promise<SlashCatalog> {
+  const query = `?provider=${encodeURIComponent(providerId)}`
+  return slashCatalogAt(`${slashCatalogForWorkspace(placeId)}${query}`, signal)
 }

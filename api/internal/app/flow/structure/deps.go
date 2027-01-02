@@ -36,8 +36,11 @@ type Deps struct {
 		relocationport.MoveThreads
 		obligationport.DueThreads
 	}
-	Moves obligation.Moves
-	View  interface {
+	Moves interface {
+		obligation.Moves
+		relocationport.MoveWaits
+	}
+	View interface {
 		reading.Extensions
 		relocationport.MoveExtensions
 	}

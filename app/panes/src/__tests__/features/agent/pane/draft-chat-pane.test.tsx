@@ -7,7 +7,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as promote from '@/components/layout/draft/draft-promote'
 import { useDraftSendingStore } from '@/features/agent/lib/chat/draft-chat'
 import * as drafts from '@/components/layout/draft/draft-thread'
-import * as starts from '@/components/layout/draft/draft-start'
 import * as uploads from '@/features/agent/api/upload/upload-chat-attachment'
 import { deliverShellFileDrop } from '@/features/file-system/file-drop'
 import { seedChatPaneRecord } from '@/__tests__/__fixtures__/panes/view-state'
@@ -25,6 +24,7 @@ import {
   boxText,
   choose,
   grabbed,
+  holdCreate,
   listed,
   notes,
   offerTrees,
@@ -47,24 +47,6 @@ const catalog = vi.hoisted(() => ({ providers: [] as unknown[] }))
 vi.mock('@/features/agent/hooks/pane/use-pane-providers', () => ({
   usePaneProviders: () => catalog.providers,
 }))
-
-function holdCreate() {
-  const draft = {
-    paneId: 'p1',
-    draftId: 'draft-1',
-    spaceId: 's1',
-    folderId: '',
-    parentThreadId: '',
-    mode: 'new',
-  }
-  vi.spyOn(drafts, 'draftOfPane').mockReturnValue(draft as never)
-  let finish = () => {}
-  const created = vi
-    .spyOn(starts, 'startDraftThread')
-    .mockImplementation(() => new Promise<void>((resolve) => (finish = resolve)))
-  const accept = (chatId: string) => act(async () => created.mock.calls[0]![0].onCreated?.(chatId))
-  return { created, accept, finish: () => act(async () => finish()) }
-}
 
 async function sendThenPark() {
   const create = holdCreate()

@@ -1,6 +1,7 @@
 package move
 
 import (
+	"cmp"
 	"fmt"
 	"slices"
 
@@ -13,7 +14,7 @@ type Book struct {
 	left    []string
 	owed    *Move
 	fromDir string
-	here    string
+	landed  *Move
 }
 
 func (b Book) Clone() Book {
@@ -40,7 +41,7 @@ func (b *Book) Apply(r ledgerrow.Row) {
 	if body.Phase != Done {
 		return
 	}
-	b.here = body.ToDir
+	b.landed = &body
 	b.left = slices.DeleteFunc(b.left, func(d string) bool { return d == body.ToDir })
 	neverWorkedElsewhere := body.FromDir == ""
 	stayedPut := body.FromDir == body.ToDir && body.Note == ""
@@ -85,7 +86,23 @@ func (b Book) Failed() (
 
 func (b Book) Left() []string { return slices.Clone(b.left) }
 
-func (b Book) MovedTo() string { return b.here }
+func (b Book) MovedTo() string {
+	if b.landed == nil {
+		return ""
+	}
+	return b.landed.ToDir
+}
+
+func (b Book) Latest() (
+	Move,
+	bool,
+) {
+	latest := cmp.Or(b.pending, b.landed)
+	if latest == nil {
+		return Move{}, false
+	}
+	return *latest, true
+}
 
 func (b Book) Note() string {
 	m := b.owed

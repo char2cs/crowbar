@@ -13,8 +13,10 @@ use crate::view::paint::lens::camera_marks::{camera_marks, ground};
 use crate::view::paint::look::Look;
 use crate::view::paint::page::welcome::letters::button_pose;
 use crate::view::paint::part::wide_button::{TEXT, worded};
+use crate::view::paint::part::words::note;
 
 const CAMERA_ICON: f32 = 21.0;
+const BESIDE_WORDS: f32 = 24.0;
 const HOST_ICON: f32 = 28.0;
 const PLUS_ICON: f32 = 26.0;
 const HOST_GROUND: f32 = 0.12;
@@ -34,7 +36,7 @@ impl View {
         let pose = &easel.pose;
         let faces = [
             connect_face(easel, look),
-            self.camera_face(pose, place),
+            self.camera_face(pose, place, look),
             corner_face(pose, look),
             host_face(pose, look),
             self.plus_face(pose, look),
@@ -53,12 +55,17 @@ impl View {
         &self,
         pose: &Pose,
         place: &LensPlace,
+        look: &Look,
     ) -> (f32, Div) {
         let shown = pose.camera_share();
         let share = shown * faded(pose.open, WITH_THE_PAGES);
         let face = div().bg(ground());
         if self.filming.is_refused() {
-            return (share, face);
+            let words = self
+                .camera_words()
+                .map(|words| note(words, gpui::white(), look));
+            let words = words.map(|words| words.px(px(BESIDE_WORDS)).text_center());
+            return (share, face.children(words));
         }
         let side = place.marks(pose.lock).width.max(0.0);
         (share, face.child(camera_marks(side, pose.lock)))

@@ -15,6 +15,7 @@ var (
 	ErrNoPendingMove    = problem.New(problem.NotFound, "There is no move waiting for this chat.")
 	ErrMoveBroken       = problem.New(problem.FailedDependency, "Crowbar could not finish the move; the chat stays where it was")
 	ErrMoveTargetFailed = problem.New(problem.FailedDependency, "The destination could not be set up, so the chat stays where it was.")
+	ErrMoveTargetGone   = problem.New(problem.NotFound, "The folder this chat was moving to is gone")
 	ErrMoveTargetBusy   = problem.New(problem.Conflict, "The destination is still being set up. Try again in a moment.")
 	ErrUnknownLevel     = problem.New(problem.InvalidArgument, "thread: provider declares no such permission level")
 	ErrUnknownSurface   = problem.New(problem.InvalidArgument, "thread: unknown surface")

@@ -1,3 +1,4 @@
+import type { EarlierWork } from '@/features/agent/api/feed/earlier-work'
 import type { LedgerRow } from '@/features/agent/api/row/ledger-row'
 import { emptyFeed, FeedFold } from '@/features/agent/stores/fold/feed-fold'
 import { retold } from '@/features/agent/stores/fold/text-fold'
@@ -96,14 +97,20 @@ function mergeOrder(feed: ChatFeed, older: ChatFeed): string[] {
   return [...rest.filter(carried), ...older.order, ...rest.filter((id) => !carried(id))]
 }
 
-export function prependOlder(feed: ChatFeed, rows: LedgerRow[], from: number): ChatFeed {
+export function prependOlder(
+  feed: ChatFeed,
+  rows: LedgerRow[],
+  from: number,
+  earlier?: EarlierWork,
+): ChatFeed {
   const fold = new FeedFold(emptyFeed())
-  fold.startAt(from)
+  fold.startAt(from, earlier)
   for (const row of rows) fold.apply(row)
   const older = fold.finish()
   const merged: ChatFeed = {
     ...feed,
     from,
+    earlierWork: older.earlierWork,
     items: mergeItems(feed, older),
     order: mergeOrder(feed, older),
     unsettled: mergeOpen(feed, older),

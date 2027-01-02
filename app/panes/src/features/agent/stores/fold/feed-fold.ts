@@ -1,3 +1,4 @@
+import type { EarlierWork } from '@/features/agent/api/feed/earlier-work'
 import type { FeedDelta } from '@/features/agent/api/feed/feed-delta'
 import type { LedgerRow } from '@/features/agent/api/row/ledger-row'
 import type { RowKind } from '@/features/agent/api/row/row-kind'
@@ -100,11 +101,13 @@ export class FeedFold {
   private readonly ownedFacts = new Set<FactRecord>()
   private seq: number
   private from: number
+  private earlierWork: EarlierWork | undefined
   private grouping: number
 
   constructor(private readonly base: ChatFeed) {
     this.seq = base.seq
     this.from = base.from
+    this.earlierWork = base.earlierWork
     this.grouping = base.grouping
   }
 
@@ -116,8 +119,10 @@ export class FeedFold {
     return this.seq
   }
 
-  startAt(from: number) {
-    if (this.seq === 0) this.from = from
+  startAt(from: number, earlier?: EarlierWork) {
+    if (this.seq !== 0) return
+    this.from = from
+    this.earlierWork = earlier
   }
 
   apply(row: LedgerRow) {
@@ -277,6 +282,7 @@ export class FeedFold {
       ...this.base,
       seq: this.seq,
       from: this.from,
+      earlierWork: this.earlierWork,
       items: this.items?.finish() ?? this.base.items,
       order: this.order ?? this.base.order,
       grouping: this.grouping,

@@ -80,10 +80,17 @@ describe('WorkGroupRow', () => {
   })
 
   it.each([
-    [['t:a'], /· 1 step$/],
-    [['t:a', 't:b'], /· 2 steps$/],
-  ])('counts the steps of %j', (members, name) => {
-    render(<WorkGroupRow chatId="chat-1" id="g:t:a" members={members} until={UNTIL} />)
+    [['t:a'], undefined, /· 1 step$/],
+    [['t:a', 't:b'], undefined, /· 2 steps$/],
+    [
+      ['t:a', 't:b'],
+      { steps: 9_998, since: '2026-10-01T11:59:06.000Z' },
+      /Worked for 1m 00s.*· 10000 steps$/,
+    ],
+  ])('counts the steps of %j after %j', (members, before, name) => {
+    render(
+      <WorkGroupRow chatId="chat-1" id="g:t:a" members={members} before={before} until={UNTIL} />,
+    )
     expect(screen.getByRole('button', { name })).toBeInTheDocument()
   })
 })

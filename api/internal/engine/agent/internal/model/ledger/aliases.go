@@ -6,6 +6,7 @@ import (
 	"github.com/char2cs/crowbar/api/internal/domain/ledger/conversation"
 	"github.com/char2cs/crowbar/api/internal/domain/ledger/move"
 	ledgerrow "github.com/char2cs/crowbar/api/internal/domain/ledger/row"
+	"github.com/char2cs/crowbar/api/internal/domain/ledger/work"
 )
 
 var (
@@ -43,4 +44,13 @@ type WindowSpec = ledgerrow.WindowSpec
 
 type PreviewCaps = ledgerrow.PreviewCaps
 
+const (
+	DetailPreview  = ledgerrow.DetailPreview
+	MessagePreview = ledgerrow.MessagePreview
+)
+
 type Trail = conversation.Trail
+
+type EarlierWork = work.Earlier
+
+type Run = work.Run

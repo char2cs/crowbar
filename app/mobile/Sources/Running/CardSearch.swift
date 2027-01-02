@@ -24,7 +24,8 @@ final class CardSearch: UIVisualEffectView {
 
   override func layoutSubviews() {
     super.layoutSubviews()
-    field.frame = bounds.insetBy(dx: Self.inside, dy: 0)
+    let width = max(0, bounds.width - Self.inside - Self.inside)
+    field.frame = CGRect(x: Self.inside, y: 0, width: width, height: bounds.height)
   }
 
   func show(

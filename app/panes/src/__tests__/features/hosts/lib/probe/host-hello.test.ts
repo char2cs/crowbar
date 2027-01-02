@@ -6,7 +6,7 @@ import { pairRemoteHost, resetHostWorld } from '@/__tests__/__fixtures__/entitie
 const envelope = (status: number, body: object) => new Response(JSON.stringify(body), { status })
 const greeting = (minimum: number) =>
   envelope(200, { success: true, data: { 'min-client-revision': minimum } })
-const hello = () => sayHello('h1', new AbortController().signal)
+const hello = () => sayHello('h1')
 
 let fetchMock: ReturnType<typeof vi.fn>
 

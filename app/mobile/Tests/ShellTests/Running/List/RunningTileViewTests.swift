@@ -15,7 +15,7 @@ final class RunningTileViewTests: XCTestCase {
     let color = Tint(red: 1, green: 0, blue: 0, alpha: 1)
     let cases = [
       Case(tile: .letter("H", color), text: "H", ground: color.ink),
-      Case(tile: .emoji("🏹"), text: "🏹", ground: nil),
+      Case(tile: .emoji("🏹"), text: "🏹", ground: .clear),
     ]
     for item in cases {
       let view = RunningTileView(item.tile, colors: nil, symbols: SymbolShelf(.main))
