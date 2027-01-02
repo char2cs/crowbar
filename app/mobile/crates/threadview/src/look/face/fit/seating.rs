@@ -1,5 +1,5 @@
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub(super) enum Seating {
+pub(crate) enum Seating {
     Beside,
     BesideThePicture,
     Alone,

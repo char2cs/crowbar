@@ -8,12 +8,14 @@ use ui::{Icon, IconName, PartState};
 
 use crate::look::Look;
 use crate::look::face::Face;
-use crate::look::face::seat::Seat;
+use crate::look::face::fit::seat::Seat;
 use crate::look::sight::Sight;
 use crate::look::thing::Thing;
 use crate::page::tally::Tally;
 use crate::view::draw::rowset::leaving::Leaving;
-use crate::view::draw::rowset::tall::{COUNT, FINGER, GAP, SIDE, SMALL, STEP, end_of, room};
+use crate::view::draw::rowset::tall::{
+    COUNT, FINGER, GAP, ICON, SIDE, SMALL, STEP, end_of, head_label, room, room_of_a_head,
+};
 use crate::view::draw::rowset::{Rowset, tell};
 
 pub(crate) const ROW: f32 = 50.0;
@@ -21,7 +23,6 @@ pub(crate) const PLACE: f32 = 54.0;
 const HEAD: f32 = 40.0;
 const CORNER: f32 = 15.0;
 const MARGINS: f32 = 2.0;
-const ICON: f32 = 16.0;
 const FADED: f32 = 0.35;
 const FILLED: &str = "-fill";
 pub(crate) const BAR: f32 = 2.0;
@@ -30,6 +31,7 @@ impl Rowset {
     pub(super) fn heading(
         &self,
         row: &Row,
+        line: usize,
     ) -> AnyElement {
         let look = &self.look;
         let lead = Badges::new(&row.badges).lead();
@@ -37,19 +39,14 @@ impl Rowset {
         let icon = Icon::new(named.unwrap_or(IconName::GitFork))
             .size(look.picture(ICON))
             .color(look.quiet());
+        let name = head_label(row, look).drawn(look, room_of_a_head(self.page.width(), look));
+        let height = self.shell_height(line, PLACE) - (PLACE - HEAD - 2.0 * BAR);
         let head = self
-            .shell(row, 0, HEAD)
+            .pressable(row, 0, height)
             .mt(look.points(SIDE))
             .child(icon)
-            .child(
-                div()
-                    .truncate()
-                    .font_family(look.mono)
-                    .text_size(Look::size(SMALL))
-                    .text_color(look.quiet())
-                    .child(row.shown_label().to_owned()),
-            );
-        let sight = Sight::new(row.shown_label(), ui::PartRole::Heading, self.thing(row));
+            .child(name.min_w_0().text_color(look.quiet()));
+        let sight = Sight::button(row.shown_label(), self.thing(row)).in_state(unavailable(row));
         self.sights.note(head, sight).into_any_element()
     }
 
@@ -121,6 +118,7 @@ impl Rowset {
         &self,
         row: &Row,
         indent: u8,
+        line: usize,
     ) -> AnyElement {
         let marks = self.marks.as_ref();
         let left = marks.map_or(0.0, |marks| marks.drain(&row.id));
@@ -129,13 +127,14 @@ impl Rowset {
             sights: &self.sights,
             view: &self.view,
         };
-        self.shell(row, indent, ROW)
+        let room = room(indent, (self.page.width(), &self.look));
+        self.shell(row, indent, self.shell_height(line, ROW))
             .overflow_hidden()
-            .children(leaving.parts(row, left))
+            .children(leaving.parts(row, (left, room)))
             .into_any_element()
     }
 
-    fn shell_height(
+    pub(super) fn shell_height(
         &self,
         line: usize,
         usual: f32,
@@ -285,7 +284,7 @@ mod tests {
     }
 
     #[gpui::test]
-    fn the_open_thread_is_marked_and_a_branch_is_a_heading(cx: &mut TestAppContext) {
+    fn the_open_thread_is_marked(cx: &mut TestAppContext) {
         let mut screen = Screen::at_home(cx);
         screen.shell.current.replace(Some(RowId::from("locks")));
         screen.refresh();
@@ -294,9 +293,6 @@ mod tests {
             [PartState::Selected]
         );
         assert_eq!(screen.element("row home ideas").states, []);
-        screen.press("row home crowbar");
-        let role = screen.element("row home main").role;
-        assert_eq!(role, ui::PartRole::Heading);
     }
 
     #[gpui::test]
@@ -367,11 +363,13 @@ mod tests {
     #[gpui::test]
     fn at_an_accessibility_size_a_row_is_as_high_as_its_lines(cx: &mut TestAppContext) {
         let mut screen = sized(cx, LARGEST);
+        let tall = gpui::size(px(402.0), px(2000.0));
+        screen.cx.simulate_resize(tall);
         let row = screen.element("row home locks").frame;
         let name = screen.cx.debug_bounds("name locks").expect("the name");
         let detail = screen.cx.debug_bounds("detail locks").expect("the detail");
-        assert_eq!(lines_of(&mut screen, "name locks", (22.0, LARGEST)), 2.0);
-        assert_eq!(lines_of(&mut screen, "detail locks", (18.0, LARGEST)), 2.0);
+        assert_eq!(lines_of(&mut screen, "name locks", (22.0, LARGEST)), 4.0);
+        assert_eq!(lines_of(&mut screen, "detail locks", (18.0, LARGEST)), 4.0);
         assert!(name.top() >= row.top(), "{name:?} in {row:?}");
         assert!(detail.bottom() <= row.bottom(), "{detail:?} in {row:?}");
     }

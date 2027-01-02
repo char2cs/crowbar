@@ -62,12 +62,12 @@ async function isInReach(phone, target) {
 }
 
 const rowsIn = (screen) => screen.parts.filter((part) => part.id.startsWith('row '))
-const placesOf = (screen) =>
+export const placesOf = (screen) =>
   rowsIn(screen)
     .map((part) => `${part.id} ${part.area.y}`)
     .join()
 
-async function scrollOn(phone) {
+export async function scrollOn(phone) {
   const screen = await phone.list()
   const { x } = middleOf(rowsIn(screen)[0])
   const down = (share) => screen.area.y + screen.area.height * share

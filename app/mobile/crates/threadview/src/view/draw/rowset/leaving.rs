@@ -1,11 +1,12 @@
 use gpui::{
     AnyElement, InteractiveElement, IntoElement, ParentElement, StatefulInteractiveElement, Styled,
-    WeakEntity, div, px,
+    WeakEntity, div, font, px,
 };
 use sidebar::Row;
 use ui::{Icon, IconName};
 
 use crate::look::Look;
+use crate::look::face::label::Label;
 use crate::look::face::{NAME, NAME_LINE};
 use crate::look::sight::Sight;
 use crate::look::sights::Sights;
@@ -14,6 +15,7 @@ use crate::view::View;
 use crate::view::draw::rowset::tell;
 
 const FINGER: f32 = 44.0;
+const SHELL_GAP: f32 = 12.0;
 const GONE: f32 = 0.6;
 const BAR: f32 = 2.0;
 const BAR_SIDE: f32 = 12.0;
@@ -30,18 +32,15 @@ impl Leaving<'_> {
     pub(crate) fn parts(
         &self,
         row: &Row,
-        left: f32,
+        (left, room): (f32, f32),
     ) -> impl IntoIterator<Item = AnyElement> + use<> {
         let look = self.look;
-        let name = div()
+        let name = gone_label(row, look)
+            .drawn(look, room - FINGER - SHELL_GAP)
             .flex_1()
             .min_w_0()
-            .truncate()
             .line_through()
-            .opacity(GONE)
-            .text_size(Look::size(NAME))
-            .line_height(look.points(NAME_LINE))
-            .child(row.shown_label().to_owned());
+            .opacity(GONE);
         let drained = div()
             .h_full()
             .w(gpui::relative(left))
@@ -83,6 +82,21 @@ impl Leaving<'_> {
         );
         self.sights.note(keep, named).into_any_element()
     }
+}
+
+fn gone_label<'a>(
+    row: &'a Row,
+    look: &Look,
+) -> Label<'a> {
+    Label::of(row.shown_label(), font(look.text), (NAME, NAME_LINE))
+}
+
+pub(crate) fn more_of_a_gone_row(
+    row: &Row,
+    room: f32,
+    look: &Look,
+) -> f32 {
+    gone_label(row, look).more(look, room - FINGER - SHELL_GAP)
 }
 
 #[cfg(test)]
