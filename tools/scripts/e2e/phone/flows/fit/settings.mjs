@@ -11,16 +11,17 @@ const BACK_OF_IOS = id('BackButton')
 const OF_THE_DESKTOP = id('root:general')
 const SECOND_COLOUR = id('dot-1')
 const PAGES = {
-  theme: 'Theme',
-  providers: 'Agents',
-  extensions: 'Extensions',
   terminal: 'Terminal',
   appearance: 'Fonts & display',
   editor: 'Editor',
   'file-explorer': 'Files',
+  providers: 'Agents',
   devices: 'Devices',
   'active-sessions': 'Active sessions',
+  extensions: 'All extensions',
 }
+const GROUPS = ['Client', 'Engine', 'Extensions']
+const MOVED = [id('root:host'), id('root:mode'), id('root:theme')]
 
 export default {
   name: 'settings',
@@ -30,8 +31,7 @@ export default {
     await start(scene)
     await openHosts(phone)
     await phone.tap(id('rail-settings'))
-    await phone.see(id('root:mode/open'))
-    await chooseTheMode(phone)
+    await phone.see(id('root:terminal'))
     await listsItsPages(phone)
     await shareTheLevel(scene)
     await returnToTheRoot(phone)
@@ -43,10 +43,13 @@ export default {
 
 async function listsItsPages(phone) {
   phone.step('the settings list their pages')
+  for (const moved of MOVED)
+    assert(!(await phone.has(moved)), 'the strip has the hosts and the look')
   for (const [page, name] of Object.entries(PAGES)) {
     await scrollTo(phone, id(`root:${page}`), 'up')
     await phone.see(says(name))
   }
+  for (const group of GROUPS.toReversed()) await scrollTo(phone, { label: group }, 'down')
   assert(!(await phone.has(OF_THE_DESKTOP)), 'the settings of a window stay on the desktop')
 }
 
@@ -90,6 +93,7 @@ async function returnToTheRoot(phone) {
 async function changeTheTheme(phone) {
   phone.step(`change the theme of ${SPACES[0]}`)
   await openTheme(phone)
+  await chooseTheMode(phone)
   const { value: before } = await phone.read(id('strength'))
   assert(before, 'the strength says how much it is')
   if (await phone.has(SECOND_COLOUR)) await phone.tap(id('removeDot'))
