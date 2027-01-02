@@ -167,11 +167,11 @@ mod tests {
     #[gpui::test]
     fn a_phone_without_a_host_is_welcomed_and_shows_nothing_else(cx: &mut TestAppContext) {
         let mut opened = open_with(cx, (Route::default(), px(402.0)), DemoShell::rich());
-        assert!(opened.button_at().is_some());
+        assert!(opened.card().is_some());
         opened.unpair();
         opened.settle();
         assert_eq!(opened.part_label("connect"), "Connect your computer");
         assert!(opened.window.debug_bounds("page-threads").is_none());
-        assert_eq!((opened.button_at(), opened.shortcuts()), (None, vec![]));
+        assert_eq!((opened.card(), opened.shortcuts()), (None, vec![]));
     }
 }

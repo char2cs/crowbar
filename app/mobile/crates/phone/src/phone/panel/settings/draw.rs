@@ -1,8 +1,7 @@
 pub(super) mod drawing;
+mod engine;
 mod extra;
-pub(super) mod mode;
 pub(super) mod page;
-pub(super) mod piece;
 mod record;
 mod root;
 
@@ -51,6 +50,6 @@ mod tests {
         room.press("extensions:notes/open");
         let pages = room.sheet().pages.into_iter();
         let titles: Vec<String> = pages.map(|page| page.title).collect();
-        assert_eq!(titles, ["Settings", "Extensions", "Notes"]);
+        assert_eq!(titles, ["Settings", "All extensions", "Notes"]);
     }
 }

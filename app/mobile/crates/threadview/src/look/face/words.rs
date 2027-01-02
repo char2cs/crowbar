@@ -1,4 +1,10 @@
+mod parts;
+mod told;
+
 use sidebar::{Activity, Attention, OperationPhase};
+
+use slotview::{Badges, Tone};
+use ui::IconName;
 
 use crate::look::face::Face;
 
@@ -41,6 +47,12 @@ impl Face<'_> {
             OperationPhase::Failed { reason } => Some(reason.clone()),
             OperationPhase::Running => None,
         }
+    }
+
+    pub(super) fn lead(&self) -> Option<(IconName, Tone)> {
+        let badge = Badges::new(&self.row.badges).lead()?;
+        let icon = IconName::named(badge.icon.as_deref()?)?;
+        Some((icon, badge.tone))
     }
 
     pub(super) fn sentence(&self) -> Option<String> {

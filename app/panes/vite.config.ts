@@ -30,7 +30,12 @@ export default defineConfig({
     },
     globals: true,
     setupFiles: ['./src/__tests__/setup.ts'],
-    css: { include: [/\/styles\/text\/selection\.css$/] },
+    css: {
+      include: [
+        /\/styles\/text\/selection\.css$/,
+        /\/agent\/styles\/(activity-working|chat-fingers)\.css$/,
+      ],
+    },
     env: { VITE_API_URL: '' },
     alias: [
       {

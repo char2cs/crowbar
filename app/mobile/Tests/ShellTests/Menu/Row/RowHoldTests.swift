@@ -61,6 +61,28 @@ final class RowHoldTests: XCTestCase {
   }
 
   @MainActor
+  func testARowOfTheRunningCardHasItsMenuFromRustToo() throws {
+    let stage = Stage.lit()
+    let rust = Rust(answering: try Contract.example("requests", "row"))
+    let hold = hold(rust, in: stage.view)
+    let list = RunningList(symbols: SymbolShelf(.main), say: rust.say)
+    list.frame = CGRect(x: 10, y: 600, width: 380, height: 156)
+    stage.view.addSubview(list)
+    list.show(try Contract.read("requests", "running"))
+    hold.watch(list)
+    let interaction = try XCTUnwrap(
+      list.interactions.lazy.compactMap { $0 as? UIContextMenuInteraction }.first
+    )
+    let menu = hold.contextMenuInteraction(
+      interaction,
+      configurationForMenuAtLocation: CGPoint(x: 100, y: 78)
+    )
+    XCTAssertNotNil(menu)
+    let frame = Frame(left: 10, top: 652, width: 380, height: 52)
+    XCTAssertEqual(rust.told, [.holdRunning(row: "row home tide", frame: frame)])
+  }
+
+  @MainActor
   private func hold(
     _ rust: Rust,
     in host: UIView

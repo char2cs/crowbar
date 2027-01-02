@@ -83,10 +83,14 @@ describe('FlickerSpinner', () => {
   })
 
   it.each(['size-4', 'size-4 text-primary', 'size-3 text-muted-foreground'])(
-    'paints in its surface foreground when its caller asks for %s',
+    'paints in the color of the words around it when its caller asks for %s',
     (className) => {
-      const { getByRole } = render(<FlickerSpinner className={className} />)
-      expect(getByRole('status').style.color).toBe('var(--foreground)')
+      const { getByRole } = render(
+        <p style={{ color: 'rgb(1, 2, 3)', ['--foreground' as string]: 'rgb(9, 9, 9)' }}>
+          <FlickerSpinner className={className} /> Loading messages…
+        </p>,
+      )
+      expect(getComputedStyle(getByRole('status')).color).toBe('rgb(1, 2, 3)')
     },
   )
 

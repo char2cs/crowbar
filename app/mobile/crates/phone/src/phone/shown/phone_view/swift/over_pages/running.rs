@@ -1,0 +1,170 @@
+use std::rc::Rc;
+
+use gpui::{App, Window};
+use sheet::{Frame, Request, Running, RunningPlace};
+use stage::Page;
+
+use crate::phone::shown::phone_view::PhoneView;
+
+impl PhoneView {
+    pub(crate) fn say_running(
+        &mut self,
+        window: &Window,
+        cx: &App,
+    ) {
+        let running = self.threads.read(cx).running();
+        let card = running.zip(self.place_of_the_card(window, cx));
+        let Some((running, place)) = card else {
+            return self.place_the_card(Request::HideRunning);
+        };
+        self.say_what_runs(running);
+        self.place_the_card(Request::PlaceRunning(place));
+    }
+
+    fn say_what_runs(
+        &mut self,
+        running: Rc<Running>,
+    ) {
+        let said = self.over.running.as_ref();
+        if said.is_some_and(|said| Rc::ptr_eq(said, &running)) {
+            return;
+        }
+        if said != Some(&running) {
+            self.ports.voice.say(&Request::Running((*running).clone()));
+        }
+        self.over.running = Some(running);
+    }
+
+    fn place_the_card(
+        &mut self,
+        place: Request,
+    ) {
+        if self.over.card.as_ref() == Some(&place) {
+            return;
+        }
+        self.ports.voice.say(&place);
+        self.over.card = Some(place);
+    }
+
+    fn place_of_the_card(
+        &self,
+        window: &Window,
+        cx: &App,
+    ) -> Option<RunningPlace> {
+        if self.is_covered(cx) {
+            return None;
+        }
+        let stage = self.stage.read(cx);
+        let column = stage.column(Page::Threads, window, cx)?;
+        let scene = stage.scene(window, cx);
+        let list = scene.visible().find(|place| place.page == Page::Threads)?;
+        let page = Frame {
+            x: column.room.x,
+            width: column.room.width,
+            ..column.seen
+        };
+        Some(RunningPlace {
+            page,
+            clip: column.seen,
+            opacity: self.threads.read(cx).share_of_the_lists() * (1.0 - list.shade),
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use gpui::{TestAppContext, px};
+    use sheet::HeldRow;
+    use sidebar::DemoShell;
+
+    use super::*;
+    use crate::phone::route::Route;
+    use crate::phone::shown::test_support::opened::{Opened, open, open_with};
+
+    const PHONE: gpui::Pixels = px(402.0);
+
+    #[gpui::test]
+    fn the_card_moves_with_the_list_and_is_cut_where_a_thread_lies(cx: &mut TestAppContext) {
+        let mut opened = open(cx, (Route::default(), PHONE));
+        let rests = opened.card().expect("a card");
+        assert_eq!((rests.page.x, rests.page.width), (0.0, 402.0));
+        assert_eq!((rests.page, rests.opacity), (rests.clip, 1.0));
+        opened.open_the_hosts();
+        let beside = opened.card().expect("a card");
+        assert_eq!((beside.page.x, beside.page.width), (88.0, 402.0));
+        opened.press("shut-strip");
+        opened.hear_outcome("chat");
+        opened.wait(std::time::Duration::from_millis(100));
+        let under = opened.card().expect("a card");
+        assert!(under.clip.width < 402.0 && under.clip.width > 0.0);
+        opened.settle();
+        assert_eq!(opened.card(), None);
+    }
+
+    #[gpui::test]
+    fn what_runs_is_said_once_and_again_when_it_changed(cx: &mut TestAppContext) {
+        let mut opened = open(cx, (Route::default(), PHONE));
+        let said = opened.times_running_was_said();
+        assert_eq!(said, 1);
+        opened.open_the_hosts();
+        opened.press("shut-strip");
+        opened.settle();
+        assert_eq!(opened.times_running_was_said(), said);
+        opened.tell(r#"{"kind":"seekRunning","text":"no such thread"}"#);
+        opened.settle();
+        assert_eq!(opened.times_running_was_said(), said + 1);
+    }
+
+    #[gpui::test]
+    fn without_a_space_or_offline_there_is_no_card(cx: &mut TestAppContext) {
+        for shell in [DemoShell::on_empty_host(), DemoShell::on_down_host()] {
+            let opened = open_with(cx, (Route::default(), PHONE), shell);
+            assert_eq!(opened.card(), None);
+        }
+    }
+
+    #[gpui::test]
+    fn the_card_fades_out_while_the_search_is_pulled_down(cx: &mut TestAppContext) {
+        let mut opened = open(cx, (Route::default(), PHONE));
+        assert!(opened.swipe((0.0, 300.0)));
+        opened.settle();
+        let card = opened.card().expect("a card");
+        assert!(card.opacity <= 0.0, "{card:?}");
+    }
+
+    fn held(
+        opened: &Opened,
+        row: &str,
+    ) -> Option<HeldRow> {
+        let asked = format!(
+            r#"{{"kind":"holdRunning","row":"{row}","frame":{{"x":18,"y":620,"width":366,"height":50}}}}"#
+        );
+        match opened.ear.asked(&asked) {
+            Some(Request::Row { row }) => row,
+            other => panic!("an answer: {other:?}"),
+        }
+    }
+
+    #[gpui::test]
+    fn a_held_row_has_its_menu_and_a_tap_opens_its_thread(cx: &mut TestAppContext) {
+        let mut opened = open(cx, (Route::default(), PHONE));
+        let row = held(&opened, "row inv chat").expect("its menu");
+        assert_eq!((row.frame.y, row.movable), (620.0, false));
+        assert_eq!(held(&opened, "row inv gone"), None);
+        opened.tell(r#"{"kind":"openRunning","row":"row inv chat"}"#);
+        opened.settle();
+        assert_eq!(opened.standing().0, Page::Thread);
+        assert_eq!(opened.read(), Some("chat".to_owned()));
+    }
+
+    #[gpui::test]
+    fn no_page_slides_behind_a_card_that_is_up(cx: &mut TestAppContext) {
+        let mut opened = open(cx, (Route::default(), PHONE));
+        for (raised, slides) in [(true, false), (false, true)] {
+            opened.tell(&format!(
+                r#"{{"kind":"runningStands","height":248,"raised":{raised}}}"#
+            ));
+            assert_eq!(opened.swipe((-40.0, 0.0)), slides, "{raised}");
+        }
+    }
+}

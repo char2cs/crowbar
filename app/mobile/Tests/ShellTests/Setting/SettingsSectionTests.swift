@@ -79,6 +79,7 @@ final class SettingsSectionTests: XCTestCase {
       id: "all",
       title: nil,
       detail: nil,
+      chooser: nil,
       columns: [],
       rows: rows,
       movable: order == .free,

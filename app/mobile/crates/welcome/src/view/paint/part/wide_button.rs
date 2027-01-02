@@ -61,7 +61,7 @@ impl WideButton {
         match self.weight {
             Weight::Waiting => {
                 let spinner = FlickerSpinner::new(self.id).size(px(SPINNER * look.scale));
-                button.child(spinner.color(ink))
+                button.child(spinner)
             },
             Weight::Off => button.child(worded(self.label, look)),
             Weight::Main | Weight::Quiet => {

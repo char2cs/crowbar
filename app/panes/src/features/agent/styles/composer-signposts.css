@@ -7,13 +7,13 @@
   padding-block: 0;
   border-color: color-mix(in oklch, var(--warning) 45%, transparent);
   background: color-mix(in oklch, var(--warning) 10%, var(--background));
+  color: var(--warn-text);
   cursor: default;
 }
 .agent-chat .pill.halted .msg {
   flex: 1 1 auto;
   font-size: calc(14px * var(--app-ui-scale));
   line-height: var(--pill-line);
-  color: var(--warn-text);
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -30,7 +30,7 @@
   white-space: normal;
   overflow-wrap: anywhere;
 }
-.dark .agent-chat .pill.halted .msg {
+.dark .agent-chat .pill.halted {
   color: var(--warning);
 }
 .agent-chat .pill.halted > button {

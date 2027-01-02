@@ -18,7 +18,7 @@ use crate::look::tile::tile;
 use crate::page::search::finder::LINE;
 use crate::page::search::found::Found;
 use crate::view::View;
-use crate::view::draw::rowset::leaving::{KEEP, Leaving};
+use crate::view::draw::rowset::leaving::Leaving;
 use crate::view::draw::rowset::tell;
 
 const EDGE: f32 = 8.0;
@@ -193,7 +193,6 @@ impl Hit {
             look: &self.look,
             sights: &self.sights,
             view: &self.view,
-            keeps: KEEP,
         }
     }
 

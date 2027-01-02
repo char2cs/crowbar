@@ -17,7 +17,7 @@ final class SettingsRowTests: XCTestCase {
   }
 
   func testARowWithAControlOfItsOwnIsPressedOnlyBesideIt() {
-    let open = SettingsControl.open(OpenSetting(id: "open", text: nil))
+    let open = SettingsControl.open(OpenSetting(id: "open"))
     let readout = SettingsControl.readout(ReadoutSetting(text: "1.0"))
     let toggle = SettingsControl.toggle(
       SwitchSetting(id: "on", label: "On", isOn: true, enabled: true)
@@ -35,10 +35,8 @@ final class SettingsRowTests: XCTestCase {
     }
   }
 
-  func testWithLargeTextTheMarksStayBesideAndTheRestGoesUnderTheWords() {
-    let mark = SettingsControl.mark(MarkSetting(label: "Current", isOn: true))
-    let open = SettingsControl.open(OpenSetting(id: "open", text: nil))
-    let told = SettingsControl.open(OpenSetting(id: "open", text: "4 hosts"))
+  func testWithLargeTextTheArrowStaysBesideAndTheRestGoesUnderTheWords() {
+    let open = SettingsControl.open(OpenSetting(id: "open"))
     let words = SettingsControl.readout(ReadoutSetting(text: "4 hosts"))
     let blank = SettingsControl.readout(ReadoutSetting(text: ""))
     let toggle = SettingsControl.toggle(
@@ -48,8 +46,8 @@ final class SettingsRowTests: XCTestCase {
       [NamedControl(name: name, control: control)]
     }
     let cases = [
-      Large(controls: [mark, open], columns: [], beside: [mark, open], below: []),
-      Large(controls: [told], columns: [], beside: [open], below: under(nil, words)),
+      Large(controls: [open], columns: [], beside: [open], below: []),
+      Large(controls: [words, open], columns: [], beside: [open], below: under(nil, words)),
       Large(controls: [toggle], columns: [], beside: [], below: under(nil, toggle)),
       Large(
         controls: [blank, toggle, open],

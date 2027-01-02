@@ -94,7 +94,7 @@ mod tests {
         let address = opened.web.address();
         assert!(address.contains("git/discard.html"), "{address}");
         assert_eq!(opened.part_label("dialog-title"), "Discard changes");
-        assert_eq!(opened.button_at(), None);
+        assert_eq!(opened.card(), None);
         opened.web.say(REGISTER);
         opened.web.say(DONE);
         assert!(!is_open(&mut opened));
