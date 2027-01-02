@@ -52,6 +52,21 @@ describe('messageParts', () => {
   })
 
   it.each([
+    ['alone', '', ''],
+    ['between others', 'Intro.\n\n', '\n\nEnd *here*.'],
+  ])(
+    'cuts a paragraph without end %s, and joins its pieces without a gap',
+    (_what, above, below) => {
+      const text = `${above}${'12:00:01 [info] GET /a_b_c\n'.repeat(20_000).trim()}${below}`
+      const parts = messageParts(item({ text }))
+      expect(parts.length).toBeGreaterThan(10)
+      expect(parts.map((part) => part.text).join('')).toBe(text)
+      expect(parts.slice(0, 2).map((part) => part.seam)).toEqual(['below', 'both'])
+      expect(parts.at(-1)?.seam).toBe(below ? undefined : 'above')
+    },
+  )
+
+  it.each([
     ['a drawing', `\`\`\`mermaid\n${lines}\`\`\``],
     ['a code block in a list', `- item\n\n  \`\`\`\n  ${lines.replaceAll('\n', '\n  ')}\`\`\``],
     ['links defined elsewhere', `${paragraphs(2000)}\n\n[1]: https://a.b`],

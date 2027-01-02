@@ -1,13 +1,18 @@
 import { getAllLanguages, getLanguageIdFromPath } from '@/features/editor/lib/grammar/language-id'
 import type { TextItem } from '@/features/agent/stores/item/dialogue/text-item'
 import type { MessagePart } from '@/features/agent/transcript/lib/message/message-part'
+import { paragraphCuts } from '@/features/agent/transcript/lib/message/paragraph-cuts'
 import { cutPlaces } from '@/features/agent/transcript/plate/stream/streaming-markdown-parse'
 
 const FIRST_LENGTH = 64 * 1024
 const PART_LENGTH = 8 * 1024
 
-type Cut = ReturnType<typeof cutPlaces>[number]
-type Fence = NonNullable<Cut['fence']>
+type Place = NonNullable<ReturnType<typeof cutPlaces>>[number]
+type Fence = NonNullable<Place['fence']>
+
+interface Cut extends Place {
+  inParagraph?: true
+}
 
 const markOf = ({ char, length }: Fence) => char.repeat(length)
 
@@ -17,9 +22,22 @@ function isCode({ info }: Fence): boolean {
   return !!getLanguageIdFromPath(`a.${lang}`) || getAllLanguages().some(({ id }) => id === lang)
 }
 
+function placesIn(text: string): Cut[] {
+  const places = cutPlaces(`${text}\n`)
+  if (!places) return []
+  const starts = [0, ...places.filter(({ fence }) => !fence).map(({ at }) => at)]
+  const inner = starts.flatMap((start, order) =>
+    paragraphCuts(text.slice(start, starts[order + 1])).map((cut): Cut => ({
+      at: start + cut,
+      inParagraph: true,
+    })),
+  )
+  return [...places, ...inner].sort((a, b) => a.at - b.at)
+}
+
 function cutsOf(text: string): Cut[] {
   let next = FIRST_LENGTH
-  return cutPlaces(text).filter(({ at, fence }) => {
+  return placesIn(text).filter(({ at, fence }) => {
     if (at < next) return false
     if (fence && !isCode(fence)) return false
     next = at + PART_LENGTH
@@ -27,10 +45,14 @@ function cutsOf(text: string): Cut[] {
   })
 }
 
-function seamOf(above: Fence | undefined, below: Fence | undefined): MessagePart['seam'] {
+const isInBlock = (cut: Cut | undefined) => !!cut?.fence || !!cut?.inParagraph
+
+function seamOf(from: Cut, to: Cut | undefined): MessagePart['seam'] {
+  const above = isInBlock(from)
+  const below = isInBlock(to)
   if (above && below) return 'both'
   if (above) return 'above'
-  return below && 'below'
+  return below ? 'below' : undefined
 }
 
 function textBetween(text: string, from: Cut, to: Cut | undefined): string {
@@ -47,7 +69,7 @@ export function messageParts(item: TextItem): MessagePart[] {
   return [{ at: 0 }, ...cuts].map((from: Cut, at) => {
     const to = cuts[at]
     const text = textBetween(whole, from, to)
-    const seam = seamOf(from.fence, to?.fence)
+    const seam = seamOf(from, to)
     return { id: at ? `${id}#${at}` : id, text, last: !to, seam, item: { ...item, text } }
   })
 }

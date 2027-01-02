@@ -176,9 +176,9 @@ function* placesOf(md: string): Generator<CutPlace | null> {
   }
 }
 
-export function cutPlaces(md: string): CutPlace[] {
+export function cutPlaces(md: string): CutPlace[] | null {
   const places = [...placesOf(md)]
-  return places.includes(null) ? [] : places.filter((place) => place !== null)
+  return places.includes(null) ? null : places.filter((place) => place !== null)
 }
 
 function settledCursor(

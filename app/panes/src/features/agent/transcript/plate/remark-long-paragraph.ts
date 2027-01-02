@@ -1,6 +1,6 @@
 import type { SerializeMdOptions } from '@platejs/markdown'
 
-const LONGEST_PARAGRAPH = 16 * 1024
+export const LONGEST_PARAGRAPH = 16 * 1024
 const LAST_LINE_ENDING = -3
 const HEADING_MARK = 35
 const PARAGRAPH = 'paragraph'
