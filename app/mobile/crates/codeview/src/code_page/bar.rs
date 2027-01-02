@@ -1,3 +1,6 @@
+pub(super) mod row;
+pub(super) mod standing;
+
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -5,6 +8,7 @@ use gpui::{Bounds, Pixels, Point, ScrollHandle};
 use protocol::PaneId;
 use stage::{Reach, Slide};
 
+use crate::code_page::bar::row::Row;
 use crate::workspace::tab::shown::Shown;
 
 pub(super) type Frames = Rc<RefCell<Vec<(PaneId, Bounds<Pixels>)>>>;
@@ -13,6 +17,7 @@ pub(super) type Frames = Rc<RefCell<Vec<(PaneId, Bounds<Pixels>)>>>;
 pub(super) struct Bar {
     pub(super) scroll: ScrollHandle,
     pub(super) frames: Frames,
+    pub(super) row: Row,
     pub(super) centred: Option<(Shown, usize)>,
     pub(super) slide: Option<Slide>,
     pub(super) is_landing: bool,
