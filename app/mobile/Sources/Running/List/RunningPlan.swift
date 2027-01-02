@@ -29,10 +29,11 @@ struct RunningPlan: Equatable {
   let content: RunningContent?
   let row: CGFloat
   let heading: CGFloat
+  var tall: [String: CGFloat] = [:]
 
   var closedHeight: CGFloat {
-    let count = (content?.rows.count ?? 0) + (content?.more == nil ? 0 : 1)
-    return CGFloat(count) * row
+    let rows = content?.rows.map { tall[$0.id] ?? row } ?? []
+    return rows.reduce(content?.more == nil ? 0 : row, +)
   }
 
   func lines(at progress: CGFloat) -> [Line] {
@@ -69,9 +70,10 @@ struct RunningPlan: Equatable {
     _ raised: CGFloat
   ) -> [Part] {
     let isShown = content?.rows.contains { $0.id == held.id } ?? false
+    let height = tall[held.id] ?? row
     let own = Part(
       item: .row(held.id),
-      height: isShown ? row : row * raised,
+      height: isShown ? height : height * raised,
       opacity: isShown ? 1 : raised
     )
     guard held.id == content?.rows.last?.id, content?.more != nil else { return [own] }
