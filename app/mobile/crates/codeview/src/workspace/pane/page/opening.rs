@@ -1,4 +1,5 @@
 use gpui::Context;
+use layout::THREAD_ID;
 use panehost::{HostEvent, IdeTab, PaneSpec, chat_of_pane, chat_type, tab_context};
 use protocol::{PaneId, PaneOpen, Params};
 use store::extensions::SlotAction;
@@ -40,6 +41,12 @@ impl Workspace {
     ) {
         if open.type_id.extension().is_some() {
             return self.page_opens_own(from, open, cx);
+        }
+        if open.type_id.is_chat() {
+            let named = open.params.get(THREAD_ID).map(str::to_owned);
+            return named
+                .into_iter()
+                .for_each(|thread| cx.emit(Event::OpenThread(thread)));
         }
         let of_pane = chat_of_pane(self.layout(), &from);
         let shown = self.thread.as_ref().map(|thread| thread.id.clone());
@@ -123,6 +130,7 @@ mod tests {
     use panehost::HostEvent;
 
     use crate::test_support::screen::Screen;
+    use crate::workspace::part::event::Event;
 
     #[gpui::test]
     fn an_extension_s_panel_opens_a_diff_beside_the_other_tabs(cx: &mut TestAppContext) {
@@ -157,6 +165,20 @@ mod tests {
         assert_eq!(screen.param_of(&shown, "commit").as_deref(), Some("abc123"));
         assert_eq!(screen.turned(), Some(stage::Page::Code));
         assert_eq!(screen.acts().len(), 1);
+    }
+
+    #[gpui::test]
+    fn a_thread_a_page_opens_goes_to_the_owner_and_is_no_tab(cx: &mut TestAppContext) {
+        let mut screen = Screen::open(cx);
+        let (chat, tabs) = (screen.chat(), screen.tabs());
+        screen.page_says(
+            &chat,
+            r#"{"sdk":1,"kind":"pane.open","typeId":"core.chat","params":{"threadId":"t2"}}"#,
+        );
+        let opened = |event: &Event| matches!(event, Event::OpenThread(id) if id == "t2");
+        assert_eq!(screen.count(opened), 1);
+        assert_eq!(screen.tabs(), tabs);
+        assert_eq!(screen.turned(), None);
     }
 
     #[gpui::test]

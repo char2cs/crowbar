@@ -40,6 +40,7 @@ impl PhoneView {
             Event::Turn(page) => self.turn_to(*page, window, cx),
             Event::Ask(request) => self.ports.voice.say(request),
             Event::OpenLink(link) => cx.open_url(link),
+            Event::OpenThread(thread) => self.open_an_asked_thread(thread, window, cx),
             Event::PageCall(asked) => {
                 let space = self.route.thread().map(|thread| thread.space.as_str());
                 let asked = (**asked).clone();
